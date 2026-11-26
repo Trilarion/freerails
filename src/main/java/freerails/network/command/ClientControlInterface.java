@@ -38,6 +38,17 @@ public interface ClientControlInterface {
     void setGameModel(World world);
 
     /**
+     * Replaces the client's world with the server's world of the same game, which the client
+     * asked for because its own may differ. By default this is the same as
+     * {@link #setGameModel(World)}.
+     *
+     * @param world the server's world
+     */
+    default void resyncGameModel(World world) {
+        setGameModel(world);
+    }
+
+    /**
      * Updates a client-side property, such as the list of saved games.
      *
      * @param propertyName property to update

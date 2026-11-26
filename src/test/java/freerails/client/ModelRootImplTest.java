@@ -23,7 +23,9 @@ import freerails.client.receiver.TestMoveReceiver;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
 import freerails.model.track.BuildTrackStrategy;
+import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
+import freerails.move.AddPlayerMove;
 import freerails.network.command.CommandToServer;
 import freerails.network.command.ServerCommandReceiver;
 import junit.framework.TestCase;
@@ -57,10 +59,32 @@ public class ModelRootImplTest extends TestCase {
                 properties, world, player, new TestMoveReceiver(world), message -> {
                 }, new MoveChainFork());
 
-        assertSame(world, modelRoot.getWorld());
+        assertEquals(world.getMapSize(), modelRoot.getWorld().getMapSize());
         assertSame(player, modelRoot.getPlayer());
         assertSame(properties, modelRoot.getProperties());
         assertTrue(properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY) instanceof BuildTrackStrategy);
+    }
+
+    /**
+     * Tests that replacing the world keeps the world object and the client properties, and reads
+     * from the new world.
+     */
+    public void testReplaceWorldKeepsWorldObjectAndProperties() {
+        ClientProperties properties = new ClientProperties();
+        ModelRootImpl modelRoot = new ModelRootImpl(
+                properties, world, player, new TestMoveReceiver(world), message -> {
+                }, new MoveChainFork());
+        UnmodifiableWorld view = modelRoot.getWorld();
+        Object strategy = properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY);
+        World replacement = MapFixtureFactory2.getCopy();
+        int players = replacement.getPlayers().size();
+        new AddPlayerMove(new Player(players, "other")).apply(replacement);
+
+        modelRoot.replaceWorld(replacement);
+
+        assertSame(view, modelRoot.getWorld());
+        assertEquals(players + 1, modelRoot.getWorld().getPlayers().size());
+        assertSame(strategy, properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY));
     }
 
     /**

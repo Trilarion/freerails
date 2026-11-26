@@ -34,6 +34,7 @@ import freerails.model.operations.train.Train;
 import freerails.model.simulation.Speed;
 import freerails.move.ChangeGameSpeedMove;
 import freerails.util.IntPoint2D;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -61,6 +62,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -252,6 +254,26 @@ public final class JavaFxGameplayWindow {
      */
     public void showError(String message) {
         Platform.runLater(() -> statusLabel.setText(message));
+    }
+
+    /**
+     * Displays a message in the gameplay status area for a while, then clears it, unless another
+     * message has replaced it by then.
+     *
+     * @param message the message
+     * @param duration how long the message stays
+     */
+    public void showTransientMessage(String message, Duration duration) {
+        Platform.runLater(() -> {
+            statusLabel.setText(message);
+            PauseTransition pause = new PauseTransition(duration);
+            pause.setOnFinished(event -> {
+                if (message.equals(statusLabel.getText())) {
+                    statusLabel.setText("");
+                }
+            });
+            pause.play();
+        });
     }
 
     /**

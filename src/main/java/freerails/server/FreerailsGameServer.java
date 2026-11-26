@@ -542,7 +542,15 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
         List<Serializable> messages = connection.getReceivedObjects();
 
         for (Serializable message : messages) {
-            if (message instanceof CommandToServer command) {
+            if (message instanceof RequestWorldCommandToServer) {
+                // Answered here because only this connection gets the world. The messages this
+                // client sent earlier are already handled, so the world includes their effects.
+                if (isGameStarted()) {
+                    connection.sendObject(new ResyncWorldCommandToClient(serverGameModel.getWorld()));
+                } else {
+                    logger.debug("Ignored a world request before a game has started.");
+                }
+            } else if (message instanceof CommandToServer command) {
                 CommandStatus cStatus = command.execute(this);
                 logger.debug(command.toString());
                 connection.sendObject(cStatus);

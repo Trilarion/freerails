@@ -26,7 +26,7 @@ import freerails.move.generator.MoveGenerator;
 import freerails.network.*;
 import freerails.network.command.*;
 import freerails.client.receiver.MoveChainFork;
-import freerails.client.receiver.UntriedMoveReceiver;
+import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.world.World;
 import freerails.util.network.Connection;
 import org.tinylog.Logger;
@@ -42,7 +42,7 @@ import java.util.Map;
 /**
  * A client for FreerailsGameServer.
  */
-public class FreerailsClient implements ClientControlInterface, UntriedMoveReceiver, ServerCommandReceiver {
+public class FreerailsClient implements ClientControlInterface, ServerBoundMoveReceiver, ServerCommandReceiver {
 
     private static final TaggedLogger logger = Logger.tag("FreerailsClient");
     private final Map<ClientProperty, Serializable> properties = new HashMap<>();
@@ -51,6 +51,7 @@ public class FreerailsClient implements ClientControlInterface, UntriedMoveRecei
     private World world;
     private MovePrecommitter movePrecommitter;
     private boolean readerFailureReported;
+    private boolean worldRequested;
 
     /**
      * Creates a freerails client instance.
@@ -100,14 +101,37 @@ public class FreerailsClient implements ClientControlInterface, UntriedMoveRecei
     }
 
     /**
-     * Sets the game model.
-     * @param world the world
+     * Replaces the client's world with one from the server, which is authoritative. The moves
+     * and move generators the server has not answered yet are pre-committed again on the new
+     * world, because the server handles them after it sent that world.
+     *
+     * @param world the world from the server
      */
     @Override
     public final void setGameModel(World world) {
+        installWorld(world);
+        newWorld(world);
+    }
+
+    /**
+     * Replaces the client's world with the server's world of the same game, which the client
+     * requested because its own was out of sync. The unanswered moves carry over as in
+     * {@link #setGameModel(World)}.
+     *
+     * @param world the world from the server
+     */
+    @Override
+    public final void resyncGameModel(World world) {
+        installWorld(world);
+        worldResynchronized(world);
+    }
+
+    private void installWorld(World world) {
         this.world = world;
-        movePrecommitter = new MovePrecommitter(this.world);
-        newWorld(this.world);
+        movePrecommitter = movePrecommitter == null
+                ? new MovePrecommitter(world, this::moveRejected)
+                : movePrecommitter.carryOverTo(world);
+        worldRequested = false;
     }
 
     /**
@@ -115,6 +139,25 @@ public class FreerailsClient implements ClientControlInterface, UntriedMoveRecei
      * world being changed.
      */
     protected void newWorld(World world) {}
+
+    /**
+     * Called on the update thread when the server rejects a move this client already applied,
+     * which the client then corrects by requesting the server's world. Subclasses should override
+     * this to tell the player why; by default it does nothing.
+     *
+     * @param reason the server's reason
+     */
+    protected void moveRejected(String reason) {}
+
+    /**
+     * Called when the server's world of the same game replaced the client's. Subclasses that can
+     * keep their views should override this; by default it is the same as a new world.
+     *
+     * @param world the world from the server
+     */
+    protected void worldResynchronized(World world) {
+        newWorld(world);
+    }
 
     /**
      * Sets the property.
@@ -173,9 +216,24 @@ public class FreerailsClient implements ClientControlInterface, UntriedMoveRecei
                 logger.warn(readerFailure, "Connection to server closed after a reader failure.");
             }
 
+            requestWorldIfOutOfSync();
             clientUpdates();
         } catch (IOException e) {
             onUpdateFailure(e);
+        }
+    }
+
+    /**
+     * Asks the server for its world when the local world may no longer match it, once until the
+     * world arrives.
+     *
+     * @throws IOException if the request cannot be sent
+     */
+    final void requestWorldIfOutOfSync() throws IOException {
+        if (movePrecommitter != null && movePrecommitter.isOutOfSync() && !worldRequested) {
+            logger.info("The local world is out of sync with the server's; requesting the server's world.");
+            connectionToServer.sendObject(new RequestWorldCommandToServer());
+            worldRequested = true;
         }
     }
 
@@ -258,15 +316,16 @@ public class FreerailsClient implements ClientControlInterface, UntriedMoveRecei
     }
 
     /**
-     * Performs the process move generator operation.
-     *
-     * @param moveGenerator the move generator parameter
+     * Pre-commits the generated move and sends the generator to the server.
      */
     @Override
-    public void processMoveGenerator(MoveGenerator moveGenerator) {
-        Move move = movePrecommitter.toServer(moveGenerator);
+    public Status processMoveGenerator(MoveGenerator moveGenerator) {
+        Move move = moveGenerator.generate(world);
+        Status status = move.applicable(world);
+        movePrecommitter.toServer(moveGenerator);
         moveChainFork.process(move);
         write(moveGenerator);
+        return status;
     }
 
     /**

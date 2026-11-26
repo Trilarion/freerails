@@ -109,12 +109,13 @@ client built on the model-view-presenter pattern:
 - The client keeps its own full copy of the game model. The model signals
   changes to the presenter.
 
-Proposed moves go from the client's model to the server. The client can
-pre-commit them locally (see `MovePrecommitter`), so the player sees the effect
-at once. The server checks each move with `applicable`, applies the accepted
-ones, and broadcasts them to all clients. Each client then confirms its
-pre-committed moves or undoes them. If a client's copy becomes inconsistent,
-the server can send it the whole world (`SetWorldCommandToClient`).
+Proposed moves go from the client's model to the server. The client
+pre-commits them locally (see `MovePrecommitter`), so the player sees the effect
+at once; a move that is not applicable locally waits, unapplied, until the
+server answers it. The server checks each move with `applicable`, applies the
+accepted ones, sends them to all other clients, and answers the sender with a
+status. The server answers in the order it received the messages, which is how
+the client matches each answer to the move it sent.
 
 The server never trusts player identity supplied by a client. It accepts from
 clients only moves that implement `ClientMove` and move generators that
@@ -150,6 +151,56 @@ outside the world or replace the world itself, which a move cannot do and
 which must bypass move pre-commitment. The receiver of a command replies with
 a `CommandStatus`. The server should know whether a command failed on a
 client; it does not act on these replies yet.
+
+A `Connection` sends each message, move or command, as its own block: its
+length, then the message serialized by its own object stream. The receiver
+refuses a block that is too long before reading it and decodes each block with
+its own stream, so the deserialization limits (`SerializationFilter`) apply to
+each message. The JDK counts references and bytes over the whole life of a
+stream, so with one stream per connection a long game would eventually exceed
+the limits and lose its connection.
+
+#### Keeping a client in sync
+
+The server's world is authoritative. Moves cannot be undone, so a client cannot
+take back a pre-committed move that the server rejects; its world then contains
+a change the server's does not. The precommitter reports itself out of sync
+when this happens, and when the server accepts a move that the client still
+cannot apply. The client then sends a `RequestWorldCommandToServer` once, and
+the server answers that connection with its whole world
+(`ResyncWorldCommandToClient`). The client replaces its world with it as it is.
+The server handled everything the client sent before the request first, so
+the moves still unanswered when the world arrives are exactly the ones the
+server handles after it; the client pre-commits them again on the new world,
+in order (`MovePrecommitter.carryOverTo`). This applies to every world the
+server sends, including new and loaded games (`SetWorldCommandToClient`).
+When the server rejects a move the player already saw happen, the client also
+shows the server's reason in the status bar for a few seconds
+(`FreerailsClient.moveRejected`).
+
+A resync swaps the world in place: views and controllers read the model root's
+world (`ModelRootImpl.getWorld`), a `ReplaceableWorld` that keeps its identity
+and reads from the client's current world, so they keep their state, such as
+the map position, the build mode, and the track undo stack. The client then
+reports every tile as changed, which redraws the maps and labels, and cancels a
+track route being dragged, because it was planned on the old world. Open
+dialogs are modal and keep showing what they read when they opened; their
+actions use the current world. The swap needs a world of the same game: the
+renderers must fit it, the map size must be the same, and the local player
+must be in it; otherwise, and for new and loaded games, the client rebuilds
+its game views. So views may read data that is fixed for a game (the map size
+and the terrain, track, cargo, and engine types) once, at construction, but
+must read everything else from the model root's world when they need it.
+
+Not yet done: moves the server sends to a client (other players' moves and the
+server's own, such as time and trains) are applied without being checked. A
+server move that is not applicable on the client is also a sign that the worlds
+differ, and the proposal is to check it, skip it instead of applying it, and
+mark the client out of sync, which requests the server's world. The risk is
+that some server moves might not pass their own check on clients even in a
+normal game, for example because of pre-committed moves the server has not
+answered yet; each of them would then request the whole world. Before turning
+this on, log for a game session how often such moves occur.
 
 ## Persistence and game-state contracts
 

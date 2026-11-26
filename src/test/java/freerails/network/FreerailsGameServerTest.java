@@ -33,6 +33,12 @@ import freerails.move.ChangeGameSpeedMove;
 import freerails.move.TryMoveStatus;
 import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
+import freerails.network.command.ClientControlInterface;
+import freerails.network.command.ClientProperty;
+import freerails.network.command.CommandToClient;
+import freerails.network.command.ResyncWorldCommandToClient;
+import freerails.network.command.RequestWorldCommandToServer;
+import freerails.network.command.SetWorldCommandToClient;
 import freerails.model.ModelConstants;
 import freerails.model.simulation.Speed;
 import freerails.util.IntPoint2D;
@@ -295,6 +301,87 @@ public class FreerailsGameServerTest extends TestCase {
                 executor.shutdownNow();
             }
         }
+    }
+
+    /**
+     * Tests that the server answers a world request with its world, to the requesting client only.
+     * @throws Exception if the connection test fails.
+     */
+    public void testWorldRequestIsAnsweredToTheRequestingClientOnly() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Connection[] clients = new Connection[2];
+            Connection[] serverSides = new Connection[2];
+            try {
+                for (int i = 0; i < 2; i++) {
+                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept()));
+                    clients[i] = Connection.make(new InetSocketAddress(
+                            InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
+                    clients[i].sendObject(new LogOnCredentials("Name" + i, "password" + i));
+                    server.addConnection(serverSides[i]);
+                }
+                TrackingServerGameModel gameModel = new TrackingServerGameModel();
+                server.setServerGameModel(gameModel);
+                server.newGame(new ClasspathScenarioSource().getAvailableScenarioNames()[0]);
+                awaitWorld(clients[0], SetWorldCommandToClient.class);
+                awaitWorld(clients[1], SetWorldCommandToClient.class);
+
+                clients[0].sendObject(new RequestWorldCommandToServer());
+
+                assertEquals(gameModel.getWorld(), awaitWorld(clients[0], ResyncWorldCommandToClient.class));
+                long until = System.currentTimeMillis() + 200;
+                while (System.currentTimeMillis() < until) {
+                    server.update();
+                    for (Serializable message : clients[1].getReceivedObjects()) {
+                        assertFalse("Only the requesting client gets the world.",
+                                message instanceof ResyncWorldCommandToClient || message instanceof SetWorldCommandToClient);
+                    }
+                    Thread.sleep(10);
+                }
+            } finally {
+                for (int i = 0; i < 2; i++) {
+                    if (clients[i] != null) clients[i].close();
+                    if (serverSides[i] != null) serverSides[i].close();
+                }
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Updates the server until the client receives a world in a command of the given type.
+     *
+     * @param client the client connection
+     * @param commandType the type of command that carries the world
+     * @return the received world
+     * @throws InterruptedException if interrupted while waiting
+     */
+    private World awaitWorld(Connection client, Class<? extends CommandToClient> commandType)
+            throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (System.currentTimeMillis() < deadline) {
+            server.update();
+            for (Serializable message : client.getReceivedObjects()) {
+                if (commandType.isInstance(message)) {
+                    CommandToClient command = (CommandToClient) message;
+                    World[] received = new World[1];
+                    command.execute(new ClientControlInterface() {
+                        @Override
+                        public void setGameModel(World world) {
+                            received[0] = world;
+                        }
+
+                        @Override
+                        public void setProperty(ClientProperty property, Serializable value) {
+                        }
+                    });
+                    return received[0];
+                }
+            }
+            Thread.sleep(10);
+        }
+        throw new AssertionError("No world received.");
     }
 
     /**

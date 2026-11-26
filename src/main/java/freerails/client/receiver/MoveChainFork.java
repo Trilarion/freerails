@@ -20,6 +20,7 @@ package freerails.client.receiver;
 
 import freerails.move.*;
 import freerails.move.mapupdatemove.MapUpdateMove;
+import freerails.util.IntPoint2D;
 import freerails.util.Utils;
 import freerails.model.world.WorldMapListener;
 
@@ -90,6 +91,19 @@ public class MoveChainFork implements MoveReceiver {
      */
     public void removeMapListener(WorldMapListener listener) {
         mapListeners.remove(listener);
+    }
+
+    /**
+     * Tells the map listeners that every tile may have changed, because the world was replaced
+     * rather than changed by moves.
+     *
+     * @param mapSize the size of the map in tiles
+     */
+    public void mapReplaced(IntPoint2D mapSize) {
+        Rectangle wholeMap = new Rectangle(0, 0, mapSize.x(), mapSize.y());
+        for (WorldMapListener listener : mapListeners) {
+            listener.tilesChanged(wholeMap);
+        }
     }
 
     /**

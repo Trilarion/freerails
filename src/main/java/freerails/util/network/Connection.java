@@ -36,16 +36,29 @@ import java.util.zip.InflaterInputStream;
 /**
  * Sends serializable FreeRails protocol objects over a socket and queues
  * objects received by a dedicated reader thread.
+ *
+ * <p>Each message travels as its own block: its length, then the message
+ * serialized by its own object stream. The receiver refuses a block that is
+ * too long before reading it, and decodes each block with its own object
+ * stream and {@link #INPUT_FILTER}. The JDK counts the references and bytes
+ * that a filter limits over the whole life of an object stream, so one stream
+ * per message makes these limits apply to each message rather than to the
+ * whole connection, which a long game would otherwise exceed. It also means a
+ * message never refers back to an object sent earlier, so the receiver always
+ * gets the current state and neither end keeps earlier messages.
  */
 public class Connection implements AutoCloseable {
 
+    /** Deserialization limits and class allowlist, applied to each message. */
     private static final SerializationFilter INPUT_FILTER =
             new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000);
+    /** The longest message block the receiver accepts, in bytes. */
+    static final int MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
     private static final int MAX_QUEUED_MESSAGES = 32;
 
     private final Socket socket;
-    private final ObjectOutputStream out;
-    private final ObjectInputStream in;
+    private final DataOutputStream out;
+    private final DataInputStream in;
     private final BlockingQueue<Serializable> receivedObjects =
             new LinkedBlockingQueue<>(MAX_QUEUED_MESSAGES);
     private final Thread readerThread;
@@ -53,7 +66,7 @@ public class Connection implements AutoCloseable {
     private volatile IOException readerFailure;
 
     /**
-     * Initializes object streams and starts the inbound reader for a connected socket.
+     * Initializes the block streams and starts the inbound reader for a connected socket.
      *
      * @param socket connected socket to wrap
      * @throws IOException if the streams cannot be initialized
@@ -67,13 +80,8 @@ public class Connection implements AutoCloseable {
         this.socket = socket;
 
         try {
-            OutputStream outputStream = new DeflaterOutputStream(socket.getOutputStream(), true);
-            out = new ObjectOutputStream(outputStream);
-            out.flush();
-
-            InputStream inputStream = new InflaterInputStream(socket.getInputStream());
-            in = new ObjectInputStream(inputStream);
-            in.setObjectInputFilter(INPUT_FILTER);
+            out = new DataOutputStream(new DeflaterOutputStream(socket.getOutputStream(), true));
+            in = new DataInputStream(new InflaterInputStream(socket.getInputStream()));
         } catch (IOException e) {
             try {
                 socket.close();
@@ -90,17 +98,13 @@ public class Connection implements AutoCloseable {
     }
 
     /**
-     * Reads serialized objects until the connection closes and places them
-     * on the inbound queue.
+     * Reads message blocks until the connection closes and places the decoded
+     * messages on the inbound queue.
      */
     private void readMessages() {
         try {
             while (open) {
-                Object object = in.readObject();
-                if (!(object instanceof Serializable serializable)) {
-                    throw new InvalidClassException("Received object is not serializable.");
-                }
-                queueMessage(serializable);
+                queueMessage(decode(readBlock(in)));
             }
         } catch (EOFException e) {
             // Socket closure does not finish the compressed stream.
@@ -123,6 +127,59 @@ public class Connection implements AutoCloseable {
                 }
             }
         }
+    }
+
+    /**
+     * Reads one message block, refusing a length outside the accepted range before
+     * reading its content.
+     *
+     * @param input the stream to read from
+     * @return the bytes of the serialized message
+     * @throws IOException if reading fails or the length is not accepted
+     */
+    static byte[] readBlock(DataInputStream input) throws IOException {
+        int length = input.readInt();
+        if (length <= 0 || length > MAX_MESSAGE_BYTES) {
+            throw new InvalidObjectException("Refused a message block of " + length + " bytes.");
+        }
+        byte[] block = new byte[length];
+        input.readFully(block);
+        return block;
+    }
+
+    /**
+     * Decodes one message with its own object stream, so the filter's limits apply
+     * to this message alone.
+     *
+     * @param block the bytes of the serialized message
+     * @return the message
+     * @throws IOException if the message cannot be read or the filter refuses it
+     * @throws ClassNotFoundException if a class of the message cannot be found
+     */
+    private static Serializable decode(byte[] block) throws IOException, ClassNotFoundException {
+        try (ObjectInputStream objectInput = new ObjectInputStream(new ByteArrayInputStream(block))) {
+            objectInput.setObjectInputFilter(INPUT_FILTER);
+            Object object = objectInput.readObject();
+            if (!(object instanceof Serializable serializable)) {
+                throw new InvalidClassException("Received object is not serializable.");
+            }
+            return serializable;
+        }
+    }
+
+    /**
+     * Serializes one message with its own object stream.
+     *
+     * @param object the message
+     * @return the bytes of the serialized message
+     * @throws IOException if the message cannot be serialized
+     */
+    private static byte[] encode(Serializable object) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream objectOutput = new ObjectOutputStream(bytes)) {
+            objectOutput.writeObject(object);
+        }
+        return bytes.toByteArray();
     }
 
     /**
@@ -221,13 +278,13 @@ public class Connection implements AutoCloseable {
     }
 
     /**
-     * Sends one serializable object over the connection.
+     * Sends one serializable object over the connection as its own block.
      *
-     * <p>If writing fails, the object stream may hold a partially written
-     * message, so the connection is closed before the failure is rethrown.
+     * <p>If writing fails, the socket stream may hold a partially written
+     * block, so the connection is closed before the failure is rethrown.
      *
      * @param object message to send
-     * @throws IOException if writing to the socket fails
+     * @throws IOException if serializing or writing to the socket fails
      * @throws NullPointerException if {@code object} is null
      * @throws IllegalStateException if the connection is closed
      */
@@ -236,13 +293,13 @@ public class Connection implements AutoCloseable {
         if (!open) {
             throw new IllegalStateException("Connection is not open");
         }
+        byte[] block = encode(object);
+        if (block.length > MAX_MESSAGE_BYTES) {
+            throw new InvalidObjectException("The message is longer than " + MAX_MESSAGE_BYTES + " bytes.");
+        }
         try {
-            out.writeObject(object);
-            // Required: without a reset the stream sends a back-reference for any
-            // object it has written before, so the peer would receive its stale
-            // earlier copy instead of the current state, and both ends would
-            // retain every object ever sent.
-            out.reset();
+            out.writeInt(block.length);
+            out.write(block);
             out.flush();
         } catch (IOException | RuntimeException e) {
             closeAfterSendFailure(e);

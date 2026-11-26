@@ -29,8 +29,13 @@ import java.util.Map;
  * Deserialization filter shared by network connections and save-game loading. It applies size and
  * complexity limits and allows only FreeRails classes plus standard value and container classes.
  *
+ * <p>The JDK counts references and bytes over the whole life of the object stream being filtered,
+ * also across {@code reset()}, so these limits apply to everything that stream reads. A caller that
+ * wants them to apply to each message must read each message with its own stream, as
+ * {@link freerails.util.network.Connection} does.
+ *
  * @param maxDepth maximum object graph depth
- * @param maxReferences maximum number of object references
+ * @param maxReferences maximum number of object references read by the stream
  * @param maxStreamBytes maximum number of bytes read from the stream
  * @param maxArrayLength maximum length of any single array
  */

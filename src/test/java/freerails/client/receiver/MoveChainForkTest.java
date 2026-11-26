@@ -39,6 +39,19 @@ public class MoveChainForkTest extends TestCase {
     private static final Player PLAYER = new Player(0, "player0");
 
     /**
+     * Tests that a replaced map reaches the map listeners as one change of every tile.
+     */
+    public void testMapReplacedReportsWholeMap() {
+        MoveChainFork fork = new MoveChainFork();
+        List<Rectangle> changed = new ArrayList<>();
+        fork.addMapListener(changed::add);
+
+        fork.mapReplaced(new freerails.util.IntPoint2D(20, 10));
+
+        assertEquals(List.of(new Rectangle(0, 0, 20, 10)), changed);
+    }
+
+    /**
      * Tests that complete receivers get the container and split receivers get the components of
      * ordered and orthogonal containers.
      */

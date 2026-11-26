@@ -19,7 +19,7 @@
 package freerails.client;
 
 import freerails.client.receiver.MoveChainFork;
-import freerails.client.receiver.UntriedMoveReceiver;
+import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.player.Player;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.world.UnmodifiableWorld;
@@ -36,14 +36,17 @@ import java.util.Objects;
 /**
  * One loaded game as seen by the client: the world, the local player, the receivers that moves and
  * server commands are sent to, and the long-lived client properties. All parts are fixed at
- * construction; when a new world is loaded, a new instance is created.
+ * construction except the world: when the server's world of the same game replaces the client's
+ * (a resync), {@link #replaceWorld(UnmodifiableWorld)} swaps it in place, so the views and
+ * controllers that use this model root keep their state. When a new game is started or loaded,
+ * a new instance is created.
  */
 public class ModelRootImpl implements ModelRoot {
 
     private final ClientProperties properties;
-    private final UnmodifiableWorld world;
+    private final ReplaceableWorld world;
     private final Player player;
-    private final UntriedMoveReceiver moveReceiver;
+    private final ServerBoundMoveReceiver moveReceiver;
     private final ServerCommandReceiver serverCommandReceiver;
     private final MoveChainFork moveFork;
 
@@ -62,11 +65,11 @@ public class ModelRootImpl implements ModelRoot {
             ClientProperties properties,
             UnmodifiableWorld world,
             Player player,
-            UntriedMoveReceiver moveReceiver,
+            ServerBoundMoveReceiver moveReceiver,
             ServerCommandReceiver serverCommandReceiver,
             MoveChainFork moveFork) {
         this.properties = Objects.requireNonNull(properties, "properties");
-        this.world = Objects.requireNonNull(world, "world");
+        this.world = new ReplaceableWorld(Objects.requireNonNull(world, "world"));
         this.player = Objects.requireNonNull(player, "player");
         this.moveReceiver = Objects.requireNonNull(moveReceiver, "moveReceiver");
         this.serverCommandReceiver = Objects.requireNonNull(serverCommandReceiver, "serverCommandReceiver");
@@ -133,17 +136,14 @@ public class ModelRootImpl implements ModelRoot {
     }
 
     /**
-     * Checks the move of a move generator and passes the generator on to the move receiver.
+     * Passes a move generator on to the move receiver.
      *
      * @param moveGenerator the move generator
      * @return whether the generated move was applicable when it was checked
      */
     @Override
     public Status doPreMove(MoveGenerator moveGenerator) {
-        Move move = moveGenerator.generate(world);
-        Status status = moveReceiver.applicable(move);
-        moveReceiver.processMoveGenerator(moveGenerator);
-        return status;
+        return moveReceiver.processMoveGenerator(moveGenerator);
     }
 
     /**
@@ -168,13 +168,24 @@ public class ModelRootImpl implements ModelRoot {
     }
 
     /**
-     * Returns the loaded world.
+     * Returns the client's world. The returned object stays the same when the world is replaced,
+     * and then reads from the new world.
      *
-     * @return the loaded world
+     * @return the client's world
      */
     @Override
     public UnmodifiableWorld getWorld() {
         return world;
+    }
+
+    /**
+     * Replaces the world with the server's world of the same game. Unlike a new model root, this
+     * keeps the client properties, including the build track strategy.
+     *
+     * @param newWorld the server's world
+     */
+    public void replaceWorld(UnmodifiableWorld newWorld) {
+        world.replace(newWorld);
     }
 
     /**

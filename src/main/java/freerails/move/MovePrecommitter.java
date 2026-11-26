@@ -29,10 +29,15 @@ import org.tinylog.TaggedLogger;
 
 import java.io.Serializable;
 import java.util.LinkedList;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
- * The class pre-commits moves we intend to send to the server and either fully
- * commits or undoes them depending on the server's response. Note, this class
+ * The class pre-commits moves we intend to send to the server and matches the
+ * server's replies to them. Moves cannot be undone, so when the local world can
+ * no longer match the server's, for example after the server rejects a move that
+ * was pre-committed, it reports itself out of sync and the client replaces its
+ * world with the server's (see {@link #carryOverTo(World)}). Note, this class
  * does not actually send or receive moves, instead you should call
  * {@code toServer(.)} when a move has been sent to the server and
  * {@code fromServer(.)} when a Move or MoveStatus has been received from
@@ -52,19 +57,65 @@ public class MovePrecommitter {
      */
     public final LinkedList<Serializable> uncomitted = new LinkedList<>();
     private final World world;
+    private final Consumer<String> rejectionListener;
     /**
      * Whether the first move on the uncommitted list failed to go through on
      * the last try.
      */
     public boolean blocked = false;
+    private boolean outOfSync = false;
 
     /**
-     * Creates a move precommitter from the supplied values.
+     * Creates a move precommitter that tells no one about rejected moves.
      *
      * @param world the world whose state is used or updated
      */
     public MovePrecommitter(World world) {
+        this(world, reason -> {
+        });
+    }
+
+    /**
+     * Creates a move precommitter that reports the server's reason when the server rejects a move
+     * that was already applied locally. A move that was not applicable locally either is not
+     * reported, because its sender already learned that it failed.
+     *
+     * @param world the world whose state is used or updated
+     * @param rejectionListener receives the server's reason for each rejected pre-committed move
+     */
+    public MovePrecommitter(World world, Consumer<String> rejectionListener) {
         this.world = world;
+        this.rejectionListener = Objects.requireNonNull(rejectionListener, "rejectionListener");
+    }
+
+    /**
+     * Returns whether the local world may differ from the server's, so the client should
+     * replace it with the server's world.
+     *
+     * @return whether the local world is out of sync with the server's
+     */
+    public boolean isOutOfSync() {
+        return outOfSync;
+    }
+
+    /**
+     * Creates a precommitter for a world received from the server that keeps the moves and
+     * generators the server has not answered yet. The server handles them after it sent that
+     * world, so they are pre-committed again on it, in the order they were sent.
+     *
+     * @param newWorld the world received from the server
+     * @return the precommitter for the new world
+     */
+    public MovePrecommitter carryOverTo(World newWorld) {
+        MovePrecommitter next = new MovePrecommitter(newWorld, rejectionListener);
+
+        for (Serializable entry : precomitted) {
+            next.uncomitted.addLast(entry instanceof Pair<?, ?> pair ? (Serializable) pair.a() : entry);
+        }
+        next.uncomitted.addAll(uncomitted);
+        next.precommitMoves();
+
+        return next;
     }
 
     /**
@@ -78,27 +129,11 @@ public class MovePrecommitter {
 
     /**
      * Indicates that the server has processed a move we sent.
+     *
+     * @param status the server's verdict on the move
      */
     public void fromServer(Status status) {
-        precommitMoves();
-
-        if (!precomitted.isEmpty()) {
-            precomitted.removeFirst();
-
-            if (!status.isSuccess()) {
-                logger.info("Move rejected by server: " + status.getMessage());
-            }
-            return;
-        }
-
-        if (!status.isSuccess()) {
-            logger.debug("Clear the blockage " + status.getMessage());
-
-            if (!uncomitted.isEmpty()) {
-                uncomitted.removeFirst();
-                precommitMoves();
-            }
-        }
+        serverReplied(status, false);
     }
 
     /**
@@ -115,41 +150,77 @@ public class MovePrecommitter {
     }
 
     /**
-     * Performs the from server operation.
+     * Indicates that the server has processed a move generator we sent.
      *
-     * @param tryMoveStatus the try move status
+     * @param tryMoveStatus the server's verdict on the generated move
      */
     public void fromServer(TryMoveStatus tryMoveStatus) {
-        if (uncomitted.isEmpty()) {
-            logger.warn("Received a TryMoveStatus without any queued move generator.");
-            return;
-        }
+        serverReplied(tryMoveStatus.status, true);
+    }
 
-        Object queued = uncomitted.removeFirst();
-        if (!(queued instanceof MoveGenerator moveGenerator)) {
-            logger.warn("Received a TryMoveStatus for a non-generator queued move: " + queued.getClass().getName());
-            return;
-        }
+    /**
+     * Matches a server reply to the oldest move or generator sent. The server answers in the order
+     * it received them, and the pre-committed ones were all sent before the first one still waiting
+     * in the uncommitted list.
+     *
+     * @param status the server's verdict
+     * @param forGenerator whether the reply answers a move generator rather than a move
+     */
+    private void serverReplied(Status status, boolean forGenerator) {
+        precommitMoves();
 
-        if (tryMoveStatus.status.isSuccess()) {
-            logger.debug("PreMove accepted by server: " + tryMoveStatus);
-
-            Move move = moveGenerator.generate(world);
-            Status status = move.applicable(world);
-            move.apply(world);
+        if (!precomitted.isEmpty()) {
+            Serializable answered = precomitted.removeFirst();
+            warnIfMismatched(answered instanceof Pair, forGenerator);
 
             if (!status.isSuccess()) {
-                throw new IllegalStateException();
+                // The move stays applied locally because moves cannot be undone.
+                logger.info("Move rejected by server: " + status.getMessage());
+                outOfSync = true;
+                String reason = status.getMessage();
+                rejectionListener.accept(reason == null || reason.isBlank() ? "No reason given." : reason);
+            }
+            return;
+        }
+
+        if (uncomitted.isEmpty()) {
+            logger.warn("Received a server reply without any move or move generator waiting for one.");
+            return;
+        }
+
+        // The answered move was not applicable locally, so it has not been applied.
+        Serializable answered = uncomitted.removeFirst();
+        warnIfMismatched(answered instanceof MoveGenerator, forGenerator);
+
+        if (status.isSuccess()) {
+            // The server applied it and does not send it back to us.
+            Move move = answered instanceof MoveGenerator moveGenerator ? moveGenerator.generate(world) : (Move) answered;
+            Status localStatus = move.applicable(world);
+
+            if (localStatus.isSuccess()) {
+                move.apply(world);
+            } else {
+                logger.warn("Move accepted by server is not applicable locally: " + localStatus.getMessage());
+                outOfSync = true;
             }
         } else {
-            logger.info("PreMove rejected by server: " + tryMoveStatus.status.getMessage());
+            logger.debug("Clear the blockage " + status.getMessage());
         }
 
         precommitMoves();
     }
 
+    private static void warnIfMismatched(boolean answeredIsGenerator, boolean forGenerator) {
+        if (answeredIsGenerator != forGenerator) {
+            logger.warn("Server reply for a " + (forGenerator ? "move generator" : "move")
+                    + " answered a queued " + (answeredIsGenerator ? "move generator" : "move") + '.');
+        }
+    }
+
     /**
-     * Performs the precommit moves operation.
+     * Applies the queued moves and generated moves in order while they are applicable, and moves
+     * them to the pre-committed list. Stops at the first one that is not applicable, which stays
+     * queued and is not applied.
      */
     public void precommitMoves() {
         blocked = false;
@@ -159,9 +230,9 @@ public class MovePrecommitter {
 
             if (first instanceof Move move) {
                 Status status = move.applicable(world);
-                move.apply(world);
 
                 if (status.isSuccess()) {
+                    move.apply(world);
                     uncomitted.removeFirst();
                     precomitted.addLast(move);
                 } else {
@@ -170,11 +241,10 @@ public class MovePrecommitter {
             } else if (first instanceof MoveGenerator moveGenerator) {
                 Move move = moveGenerator.generate(world);
                 Status status = move.applicable(world);
-                move.apply(world);
 
                 if (status.isSuccess()) {
+                    move.apply(world);
                     uncomitted.removeFirst();
-
                     precomitted.addLast(new Pair<>(moveGenerator, move));
                 } else {
                     blocked = true;
@@ -184,31 +254,14 @@ public class MovePrecommitter {
     }
 
     /**
-     * Returns the server.
+     * Queues a move or move generator that has been sent to the server and
+     * pre-commits the queued moves that are applicable.
      *
-     * @param m the m
+     * @param m the move or move generator sent to the server
      */
     public void toServer(Serializable m) {
         uncomitted.addLast(m);
         precommitMoves();
-    }
-
-    /**
-     * Returns the server.
-     *
-     * @param moveGenerator the move generator
-     * @return the server
-     */
-    public Move toServer(MoveGenerator moveGenerator) {
-        uncomitted.addLast(moveGenerator);
-        precommitMoves();
-
-        if (blocked) {
-            return moveGenerator.generate(world);
-        }
-        Pair<?, ?> moveGeneratorAndMove = (Pair<?, ?>) precomitted.getLast();
-
-        return (Move) moveGeneratorAndMove.b();
     }
 
 }

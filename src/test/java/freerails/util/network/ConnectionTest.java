@@ -12,6 +12,8 @@ import freerails.util.TestUtils;
 import freerails.util.WorldGenerator;
 import junit.framework.TestCase;
 
+import java.io.DataOutputStream;
+import java.io.InvalidObjectException;
 import java.io.NotSerializableException;
 import java.io.Serializable;
 import java.net.ServerSocket;
@@ -25,6 +27,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.DeflaterOutputStream;
 
 /**
  * Tests connection behavior.
@@ -88,7 +91,7 @@ public class ConnectionTest extends TestCase {
 
     /**
      * Tests that resending a mutated object delivers its current state as a new
-     * object, which requires the stream to be reset after each message.
+     * object, because each message is serialized by its own stream.
      * @throws Exception if the test fails.
      */
     public void testResentMutatedObjectArrivesWithCurrentState() throws Exception {
@@ -120,11 +123,11 @@ public class ConnectionTest extends TestCase {
     }
 
     /**
-     * Tests that a failed send closes the connection, because the stream may
-     * hold a partially written message afterwards.
+     * Tests that a message that cannot be serialized fails before anything is
+     * written, so the connection stays usable.
      * @throws Exception if the test fails.
      */
-    public void testFailedSendClosesConnection() throws Exception {
+    public void testUnserializableMessageLeavesConnectionOpen() throws Exception {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
         Connection client = Connection.make(new InetSocketAddress(
@@ -138,17 +141,110 @@ public class ConnectionTest extends TestCase {
             } catch (NotSerializableException expected) {
                 // expected
             }
-            assertFalse(client.isOpen());
-            try {
-                client.sendObject("ping");
-                fail("A connection closed after a failed send must not accept messages.");
-            } catch (IllegalStateException expected) {
-                // expected
-            }
+            assertTrue(client.isOpen());
+            client.sendObject("ping");
+            assertEquals("ping", client.receiveObject());
         } finally {
             client.close();
             server.stopRunning();
         }
+    }
+
+    /**
+     * Tests that the deserialization limits apply to each message, so messages
+     * that together exceed them keep the connection open.
+     * @throws Exception if the test fails.
+     */
+    public void testLimitsApplyToEachMessage() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Future<Connection> serverConnectionFuture = executor.submit(() ->
+                    Connection.make(listener.accept()));
+            Connection client = Connection.make(new InetSocketAddress(
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+            Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
+
+            try {
+                // Ten messages of 150,000 references each: 1,500,000 in total, over the
+                // limit of 1,000,000 that each message must stay under.
+                ArrayList<String> message = strings(150_000);
+                for (int i = 0; i < 10; i++) {
+                    client.sendObject(message);
+                    assertEquals(message.size(), ((List<?>) serverConnection.receiveObject()).size());
+                }
+                assertTrue(serverConnection.isOpen());
+                assertNull(serverConnection.getReaderFailure());
+            } finally {
+                client.close();
+                serverConnection.close();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Tests that a single message over the reference limit is refused.
+     * @throws Exception if the test fails.
+     */
+    public void testMessageOverReferenceLimitIsRefused() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Future<Connection> serverConnectionFuture = executor.submit(() ->
+                    Connection.make(listener.accept()));
+            Connection client = Connection.make(new InetSocketAddress(
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+            Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
+
+            try {
+                client.sendObject(strings(1_100_000));
+                awaitConnectionClose(serverConnection);
+                assertNotNull(serverConnection.getReaderFailure());
+            } finally {
+                client.close();
+                serverConnection.close();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Tests that a block length outside the accepted range is refused before the
+     * block is read.
+     * @throws Exception if the test fails.
+     */
+    public void testInvalidBlockLengthIsRefused() throws Exception {
+        for (int length : new int[]{-1, 0, Connection.MAX_MESSAGE_BYTES + 1}) {
+            try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+                ExecutorService executor = Executors.newSingleThreadExecutor();
+                Future<Connection> serverConnectionFuture = executor.submit(() ->
+                        Connection.make(listener.accept()));
+                try (Socket raw = new Socket(InetAddress.getLoopbackAddress(), listener.getLocalPort())) {
+                    Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
+                    try {
+                        DataOutputStream out = new DataOutputStream(
+                                new DeflaterOutputStream(raw.getOutputStream(), true));
+                        out.writeInt(length);
+                        out.flush();
+
+                        awaitConnectionClose(serverConnection);
+                        assertTrue("Length " + length,
+                                serverConnection.getReaderFailure() instanceof InvalidObjectException);
+                    } finally {
+                        serverConnection.close();
+                    }
+                } finally {
+                    executor.shutdownNow();
+                }
+            }
+        }
+    }
+
+    private static ArrayList<String> strings(int count) {
+        ArrayList<String> strings = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            strings.add("s" + i);
+        }
+        return strings;
     }
 
     /**

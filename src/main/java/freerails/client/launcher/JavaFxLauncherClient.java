@@ -35,6 +35,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.network.command.ClientProperty;
 import freerails.util.ui.SoundManager;
+import javafx.util.Duration;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -215,10 +216,12 @@ public final class JavaFxLauncherClient extends FreerailsClient {
             properties.setProperty(ModelRootProperty.SERVER, "");
             actionRoot.setup(newModelRoot, currentRendererRoot);
 
-            BuildTrackController controller = new BuildTrackController(world, newModelRoot);
+            // Views and controllers read the model root's world, which a resync can replace in place.
+            UnmodifiableWorld clientWorld = newModelRoot.getWorld();
+            BuildTrackController controller = new BuildTrackController(clientWorld, newModelRoot);
             buildTrackController = controller;
-            DetailMapRenderer mainMap = new DetailMapRenderer(world, currentRendererRoot, newModelRoot);
-            var overviewMap = OverviewMapRenderer.getInstance(world, new Dimension(200, 200), currentRendererRoot.getTerrainColors());
+            DetailMapRenderer mainMap = new DetailMapRenderer(clientWorld, currentRendererRoot, newModelRoot);
+            var overviewMap = OverviewMapRenderer.getInstance(clientWorld, new Dimension(200, 200), currentRendererRoot.getTerrainColors());
             var cursor = new freerails.client.view.FreerailsCursor(properties, currentRendererRoot);
 
             JavaFxGameplayWindow window = Objects.requireNonNull(
@@ -239,6 +242,69 @@ public final class JavaFxLauncherClient extends FreerailsClient {
             }
             running.set(false);
         }
+    }
+
+    /**
+     * Shows the server's reason for rejecting a move the player already saw happen; the resync
+     * that follows takes the move back.
+     *
+     * @param reason the server's reason
+     */
+    @Override
+    protected void moveRejected(String reason) {
+        JavaFxGameplayWindow window = gameplayWindow;
+        if (window != null) {
+            window.showTransientMessage("Rejected by the server: " + reason, Duration.seconds(6));
+        }
+    }
+
+    /**
+     * Swaps the server's world of the same game into the existing views, so the map position, the
+     * build mode, and the other view state stay as they are. A route being dragged is cancelled,
+     * because it was planned on the old world. Falls back to rebuilding the views when the world
+     * does not fit them.
+     *
+     * @param world the world from the server
+     */
+    @Override
+    protected void worldResynchronized(World world) {
+        ModelRootImpl currentModelRoot = modelRoot;
+        if (!canReplaceInPlace(currentModelRoot, rendererRoot, world)) {
+            LOGGER.info("The server's world does not fit the current views; rebuilding them.");
+            newWorld(world);
+            return;
+        }
+
+        currentModelRoot.replaceWorld(world);
+        BuildTrackController controller = buildTrackController;
+        if (controller != null) {
+            controller.hide();
+        }
+        getMoveFork().mapReplaced(world.getMapSize());
+        // Refresh the date, cash, trains, and context tabs on this update.
+        lastStatusUpdate = 0;
+    }
+
+    /**
+     * Returns whether a world can replace the current one in place: it must be of the same game,
+     * so the views' renderers fit it, the map size is the same, and the local player is in it.
+     *
+     * @param currentModelRoot the current model root, or {@code null} before the first game
+     * @param currentRendererRoot the current renderer root, or {@code null} before the first game
+     * @param world the world from the server
+     * @return whether the world can be swapped into the existing views
+     */
+    static boolean canReplaceInPlace(
+            ModelRootImpl currentModelRoot, RendererRoot currentRendererRoot, UnmodifiableWorld world) {
+        if (currentModelRoot == null || currentRendererRoot == null || !currentRendererRoot.validate(world)) {
+            return false;
+        }
+        if (!currentModelRoot.getWorld().getMapSize().equals(world.getMapSize())) {
+            return false;
+        }
+        Player player = currentModelRoot.getPlayer();
+        return world.getPlayers().stream()
+                .anyMatch(candidate -> candidate.equals(player) && candidate.getName().equals(player.getName()));
     }
 
     /**

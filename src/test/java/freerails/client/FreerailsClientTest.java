@@ -31,8 +31,10 @@ import freerails.network.command.SetWorldCommandToClient;
 import freerails.server.FullServerGameModel;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 
 /**
@@ -117,6 +119,86 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         new AddPlayerMove(new Player(serverPlayers, "other")).apply(clientWorld);
         assertEquals(serverPlayers + 1, clientWorld.getPlayers().size());
         assertEquals(serverPlayers, serverWorld.getPlayers().size());
+    }
+
+    /**
+     * Tests that a client whose pre-committed move the server rejects asks for the server's world
+     * once, and replaces its own world with it as a resync of the same game.
+     * @throws Exception if the test fails.
+     */
+    public void testRejectedPrecommittedMoveResynchronizesWorld() throws Exception {
+        WorldCountingClient client = new WorldCountingClient();
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), "name", "password");
+        assertTrue(response.success());
+        assertMapsAndSaveGamesReceived(client);
+        assertConnectClientsEquals(client, Arrays.asList("name"));
+
+        server.setServerGameModel(new FullServerGameModel());
+        server.newGame(new ClasspathScenarioSource().getAvailableScenarioNames()[0]);
+        updateUntil(client, () -> client.worlds == 1);
+
+        // Applicable locally, but the server refuses moves only it may make.
+        World first = client.getWorld();
+        int players = first.getPlayers().size();
+        client.process(new AddPlayerMove(new Player(players, "Intruder")));
+        assertEquals(players + 1, first.getPlayers().size());
+
+        updateUntil(client, () -> client.resyncs == 1);
+        World resynchronized = client.getWorld();
+        assertNotSame(first, resynchronized);
+        assertEquals(players, resynchronized.getPlayers().size());
+        assertEquals(1, client.rejections.size());
+        assertTrue(client.rejections.get(0), client.rejections.get(0).contains("AddPlayerMove"));
+
+        // The client asked only once, so no further world arrives.
+        for (int i = 0; i < 20; i++) {
+            server.update();
+            client.update();
+            Thread.sleep(10);
+        }
+        assertEquals(1, client.resyncs);
+        assertEquals("A resync is not a new world.", 1, client.worlds);
+    }
+
+    /**
+     * Updates the server and the client until a condition holds.
+     *
+     * @param client the client to update
+     * @param condition the condition to wait for
+     * @throws InterruptedException if interrupted while waiting
+     */
+    private void updateUntil(FreerailsClient client, BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (!condition.getAsBoolean()) {
+            if (System.currentTimeMillis() > deadline) {
+                fail("Timed out waiting for the client.");
+            }
+            server.update();
+            client.update();
+            Thread.sleep(10);
+        }
+    }
+
+    /** Counts the new and the resynchronized worlds the client installs, and records rejections. */
+    private static final class WorldCountingClient extends FreerailsClient {
+        private int worlds;
+        private int resyncs;
+        private final List<String> rejections = new ArrayList<>();
+
+        @Override
+        protected void moveRejected(String reason) {
+            rejections.add(reason);
+        }
+
+        @Override
+        protected void newWorld(World world) {
+            worlds++;
+        }
+
+        @Override
+        protected void worldResynchronized(World world) {
+            resyncs++;
+        }
     }
 
     /**

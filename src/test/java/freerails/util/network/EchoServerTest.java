@@ -44,11 +44,8 @@ public class EchoServerTest extends TestCase {
         Connection c = Connection.make(address);
         assertTrue(c.isOpen());
 
-        try {
-            Thread.sleep(20);
-        } catch (InterruptedException ignored) {}
-
-        assertEquals(1, server.getNumberActiveConnections());
+        // Connections exchange no header, so the server may register this one a little later.
+        awaitActiveConnections(server, 1);
 
         String word = "ping";
         c.sendObject(word);

@@ -28,9 +28,9 @@ import freerails.util.Utils;
 import freerails.model.world.World;
 
 /**
- * An UntriedMoveReceiver that executes moves on the world object passed to its constructor.
+ * An ServerBoundMoveReceiver that executes moves on the world object passed to its constructor.
  */
-public class TestMoveReceiver implements UntriedMoveReceiver {
+public class TestMoveReceiver implements ServerBoundMoveReceiver {
 
     private final World world;
 
@@ -62,11 +62,15 @@ public class TestMoveReceiver implements UntriedMoveReceiver {
     }
 
     /**
-     * Performs process move generator.
+     * Applies the generated move to the world.
      * @param moveGenerator the move generator to use in the test.
+     * @return whether the generated move was applicable.
      */
     @Override
-    public void processMoveGenerator(MoveGenerator moveGenerator) {
-        process(moveGenerator.generate(world));
+    public Status processMoveGenerator(MoveGenerator moveGenerator) {
+        Move move = moveGenerator.generate(world);
+        Status status = move.applicable(world);
+        process(move);
+        return status;
     }
 }
