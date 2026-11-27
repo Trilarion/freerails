@@ -82,11 +82,6 @@ public final class ClientConstants {
      */
     public static final String SOUND_WHISTLE = PATH_SOUNDS + "whistle.wav";
 
-    /**
-     *
-     */
-    public static final String SOUND_TRAIN_CRASH = PATH_SOUNDS + "traincrash.wav";
-
     // View file locations
 
     /**

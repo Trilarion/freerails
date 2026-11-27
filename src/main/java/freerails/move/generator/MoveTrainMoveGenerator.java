@@ -109,7 +109,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         }
 
         Train train = world.getTrain(player, trainId);
-        TrainMotion trainMotion = train.findCurrentMotion(Double.MAX_VALUE);
+        TrainMotion trainMotion = train.getLastMotion();
 
         TrainState trainState = trainMotion.getTrainState();
 
@@ -196,7 +196,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         // Find the next vector.
         TileTransition nextVector = nextStep(world);
 
-        TrainMotion motion = MotionUtils.lastMotion(world, player, trainId);
+        TrainMotion motion = world.getTrain(player, trainId).getLastMotion();
         PositionOnTrack positionOnTrack = motion.getFinalPosition();
         TrackSection desiredTrackSection = new TrackSection(nextVector, positionOnTrack.getLocation());
 
@@ -217,7 +217,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                 // We need to wait for the track ahead to clear.
                 occupiedTracks.stopTrain(trainId);
                 // stop train
-                TrainMotion motion1 = MotionUtils.lastMotion(world, player, trainId);
+                TrainMotion motion1 = world.getTrain(player, trainId).getLastMotion();
                 Motion stopped = ConstantAccelerationMotion.STOPPED;
                 double duration = motion1.getDuration();
 
@@ -230,7 +230,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         }
         // Create a new train motion object.
         // next motion
-        TrainMotion motion1 = MotionUtils.lastMotion(world, player, trainId);
+        TrainMotion motion1 = world.getTrain(player, trainId).getLastMotion();
 
         Motion speeds = nextSpeeds(world, nextVector);
 
@@ -248,7 +248,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
      * @return the next speeds
      */
     public Motion nextSpeeds(UnmodifiableWorld world, TileTransition tileTransition) {
-        TrainMotion lastMotion = MotionUtils.lastMotion(world, player, trainId);
+        TrainMotion lastMotion = world.getTrain(player, trainId).getLastMotion();
 
         int wagons = world.getTrain(player, trainId).getNumberOfWagons();
         boolean detailedAcceleration = getMotionFidelity() == MotionFidelity.DETAILED_ACCELERATION;
@@ -274,7 +274,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
      */
     public TileTransition nextStep(UnmodifiableWorld world) {
         // Find current position.
-        TrainMotion currentMotion = MotionUtils.lastMotion(world, player, trainId);
+        TrainMotion currentMotion = world.getTrain(player, trainId).getLastMotion();
         PositionOnTrack currentPosition = currentMotion.getFinalPosition();
         // Find targets
         IntPoint2D targetPoint = TrainUtils.getTargetLocation(world, player, trainId);

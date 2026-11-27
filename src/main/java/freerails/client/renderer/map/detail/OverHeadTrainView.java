@@ -19,21 +19,18 @@
 package freerails.client.renderer.map.detail;
 
 import freerails.client.ClientConstants;
-import freerails.client.renderer.map.MapCoordinateAdapter;
-import freerails.model.ModelConstants;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.motion.TrainMotion;
-import freerails.util.BidirectionalIterator;
-import freerails.util.IntPoint2D;
-import freerails.util.ui.Painter;
-import freerails.util.ui.SoundManager;
-import freerails.client.renderer.RendererRoot;
-import freerails.client.renderer.TrainRenderer;
 import freerails.client.ClientProperties;
 import freerails.client.ModelRootProperty;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.model.player.Player;
+import freerails.client.renderer.RendererRoot;
+import freerails.client.renderer.TrainRenderer;
+import freerails.client.renderer.map.MapCoordinateAdapter;
+import freerails.model.operations.train.Train;
+import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.motion.TrainPositionOnMap;
+import freerails.model.player.Player;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.util.IntPoint2D;
+import freerails.util.ui.Painter;
 
 import java.awt.*;
 
@@ -44,15 +41,14 @@ public class OverHeadTrainView implements Painter {
 
     private final TrainRenderer trainPainter;
     private final UnmodifiableWorld world;
-    private final SoundManager soundManager = SoundManager.getInstance();
     private final ClientProperties properties;
 
     /**
-     * Creates a over head train view instance.
+     * Creates an overhead train view.
      *
      * @param world the game world being queried
-     * @param rendererRoot the renderer root parameter
-     * @param properties the client properties
+     * @param rendererRoot provides the engine and wagon images
+     * @param properties the client properties holding the current sub-tick time
      */
     public OverHeadTrainView(UnmodifiableWorld world, RendererRoot rendererRoot, ClientProperties properties) {
         this.world = world;
@@ -61,74 +57,64 @@ public class OverHeadTrainView implements Painter {
     }
 
     /**
-     * Performs the paint operation.
+     * Paints every train that is at least partly inside the visible rectangle.
      *
      * @param g the graphics context used for drawing
-     * @param newVisibleRectangle the new visible rectangle parameter
+     * @param newVisibleRectangle the visible part of the map in pixels
      */
     @Override
     public void paint(Graphics2D g, Rectangle newVisibleRectangle) {
-        g.setColor(Color.BLUE);
-        g.setStroke(new BasicStroke(10));
-
-        Double time = (Double) properties.getProperty(ModelRootProperty.TIME);
+        double time = (Double) properties.getProperty(ModelRootProperty.TIME);
 
         for (Player player : world.getPlayers()) {
-            for (Train train: world.getTrains(player)) {
-                TrainPositionOnMap pos = findPosition(time, newVisibleRectangle, world, player, train.getId());
-                if (pos == null) continue;
-                if (TrainPositionOnMap.isCrashSite() && TrainPositionOnMap.getFrameCt() <= ModelConstants.TRAIN_CRASH_FRAMES_COUNT) {
-                    // TODO reimplement trainPainter.paintTrainCrash(g, pos);
-                    if (TrainPositionOnMap.getFrameCt() == 1) {
-                        soundManager.playSound(ClientConstants.SOUND_TRAIN_CRASH, 1);
-                    }
-                } else {
-                    trainPainter.paintTrain(g, train, pos);
+            for (Train train : world.getTrains(player)) {
+                TrainPositionOnMap position = findPosition(train, time);
+                if (newVisibleRectangle.intersects(pixelBounds(position))) {
+                    trainPainter.paintTrain(g, train, position);
                 }
             }
         }
     }
 
+    /**
+     * Returns where a train is at a time.
+     *
+     * <p>A time before the start of the current motion (a gap between two motions or a time
+     * before the first one) yields the motion's start position; a time after its end yields
+     * its end position.
+     *
+     * @param train the train
+     * @param time game time in ticks, including the fraction since the last tick
+     * @return the train's position at that time
+     */
+    static TrainPositionOnMap findPosition(Train train, double time) {
+        TrainMotion motion = train.findCurrentMotion(time);
+        double elapsed = Math.clamp(time - motion.getStartTime(), 0.0d, motion.getDuration());
+        return motion.getStateAtTime(elapsed);
+    }
 
     /**
-     * Performs the find position operation.
+     * Returns the pixel area a train may cover when painted.
      *
-     * @param time the time parameter
-     * @param view the view parameter
-     * @return the position produced by this method
+     * <p>Each engine and wagon image is a tile-sized square centered on the track, so the
+     * bounds of the train's points are grown by half a tile on every side.
+     *
+     * @param position the train's position in model coordinates
+     * @return the bounds in map pixels
      */
-    public static TrainPositionOnMap findPosition(double time, Rectangle view, UnmodifiableWorld world, Player player, int trainId) {
-        BidirectionalIterator<TrainMotion> bidirectionalIterator = world.getTrain(player, trainId).getActivities();
-
-        // TODO why starting at the end and going backwards?
-        // goto last
-        bidirectionalIterator.gotoLast();
-        TrainMotion trainMotion = bidirectionalIterator.previous();
-        // search backwards
-        while (trainMotion.getStartTime() + trainMotion.getDuration() >= time && bidirectionalIterator.hasPrevious()) {
-            trainMotion = bidirectionalIterator.previous();
+    static Rectangle pixelBounds(TrainPositionOnMap position) {
+        Rectangle bounds = new Rectangle();
+        for (int i = 0; i < position.getLength(); i++) {
+            IntPoint2D pixel = MapCoordinateAdapter.modelToPixel(position.getP(i));
+            if (i == 0) {
+                bounds.setLocation(pixel.x(), pixel.y());
+            } else {
+                bounds.add(pixel.x(), pixel.y());
+            }
         }
-        boolean afterFinish = trainMotion.getStartTime() + trainMotion.getDuration() < time;
-        while (afterFinish && bidirectionalIterator.hasNext()) {
-            trainMotion = bidirectionalIterator.next();
-            afterFinish = trainMotion.getStartTime() + trainMotion.getDuration() < time;
-        }
-        double dt = time - trainMotion.getStartTime();
-        dt = Math.min(dt, trainMotion.getDuration());
-
-        IntPoint2D start = trainMotion.getPath().getStart();
-        int trainLength = trainMotion.getTrainLength();
-        IntPoint2D startPixels = MapCoordinateAdapter.tileOrigin(start);
-        int trainLengthPixels = MapCoordinateAdapter.modelDistanceToPixel(trainLength);
-        Rectangle trainBox = new Rectangle(
-                startPixels.x() - trainLengthPixels * 2,
-                startPixels.y() - trainLengthPixels * 2,
-                trainLengthPixels * 4,
-                trainLengthPixels * 4);
-        if (!view.intersects(trainBox)) {
-            return null; // TODO what does the condition and the return mean
-        }
-        return trainMotion.getStateAtTime(dt);
+        int margin = ClientConstants.TILE_PIXEL_SIZE / 2;
+        bounds.grow(margin, margin);
+        return bounds;
     }
 
 }

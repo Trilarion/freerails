@@ -181,7 +181,7 @@ public class TrainStopsHandler implements Serializable {
             int newLength = resultingConfiguration.getLength();
             // has the trains length increased?
             if (newLength > oldLength) {
-                TrainMotion trainMotion = train.findCurrentMotion(Double.MAX_VALUE);
+                TrainMotion trainMotion = train.getLastMotion();
                 PathOnTiles path = trainMotion.getPath();
                 // The path must hold the longer train.
                 path = TrainUtils.lengthenPath(world, path, newLength);

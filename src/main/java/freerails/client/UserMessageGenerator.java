@@ -21,7 +21,6 @@ package freerails.client;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.operations.station.Station;
-import freerails.model.operations.train.motion.MotionUtils;
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
@@ -169,14 +168,14 @@ public class UserMessageGenerator implements MoveReceiver {
         Set<Integer> movingTrains = new LinkedHashSet<>();
         for (Move leaf : leaves) {
             if (leaf instanceof AddTrainMotionMove motionMove && motionMove.player().equals(player)
-                    && MotionUtils.isMovement(motionMove.activity())) {
+                    && motionMove.activity().isMovement()) {
                 movingTrains.add(motionMove.trainId());
             }
         }
 
         UnmodifiableWorld world = modelRoot.getWorld();
         for (int trainId : movingTrains) {
-            if (MotionUtils.latestMovementLeavesStation(world, player, trainId)) {
+            if (world.getTrain(player, trainId).latestMovementLeavesStation()) {
                 soundPlayer.accept(ClientConstants.SOUND_WHISTLE, 0);
             }
         }

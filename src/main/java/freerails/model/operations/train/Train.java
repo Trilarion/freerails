@@ -69,15 +69,6 @@ public class Train extends Identifiable {
     }
 
     /**
-     * Replaces the activities with the remaining elements of the supplied iterator.
-     *
-     * @param iterator iterator positioned before the activities to copy
-     */
-    public void setActivities(BidirectionalIterator<TrainMotion> iterator) {
-        runtimeState.setActivities(iterator);
-    }
-
-    /**
      * Does not start before the last activity has ended.
      *
      * @param activity activity to append; it is delayed until the previous activity ends
@@ -195,6 +186,27 @@ public class Train extends Identifiable {
      */
     public TrainMotion findCurrentMotion(double time) {
         return runtimeState.findCurrentMotion(time);
+    }
+
+    /**
+     * Returns whether the train's latest movement is a departure: it starts from a stop at a
+     * station or it is the train's first movement.
+     *
+     * @return {@code true} if the latest movement directly follows a station stop or no earlier
+     *         movement exists
+     */
+    public boolean latestMovementLeavesStation() {
+        return runtimeState.latestMovementLeavesStation();
+    }
+
+    /**
+     * Returns the latest activity, which is the one the train ends up in.
+     *
+     * @return last train motion
+     * @throws IllegalStateException if the train has no activities
+     */
+    public TrainMotion getLastMotion() {
+        return runtimeState.getLastMotion();
     }
 
     /**

@@ -34,7 +34,6 @@ import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.BidirectionalIterator;
 import freerails.util.IntPoint2D;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
@@ -304,14 +303,9 @@ public final class TrainUtils {
      */
     public static boolean isUpdateDue(UnmodifiableWorld world, Player player, int trainId) {
         Time currentTime = world.getClock().getCurrentTime();
-        BidirectionalIterator<TrainMotion> bidirectionalIterator = world.getTrain(player, trainId).getActivities();
-        bidirectionalIterator.gotoLast();
-
-        TrainMotion lastMotion = bidirectionalIterator.previous();
-        double finishTime = lastMotion.getStartTime() + lastMotion.getDuration();
-
         Train train = world.getTrain(player, trainId);
-        TrainMotion trainMotion = train.findCurrentMotion(finishTime);
+        TrainMotion trainMotion = train.getLastMotion();
+        double finishTime = trainMotion.getStartTime() + trainMotion.getDuration();
         TrainState trainState = trainMotion.getTrainState();
 
         if (trainState == TrainState.WAITING_FOR_FULL_LOAD) {
@@ -355,7 +349,7 @@ public final class TrainUtils {
      */
     public static boolean keepWaiting(UnmodifiableWorld world, Player player, int trainId) {
         Train train = world.getTrain(player, trainId);
-        TrainMotion trainMotion = train.findCurrentMotion(Double.MAX_VALUE);
+        TrainMotion trainMotion = train.getLastMotion();
         Integer stationId = StationUtils.getStationId(world, player, trainMotion.getFinalPosition().getLocation());
         if (stationId == null) return false;
         TrainState trainState = trainMotion.getTrainState();

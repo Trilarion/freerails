@@ -18,7 +18,10 @@
 
 package freerails.model.operations.train;
 
+import freerails.model.ModelConstants;
 import freerails.model.operations.train.schedule.ScheduleState;
+import freerails.model.terrain.TileTransition;
+import freerails.util.IntPoint2D;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.world.TestTrainMotion;
 import freerails.util.TestUtils;
@@ -96,5 +99,107 @@ public class TrainTest extends TestCase {
 
         assertEquals(10.0, train.findCurrentMotion(14).getStartTime(), 0.0);
         assertEquals(15.0, train.findCurrentMotion(15).getStartTime(), 0.0);
+    }
+
+    /**
+     * Tests that the current motion is the latest one started by the requested time, including
+     * times in a gap between motions and before the first motion.
+     */
+    public void testFindCurrentMotionAcrossGapsAndBounds() {
+        Train train = new Train(1, 1);
+        train.addActivity(TestTrainMotion.of(10, 5));
+        train.addActivity(TestTrainMotion.of(20, 5));
+        train.addActivity(TestTrainMotion.of(25, 5));
+
+        assertEquals(10.0, train.findCurrentMotion(0).getStartTime(), 0.0);
+        assertEquals(10.0, train.findCurrentMotion(10).getStartTime(), 0.0);
+        assertEquals(10.0, train.findCurrentMotion(17).getStartTime(), 0.0);
+        assertEquals(20.0, train.findCurrentMotion(20).getStartTime(), 0.0);
+        assertEquals(25.0, train.findCurrentMotion(25).getStartTime(), 0.0);
+        assertEquals(25.0, train.findCurrentMotion(Double.MAX_VALUE).getStartTime(), 0.0);
+    }
+
+    /**
+     * Tests which latest movements count as departures: after a station stop, after waiting for a
+     * full load, and the first movement after the initial placement, ignoring stationary
+     * activities recorded after the movement.
+     */
+    public void testLatestMovementLeavesStation() {
+        assertFalse(trainWith().latestMovementLeavesStation());
+        assertFalse(trainWith(placement()).latestMovementLeavesStation());
+
+        assertTrue(trainWith(movement()).latestMovementLeavesStation());
+        assertTrue(trainWith(placement(), movement()).latestMovementLeavesStation());
+        assertFalse(trainWith(placement(), movement(), movement()).latestMovementLeavesStation());
+
+        assertTrue(trainWith(placement(), movement(), stationary(TrainState.STOPPED_AT_STATION), movement())
+                .latestMovementLeavesStation());
+        assertTrue(trainWith(movement(), stationary(TrainState.WAITING_FOR_FULL_LOAD), movement())
+                .latestMovementLeavesStation());
+        assertTrue(trainWith(movement(), stationary(TrainState.STOPPED_AT_STATION), movement(),
+                stationary(TrainState.STOPPED_AT_STATION)).latestMovementLeavesStation());
+
+        // A stationary activity that is not a station stop does not make a later movement a departure.
+        assertFalse(trainWith(placement(), movement(), placement(), movement()).latestMovementLeavesStation());
+    }
+
+    /**
+     * Creates a train with the given activities.
+     *
+     * @param activities activities in order
+     * @return the train
+     */
+    private static Train trainWith(TrainMotion... activities) {
+        Train train = new Train(1, 1);
+        for (TrainMotion activity : activities) {
+            train.addActivity(activity);
+        }
+        return train;
+    }
+
+    /** Returns a motion that moves the train. */
+    private static TrainMotion movement() {
+        return TestTrainMotion.of(0, 5);
+    }
+
+    /** Returns a stationary motion like the one that places a new train. */
+    private static TrainMotion placement() {
+        return stationary(TrainState.READY, 0);
+    }
+
+    /**
+     * Returns a stationary motion with some duration in the given state.
+     *
+     * @param state the train state
+     * @return the motion
+     */
+    private static TrainMotion stationary(TrainState state) {
+        return stationary(state, 3);
+    }
+
+    /**
+     * Returns a stationary motion.
+     *
+     * @param state the train state
+     * @param duration the duration
+     * @return the motion
+     */
+    private static TrainMotion stationary(TrainState state, double duration) {
+        PathOnTiles path = new PathOnTiles(new IntPoint2D(0, 0), List.of(TileTransition.EAST));
+        return new TrainMotion(path, ModelConstants.WAGON_LENGTH, duration, state);
+    }
+
+    /**
+     * Tests that the last motion is the latest activity and that a train without activities has none.
+     */
+    public void testGetLastMotion() {
+        Train train = new Train(1, 1);
+        TestUtils.assertThrows(IllegalStateException.class, train::getLastMotion);
+        TestUtils.assertThrows(IllegalStateException.class, () -> train.findCurrentMotion(0));
+
+        train.addActivity(TestTrainMotion.of(10, 5));
+        train.addActivity(TestTrainMotion.of(20, 5));
+
+        assertEquals(20.0, train.getLastMotion().getStartTime(), 0.0);
     }
 }

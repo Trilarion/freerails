@@ -217,16 +217,6 @@ public class TrainPositionOnMap implements Serializable {
         return aHead.equals(bTail);
     }
 
-    /** Returns whether the current location is a crash site; this implementation always returns {@code false}. */
-    public static boolean isCrashSite() {
-        return false;
-    }
-
-    /** Returns the number of animation frames associated with a position; currently always {@code 1}. */
-    public static int getFrameCt() {
-        return 1;
-    }
-
     /**
      * Joins {@code b} to the head of {@code a}, removing the shared endpoint.
      *

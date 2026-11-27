@@ -28,7 +28,6 @@ import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.operations.station.Station;
 import freerails.model.operations.station.StationDemand;
 import freerails.model.operations.train.TrainState;
-import freerails.model.operations.train.motion.MotionUtils;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.TrainOrder;
@@ -101,6 +100,19 @@ public class UserMessageGeneratorTest extends TestCase {
         addTrain.apply(world);
 
         generator = new UserMessageGenerator(modelRoot, (sound, loops) -> sounds.add(sound));
+    }
+
+    /**
+     * Tests that a new train whistles when it first sets off, and not while it keeps moving.
+     */
+    public void testWhistlesWhenNewTrainFirstDeparts() {
+        TrainMotion motion = moveTrain();
+        assertTrue(motion.isMovement());
+        assertEquals(List.of(ClientConstants.SOUND_WHISTLE), sounds);
+
+        motion = moveTrain();
+        assertTrue(motion.isMovement());
+        assertEquals(List.of(ClientConstants.SOUND_WHISTLE), sounds);
     }
 
     /**
@@ -217,7 +229,7 @@ public class UserMessageGeneratorTest extends TestCase {
      * @return the train's latest motion
      */
     private TrainMotion moveTrain() {
-        TrainMotion last = MotionUtils.lastMotion(world, player, 0);
+        TrainMotion last = world.getTrain(player, 0).getLastMotion();
         Time finishTime = new Time((int) Math.floor(last.getStartTime() + last.getDuration()));
         while (world.getClock().getCurrentTime().compareTo(finishTime) < 0) {
             world.getClock().advanceTime();

@@ -374,6 +374,15 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
         return trainState;
     }
 
+    /**
+     * Returns whether this activity moves the train, as opposed to keeping it stationary.
+     *
+     * @return {@code true} if the train travels during this activity
+     */
+    public boolean isMovement() {
+        return trainState == TrainState.READY && getDuration() > 0;
+    }
+
     /** Returns the engine's initial distance along the route. */
     public double getInitialPosition() {
         return initialPosition;

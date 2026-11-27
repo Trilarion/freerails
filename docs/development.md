@@ -356,6 +356,37 @@ Train path finding works on a graph whose nodes are tiles and whose edges are
 track pieces. When the player builds a longer stretch of new track, the route
 is also planned by path finding over candidate track pieces.
 
+### Planned: train crashes
+
+Train crashes are not modelled yet. Trains currently pass through each other,
+which matches the "No Collision Operation" mode of the specification
+(`docs/specification_rt1.md`). Collisions belong to dispatcher operation, where
+trains obey block signals, so crashes depend on signals being implemented first.
+`TrainState.CRASHED` exists (and is part of the savegame format) but is never set.
+The explosion frames (`graphics/explosion/explode1.png` to `explode15.png`) and the
+sound `sounds/traincrash.wav` are kept as resources but are not loaded by any code.
+
+A crash feature needs:
+
+- Detection on the server: find conflicts between trains (and other causes such
+  as washed-out bridges) while trains move, and apply a move that sets the
+  affected trains to `CRASHED` and records the game time of the crash.
+- Terrain changes that remove track, such as a flood turning land into water:
+  combine the track (and station) removal moves with a `ChangeTileMove`.
+  `ChangeTileMove` itself never changes track and is refused when the kept
+  track is not allowed on the new terrain.
+- Crash state in the motion model: carry the crash and its time in `TrainMotion`
+  and `TrainPositionOnMap` so that every client sees the same state.
+- Time-based animation: the client derives the explosion frame from the game time
+  since the crash, never from a counter changed while painting, so the animation
+  does not depend on the repaint rate.
+- One-time sound: play the crash sound once per crash event, for example when the
+  client receives the move, not from the paint loop.
+- Rendering: a crash painter in `TrainRenderer` that loads the explosion frames
+  through `RendererRoot` and draws them along the train's position.
+- Consequences: decide what happens to a crashed train afterwards (removal,
+  lost cargo, costs, a newspaper headline) and how players are notified.
+
 ## Development and code style
 
 ### Code and tests

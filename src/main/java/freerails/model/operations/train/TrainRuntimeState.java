@@ -49,18 +49,6 @@ public final class TrainRuntimeState implements Serializable {
     }
 
     /**
-     * Replaces the activities with the remaining elements of the supplied iterator.
-     *
-     * @param iterator iterator positioned before the activities to copy
-     */
-    public void setActivities(BidirectionalIterator<TrainMotion> iterator) {
-        activities.clear();
-        while (iterator.hasNext()) {
-            activities.add(iterator.next());
-        }
-    }
-
-    /**
      * Appends an activity, delaying it until the previous activity ends.
      *
      * @param activity activity to append
@@ -118,14 +106,63 @@ public final class TrainRuntimeState implements Serializable {
             throw new IllegalStateException("Train has no activities.");
         }
 
-        TrainMotion previous = activities.getFirst();
-        for (TrainMotion activity : activities) {
-            if (time < activity.getStartTime()) {
-                break;
+        // Search from the end: the history only grows and queries are usually about the present,
+        // which is covered by the last or one of the last activities.
+        for (int i = activities.size() - 1; i > 0; i--) {
+            TrainMotion activity = activities.get(i);
+            if (activity.getStartTime() <= time) {
+                return activity;
             }
-            previous = activity;
         }
-        return previous;
+        return activities.getFirst();
+    }
+
+    /**
+     * Returns whether the train's latest movement is a departure: it starts from a stop at a
+     * station or it is the train's first movement. Stationary activities recorded after the
+     * movement, such as a path lengthened for added wagons, are ignored.
+     *
+     * @return {@code true} if the latest movement directly follows a station stop or no earlier
+     *         movement exists
+     */
+    public boolean latestMovementLeavesStation() {
+        // Find the latest movement.
+        int movement = activities.size() - 1;
+        while (movement >= 0 && !activities.get(movement).isMovement()) {
+            movement--;
+        }
+        if (movement < 0) {
+            return false;
+        }
+
+        if (movement > 0) {
+            TrainState stateBefore = activities.get(movement - 1).getTrainState();
+            if (stateBefore == TrainState.STOPPED_AT_STATION || stateBefore == TrainState.WAITING_FOR_FULL_LOAD) {
+                return true;
+            }
+        }
+
+        // A first movement is a departure; only stationary activities, such as the initial
+        // placement of a new train, may precede it. The walk ends at the previous movement.
+        for (int i = movement - 1; i >= 0; i--) {
+            if (activities.get(i).isMovement()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns the latest activity, which is the one the train ends up in.
+     *
+     * @return last train motion
+     * @throws IllegalStateException if the train has no activities
+     */
+    public TrainMotion getLastMotion() {
+        if (activities.isEmpty()) {
+            throw new IllegalStateException("Train has no activities.");
+        }
+        return activities.getLast();
     }
 
     /**
