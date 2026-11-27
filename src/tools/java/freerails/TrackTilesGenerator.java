@@ -18,6 +18,7 @@
 
 package freerails;
 
+import freerails.client.TileSetMetadata;
 import freerails.client.renderer.track.TrackPieceRendererImpl;
 import freerails.io.GsonManager;
 import freerails.model.track.TrackType;
@@ -25,19 +26,15 @@ import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackConfiguration;
 
 import javax.imageio.ImageIO;
-import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.io.Serial;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 
@@ -46,126 +43,100 @@ import java.util.SortedSet;
  *
  * <p>The tiles are written as PNG files below an output directory, by default
  * {@code build/track-tiles} relative to the working directory, using the same
- * relative names the game loads from {@code freerails/client/graphics/}.
+ * relative names the game loads from {@code freerails/client/graphics/}. Each
+ * image is two tiles of the size set in {@code tile-set.properties}.
  */
-class TrackTilesGenerator extends JPanel {
+final class TrackTilesGenerator {
 
-    @Serial
-    private static final long serialVersionUID = 3618982273966487859L;
-    private static final int TILE_SIZE = 60;
+    /**
+     * Edge length of the area {@link TrackRenderer} draws a track piece in.
+     */
+    private static final int DRAWING_SIZE = 2 * (int) TrackRenderer.TILE_SIZE;
     private static final Path DEFAULT_OUTPUT_DIRECTORY = Path.of("build", "track-tiles");
+
+    /**
+     * Tiles are drawn this many times larger and then shrunk with averaging,
+     * which gives smoother edges than antialiasing alone.
+     */
+    private static final int SUPERSAMPLING = 4;
+
+    /**
+     * Offset of the shadow to the lower right, in pixels of the written image,
+     * and its opacity relative to the shape that casts it.
+     */
+    private static final int SHADOW_OFFSET = 1;
+    private static final double SHADOW_OPACITY = 0.35;
+
+    /**
+     * Edge length of the written images: two tiles of the game's tile set, the
+     * size the game draws track pieces at.
+     */
+    private final int imageSize = 2 * TileSetMetadata.loadDefault().tilePixelSize();
 
     /**
      * Generated tiles keyed by their relative filename.
      */
     private final Map<String, BufferedImage> tiles = new LinkedHashMap<>();
 
-    /**
-     * Generated tiles per track type name, in display order.
-     */
-    private final Map<String, List<BufferedImage>> rows = new LinkedHashMap<>();
-
-    private final Path outputDirectory;
-
     private final SortedSet<TrackType> rules;
 
-    private final TrackRenderer tr;
+    private final TrackRenderer tr = new TrackRenderer();
 
     /**
-     * Loads the track types, generates their tile images and writes them.
+     * Loads the track types.
      *
-     * @param outputDirectory the directory the tile images are written to
+     * @throws IOException if the track types cannot be read
      */
-    private TrackTilesGenerator(Path outputDirectory) {
-        this.outputDirectory = outputDirectory;
-        tr = new TrackRenderer();
-
-        // load track types
+    private TrackTilesGenerator() throws IOException {
         URL url = TrackTilesGenerator.class.getResource("/freerails/data/scenario/track_types.json");
         try {
-            File file = new File(url.toURI());
-            rules = GsonManager.loadTrackTypes(file);
-        } catch (URISyntaxException | IOException e) {
-            throw new RuntimeException(e);
+            rules = GsonManager.loadTrackTypes(new File(url.toURI()));
+        } catch (URISyntaxException e) {
+            throw new IOException(e);
         }
-
-        generateTiles();
     }
 
     /**
-     * Generates and writes the track tiles and opens a window displaying them.
+     * Generates the track tiles and writes them as PNG files.
      *
      * @param args optionally the output directory; defaults to
      *        {@code build/track-tiles}
+     * @throws IOException if the track types cannot be read or a tile cannot
+     *         be written
      */
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Path outputDirectory = args.length > 0 ? Path.of(args[0]) : DEFAULT_OUTPUT_DIRECTORY;
-
-        JFrame frame = new JFrame();
-        JScrollPane scrollPane = new JScrollPane();
-        frame.add(scrollPane);
-        TrackTilesGenerator trackTilesGenerator = new TrackTilesGenerator(outputDirectory);
-        trackTilesGenerator.setPreferredSize(trackTilesGenerator.getSize4Panel());
-        scrollPane.setViewportView(trackTilesGenerator);
-        frame.setSize(500, 500);
-
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setVisible(true);
+        TrackTilesGenerator generator = new TrackTilesGenerator();
+        generator.generateTiles();
+        generator.writeTiles(outputDirectory);
     }
 
     /**
-     * Generates and writes tile images for every legal track configuration.
+     * Generates tile images for every legal track configuration.
      */
     private void generateTiles() {
-
         for (TrackType rule : rules) {
-            TrackCategory category = rule.getCategory();
-            Image icon;
-            if (category == TrackCategory.BRIDGE || category == TrackCategory.STATION) {
-                tr.setIcon(rule.getName());
-                icon = tr.icon;
-            } else {
-                icon = null;
-            }
-            tr.tunnel = category == TrackCategory.TUNNEL;
+            tr.style = rule.getCategory() == TrackCategory.TUNNEL ? TrackRenderer.Style.TUNNEL : TrackRenderer.Style.TRACK;
             tr.doubleTrack = rule.isDouble();
-            addTiles(rule.getName(), rule, icon);
+            addTiles(rule.getName(), rule);
         }
         generateExtraTiles();
-        try {
-            writeTiles();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
     }
 
     /**
      * Generates tiles for track types that have graphics but no entry in
      * {@code track_types.json}. Each borrows the legal configurations of an
-     * existing type: a ferry-boat route is single track drawn in blue with the
-     * layouts of double track, a signal tower is standard track with a label
-     * and the layouts of a tunnel.
+     * existing type: a ferry-boat route is a lane on the water with the
+     * layouts of double track, a signal tower is standard track with a cabin
+     * beside it and the layouts of a tunnel.
      */
     private void generateExtraTiles() {
-        tr.tunnel = false;
         tr.doubleTrack = false;
 
-        tr.sleepersColor = new Color(72, 30, 77);
-        tr.railsColor = new Color(119, 133, 192);
-        addTiles("ferry-boat route", rule("double track"), null);
-        tr.sleepersColor = TrackRenderer.SLEEPERS_COLOR;
-        tr.railsColor = TrackRenderer.RAILS_COLOR;
-
-        BufferedImage label = new BufferedImage(27, 21, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = label.createGraphics();
-        g.setColor(Color.BLACK);
-        g.fillRect(0, 0, label.getWidth(), label.getHeight());
-        g.setColor(Color.WHITE);
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 9));
-        g.drawString("Signal", 1, 9);
-        g.drawString("Tower", 1, 19);
-        g.dispose();
-        addTiles("signal tower", rule("tunnel"), label);
+        tr.style = TrackRenderer.Style.FERRY;
+        addTiles("ferry-boat route", rule("double track"));
+        tr.style = TrackRenderer.Style.TRACK;
+        addTiles("signal tower", rule("tunnel"));
     }
 
     /**
@@ -182,33 +153,112 @@ class TrackTilesGenerator extends JPanel {
 
     /**
      * Draws a tile for every configuration the given track type allows, using
-     * the current settings of the track renderer.
+     * the current settings of the track renderer and the structure that goes
+     * with the name, such as a bridge or a station.
      *
-     * @param name the name used for the tile files and the display row
+     * @param name the track type name, also used for the tile files
      * @param layouts the track type whose legal configurations are drawn
-     * @param icon the image drawn in the center of each tile, or {@code null}
      */
-    private void addTiles(String name, TrackType layouts, Image icon) {
-        List<BufferedImage> row = new ArrayList<>();
+    private void addTiles(String name, TrackType layouts) {
+        TrackStructures.Structure structure = TrackStructures.Structure.forTrackType(name);
+        int largeSize = imageSize * SUPERSAMPLING;
         for (int i = 0; i < 256; i++) {
             if (layouts.testTrackPieceLegality(i)) {
-                BufferedImage tile = new BufferedImage(TILE_SIZE, TILE_SIZE, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D g2 = tile.createGraphics();
-                tr.paintTrackConf(g2, TrackConfiguration.from8bitTemplate(i));
-
-                // Draw icon. Used for bridges, stations and signal towers.
-                if (null != icon) {
-                    int x = TILE_SIZE / 2 - icon.getWidth(null) / 2;
-                    int y = TILE_SIZE / 2 - icon.getHeight(null) / 2;
-                    g2.drawImage(icon, x, y, null);
+                BufferedImage large = new BufferedImage(largeSize, largeSize, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g2 = large.createGraphics();
+                g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                // Draw in the renderer's coordinates, scaled to the supersampled size.
+                double scale = largeSize / (double) DRAWING_SIZE;
+                g2.scale(scale, scale);
+                TrackConfiguration conf = TrackConfiguration.from8bitTemplate(i);
+                if (structure != null) {
+                    TrackStructures.drawUnder(g2, structure, conf);
+                }
+                tr.paintTrackConf(g2, conf);
+                if (structure != null) {
+                    TrackStructures.drawOver(g2, structure, conf);
                 }
 
                 g2.dispose();
-                tiles.put(tileFilename(i, name), tile);
-                row.add(tile);
+                tiles.put(tileFilename(i, name), addShadow(downsample(large, SUPERSAMPLING)));
             }
         }
-        rows.put(name, row);
+    }
+
+    /**
+     * Shrinks an image by an integer factor, averaging each block of pixels.
+     * The colors are weighted by their alpha, so transparent pixels do not
+     * darken the edges.
+     *
+     * @param source the image to shrink
+     * @param factor the shrink factor
+     * @return the shrunken image
+     */
+    private static BufferedImage downsample(BufferedImage source, int factor) {
+        int width = source.getWidth() / factor;
+        int height = source.getHeight() / factor;
+        BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                long a = 0, r = 0, g = 0, b = 0;
+                for (int dy = 0; dy < factor; dy++) {
+                    for (int dx = 0; dx < factor; dx++) {
+                        int argb = source.getRGB(x * factor + dx, y * factor + dy);
+                        int alpha = argb >>> 24;
+                        a += alpha;
+                        r += alpha * ((argb >> 16) & 0xff);
+                        g += alpha * ((argb >> 8) & 0xff);
+                        b += alpha * (argb & 0xff);
+                    }
+                }
+                if (a > 0) {
+                    int alpha = (int) Math.round(a / (double) (factor * factor));
+                    result.setRGB(x, y, alpha << 24
+                            | (int) Math.round(r / (double) a) << 16
+                            | (int) Math.round(g / (double) a) << 8
+                            | (int) Math.round(b / (double) a));
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Puts a soft shadow, offset to the lower right, under an image. The
+     * shadow is kept inside the tile in the middle of the image: the track of
+     * a neighboring tile continues there, and two overlapping shadows would
+     * show as a darker seam.
+     *
+     * @param image the tile image
+     * @return a new image with the shadow under the tile image
+     */
+    private static BufferedImage addShadow(BufferedImage image) {
+        int size = image.getWidth();
+        BufferedImage result = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        int tileStart = size / 4;
+        int tileEnd = size - size / 4;
+        for (int y = tileStart; y < tileEnd; y++) {
+            for (int x = tileStart; x < tileEnd; x++) {
+                // Average the alpha around the offset position (a 3x3 blur).
+                int sum = 0;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int sx = x - SHADOW_OFFSET + dx;
+                        int sy = y - SHADOW_OFFSET + dy;
+                        if (sx >= 0 && sy >= 0 && sx < size && sy < size) {
+                            sum += image.getRGB(sx, sy) >>> 24;
+                        }
+                    }
+                }
+                int alpha = (int) Math.round(sum / 9.0 * SHADOW_OPACITY);
+                result.setRGB(x, y, alpha << 24);
+            }
+        }
+        Graphics2D g = result.createGraphics();
+        g.drawImage(image, 0, 0, null);
+        g.dispose();
+        return result;
     }
 
     /**
@@ -228,9 +278,10 @@ class TrackTilesGenerator extends JPanel {
     /**
      * Writes all generated tiles as PNG files below the output directory.
      *
+     * @param outputDirectory the directory the tile images are written to
      * @throws IOException if a directory or an image file cannot be written
      */
-    private void writeTiles() throws IOException {
+    private void writeTiles(Path outputDirectory) throws IOException {
         for (Map.Entry<String, BufferedImage> entry : tiles.entrySet()) {
             Path file = outputDirectory.resolve(entry.getKey());
             Files.createDirectories(file.getParent());
@@ -239,35 +290,6 @@ class TrackTilesGenerator extends JPanel {
             }
         }
         System.out.println("Wrote " + tiles.size() + " track tiles to " + outputDirectory.toAbsolutePath());
-    }
-
-    /**
-     * Calculates the preferred display size from the generated rows.
-     *
-     * @return the preferred display dimensions
-     */
-    private Dimension getSize4Panel() {
-        int width = rows.values().stream().mapToInt(List::size).max().orElse(0) * TILE_SIZE;
-        return new Dimension(width, (30 + TILE_SIZE) * rows.size());
-    }
-
-    /**
-     * Paints each generated row of tiles below its track type name.
-     *
-     * @param g the graphics context used for painting
-     */
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g.create();
-        for (Map.Entry<String, List<BufferedImage>> row : rows.entrySet()) {
-            g2.drawString(row.getKey(), 10, 20);
-            for (int i = 0; i < row.getValue().size(); i++) {
-                g2.drawImage(row.getValue().get(i), i * TILE_SIZE, 30, null);
-            }
-            g2.translate(0, 30 + TILE_SIZE);
-        }
-        g2.dispose();
     }
 
 }

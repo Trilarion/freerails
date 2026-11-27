@@ -113,3 +113,13 @@ tasks.named('jar') {
 tasks.named('compileJava') {
     mustRunAfter tasks.named('generateVersionInfo')
 }
+
+// Draws the track tiles and writes them over the game's track graphics in
+// src/main/resources/freerails/client/graphics/track, see TrackTilesGenerator.
+tasks.register('generateTrackTiles', JavaExec) {
+    group = 'tools'
+    description = 'Generates the track tile images into the main resources.'
+    classpath = sourceSets.tools.runtimeClasspath + sourceSets.main.runtimeClasspath
+    mainClass = 'freerails.TrackTilesGenerator'
+    args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics').asFile.path
+}

@@ -445,3 +445,7 @@ from the repository root:
 ```
 
 On Unix-like systems, use `./gradlew` instead of `.\gradlew.bat`.
+
+`.\gradlew.bat generateTrackTiles` draws the track tile images and writes them
+over the game's track graphics in
+`src/main/resources/freerails/client/graphics/track`.
