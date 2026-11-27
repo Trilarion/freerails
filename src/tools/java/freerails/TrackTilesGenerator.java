@@ -24,52 +24,66 @@ import freerails.model.track.TrackType;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackConfiguration;
 
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.geom.CubicCurve2D;
-import java.awt.geom.Point2D;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serial;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.SortedSet;
 
 /**
  * Generates track graphic image files to use in the game.
+ *
+ * <p>The tiles are written as PNG files below an output directory, by default
+ * {@code build/track-tiles} relative to the working directory, using the same
+ * relative names the game loads from {@code freerails/client/graphics/}.
  */
 class TrackTilesGenerator extends JPanel {
 
     @Serial
     private static final long serialVersionUID = 3618982273966487859L;
-    private final ImageManagerImpl imageManager = new ImageManagerImpl("/freerails/", "/freerails/");
+    private static final int TILE_SIZE = 60;
+    private static final Path DEFAULT_OUTPUT_DIRECTORY = Path.of("build", "track-tiles");
+
+    /**
+     * Generated tiles keyed by their relative filename.
+     */
+    private final Map<String, BufferedImage> tiles = new LinkedHashMap<>();
+
+    /**
+     * Generated tiles per track type name, in display order.
+     */
+    private final Map<String, List<BufferedImage>> rows = new LinkedHashMap<>();
+
+    private final Path outputDirectory;
 
     private final SortedSet<TrackType> rules;
 
     private final TrackRenderer tr;
 
     /**
-     * Loads the track types and generates their tile images.
+     * Loads the track types, generates their tile images and writes them.
+     *
+     * @param outputDirectory the directory the tile images are written to
      */
-    private TrackTilesGenerator() {
-        Point2D.Double start, end, one, two;
-        CubicCurve2D.Double[] track = new CubicCurve2D.Double[3];
-        track[0] = new CubicCurve2D.Double();
-
-        start = new Point2D.Double(150, 300);
-        end = new Point2D.Double(450, 150);
-        one = controlPoint(start);
-        two = controlPoint(end);
-        track[0].setCurve(start, one, two, end);
-        track[1] = TrackRenderer.createAdjacentCurve(track[0], 0, 0);
-        track[2] = TrackRenderer.createAdjacentCurve(track[0], -60, -60);
+    private TrackTilesGenerator(Path outputDirectory) {
+        this.outputDirectory = outputDirectory;
         tr = new TrackRenderer();
 
         // load track types
         URL url = TrackTilesGenerator.class.getResource("/freerails/data/scenario/track_types.json");
-        File file = null;
         try {
-            file = new File(url.toURI());
+            File file = new File(url.toURI());
             rules = GsonManager.loadTrackTypes(file);
         } catch (URISyntaxException | IOException e) {
             throw new RuntimeException(e);
@@ -79,36 +93,24 @@ class TrackTilesGenerator extends JPanel {
     }
 
     /**
-     * Opens a window displaying generated track tiles.
+     * Generates and writes the track tiles and opens a window displaying them.
      *
-     * @param args command-line arguments, which are unused
+     * @param args optionally the output directory; defaults to
+     *        {@code build/track-tiles}
      */
     public static void main(String[] args) {
+        Path outputDirectory = args.length > 0 ? Path.of(args[0]) : DEFAULT_OUTPUT_DIRECTORY;
 
         JFrame frame = new JFrame();
         JScrollPane scrollPane = new JScrollPane();
         frame.add(scrollPane);
-        TrackTilesGenerator trackTilesGenerator = new TrackTilesGenerator();
+        TrackTilesGenerator trackTilesGenerator = new TrackTilesGenerator(outputDirectory);
         trackTilesGenerator.setPreferredSize(trackTilesGenerator.getSize4Panel());
         scrollPane.setViewportView(trackTilesGenerator);
         frame.setSize(500, 500);
 
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setVisible(true);
-    }
-
-    /**
-     * Calculates a control point between the supplied point and the tile
-     * center.
-     *
-     * @param from the point whose control point is calculated
-     * @return the calculated control point
-     */
-    private static Point2D.Double controlPoint(Point2D.Double from) {
-        double weight = 0.3;
-        double x = from.getX() * weight + 300 * (1 - weight);
-        double y = from.getY() * weight + 300 * (1 - weight);
-        return new Point2D.Double(x, y);
     }
 
     /**
@@ -127,87 +129,145 @@ class TrackTilesGenerator extends JPanel {
             }
             tr.tunnel = category == TrackCategory.TUNNEL;
             tr.doubleTrack = rule.isDouble();
-
-            for (int i = 0; i < 256; i++) {
-                if (rule.testTrackPieceLegality(i)) {
-
-                    String fileName = TrackPieceRendererImpl.generateFilename(i, rule.getName());
-                    TrackConfiguration conf = TrackConfiguration.from8bitTemplate(i);
-
-                    Image smallImage = imageManager.newBlankImage(60, 60);
-                    Graphics2D g2 = (Graphics2D) smallImage.getGraphics();
-                    tr.paintTrackConf(g2, conf);
-
-                    // Draw icon. Used for bridges and stations.
-                    if (null != icon) {
-                        int x = 30 - icon.getWidth(null) / 2;
-                        int y = 30 - icon.getHeight(null) / 2;
-                        g2.drawImage(icon, x, y, null);
-                    }
-
-                    g2.dispose();
-                    imageManager.setImage(fileName, smallImage);
-                }
-            }
+            addTiles(rule.getName(), rule, icon);
         }
+        generateExtraTiles();
         try {
-            imageManager.writeAllImages();
+            writeTiles();
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
     /**
-     * Calculates the preferred display size from the available track rules.
+     * Generates tiles for track types that have graphics but no entry in
+     * {@code track_types.json}. Each borrows the legal configurations of an
+     * existing type: a ferry-boat route is single track drawn in blue with the
+     * layouts of double track, a signal tower is standard track with a label
+     * and the layouts of a tunnel.
+     */
+    private void generateExtraTiles() {
+        tr.tunnel = false;
+        tr.doubleTrack = false;
+
+        tr.sleepersColor = new Color(72, 30, 77);
+        tr.railsColor = new Color(119, 133, 192);
+        addTiles("ferry-boat route", rule("double track"), null);
+        tr.sleepersColor = TrackRenderer.SLEEPERS_COLOR;
+        tr.railsColor = TrackRenderer.RAILS_COLOR;
+
+        BufferedImage label = new BufferedImage(27, 21, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = label.createGraphics();
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, label.getWidth(), label.getHeight());
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 9));
+        g.drawString("Signal", 1, 9);
+        g.drawString("Tower", 1, 19);
+        g.dispose();
+        addTiles("signal tower", rule("tunnel"), label);
+    }
+
+    /**
+     * Returns the track type with the given name.
+     *
+     * @param name the track type name
+     * @return the track type
+     * @throws IllegalStateException if there is no such track type
+     */
+    private TrackType rule(String name) {
+        return rules.stream().filter(rule -> rule.getName().equals(name)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("No track type " + name));
+    }
+
+    /**
+     * Draws a tile for every configuration the given track type allows, using
+     * the current settings of the track renderer.
+     *
+     * @param name the name used for the tile files and the display row
+     * @param layouts the track type whose legal configurations are drawn
+     * @param icon the image drawn in the center of each tile, or {@code null}
+     */
+    private void addTiles(String name, TrackType layouts, Image icon) {
+        List<BufferedImage> row = new ArrayList<>();
+        for (int i = 0; i < 256; i++) {
+            if (layouts.testTrackPieceLegality(i)) {
+                BufferedImage tile = new BufferedImage(TILE_SIZE, TILE_SIZE, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g2 = tile.createGraphics();
+                tr.paintTrackConf(g2, TrackConfiguration.from8bitTemplate(i));
+
+                // Draw icon. Used for bridges, stations and signal towers.
+                if (null != icon) {
+                    int x = TILE_SIZE / 2 - icon.getWidth(null) / 2;
+                    int y = TILE_SIZE / 2 - icon.getHeight(null) / 2;
+                    g2.drawImage(icon, x, y, null);
+                }
+
+                g2.dispose();
+                tiles.put(tileFilename(i, name), tile);
+                row.add(tile);
+            }
+        }
+        rows.put(name, row);
+    }
+
+    /**
+     * Returns the relative filename of a tile, normalized the same way the
+     * game's image manager normalizes the names it loads.
+     *
+     * @param trackTemplate the 8-bit track configuration template
+     * @param name the track type name
+     * @return the relative filename, using {@code /} as separator
+     */
+    private static String tileFilename(int trackTemplate, String name) {
+        return TrackPieceRendererImpl.generateFilename(trackTemplate, name)
+                .replace(' ', '_')
+                .replace(File.separatorChar, '/');
+    }
+
+    /**
+     * Writes all generated tiles as PNG files below the output directory.
+     *
+     * @throws IOException if a directory or an image file cannot be written
+     */
+    private void writeTiles() throws IOException {
+        for (Map.Entry<String, BufferedImage> entry : tiles.entrySet()) {
+            Path file = outputDirectory.resolve(entry.getKey());
+            Files.createDirectories(file.getParent());
+            if (!ImageIO.write(entry.getValue(), "png", file.toFile())) {
+                throw new IOException("No PNG writer available for " + file);
+            }
+        }
+        System.out.println("Wrote " + tiles.size() + " track tiles to " + outputDirectory.toAbsolutePath());
+    }
+
+    /**
+     * Calculates the preferred display size from the generated rows.
      *
      * @return the preferred display dimensions
      */
     private Dimension getSize4Panel() {
-        int height = 90 * rules.size();
-        int width = 0;
-        int lastWidth = 0;
-        for (TrackType rule : rules) {
-            width = Math.max(width, lastWidth);
-            lastWidth = 0;
-            lastWidth += 60 * rule.getValidTrackConfigurations().size();
-        }
-        return new Dimension(width, height);
+        int width = rows.values().stream().mapToInt(List::size).max().orElse(0) * TILE_SIZE;
+        return new Dimension(width, (30 + TILE_SIZE) * rows.size());
     }
 
     /**
-     * Paints each track rule and its legal configurations.
+     * Paints each generated row of tiles below its track type name.
      *
      * @param g the graphics context used for painting
      */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-
-        for (TrackType rule : rules) {
-
-            String typeName = rule.getName();
-            typeName += rule.isDouble() ? " (Double) " : " (Single)";
-
-            g.drawString(typeName, 10, 10);
-            g.translate(0, 30);
-            Graphics2D g2 = (Graphics2D) g.create();
-
-            for (int i = 0; i < 256; i++) {
-                if (rule.testTrackPieceLegality(i)) {
-                    String fileName = TrackPieceRendererImpl.generateFilename(i, rule.getName());
-                    Image tile;
-                    try {
-                        tile = imageManager.getImage(fileName);
-                        g2.drawImage(tile, 0, 0, null);
-                        g2.translate(60, 0);
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
-                }
+        Graphics2D g2 = (Graphics2D) g.create();
+        for (Map.Entry<String, List<BufferedImage>> row : rows.entrySet()) {
+            g2.drawString(row.getKey(), 10, 20);
+            for (int i = 0; i < row.getValue().size(); i++) {
+                g2.drawImage(row.getValue().get(i), i * TILE_SIZE, 30, null);
             }
-
-            g.translate(0, 60);
+            g2.translate(0, 30 + TILE_SIZE);
         }
+        g2.dispose();
     }
 
 }

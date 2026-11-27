@@ -44,8 +44,10 @@ class TrackRenderer {
     private static final float tileSize = 30.0f;
     private static final float gauge = 3.0f;
     private static final float doubleTrackGap = 4.0f;
-    private final Color sleepersColor = new Color(118, 54, 36);
-    private final Color railsColor = new Color(118, 118, 118);
+    static final Color SLEEPERS_COLOR = new Color(118, 54, 36);
+    static final Color RAILS_COLOR = new Color(118, 118, 118);
+    Color sleepersColor = SLEEPERS_COLOR;
+    Color railsColor = RAILS_COLOR;
     private final Stroke rail = new BasicStroke(1.0f);
     private final ImageManager imageManager = new ImageManagerImpl("/freerails/client/graphics/");
     boolean doubleTrack = false;
@@ -81,7 +83,7 @@ class TrackRenderer {
      * @param shift2 the offset at the second end
      * @return the adjacent curve
      */
-    public static CubicCurve2D.Double createAdjacentCurve(CubicCurve2D.Double c, double shift1, double shift2) {
+    private static CubicCurve2D.Double createAdjacentCurve(CubicCurve2D.Double c, double shift1, double shift2) {
         Line2D.Double line1 = new Line2D.Double(c.getX1(), c.getY1(), c.getCtrlX1(), c.getCtrlY1());
         Line2D.Double line2 = new Line2D.Double(c.getX2(), c.getY2(), c.getCtrlX2(), c.getCtrlY2());
         line1 = createParallelLine(line1, shift1);
