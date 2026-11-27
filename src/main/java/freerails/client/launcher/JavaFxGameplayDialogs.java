@@ -47,7 +47,9 @@ import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.model.terrain.Terrain;
+import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.network.command.LoadGameCommandToServer;
+import freerails.network.command.NewGameCommandToServer;
 import freerails.network.command.RefreshListOfGamesCommandToServer;
 import freerails.network.command.SaveGameCommandToServer;
 import freerails.model.simulation.Time;
@@ -185,6 +187,22 @@ final class JavaFxGameplayDialogs {
         });
         savedGamesList = null;
         loadButton = null;
+    }
+
+    /**
+     * Lets the player choose a scenario and asks the server to start a new game with it.
+     */
+    void showNewGame() {
+        List<String> scenarios = List.of(new ClasspathScenarioSource().getAvailableScenarioNames());
+        if (scenarios.isEmpty()) {
+            showError.accept("No scenarios are available.");
+            return;
+        }
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(scenarios.getFirst(), scenarios);
+        dialog.initOwner(owner);
+        dialog.setTitle("New Game");
+        dialog.setHeaderText("Choose a scenario for the new game");
+        dialog.showAndWait().ifPresent(scenario -> modelRoot.sendCommand(new NewGameCommandToServer(scenario)));
     }
 
     /**

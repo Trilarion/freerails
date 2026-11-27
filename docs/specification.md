@@ -132,12 +132,43 @@ The menu bar contains:
 
 - **Game**: New Game, Game Speed (Paused, Slow, Moderate, Fast), Save Game, Load Game,
   Exit Game
-- **Build**: New Train, Industry, Improve Station
 - **Display**: Regional Display, Area, Detailed Area, Options
 - **Reports**: Balance Sheet, Income Statement, Net Worth Graph, Stocks, Leaderboard,
   Accomplishments
 - **Broker**: Call Broker
 - **Help**: Controls, Quick Start, Manual, Report Bug, About
+
+Menu items that have a keyboard shortcut show it.
+
+### Keyboard shortcuts
+
+Shortcuts follow one scheme, so that a key never means different things in different
+places:
+
+- **Function keys** work anywhere in the main window. They open sidebar tabs, select map
+  modes, and start build actions, grouped in the keyboard's blocks of four: F1-F4 look,
+  F5-F8 map mode, F9-F12 business. Shift and a function key is a related variant of the
+  key's command.
+- **Control and a letter** handle the game itself: new, save, load, pause, and exit.
+- **Plain letters** are only used inside a context, such as the world view or the train
+  orders screen, so they never clash with a global shortcut.
+- **F10** (menu bar) and **F11** (full screen) are not used for game commands.
+
+| Key | Command | Shift + key |
+|---|---|---|
+| F1 | Controls (keyboard reference) | |
+| F2 | Terrain info tab | |
+| F3 | Station info tab | |
+| F4 | Train list tab | Orders of the selected train |
+| F5 | Build track mode | Upgrade track mode |
+| F6 | Build station mode | Build industry on the cursor tile |
+| F7 | Bulldoze mode | |
+| F8 | Inspect mode | |
+| F9 | Build train | Build engine shop |
+| F12 | Call broker | |
+| Ctrl+N, Ctrl+S, Ctrl+L | New game, save game, load game | |
+| Ctrl+P | Pause or resume the game (host only) | |
+| Ctrl+Q | Exit game | |
 
 ### World view
 
@@ -199,6 +230,10 @@ five build modes:
   keyboard only moves the cursor.
 - **Inspect** (shows no options): nothing is built, upgraded, or removed when the cursor
   moves.
+
+Below the selectors, the build tab has buttons that build a train, an engine shop, and an
+industry on the cursor tile. There is no build menu; the build tab holds all build
+actions. Each build mode and build action has a shortcut (see Keyboard shortcuts).
 
 Clicking the build tab must not take keyboard focus away from the world view, because
 that would interrupt building track with the keyboard. When a game is started or loaded,

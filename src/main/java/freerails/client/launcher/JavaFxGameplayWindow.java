@@ -20,6 +20,7 @@ package freerails.client.launcher;
 
 import freerails.client.ActionRoot;
 import freerails.client.ClientConstants;
+import freerails.client.launcher.GameplayShortcuts.Command;
 import freerails.client.ModelRootImpl;
 import freerails.client.ModelRootProperty;
 import freerails.client.ModelRootListener;
@@ -69,6 +70,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * JavaFX gameplay shell matching the current main-map and sidebar arrangement.
@@ -83,6 +85,11 @@ public final class JavaFxGameplayWindow {
     private final VBox mapHolder = new VBox();
     private final VBox overviewHolder = new VBox();
     private final TabPane gameplayTabs = new TabPane();
+    private Tab terrainTab;
+    private Tab stationTab;
+    private Tab buildTab;
+    private Tab trainTab;
+    private Speed speedBeforePause = Speed.MODERATE;
     private final ListView<Train> trainList = new ListView<>();
     private final TextArea terrainInfo = createReadOnlyTextArea();
     private final TextArea stationInfo = createReadOnlyTextArea();
@@ -124,7 +131,9 @@ public final class JavaFxGameplayWindow {
         BorderPane shell = new BorderPane(root);
         shell.setBottom(status);
         stage.setTitle("Freerails");
-        stage.setScene(new Scene(shell, 1100, 750));
+        Scene scene = new Scene(shell, 1100, 750);
+        installShortcuts(scene);
+        stage.setScene(scene);
         if (screenMode != ClientConstants.FULL_SCREEN) {
             var availableBounds = Screen.getPrimary().getVisualBounds();
             double width = availableBounds.getWidth() * 0.9;
@@ -304,16 +313,16 @@ public final class JavaFxGameplayWindow {
         trainList.setOnMouseClicked(event -> centerSelectedTrain());
         Button trainOrders = new Button("Train orders");
         trainOrders.setGraphic(createIcon("train_list.png"));
-        trainOrders.setTooltip(new Tooltip("Show orders for the selected train."));
+        trainOrders.setTooltip(new Tooltip(GameplayShortcuts.withKey(
+                "Show orders for the selected train.", Command.TRAIN_ORDERS)));
         trainOrders.setMaxWidth(Double.MAX_VALUE);
         trainOrders.setOnAction(event -> showSelectedTrainOrders());
         VBox trainContent = new VBox(6, trainList, trainOrders);
         VBox.setVgrow(trainList, Priority.ALWAYS);
-        gameplayTabs.getTabs().setAll(
-                new Tab("Terrain Info", terrainInfo),
-                new Tab("Station Info", stationInfo),
-                createBuildTrackTab(),
-                new Tab("Train List", trainContent));
+        terrainTab = createTab("Terrain Info", terrainInfo, Command.TERRAIN_INFO);
+        stationTab = createTab("Station Info", stationInfo, Command.STATION_INFO);
+        trainTab = createTab("Train List", trainContent, Command.TRAIN_LIST);
+        gameplayTabs.getTabs().setAll(terrainTab, stationTab, createBuildTab(), trainTab);
         gameplayTabs.getTabs().forEach(tab -> tab.setClosable(false));
 
         VBox sidebar = new VBox(8, overviewHolder, gameplayTabs);
@@ -331,17 +340,37 @@ public final class JavaFxGameplayWindow {
     }
 
     /**
-     * Creates the track-mode selector in the existing build tab location.
+     * Creates a sidebar tab whose tooltip names its shortcut.
      *
-     * @return JavaFX tab for basic map build-mode selection
+     * @param title tab title
+     * @param content tab content
+     * @param command command that selects the tab
+     * @return the configured tab
      */
-    private Tab createBuildTrackTab() {
+    private static Tab createTab(String title, javafx.scene.Node content, Command command) {
+        Tab tab = new Tab(title, content);
+        tab.setTooltip(new Tooltip(GameplayShortcuts.keyName(command)));
+        return tab;
+    }
+
+    /**
+     * Creates the build tab: map build modes, track selectors, and the actions that build
+     * trains, engine shops, and industries.
+     *
+     * @return JavaFX build tab
+     */
+    private Tab createBuildTab() {
         HBox buildModes = new HBox(4,
-                createBuildModeButton(BuildMode.BUILD_TRACK, "build_track.png", "Build track"),
-                createBuildModeButton(BuildMode.UPGRADE_TRACK, "upgrade_track.png", "Upgrade track"),
-                createBuildModeButton(BuildMode.BUILD_STATION, "build_stations.png", "Build a station"),
-                createBuildModeButton(BuildMode.REMOVE_TRACK, "bulldozer.png", "Remove track"),
-                createBuildModeButton(BuildMode.INSPECT, "eye.png", "Inspect the map without building"));
+                createBuildModeButton(BuildMode.BUILD_TRACK, "build_track.png",
+                        "Build track", Command.BUILD_TRACK),
+                createBuildModeButton(BuildMode.UPGRADE_TRACK, "upgrade_track.png",
+                        "Upgrade track", Command.UPGRADE_TRACK),
+                createBuildModeButton(BuildMode.BUILD_STATION, "build_stations.png",
+                        "Build a station", Command.BUILD_STATION),
+                createBuildModeButton(BuildMode.REMOVE_TRACK, "bulldozer.png",
+                        "Remove track", Command.REMOVE_TRACK),
+                createBuildModeButton(BuildMode.INSPECT, "eye.png",
+                        "Inspect the map without building", Command.INSPECT));
         buildModeButtons.get(BuildMode.BUILD_TRACK).setSelected(true);
         stationSelector.setPromptText("Select station type");
         stationSelector.setOnAction(event -> {
@@ -361,22 +390,12 @@ public final class JavaFxGameplayWindow {
         trackSelector.setOnAction(event -> updateBuildTrackStrategy());
         bridgeSelector.setOnAction(event -> updateBuildTrackStrategy());
         tunnelSelector.setOnAction(event -> updateBuildTrackStrategy());
-        Button buildTrain = new Button("Build train...");
-        buildTrain.setMaxWidth(Double.MAX_VALUE);
-        buildTrain.setTooltip(new Tooltip("Choose a train to build at a station."));
-        buildTrain.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showBuildTrain();
-            }
-        });
-        Button engineShop = new Button("Build engine shop...");
-        engineShop.setMaxWidth(Double.MAX_VALUE);
-        engineShop.setTooltip(new Tooltip("Choose a station at which to build an engine shop."));
-        engineShop.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showBuildEngineShop();
-            }
-        });
+        Button buildTrain = createActionButton("Build train...", Command.BUILD_TRAIN,
+                "Choose a train to build at a station.", this::showBuildTrain);
+        Button engineShop = createActionButton("Build engine shop...", Command.BUILD_ENGINE_SHOP,
+                "Choose a station at which to build an engine shop.", this::showBuildEngineShop);
+        Button industry = createActionButton("Build industry...", Command.BUILD_INDUSTRY,
+                "Choose an industry to build on the cursor tile.", this::showBuildIndustry);
         VBox content = new VBox(8, new Label("Map action"), buildModes,
                 new Label("Track type"), trackSelector,
                 new Label("Bridge type"), bridgeSelector,
@@ -384,11 +403,169 @@ public final class JavaFxGameplayWindow {
                 new Label("Station type"), stationSelector,
                 new Label("Drag across the map to build, upgrade, or remove track. "
                         + "Choose a station type, then click a tile to build a station."),
-                buildTrain, engineShop);
+                buildTrain, engineShop, industry);
         content.setPadding(new Insets(8));
-        Tab tab = new Tab("Build Track", content);
-        tab.setClosable(false);
-        return tab;
+        buildTab = new Tab("Build", content);
+        buildTab.setClosable(false);
+        return buildTab;
+    }
+
+    /**
+     * Creates a full-width build tab button whose label names its shortcut.
+     *
+     * @param text visible button text
+     * @param command command the button runs
+     * @param tooltipText explanation of the action
+     * @param action action run when the button is pressed
+     * @return the configured button
+     */
+    private static Button createActionButton(
+            String text, Command command, String tooltipText, Runnable action) {
+        Button button = new Button(GameplayShortcuts.withKey(text, command));
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setTooltip(new Tooltip(tooltipText));
+        button.setOnAction(event -> action.run());
+        return button;
+    }
+
+    /**
+     * Installs the window-wide shortcuts of {@link GameplayShortcuts}.
+     *
+     * @param scene gameplay scene
+     * @throws IllegalStateException if a command of the table has no action
+     */
+    private void installShortcuts(Scene scene) {
+        Map<Command, Runnable> actions = commandActions();
+        for (GameplayShortcuts.Shortcut shortcut : GameplayShortcuts.SHORTCUTS) {
+            Runnable action = actions.get(shortcut.command());
+            if (action == null) {
+                throw new IllegalStateException("No action for " + shortcut.command());
+            }
+            scene.getAccelerators().put(shortcut.keys(), action);
+        }
+    }
+
+    /**
+     * Returns the action of every command that has a shortcut.
+     *
+     * @return the actions by command
+     */
+    private Map<Command, Runnable> commandActions() {
+        Map<Command, Runnable> actions = new EnumMap<>(Command.class);
+        actions.put(Command.CONTROLS, this::showControls);
+        actions.put(Command.TERRAIN_INFO, () -> gameplayTabs.getSelectionModel().select(terrainTab));
+        actions.put(Command.STATION_INFO, () -> gameplayTabs.getSelectionModel().select(stationTab));
+        actions.put(Command.TRAIN_LIST, () -> gameplayTabs.getSelectionModel().select(trainTab));
+        actions.put(Command.TRAIN_ORDERS, this::showSelectedTrainOrders);
+        actions.put(Command.BUILD_TRACK, () -> selectBuildMode(BuildMode.BUILD_TRACK));
+        actions.put(Command.UPGRADE_TRACK, () -> selectBuildMode(BuildMode.UPGRADE_TRACK));
+        actions.put(Command.BUILD_STATION, () -> selectBuildMode(BuildMode.BUILD_STATION));
+        actions.put(Command.BUILD_INDUSTRY, this::showBuildIndustry);
+        actions.put(Command.REMOVE_TRACK, () -> selectBuildMode(BuildMode.REMOVE_TRACK));
+        actions.put(Command.INSPECT, () -> selectBuildMode(BuildMode.INSPECT));
+        actions.put(Command.BUILD_TRAIN, this::showBuildTrain);
+        actions.put(Command.BUILD_ENGINE_SHOP, this::showBuildEngineShop);
+        actions.put(Command.CALL_BROKER, () -> withDialogs(JavaFxGameplayDialogs::showBroker));
+        actions.put(Command.NEW_GAME, () -> withDialogs(JavaFxGameplayDialogs::showNewGame));
+        actions.put(Command.SAVE_GAME, () -> withDialogs(JavaFxGameplayDialogs::showSaveGame));
+        actions.put(Command.LOAD_GAME, () -> withDialogs(JavaFxGameplayDialogs::showLoadGame));
+        actions.put(Command.PAUSE, this::togglePause);
+        actions.put(Command.EXIT_GAME, this::confirmExit);
+        return actions;
+    }
+
+    /**
+     * Runs a dialog action once a game is running.
+     *
+     * @param action dialog action
+     */
+    private void withDialogs(Consumer<JavaFxGameplayDialogs> action) {
+        if (dialogs != null) {
+            action.accept(dialogs);
+        }
+    }
+
+    /**
+     * Creates a menu item that runs a command and shows its shortcut.
+     *
+     * @param text visible item text
+     * @param command command the item runs
+     * @param action action run when the item is chosen
+     * @return the configured menu item
+     */
+    private static MenuItem createMenuItem(String text, Command command, Runnable action) {
+        MenuItem item = new MenuItem(text);
+        item.setAccelerator(GameplayShortcuts.keys(command));
+        item.setOnAction(event -> action.run());
+        return item;
+    }
+
+    /**
+     * Shows the keyboard reference.
+     */
+    private void showControls() {
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.INFORMATION);
+        alert.initOwner(stage);
+        alert.setTitle("Controls");
+        alert.setHeaderText("Keyboard shortcuts");
+        TextArea text = new TextArea(GameplayShortcuts.reference());
+        text.setEditable(false);
+        text.setStyle("-fx-font-family: monospace;");
+        text.setPrefSize(520, 440);
+        alert.getDialogPane().setContent(text);
+        alert.showAndWait();
+    }
+
+    /**
+     * Pauses the game, or resumes it at the speed it had before it was paused. Only the
+     * host may change the game speed.
+     */
+    private void togglePause() {
+        if (modelRoot == null) {
+            return;
+        }
+        if (!modelRoot.getPlayer().isHost()) {
+            showError("Only the host can pause the game.");
+            return;
+        }
+        synchronized (updateLock) {
+            Speed current = modelRoot.getWorld().getSpeed();
+            Speed next = Speed.PAUSE;
+            if (current == Speed.PAUSE) {
+                next = speedBeforePause;
+            } else {
+                speedBeforePause = current;
+            }
+            modelRoot.applyMove(new ChangeGameSpeedMove(modelRoot.getPlayer(), next));
+        }
+    }
+
+    /**
+     * Opens the build train dialog once a game is running.
+     */
+    private void showBuildTrain() {
+        if (dialogs != null) {
+            dialogs.showBuildTrain();
+        }
+    }
+
+    /**
+     * Opens the build engine shop dialog once a game is running.
+     */
+    private void showBuildEngineShop() {
+        if (dialogs != null) {
+            dialogs.showBuildEngineShop();
+        }
+    }
+
+    /**
+     * Opens the build industry dialog for the cursor tile once a game is running.
+     */
+    private void showBuildIndustry() {
+        if (dialogs != null) {
+            dialogs.showBuildIndustry();
+        }
     }
 
     /**
@@ -396,10 +573,13 @@ public final class JavaFxGameplayWindow {
      *
      * @param mode map build mode selected by the button
      * @param iconName classpath icon file name
-     * @param tooltipText explanation of the action
+     * @param description explanation of the action
+     * @param command command that selects the mode
      * @return the configured build-mode button
      */
-    private ToggleButton createBuildModeButton(BuildMode mode, String iconName, String tooltipText) {
+    private ToggleButton createBuildModeButton(
+            BuildMode mode, String iconName, String description, Command command) {
+        String tooltipText = GameplayShortcuts.withKey(description, command);
         ToggleButton button = new ToggleButton();
         button.setGraphic(createIcon(iconName));
         button.setTooltip(new Tooltip(tooltipText));
@@ -472,8 +652,8 @@ public final class JavaFxGameplayWindow {
     private MenuBar createMenuBar() {
         MenuBar menuBar = new MenuBar();
         menuBar.getMenus().setAll(
-                createGameMenu(), createBuildMenu(), createBrokerMenu(),
-                createDisplayMenu(), createReportsMenu());
+                createGameMenu(), createBrokerMenu(),
+                createDisplayMenu(), createReportsMenu(), createHelpMenu());
         return menuBar;
     }
 
@@ -484,79 +664,29 @@ public final class JavaFxGameplayWindow {
      */
     private Menu createGameMenu() {
         Menu game = new Menu("Game");
-        Menu newGame = new Menu("New Game...");
-        newGame.setOnShowing(event -> {
-            newGame.getItems().clear();
-            if (client == null) {
-                return;
-            }
-            for (String scenarioName : new freerails.io.scenario.ClasspathScenarioSource()
-                    .getAvailableScenarioNames()) {
-                MenuItem item = new MenuItem(scenarioName);
-                item.setOnAction(ignored -> {
-                    if (modelRoot != null) {
-                        modelRoot.sendCommand(new freerails.network.command.NewGameCommandToServer(scenarioName));
-                    }
-                });
-                newGame.getItems().add(item);
-            }
-        });
-        MenuItem load = new MenuItem("Load Game...");
-        load.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showLoadGame();
-            }
-        });
-        MenuItem save = new MenuItem("Save Game...");
-        save.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showSaveGame();
-            }
-        });
+        MenuItem newGame = createMenuItem("New Game...", Command.NEW_GAME,
+                () -> withDialogs(JavaFxGameplayDialogs::showNewGame));
+        MenuItem load = createMenuItem("Load Game...", Command.LOAD_GAME,
+                () -> withDialogs(JavaFxGameplayDialogs::showLoadGame));
+        MenuItem save = createMenuItem("Save Game...", Command.SAVE_GAME,
+                () -> withDialogs(JavaFxGameplayDialogs::showSaveGame));
         Menu speedMenu = new Menu("Game speed");
         speedMenu.setOnShowing(event -> populateSpeedMenu(speedMenu));
-        MenuItem exit = new MenuItem("Exit Game...");
-        exit.setOnAction(event -> confirmExit());
-        game.getItems().setAll(newGame, load, save, speedMenu, exit);
+        MenuItem pause = createMenuItem("Pause / Resume", Command.PAUSE, this::togglePause);
+        MenuItem exit = createMenuItem("Exit Game...", Command.EXIT_GAME, this::confirmExit);
+        game.getItems().setAll(newGame, load, save, speedMenu, pause, exit);
         return game;
     }
 
     /**
-     * Creates build commands for track, station, train, and engine-shop actions.
+     * Creates the help menu.
      *
-     * @return the JavaFX build menu
+     * @return the JavaFX help menu
      */
-    private Menu createBuildMenu() {
-        Menu build = new Menu("Build");
-        MenuItem buildTrain = new MenuItem("Build Train...");
-        buildTrain.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showBuildTrain();
-            }
-        });
-        MenuItem buildShop = new MenuItem("Build Engine Shop...");
-        buildShop.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showBuildEngineShop();
-            }
-        });
-        MenuItem buildIndustry = new MenuItem("Build Industry at Cursor...");
-        buildIndustry.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showBuildIndustry();
-            }
-        });
-        MenuItem trackTab = new MenuItem("Build Track");
-        trackTab.setOnAction(event -> selectBuildMode(BuildMode.BUILD_TRACK));
-        MenuItem stationTab = new MenuItem("Build Station");
-        stationTab.setOnAction(event -> selectBuildMode(BuildMode.BUILD_STATION));
-        MenuItem upgradeTrack = new MenuItem("Upgrade Track");
-        upgradeTrack.setOnAction(event -> selectBuildMode(BuildMode.UPGRADE_TRACK));
-        MenuItem removeTrack = new MenuItem("Remove Track");
-        removeTrack.setOnAction(event -> selectBuildMode(BuildMode.REMOVE_TRACK));
-        build.getItems().setAll(buildTrain, buildShop, buildIndustry,
-                trackTab, stationTab, upgradeTrack, removeTrack);
-        return build;
+    private Menu createHelpMenu() {
+        Menu help = new Menu("Help");
+        help.getItems().add(createMenuItem("Controls", Command.CONTROLS, this::showControls));
+        return help;
     }
 
     /**
@@ -566,13 +696,8 @@ public final class JavaFxGameplayWindow {
      */
     private Menu createBrokerMenu() {
         Menu broker = new Menu("Broker");
-        MenuItem callBroker = new MenuItem("Call Broker...");
-        callBroker.setOnAction(event -> {
-            if (dialogs != null) {
-                dialogs.showBroker();
-            }
-        });
-        broker.getItems().add(callBroker);
+        broker.getItems().add(createMenuItem("Call Broker...", Command.CALL_BROKER,
+                () -> withDialogs(JavaFxGameplayDialogs::showBroker)));
         return broker;
     }
 
@@ -583,12 +708,14 @@ public final class JavaFxGameplayWindow {
      */
     private Menu createDisplayMenu() {
         Menu display = new Menu("Display");
-        MenuItem trainListItem = new MenuItem("Train List");
-        trainListItem.setOnAction(event -> gameplayTabs.getSelectionModel().select(3));
-        MenuItem stationInfoItem = new MenuItem("Station Info");
-        stationInfoItem.setOnAction(event -> gameplayTabs.getSelectionModel().select(1));
-        MenuItem trainOrdersItem = new MenuItem("Train Orders");
-        trainOrdersItem.setOnAction(event -> showSelectedTrainOrders());
+        MenuItem terrainInfoItem = createMenuItem("Terrain Info", Command.TERRAIN_INFO,
+                () -> gameplayTabs.getSelectionModel().select(terrainTab));
+        MenuItem stationInfoItem = createMenuItem("Station Info", Command.STATION_INFO,
+                () -> gameplayTabs.getSelectionModel().select(stationTab));
+        MenuItem trainListItem = createMenuItem("Train List", Command.TRAIN_LIST,
+                () -> gameplayTabs.getSelectionModel().select(trainTab));
+        MenuItem trainOrdersItem = createMenuItem("Train Orders", Command.TRAIN_ORDERS,
+                this::showSelectedTrainOrders);
         CheckMenuItem cargo = createDisplayToggle(
                 "Show cargo at stations", ModelRootProperty.SHOW_CARGO_AT_STATIONS);
         CheckMenuItem names = createDisplayToggle(
@@ -596,7 +723,7 @@ public final class JavaFxGameplayWindow {
         CheckMenuItem borders = createDisplayToggle(
                 "Show station influence", ModelRootProperty.SHOW_STATION_BORDERS);
         CheckMenuItem sounds = createDisplayToggle("Play sounds", ModelRootProperty.PLAY_SOUNDS);
-        display.getItems().setAll(trainListItem, stationInfoItem, trainOrdersItem,
+        display.getItems().setAll(terrainInfoItem, stationInfoItem, trainListItem, trainOrdersItem,
                 new javafx.scene.control.SeparatorMenuItem(), cargo, names, borders, sounds);
         return display;
     }
@@ -676,7 +803,7 @@ public final class JavaFxGameplayWindow {
      * @param mode map build mode
      */
     private void selectBuildMode(BuildMode mode) {
-        gameplayTabs.getSelectionModel().select(2);
+        gameplayTabs.getSelectionModel().select(buildTab);
         ToggleButton button = buildModeButtons.get(mode);
         if (button != null) {
             button.setSelected(true);
