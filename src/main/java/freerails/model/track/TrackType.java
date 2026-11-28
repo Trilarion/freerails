@@ -38,6 +38,7 @@ public final class TrackType extends Identifiable {
     private final Set<TrackProperty> properties;
     private final Money yearlyMaintenance;
     private final Money purchasingPrice;
+    private final Money fixedCost;
     private final Set<TerrainCategory> validTerrainCategories;
     private final Set<String> validTrackConfigurations;
     @Expose(serialize = false, deserialize = false)
@@ -51,17 +52,20 @@ public final class TrackType extends Identifiable {
      * @param category broad category of track
      * @param properties track properties such as single/double or bridge
      * @param yearlyMaintenance annual maintenance cost
-     * @param purchasingPrice purchase/build price
+     * @param purchasingPrice purchase/build price per length of a straight track piece
+     * @param fixedCost one-off cost of each tile that gets this type, such as for a station,
+     *                  bridge, or tunnel
      * @param validTerrainCategories terrain categories on which it may be built
      * @param validTrackConfigurations binary templates valid for this type
      */
-    public TrackType(int id, String name, TrackCategory category, Set<TrackProperty> properties, Money yearlyMaintenance, Money purchasingPrice, Set<TerrainCategory> validTerrainCategories, Set<String> validTrackConfigurations) {
+    public TrackType(int id, String name, TrackCategory category, Set<TrackProperty> properties, Money yearlyMaintenance, Money purchasingPrice, Money fixedCost, Set<TerrainCategory> validTerrainCategories, Set<String> validTrackConfigurations) {
         super(id);
         this.name = name;
         this.category = category;
         this.properties = Set.copyOf(properties);
         this.yearlyMaintenance = yearlyMaintenance;
         this.purchasingPrice = purchasingPrice;
+        this.fixedCost = fixedCost;
         this.validTerrainCategories = Set.copyOf(validTerrainCategories);
         this.validTrackConfigurations = Set.copyOf(validTrackConfigurations);
     }
@@ -95,7 +99,7 @@ public final class TrackType extends Identifiable {
     /**
      * Checks required property combinations and non-negative prices.
      *
-     * @throws IllegalStateException if properties conflict or a price is negative
+     * @throws IllegalStateException if properties conflict or a cost is missing or negative
      */
     private void validateProperties() {
         // must be single or double but not both
@@ -112,9 +116,10 @@ public final class TrackType extends Identifiable {
         if (hasProperty(TrackProperty.TUNNEL) && hasProperty(TrackProperty.BRIDGE)) {
             throw new IllegalStateException("Track type cannot be bridge and tunnel.");
         }
-        // maintenance and purchase price must be non-negative
-        if (!(yearlyMaintenance.isNonNegative() && purchasingPrice.isNonNegative())) {
-            throw new IllegalStateException("Maintenance and purchase price must be non-negative.");
+        // maintenance, purchase price and fixed cost must be given and non-negative
+        if (yearlyMaintenance == null || purchasingPrice == null || fixedCost == null
+                || !(yearlyMaintenance.isNonNegative() && purchasingPrice.isNonNegative() && fixedCost.isNonNegative())) {
+            throw new IllegalStateException("Maintenance, purchase price and fixed cost must be given and non-negative.");
         }
     }
 
@@ -171,6 +176,16 @@ public final class TrackType extends Identifiable {
      */
     public Money getPurchasingPrice() {
         return purchasingPrice;
+    }
+
+    /**
+     * Returns the one-off cost of each tile that gets this type, such as for building a
+     * station, bridge, or tunnel. It is paid in addition to the purchase price.
+     *
+     * @return fixed cost per tile
+     */
+    public Money getFixedCost() {
+        return fixedCost;
     }
 
     /**

@@ -76,7 +76,7 @@ public class TransactionUtilsTest extends TestCase {
     private static World createWorld(Money purchasingPrice) {
         World base = WorldGenerator.testWorld(true);
         TrackType trackType = new TrackType(0, "test-track", TrackCategory.TRACK,
-                Set.of(TrackProperty.SINGLE), Money.ZERO, purchasingPrice,
+                Set.of(TrackProperty.SINGLE), Money.ZERO, purchasingPrice, Money.ZERO,
                 Set.of(), Set.of());
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         trackTypes.add(trackType);

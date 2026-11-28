@@ -1,4 +1,4 @@
-formatVersion=3
+formatVersion=4
 
 class freerails.model.building.EngineShop extends freerails.util.Identifiable
   location: freerails.util.IntPoint2D
@@ -262,6 +262,7 @@ enum freerails.model.track.TrackProperty
 class freerails.model.track.TrackType extends freerails.util.Identifiable
   allValidTrackConfigurations: java.util.Set<freerails.model.track.TrackConfiguration>
   category: freerails.model.track.TrackCategory
+  fixedCost: freerails.model.economy.Money
   name: java.lang.String
   properties: java.util.Set<freerails.model.track.TrackProperty>
   purchasingPrice: freerails.model.economy.Money

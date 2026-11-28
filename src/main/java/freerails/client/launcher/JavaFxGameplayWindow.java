@@ -28,6 +28,7 @@ import freerails.client.renderer.map.MapRenderer;
 import freerails.client.view.FreerailsCursor;
 import freerails.client.controller.BuildMode;
 import freerails.client.controller.BuildTrackController;
+import freerails.model.operations.cargo.CargoUtils;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackType;
@@ -917,8 +918,7 @@ public final class JavaFxGameplayWindow {
         }
         terrain.getProductions().forEach(production -> terrainText.append("Supplies ")
                 .append(world.getCargo(production.cargoId()).getName())
-                .append(": ").append(production.rate()
-                        / freerails.model.ModelConstants.UNITS_OF_CARGO_PER_WAGON).append(" cars/year\n"));
+                .append(": ").append(CargoUtils.toCarLoads(production.rate())).append(" cars/year\n"));
         terrain.getConsumptions().forEach(consumption -> terrainText.append("Demands ")
                 .append(world.getCargo(consumption.cargoId()).getName()).append('\n'));
         terrain.getConversions().forEach(conversion -> terrainText.append("Converts ")
@@ -943,10 +943,8 @@ public final class JavaFxGameplayWindow {
                 stationText.append(cargo.getName())
                         .append(" — demand: ")
                         .append(station.getDemandForCargo().isCargoDemanded(cargo.getId()) ? "yes" : "no")
-                        .append(", supply: ").append(amount
-                                / freerails.model.ModelConstants.UNITS_OF_CARGO_PER_WAGON)
-                        .append(" cars/year, waiting: ").append(waiting
-                                / freerails.model.ModelConstants.UNITS_OF_CARGO_PER_WAGON)
+                        .append(", supply: ").append(CargoUtils.toCarLoads(amount))
+                        .append(" cars/year, waiting: ").append(CargoUtils.toCarLoads(waiting))
                         .append(" loads\n");
             }
         });

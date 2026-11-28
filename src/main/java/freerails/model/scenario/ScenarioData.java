@@ -44,8 +44,24 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
                            SortedSet<TrackType> trackTypes, SortedSet<Sentiment> sentiments, Rules rules, IntArray2D terrainMap, Clock clock,
                            int currentSentimentId, boolean cityGrowthEnabled) {
 
-    private static final Clock DEFAULT_CLOCK = new Clock(1840, 1200, new Time(0));
-    private static final int DEFAULT_SENTIMENT_ID = 2;
+    /** Calendar year at the start of a scenario that does not set one. */
+    public static final int DEFAULT_START_YEAR = 1840;
+    /** Clock ticks per year of a scenario that does not set them. */
+    public static final int DEFAULT_TICKS_PER_YEAR = 1200;
+    /** Initial sentiment of a scenario that does not set one. */
+    public static final int DEFAULT_SENTIMENT_ID = 2;
+    /** Whether cities grow in a scenario that does not say. */
+    public static final boolean DEFAULT_CITY_GROWTH_ENABLED = true;
+
+    /**
+     * Creates the clock of a scenario that does not set one, at the start of
+     * {@link #DEFAULT_START_YEAR}.
+     *
+     * @return a new default clock
+     */
+    public static Clock defaultClock() {
+        return new Clock(DEFAULT_START_YEAR, DEFAULT_TICKS_PER_YEAR, new Time(0));
+    }
 
     /**
      * Creates a scenario data from the supplied values.

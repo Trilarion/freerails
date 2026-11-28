@@ -23,20 +23,16 @@
 
 package freerails.client.view;
 
-import freerails.model.economy.*;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
-import freerails.model.simulation.Clock;
-import freerails.model.simulation.Time;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.model.economy.transaction.TransactionCategory;
+import freerails.model.economy.reporting.BrokerReport;
 import freerails.model.player.Player;
+import freerails.model.world.UnmodifiableWorld;
 
 import java.text.DecimalFormat;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Provides the broker screen generator functionality.
+ * Fills the broker screen template with a railroad's {@link BrokerReport}.
  */
 public class BrokerScreenGenerator {
 
@@ -50,59 +46,37 @@ public class BrokerScreenGenerator {
      * @param player the player whose financial details are shown
      */
     public BrokerScreenGenerator(UnmodifiableWorld world, Player player) {
+        BrokerReport report = BrokerReport.create(world, player);
         int playerIndex = world.getPlayerIndex(player.getId());
-        String playerName = player.getName();
-
-        Clock clock = world.getClock();
-        Money cash = world.getCurrentBalance(player);
-
-        Time[] times = {Time.ZERO, clock.getCurrentTime()};
-        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(world, player, times);
-
-        aggregator.setCategory(TransactionCategory.BOND);
-        aggregator.aggregate();
-        Money loansTotal = aggregator.getValues()[0];
-
-        FinancialDataAggregator dataGatherer = new FinancialDataAggregator(world, player, times);
-        dataGatherer.aggregate();
-        String publicShares = DC.format(dataGatherer.sharesHeldByPublic());
-        Money netWorth = dataGatherer.netWorth();
-        StockPrice[] stockPrices = new StockPriceCalculator(world).calculate();
-        Money pricePerShare = stockPrices[playerIndex].currentPrice;
-        String treasuryStock = DC.format(dataGatherer.treasuryStock());
 
         StringBuilder otherRRsStakes = new StringBuilder();
-        int[] stockInThisRRs = dataGatherer.getStockInThisRRs();
-
-        for (int i = 0; i < stockInThisRRs.length; i++) {
-            if (i != playerIndex && stockInThisRRs[i] > 0) {
-                String otherRRName = world.getPlayer(i).getName();
-                String otherRRStake = DC.format(stockInThisRRs[i]);
+        List<Integer> stockInThisRRs = report.stockHeldInThisRailroad();
+        for (int i = 0; i < stockInThisRRs.size(); i++) {
+            if (i != playerIndex && stockInThisRRs.get(i) > 0) {
                 otherRRsStakes.append("<tr> ");
                 otherRRsStakes.append("<td> </td>");
                 otherRRsStakes.append("<td> </td>");
-                otherRRsStakes.append("<td>").append(otherRRName).append("</td>");
-                otherRRsStakes.append("<td>").append(otherRRStake).append("</td>");
+                otherRRsStakes.append("<td>").append(world.getPlayer(i).getName()).append("</td>");
+                otherRRsStakes.append("<td>").append(DC.format(stockInThisRRs.get(i))).append("</td>");
                 otherRRsStakes.append("</tr>");
             }
         }
-        String othersRRsStockRows = otherRRsStakes.toString();
 
         templateValues = Map.of(
-                "playername", playerName,
-                "netWorth", netWorth.toString(),
-                "pricePerShare", pricePerShare.toString(),
-                "cash", cash.toString(),
-                "publicShares", publicShares,
-                "loansTotal", loansTotal.toString(),
-                "treasuryStock", treasuryStock,
-                "othersRRsStockRows", othersRRsStockRows);
+                "playername", player.getName(),
+                "netWorth", report.netWorth().toString(),
+                "pricePerShare", report.pricePerShare().toString(),
+                "cash", report.cash().toString(),
+                "publicShares", DC.format(report.publicShares()),
+                "loansTotal", report.loansTotal().toString(),
+                "treasuryStock", DC.format(report.treasuryStock()),
+                "othersRRsStockRows", otherRRsStakes.toString());
     }
 
     /**
-     * Returns the values used to populate the broker HTML template.
+     * Returns the values for the broker screen template.
      *
-     * @return broker template tokens and their rendered values
+     * @return template values by token name
      */
     public Map<String, String> getTemplateValues() {
         return templateValues;

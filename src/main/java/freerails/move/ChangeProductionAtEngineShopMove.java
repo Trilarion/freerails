@@ -28,6 +28,7 @@ import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.building.EngineShop;
 import freerails.model.operations.train.TrainTemplate;
+import freerails.model.operations.train.TrainUtils;
 import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
@@ -118,7 +119,7 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
             if (!Utils.containsId(template.engineId(), world.getEngines())) {
                 return Status.fail("Unknown engine type ID " + template.engineId());
             }
-            if (template.wagonTypes().size() > ModelConstants.MAX_NUMBER_OF_WAGONS) {
+            if (!TrainUtils.hasAllowedNumberOfWagons(template.wagonTypes())) {
                 return Status.fail("A train has at most " + ModelConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
             }
             for (int wagonType : template.wagonTypes()) {

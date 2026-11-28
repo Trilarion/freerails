@@ -21,13 +21,12 @@
  */
 package freerails.server;
 
-import freerails.model.ModelConstants;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.economy.Money;
 import freerails.model.economy.Broker;
+import freerails.model.economy.Maintenance;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
@@ -35,13 +34,11 @@ import freerails.model.operations.station.Station;
 import freerails.model.operations.station.StationUtils;
 import freerails.model.track.NoTrackException;
 import freerails.model.track.OccupiedTracks;
-import freerails.model.track.TrackType;
 import freerails.model.operations.train.Train;
 import freerails.model.operations.train.TrainTemplate;
 import freerails.model.building.EngineShop;
 import freerails.model.operations.train.TrainUtils;
 import freerails.model.operations.train.schedule.ScheduleState;
-import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.world.*;
 import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;
@@ -50,7 +47,6 @@ import freerails.move.generator.MoveTrainMoveGenerator;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -108,58 +104,30 @@ public class FullServerGameModel implements ServerGameModel {
     }
 
     /**
-     *
-     * Iterates over the entries in the BankAccount and counts the number
-     * of trains, then calculates the cost of maintenance.
+     * Charges every player the yearly maintenance of their trains.
      *
      * @param world the game world used by this operation
+     * @param moveReceiver receives the generated moves
      */
     private static void applyTrainMaintenanceMoves(UnmodifiableWorld world, MoveReceiver moveReceiver) {
         for (Player player: world.getPlayers()) {
-            int numberOfTrains = world.getTrains(player).size();
-            Money amount = Money.multiply(ModelConstants.TRAIN_MAINTENANCE_PER_YEAR, numberOfTrains);
+            Money amount = Maintenance.yearlyTrainMaintenance(world, player);
             Transaction transaction = new Transaction(TransactionCategory.TRAIN_MAINTENANCE, Money.opposite(amount), world.getClock().getCurrentTime());
-
-            Move move = new AddTransactionMove(player, transaction);
-            moveReceiver.process(move);
+            moveReceiver.process(new AddTransactionMove(player, transaction));
         }
     }
 
     /**
-     * Iterates over the entries in the BankAccount and counts the number
-     * of units of each track type, then calculates the cost of maintenance.
+     * Creates the move that charges a player the yearly maintenance of their track or stations.
      *
      * @param world the game world used by this operation
-     * @param player the player who owns or performs the operation
-     * @param category the financial transaction category to evaluate
-     * @return the maintenance move generated for track in this world, or {@code null} if none is needed
+     * @param player the player who owns the track
+     * @param category {@code TRACK_MAINTENANCE} or {@code STATION_MAINTENANCE}
+     * @return the maintenance move
      */
     private static Move generateTrackMaintenanceMoves(World world, Player player, TransactionCategory category) {
-        if (TransactionCategory.TRACK_MAINTENANCE != category && TransactionCategory.STATION_MAINTENANCE != category) {
-            throw new IllegalArgumentException(String.valueOf(category));
-        }
-
-        Time[] times = {Time.ZERO, world.getClock().getCurrentTime()};
-        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(world, player, times);
-        aggregator.setCategory(TransactionCategory.TRACK);
-
-        Money amount = Money.ZERO;
-
-        for (TrackType trackType: world.getTrackTypes()) {
-            Money maintenanceCost = trackType.getYearlyMaintenance();
-
-            // Is the track type the category we are interested in?
-            boolean rightType = (TransactionCategory.TRACK_MAINTENANCE == category) != trackType.isStation();
-
-            if (rightType) {
-                aggregator.setType(trackType.getId());
-                Money cost = Money.divide(Money.multiply(maintenanceCost, aggregator.calculateQuantity()), ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE);
-                amount = Money.add(amount, cost);
-            }
-        }
-
+        Money amount = Maintenance.yearlyTrackMaintenance(world, player, category);
         Transaction transaction = new Transaction(category, Money.opposite(amount), world.getClock().getCurrentTime());
-
         return new AddTransactionMove(player, transaction);
     }
 
@@ -192,22 +160,8 @@ public class FullServerGameModel implements ServerGameModel {
                         List<Integer> wagonTypes = trainTemplate.wagonTypes();
 
                         // If there are no wagons, set up an automatic schedule.
-                        boolean autoSchedule = wagonTypes.isEmpty();
-
-                        // generate initial schedule
-                        ScheduleState schedule = new ScheduleState();
-
-                        // Add up to 4 stations to the schedule.
-                        Iterator<Station> wi = world.getStations(player).iterator();
-                        while (wi.hasNext() && schedule.getNumberOfOrders() < 5) {
-                            int stationId = wi.next().getId();
-                            TrainOrder orders = autoSchedule
-                                    ? TrainOrder.autoConsist(stationId)
-                                    : TrainOrder.keepConsist(stationId);
-                            schedule = schedule.addOrder(orders);
-                        }
-
-                        schedule = schedule.setOrderToGoto(0);
+                        List<Integer> stationIds = world.getStations(player).stream().map(Station::getId).toList();
+                        ScheduleState schedule = ScheduleState.initialSchedule(stationIds, wagonTypes.isEmpty());
 
                         MoveGenerator addTrain = new AddTrainMoveGenerator(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
 
@@ -362,9 +316,7 @@ public class FullServerGameModel implements ServerGameModel {
             for (Station station: world.getStations(player)) {
                 Station stationAfter = StationUtils.calculateCargoSupplyRateAtStation(world, station);
 
-                // Station.equals compares only ids, so compare the cargo policy itself.
-                boolean policyChanged = !stationAfter.getSupply().equals(station.getSupply())
-                        || !stationAfter.getDemandForCargo().equals(station.getDemandForCargo());
+                boolean policyChanged = !stationAfter.hasSameCargoPolicy(station);
 
                 if (policyChanged) {
                     Move move = new UpdateStationCargoPolicyMove(player, stationAfter);

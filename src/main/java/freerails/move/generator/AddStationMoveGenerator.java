@@ -23,7 +23,6 @@ package freerails.move.generator;
 
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.operations.station.StationUtils;
-import freerails.model.terrain.city.CityUtils;
 import freerails.model.track.TrackType;
 import freerails.move.*;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
@@ -31,13 +30,12 @@ import freerails.util.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
-import freerails.model.terrain.TerrainTile;
 import freerails.model.track.TrackPiece;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.util.Arrays;
-import java.util.NoSuchElementException;
+import java.util.Optional;
 
 /**
  * Generates a move that adds or upgrades a station.
@@ -126,32 +124,18 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
-        if (location == null || !world.boundsContain(location)) {
-            return new RefusedMove("A station must be built on the map.");
+        Optional<String> refusal = StationUtils.checkStationPlacement(world, location);
+        if (refusal.isPresent()) {
+            return new RefusedMove(refusal.get());
         }
-        TerrainTile oldTile = world.getTile(location);
-        TrackPiece oldTrackPiece = oldTile.trackPiece();
-        if (oldTrackPiece != null && oldTrackPiece.trackType().isStation()) {
-            return new RefusedMove("There is already a station here.");
-        }
-        if (oldTrackPiece == null || oldTrackPiece.trackConfiguration().get8bitTemplate() == 0) {
-            return new RefusedMove("A station must be placed on existing connected track.");
-        }
+        TrackPiece oldTrackPiece = world.getTile(location).trackPiece();
         TrackType trackType = world.getTrackType(ruleNumber);
 
         TrackPiece newTrackPiece = oldTrackPiece.withTrackType(trackType);
         Move upgradeTrackMove = new ChangeTrackPieceMove(player, oldTrackPiece, newTrackPiece, location);
 
-        // There isn't already a station here, so assign a stable station name.
-        String stationName;
         int stationId = world.allocateStationId(player);
-        try {
-            String cityName = CityUtils.findNearestCity(world, location);
-            stationName = StationUtils.createStationName(world, cityName);
-        } catch (NoSuchElementException e) {
-            // There are no cities in some tests or edge cases; fall back to a deterministic name.
-            stationName = "Central Station #" + stationId;
-        }
+        String stationName = StationUtils.newStationName(world, location, stationId);
 
         Station station = new Station(stationId, location, stationName, CargoBatchBundle.EMPTY);
         StationUtils.calculateCargoSupplyRateAtStation(world, ruleNumber, station);

@@ -83,4 +83,17 @@ public class OccupiedTracks {
             }
         }
     }
+
+    /**
+     * Tests whether a track section already carries as many trains as fit on it, so another
+     * train has to wait for it to clear.
+     *
+     * @param world world containing the track
+     * @param trackSection the track section
+     * @return {@code true} if no other train fits on the section
+     */
+    public boolean isFull(UnmodifiableWorld world, TrackSection trackSection) {
+        Integer trains = occupiedTrackSections.get(trackSection);
+        return trains != null && trains >= TrackUtils.trackCapacity(world, trackSection);
+    }
 }

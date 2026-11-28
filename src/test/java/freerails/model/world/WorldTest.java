@@ -692,9 +692,9 @@ public class WorldTest extends TestCase {
         World base = WorldGenerator.minimalWorld();
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         trackTypes.add(new TrackType(12, "first", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         trackTypes.add(new TrackType(88, "second", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         World world = new World.Builder()
                 .setRules(base.getRules())
                 .setMapSize(new IntPoint2D(2, 2))
@@ -717,7 +717,7 @@ public class WorldTest extends TestCase {
         cargos.add(cargo);
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         TrackType trackType = new TrackType(12, "first", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet());
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet());
         trackTypes.add(trackType);
         World world = new World.Builder()
                 .setRules(base.getRules())
@@ -729,7 +729,7 @@ public class WorldTest extends TestCase {
 
         cargos.add(new Cargo(90, "Coal", CargoCategory.BULK_FREIGHT, 2));
         trackTypes.add(new TrackType(88, "second", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         assertEquals(List.of(cargo), List.copyOf(world.getCargos()));
         assertEquals(List.of(trackType), List.copyOf(world.getTrackTypes()));
         assertUnsupportedMutation(() -> world.getCargos().clear());
@@ -766,9 +766,9 @@ public class WorldTest extends TestCase {
         cargos.add(new Cargo(90, "Coal", CargoCategory.BULK_FREIGHT, 2));
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         trackTypes.add(new TrackType(12, "first", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         trackTypes.add(new TrackType(88, "second", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         SortedSet<Sentiment> sentiments = new TreeSet<>();
         sentiments.add(new Sentiment(0, "low", 0.5));
         sentiments.add(new Sentiment(1, "steady", 1.0));
@@ -850,9 +850,9 @@ public class WorldTest extends TestCase {
         cargos.add(new Cargo(90, "Coal", CargoCategory.BULK_FREIGHT, 2));
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         trackTypes.add(new TrackType(12, "first", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         trackTypes.add(new TrackType(88, "second", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet()));
         World world = new World.Builder()
                 .setRules(base.getRules())
                 .setMapSize(new IntPoint2D(2, 2))
@@ -889,7 +889,7 @@ public class WorldTest extends TestCase {
     public void testTileReplacementPreservesNeighborsAndRejectsOutOfBoundsWrites() {
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         TrackType trackType = new TrackType(0, "test", TrackCategory.TRACK, Collections.emptySet(),
-                Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet());
+                Money.ZERO, Money.ZERO, Money.ZERO, Collections.emptySet(), Collections.emptySet());
         trackTypes.add(trackType);
         World base = WorldGenerator.minimalWorld();
         World world = new World.Builder()

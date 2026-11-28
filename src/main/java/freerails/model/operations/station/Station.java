@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -149,4 +150,15 @@ public class Station extends Identifiable {
         this.supply = supply;
     }
 
+
+    /**
+     * Tests whether another station state has the same cargo supply and demand as this one.
+     * Unlike {@link #equals(Object)}, which compares only IDs, this compares the cargo policy.
+     *
+     * @param other station state to compare with
+     * @return {@code true} if supply and demand are equal
+     */
+    public boolean hasSameCargoPolicy(@NotNull Station other) {
+        return Objects.equals(supply, other.supply) && Objects.equals(demandForCargo, other.demandForCargo);
+    }
 }

@@ -20,7 +20,7 @@ package freerails.client;
 
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
-import freerails.model.operations.station.Station;
+import freerails.model.economy.transaction.DeliverySummary;
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
@@ -111,10 +111,9 @@ public class UserMessageGenerator implements MoveReceiver {
         List<String> messages = new ArrayList<>();
         Money revenue = Money.ZERO;
         for (Map.Entry<DeliveryStop, List<CargoDeliveryTransaction>> entry : deliveries.entrySet()) {
-            messages.add(deliveryMessage(world, player, entry.getKey(), entry.getValue()));
-            for (CargoDeliveryTransaction delivery : entry.getValue()) {
-                revenue = Money.add(revenue, delivery.getAmount());
-            }
+            DeliverySummary summary = DeliverySummary.of(entry.getValue());
+            messages.add(deliveryMessage(world, player, entry.getKey(), summary));
+            revenue = Money.add(revenue, summary.revenue());
         }
 
         // Keep the pause message alone on screen, as logSpeed does.
@@ -132,29 +131,24 @@ public class UserMessageGenerator implements MoveReceiver {
      * @param world the world after the deliveries
      * @param player the player who made the deliveries
      * @param stop the train and station of the deliveries
-     * @param deliveries the delivery transactions
+     * @param summary totals of the deliveries
      * @return the message, one line for the stop, one per cargo type, and one for the revenue
      */
     private static String deliveryMessage(UnmodifiableWorld world, Player player, DeliveryStop stop,
-                                          List<CargoDeliveryTransaction> deliveries) {
-        Money revenue = Money.ZERO;
-        Map<Integer, Integer> quantities = new TreeMap<>();
-        for (CargoDeliveryTransaction delivery : deliveries) {
-            revenue = Money.add(revenue, delivery.getAmount());
-            quantities.merge(delivery.getCargoBatch().cargoTypeId(), delivery.getQuantity(), Integer::sum);
-        }
-
-        Station station = world.getStation(player, stop.stationId());
-        String stationName = station != null ? station.getStationName() : "station " + stop.stationId();
+                                          DeliverySummary summary) {
+        // The station may have been removed since the delivery.
+        String stationName = Utils.containsId(stop.stationId(), world.getStations(player))
+                ? world.getStation(player, stop.stationId()).getStationName()
+                : "station " + stop.stationId();
         StringBuilder message = new StringBuilder();
         message.append("Train ").append(stop.trainId()).append(" delivers at ").append(stationName).append('\n');
-        for (Map.Entry<Integer, Integer> quantity : quantities.entrySet()) {
+        for (Map.Entry<Integer, Integer> quantity : summary.quantitiesByCargoType().entrySet()) {
             if (quantity.getValue() > 0) {
                 message.append(quantity.getValue()).append(' ')
                         .append(world.getCargo(quantity.getKey()).getName()).append('\n');
             }
         }
-        message.append("Revenue ").append(MoneyFormatter.format(revenue));
+        message.append("Revenue ").append(MoneyFormatter.format(summary.revenue()));
         return message.toString();
     }
 

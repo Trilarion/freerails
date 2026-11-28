@@ -39,7 +39,7 @@ public class TrackTypeTest extends TestCase {
         Set<TerrainCategory> validTerrainCategories = new HashSet<>(Set.of(TerrainCategory.COUNTRY));
         Set<String> validTrackConfigurations = new HashSet<>(Set.of("00000001"));
         TrackType trackType = new TrackType(1, "single", TrackCategory.TRACK, properties,
-                Money.ZERO, Money.ZERO, validTerrainCategories, validTrackConfigurations);
+                Money.ZERO, Money.ZERO, Money.ZERO, validTerrainCategories, validTrackConfigurations);
 
         properties.clear();
         properties.add(TrackProperty.DOUBLE);
@@ -64,7 +64,7 @@ public class TrackTypeTest extends TestCase {
      */
     public void testEmptyConfigurationIsRejected() {
         TrackType trackType = new TrackType(1, "single", TrackCategory.TRACK,
-                Set.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO,
+                Set.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
                 Set.of(TerrainCategory.COUNTRY), Set.of("00000000"));
 
         TestUtils.assertThrows(IllegalArgumentException.class, trackType::prepare);

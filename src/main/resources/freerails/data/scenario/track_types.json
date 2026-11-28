@@ -7,6 +7,7 @@
     ],
     "yearlyMaintenance": 1000,
     "purchasingPrice": 10000,
+    "fixedCost": 0,
     "validTerrainCategories": [
       "INDUSTRY",
       "SPECIAL",
@@ -33,6 +34,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 20000,
+    "fixedCost": 0,
     "validTerrainCategories": [
       "INDUSTRY",
       "SPECIAL",
@@ -59,6 +61,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 10000,
+    "fixedCost": 1000,
     "validTerrainCategories": [
       "RIVER"
     ],
@@ -77,6 +80,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 10000,
+    "fixedCost": 1000,
     "validTerrainCategories": [
       "RIVER"
     ],
@@ -95,6 +99,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 10000,
+    "fixedCost": 1000,
     "validTerrainCategories": [
       "RIVER"
     ],
@@ -113,6 +118,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 40000,
+    "fixedCost": 500,
     "validTerrainCategories": [
       "HILL"
     ],
@@ -130,6 +136,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 10000,
+    "fixedCost": 2000,
     "validTerrainCategories": [
       "INDUSTRY",
       "SPECIAL",
@@ -151,6 +158,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 10000,
+    "fixedCost": 2000,
     "validTerrainCategories": [
       "INDUSTRY",
       "SPECIAL",
@@ -172,6 +180,7 @@
     ],
     "yearlyMaintenance": 2000,
     "purchasingPrice": 10000,
+    "fixedCost": 2000,
     "validTerrainCategories": [
       "INDUSTRY",
       "SPECIAL",

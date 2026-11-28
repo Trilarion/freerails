@@ -40,6 +40,7 @@ import org.tinylog.TaggedLogger;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 
 /** Utility operations for train capacity, placement, routing, and updates. */
@@ -360,5 +361,47 @@ public final class TrainUtils {
         if (!order.isWaitUntilFull()) return false;
         return order.hasSpecifiedConsist()
                 && order.getConsist().equals(train.getConsist());
+    }
+
+    /**
+     * Tests whether a train has at most {@link ModelConstants#MAX_NUMBER_OF_WAGONS} wagons.
+     *
+     * @param wagonTypes the train's wagons, one element per wagon
+     * @return {@code true} if the number of wagons is allowed
+     */
+    public static boolean hasAllowedNumberOfWagons(Collection<?> wagonTypes) {
+        return wagonTypes.size() <= ModelConstants.MAX_NUMBER_OF_WAGONS;
+    }
+
+    /**
+     * Tests whether another wagon can be added to a train without exceeding
+     * {@link ModelConstants#MAX_NUMBER_OF_WAGONS}.
+     *
+     * @param wagonTypes the train's wagons, one element per wagon
+     * @return {@code true} if one more wagon is allowed
+     */
+    public static boolean canAddWagon(Collection<?> wagonTypes) {
+        return wagonTypes.size() < ModelConstants.MAX_NUMBER_OF_WAGONS;
+    }
+
+    /**
+     * Creates the motion of a train that stands at a station, lengthening the path the train
+     * occupies if the train has become longer.
+     *
+     * @param world world containing the track
+     * @param lastMotion the train's motion so far
+     * @param trainLength the train's length now
+     * @param duration how long the train stands
+     * @param waitingForFullLoad whether the train waits for a full load
+     * @return the standing motion
+     */
+    public static TrainMotion stopMotion(UnmodifiableWorld world, TrainMotion lastMotion, int trainLength,
+                                         double duration, boolean waitingForFullLoad) {
+        PathOnTiles path = lastMotion.getPath();
+        if (lastMotion.getTrainLength() < trainLength) {
+            path = lengthenPath(world, path, trainLength);
+        }
+        TrainState state = waitingForFullLoad ? TrainState.WAITING_FOR_FULL_LOAD : TrainState.STOPPED_AT_STATION;
+        return new TrainMotion(path, trainLength, duration, state);
     }
 }

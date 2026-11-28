@@ -22,7 +22,6 @@ import freerails.client.ClientProperties;
 import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
 import freerails.model.simulation.Time;
-import freerails.model.operations.station.StationUtils;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.*;
 import freerails.move.*;
@@ -142,18 +141,14 @@ public class TrackMoveProducer {
         switch (getBuildMode()) {
             case UPGRADE_TRACK: {
                 // Upgrade the tiles if necessary; stations and other players' track are never upgraded.
-                TerrainTile tileA = world.getTile(from);
-                if (tileA.trackPiece().trackType().getId() != ruleIDs[0] && !StationUtils.isStationHere(executor.getWorld(), from)
-                        && tileA.trackPiece().playerId() == player.getId()) {
+                if (TrackUtils.shouldUpgradeTrack(world, player, from, ruleIDs[0])) {
                     Status status = upgradeTrack(from, ruleIDs[0]);
                     if (!status.isSuccess()) {
                         return status;
                     }
                 }
                 IntPoint2D point = IntPoint2D.add(from, trackVector.getD());
-                TerrainTile tileB = world.getTile(point);
-                if (tileB.trackPiece().trackType().getId() != ruleIDs[1] && !StationUtils.isStationHere(executor.getWorld(), point)
-                        && tileB.trackPiece().playerId() == player.getId()) {
+                if (TrackUtils.shouldUpgradeTrack(world, player, point, ruleIDs[1])) {
                     Status status = upgradeTrack(point, ruleIDs[1]);
                     if (!status.isSuccess()) {
                         return status;

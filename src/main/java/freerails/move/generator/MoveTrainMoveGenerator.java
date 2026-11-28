@@ -21,6 +21,7 @@
  */
 package freerails.move.generator;
 
+import freerails.model.ModelConstants;
 import freerails.model.track.*;
 import freerails.model.operations.station.StationUtils;
 import freerails.model.operations.train.motion.*;
@@ -29,7 +30,6 @@ import freerails.move.*;
 import freerails.util.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
 import freerails.model.operations.train.*;
 
@@ -126,23 +126,11 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                 TrainMotion nextMotion;
                 if (atStation) {
                     // We have just arrived at a station.
-                    double durationOfStationStop = 10;
-
                     stopsHandler.arrivesAtPoint(location);
 
-                    TrainState status = stopsHandler.isWaitingForFullLoad()
-                            ? TrainState.WAITING_FOR_FULL_LOAD
-                            : TrainState.STOPPED_AT_STATION;
-                    PathOnTiles path = trainMotion.getPath();
-                    int lastTrainLength = trainMotion.getTrainLength();
-                    int currentTrainLength = stopsHandler.getResultingTrainConfiguration().getLength();
-
-                    // If we are adding wagons we may need to lengthen the path.
-                    if (lastTrainLength < currentTrainLength) {
-                        path = TrainUtils.lengthenPath(world, path, currentTrainLength);
-                    }
-
-                    nextMotion = new TrainMotion(path, currentTrainLength, durationOfStationStop, status);
+                    nextMotion = TrainUtils.stopMotion(world, trainMotion,
+                            stopsHandler.getResultingTrainConfiguration().getLength(),
+                            ModelConstants.STATION_STOP_DURATION, stopsHandler.isWaitingForFullLoad());
 
                     // Stop at the station and apply the stop's cargo and consist changes.
                     List<Move> moves = new LinkedList<>();
@@ -200,44 +188,12 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         PositionOnTrack positionOnTrack = motion.getFinalPosition();
         TrackSection desiredTrackSection = new TrackSection(nextVector, positionOnTrack.getLocation());
 
-        // Check whether the desired track section is single or double track.
-        IntPoint2D tileA = desiredTrackSection.tileA();
-        IntPoint2D tileB = desiredTrackSection.tileB();
-        TerrainTile fta = world.getTile(tileA);
-        TerrainTile ftb = world.getTile(tileB);
-        TrackPiece tpa = fta.trackPiece();
-        TrackPiece tpb = ftb.trackPiece();
-        int tracks = 1;
-        if (tpa.trackType().isDouble() && tpb.trackType().isDouble()) {
-            tracks = 2;
+        if (occupiedTracks.isFull(world, desiredTrackSection)) {
+            // We need to wait for the track ahead to clear.
+            occupiedTracks.stopTrain(trainId);
+            return new AddTrainMotionMove(player, trainId, motion.stopAtEnd());
         }
-        Integer trains = occupiedTracks.occupiedTrackSections.get(desiredTrackSection);
-        if (trains != null) {
-            if (trains >= tracks) {
-                // We need to wait for the track ahead to clear.
-                occupiedTracks.stopTrain(trainId);
-                // stop train
-                TrainMotion motion1 = world.getTrain(player, trainId).getLastMotion();
-                Motion stopped = ConstantAccelerationMotion.STOPPED;
-                double duration = motion1.getDuration();
-
-                int trainLength = motion1.getTrainLength();
-                PathOnTiles tiles = motion1.getTiles(duration);
-                int engineDist = tiles.steps();
-                TrainMotion nextMotion = new TrainMotion(tiles, engineDist, trainLength, stopped);
-                return new AddTrainMotionMove(player, trainId, nextMotion);
-            }
-        }
-        // Create a new train motion object.
-        // next motion
-        TrainMotion motion1 = world.getTrain(player, trainId).getLastMotion();
-
-        Motion speeds = nextSpeeds(world, nextVector);
-
-        PathOnTiles currentTiles = motion1.getTiles(motion1.getDuration());
-        PathOnTiles pathOnTiles = currentTiles.addStep(nextVector);
-        TrainMotion nextMotion = new TrainMotion(pathOnTiles, currentTiles.steps(), motion1.getTrainLength(), speeds);
-        return new AddTrainMotionMove(player, trainId, nextMotion);
+        return new AddTrainMotionMove(player, trainId, motion.continueWith(nextVector, nextSpeeds(world, nextVector)));
     }
 
     /**

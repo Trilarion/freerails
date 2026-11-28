@@ -22,7 +22,7 @@ import freerails.model.economy.Money;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
-import freerails.model.terrain.Terrain;
+import freerails.model.terrain.TerrainUtils;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
@@ -65,18 +65,13 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
-        if (location == null || !world.boundsContain(location)) {
-            return new RefusedMove("Select a valid map tile before building an industry.");
-        }
-        Optional<Terrain> terrain = world.getTerrains().stream()
-                .filter(candidate -> candidate.getId() == terrainId)
-                .findFirst();
-        if (terrain.isEmpty() || terrain.get().getIndustryBuildCost() == null) {
-            return new RefusedMove("This industry cannot be built.");
+        Optional<String> refusal = TerrainUtils.checkIndustryBuild(world, location, terrainId);
+        if (refusal.isPresent()) {
+            return new RefusedMove(refusal.get());
         }
         Move changeTile = new ChangeTileMove(new TerrainTile(terrainId, world.getTile(location).trackPiece()), location);
         ItemTransaction transaction = new ItemTransaction(TransactionCategory.INDUSTRIES,
-                Money.opposite(terrain.get().getIndustryBuildCost()), world.getClock().getCurrentTime(), 1, terrainId);
+                Money.opposite(world.getTerrain(terrainId).getIndustryBuildCost()), world.getClock().getCurrentTime(), 1, terrainId);
         return new CompostMove(List.of(changeTile, new AddTransactionMove(player, transaction, true)));
     }
 }

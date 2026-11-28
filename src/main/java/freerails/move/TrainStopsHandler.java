@@ -21,46 +21,27 @@
  */
 package freerails.move;
 
-import freerails.model.operations.cargo.CargoBatchBundle;
-import freerails.model.operations.station.Station;
-import freerails.model.operations.station.StationUtils;
-import freerails.model.operations.train.PathOnTiles;
-import freerails.model.operations.train.Train;
 import freerails.model.operations.train.TrainConfiguration;
-import freerails.model.operations.train.TrainState;
-import freerails.model.operations.train.TrainUtils;
-import freerails.model.operations.train.motion.TrainMotion;
-import freerails.model.operations.train.schedule.ScheduleState;
-import freerails.model.operations.train.schedule.TrainOrder;
+import freerails.model.operations.train.TrainStop;
 import freerails.model.player.Player;
-import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.generator.DropOffAndPickupCargoMoveGenerator;
 import freerails.util.IntPoint2D;
-import org.tinylog.Logger;
-import org.tinylog.TaggedLogger;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Plans train stop changes against a read-only world without applying moves.
+ * Plans train stop changes against a read-only world without applying moves. The decisions are
+ * made by {@link TrainStop}; this class turns its changes into moves and checks that each move
+ * can be applied.
  */
-public class TrainStopsHandler implements Serializable {
+public class TrainStopsHandler {
 
-    private static final TaggedLogger logger = Logger.tag("TrainStopsHandler");
-    @Serial
-    private static final long serialVersionUID = 1L;
     private final Player player;
     private final int trainId;
     private final UnmodifiableWorld world;
-    private final List<Move> moves = new ArrayList<>();
-    private TrainConfiguration resultingConfiguration;
-    private ScheduleState resultingSchedule;
-    private CargoBatchBundle resultingCargo;
-    private boolean waitingForFullLoad;
+    private final TrainStop trainStop;
 
     /**
      * @param id the identifier of the train to inspect
@@ -71,175 +52,83 @@ public class TrainStopsHandler implements Serializable {
         trainId = id;
         this.player = player;
         world = unmodifiableWorld;
-        Train train = world.getTrain(player, trainId);
-        resultingConfiguration = train.getConfiguration();
-        resultingSchedule = new ScheduleState(train.getSchedule());
-        resultingCargo = new CargoBatchBundle(train.getCargoBatchBundle());
+        trainStop = new TrainStop(id, player, unmodifiableWorld);
     }
 
     /**
-     * @param location the location at which the train has arrived
+     * Handles the train arriving at a location; see {@link TrainStop#arrivesAtPoint}.
+     *
+     * @param location the location the train arrives at
      */
     public void arrivesAtPoint(IntPoint2D location) {
-        IntPoint2D targetPoint = TrainUtils.getTargetLocation(world, player, trainId);
-
-        if (location.equals(targetPoint)) {
-            TrainOrder order = resultingSchedule.getOrder(resultingSchedule.getCurrentOrderIndex());
-            int stationId = resultingSchedule.getNextStationId();
-
-            // Loading time is modelled by the station-stop motion duration set in MoveTrainMoveGenerator.
-
-            boolean autoConsist = order.isAutoConsist();
-
-            if (order.hasSpecifiedConsist()) {
-                resultingConfiguration = resultingConfiguration.withWagonTypes(order.getConsist());
-                addMove(new UpdateTrainMove(player, trainId, null, order.getConsist(), null));
-            }
-            updateSchedule();
-            loadAndUnloadCargo(stationId, true, autoConsist);
-        } else {
-            // not a scheduled stop but still a city
-            Integer stationId = StationUtils.getStationId(world, player, location);
-            if (stationId != null) {
-                loadAndUnloadCargo(stationId, false, false);
-            }
-        }
+        trainStop.arrivesAtPoint(location);
     }
 
     /**
-     * Returns all accumulated moves.
+     * Returns the moves planned since the last call and forgets them.
      *
-     * @return the moves generated for the train at its current stop
+     * @return the moves, in the order to apply them
+     * @throws IllegalStateException if a planned move cannot be applied to the world
      */
     public List<Move> getMoves() {
-        List<Move> currentMoves = new ArrayList<>(moves);
-        moves.clear();
-        return currentMoves;
+        List<Move> moves = new ArrayList<>();
+        for (TrainStop.Change change : trainStop.takeChanges()) {
+            Move move = toMove(change);
+            if (move != null) {
+                Status status = move.applicable(world);
+                if (!status.isSuccess()) {
+                    throw new IllegalStateException(status.getMessage());
+                }
+                moves.add(move);
+            }
+        }
+        return moves;
     }
 
     /**
-     * Returns the train configuration resulting from the planned stop.
+     * Returns the train's wagons after the planned changes.
      *
-     * @return the resulting train configuration
+     * @return the resulting configuration
      */
     public TrainConfiguration getResultingTrainConfiguration() {
-        return resultingConfiguration;
+        return trainStop.getResultingTrainConfiguration();
     }
 
     /**
-     * Returns whether the planned train state remains waiting for a full load.
+     * Tells whether the train waits for a full load after the planned changes.
      *
-     * @return {@code true} if the train remains waiting for a full load
+     * @return {@code true} if the train waits
      */
     public boolean isWaitingForFullLoad() {
-        return waitingForFullLoad;
+        return trainStop.isWaitingForFullLoad();
     }
 
     /**
-     * Loads load and unload cargo from the configured source.
+     * Decides again for a train that waits for a full load; see
+     * {@link TrainStop#refreshWaitingForFullLoad}.
      *
-     * @param stationId the identifier to use
-     * @param waiting the waiting
-     * @param autoConsist the auto consist
-     */
-    private void loadAndUnloadCargo(int stationId, boolean waiting, boolean autoConsist) {
-        DropOffAndPickupCargoMoveGenerator transfer = new DropOffAndPickupCargoMoveGenerator(
-                trainId, stationId, world, player, waiting, autoConsist, resultingSchedule,
-                resultingCargo, resultingConfiguration);
-        Move move = transfer.generate();
-        if (null != move) {
-            addMove(move);
-        }
-        resultingCargo = new CargoBatchBundle(transfer.getResultingTrainCargo());
-        resultingConfiguration = resultingConfiguration.withWagonTypes(transfer.getResultingConsist());
-    }
-
-    /**
-     * @return true if the train is still waiting for a full load, otherwise false
+     * @return {@code true} if the train keeps waiting
      */
     public boolean refreshWaitingForFullLoad() {
-
-        Train train = world.getTrain(player, trainId);
-        Integer stationId = StationUtils.getStationId(world, player, train.getLocation(Time.INFINITY));
-        if (stationId == null) throw new IllegalStateException();
-
-        // The train's orders may have changed...
-        TrainOrder order = resultingSchedule.getOrder(resultingSchedule.getCurrentOrderIndex());
-
-        // Should we go to another station?
-        if (stationId != order.getStationId()) {
-            return false;
-        }
-
-        // Should we change the consist?
-        int oldLength = resultingConfiguration.getLength();
-        List<Integer> consist = resultingConfiguration.wagonTypes();
-        if (order.hasSpecifiedConsist()
-                && !consist.equals(order.getConsist())) {
-            resultingConfiguration = resultingConfiguration.withWagonTypes(order.getConsist());
-            addMove(new UpdateTrainMove(player, trainId, null, order.getConsist(), null));
-            int newLength = resultingConfiguration.getLength();
-            // has the trains length increased?
-            if (newLength > oldLength) {
-                TrainMotion trainMotion = train.getLastMotion();
-                PathOnTiles path = trainMotion.getPath();
-                // The path must hold the longer train.
-                path = TrainUtils.lengthenPath(world, path, newLength);
-                waitingForFullLoad = TrainUtils.isWaitingForFullLoad(
-                        world, resultingSchedule, resultingCargo, resultingConfiguration.wagonTypes());
-                TrainState status = waitingForFullLoad ? TrainState.WAITING_FOR_FULL_LOAD : TrainState.STOPPED_AT_STATION;
-                TrainMotion nextMotion = new TrainMotion(path, newLength, 0, status);
-
-                addMove(new AddTrainMotionMove(player, trainId, nextMotion));
-            }
-        }
-
-        // Add any cargo that is waiting.
-        loadAndUnloadCargo(resultingSchedule.getNextStationId(), order.isWaitUntilFull(), order.isAutoConsist());
-
-        // Should we stop waiting?
-        if (!order.isWaitUntilFull()
-                || TrainUtils.isTrainFull(world, resultingCargo, resultingConfiguration.wagonTypes())) {
-            updateSchedule();
-            waitingForFullLoad = false;
-            return false;
-        }
-
-        waitingForFullLoad = true;
-        return true;
+        return trainStop.refreshWaitingForFullLoad();
     }
 
     /**
-     * Advances the planned schedule unless its current order is still waiting for cargo.
-     */
-    private void updateSchedule() {
-        waitingForFullLoad = TrainUtils.isWaitingForFullLoad(
-                world, resultingSchedule, resultingCargo, resultingConfiguration.wagonTypes());
-
-        if (!waitingForFullLoad) {
-            resultingSchedule = resultingSchedule.gotoNextStation();
-            addMove(new UpdateTrainMove(player, trainId, null, null, resultingSchedule));
-
-            int stationNumber = resultingSchedule.getNextStationId();
-            Station station = world.getStation(player, stationNumber);
-
-            if (null == station) {
-                logger.warn("null == station, train " + trainId + " doesn't know where to go next!");
-            }
-        }
-    }
-
-    /**
-     * Adds a planned move after checking it against the original read-only world.
+     * Creates the move of a train stop change.
      *
-     * @param move move to add
+     * @param change the change
+     * @return the move, or {@code null} if the change needs none
      */
-    private void addMove(Move move) {
-        Status status = move.applicable(world);
-        if (!status.isSuccess()) {
-            throw new IllegalStateException(status.getMessage());
-        }
-        moves.add(move);
+    private Move toMove(TrainStop.Change change) {
+        return switch (change) {
+            case TrainStop.ConsistChange consist ->
+                    new UpdateTrainMove(player, trainId, null, consist.wagonTypes(), null);
+            case TrainStop.ScheduleChange schedule ->
+                    new UpdateTrainMove(player, trainId, null, null, schedule.schedule());
+            case TrainStop.MotionChange motion -> new AddTrainMotionMove(player, trainId, motion.motion());
+            case TrainStop.CargoTransfer transfer -> new DropOffAndPickupCargoMoveGenerator(trainId,
+                    transfer.stationId(), world, player, transfer.waiting(), transfer.autoConsist(),
+                    transfer.trainCargoBefore(), transfer.plan()).generate();
+        };
     }
-
 }

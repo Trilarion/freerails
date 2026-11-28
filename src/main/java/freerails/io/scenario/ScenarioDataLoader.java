@@ -24,7 +24,6 @@ import freerails.model.operations.cargo.Cargo;
 import freerails.model.simulation.Clock;
 import freerails.model.game.Rules;
 import freerails.model.game.Sentiment;
-import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackType;
@@ -82,7 +81,7 @@ public final class ScenarioDataLoader {
 
         return new ScenarioData(engines, cities, cargos, terrainTypes, trackTypes, sentiments,
                 rules, map, settings.clock(), settings.currentSentimentId(),
-                settings.cityGrowthEnabled() == null || settings.cityGrowthEnabled());
+                settings.cityGrowthEnabled() == null ? ScenarioData.DEFAULT_CITY_GROWTH_ENABLED : settings.cityGrowthEnabled());
     }
 
     /**
@@ -118,7 +117,8 @@ public final class ScenarioDataLoader {
     private static ScenarioSettings loadSettings(ScenarioFileOpener opener) throws IOException {
         try (InputStream in = opener.open(SETTINGS_FILE)) {
             if (in == null) {
-                return new ScenarioSettings(new Clock(1840, 1200, new Time(0)), 2, true);
+                return new ScenarioSettings(ScenarioData.defaultClock(), ScenarioData.DEFAULT_SENTIMENT_ID,
+                        ScenarioData.DEFAULT_CITY_GROWTH_ENABLED);
             }
             return GsonManager.load(in, ScenarioSettings.class);
         }

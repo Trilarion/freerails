@@ -18,7 +18,7 @@
 
 package freerails.move.generator;
 
-import freerails.model.operations.station.Station;
+import freerails.model.operations.station.StationUtils;
 import freerails.model.operations.train.Train;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
@@ -93,12 +93,10 @@ public class RemoveStationMoveGenerator implements MoveGenerator {
      */
     @Override
     public RemoveStationCompositeMove generate(UnmodifiableWorld world) {
-        int stationId = world.getStations(player).stream()
-                .filter(station -> station.getLocation().equals(trackChange.location()))
-                .mapToInt(Station::getId)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Could not find a station at " + trackChange.location()));
+        Integer stationId = StationUtils.getStationId(world, player, trackChange.location());
+        if (stationId == null) {
+            throw new IllegalArgumentException("Could not find a station at " + trackChange.location());
+        }
 
         List<UpdateTrainMove> scheduleUpdates = new ArrayList<>();
 

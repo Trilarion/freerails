@@ -318,4 +318,36 @@ public final class TrackUtils {
             return nextPosition.getComingFrom();
         }
     }
+
+    /**
+     * Tests whether the track on a tile should be upgraded to a track type: the tile has track of
+     * another type that belongs to the player and is not a station.
+     *
+     * @param world world containing the track
+     * @param player the player who upgrades
+     * @param location the tile
+     * @param trackTypeId the track type to upgrade to
+     * @return {@code true} if the track should be upgraded
+     */
+    public static boolean shouldUpgradeTrack(UnmodifiableWorld world, Player player, IntPoint2D location, int trackTypeId) {
+        TrackPiece trackPiece = world.getTile(location).trackPiece();
+        return trackPiece != null
+                && trackPiece.trackType().getId() != trackTypeId
+                && !trackPiece.trackType().isStation()
+                && trackPiece.playerId() == player.getId();
+    }
+
+    /**
+     * Returns how many trains can use a track section at once: two if the track on both of its
+     * tiles is double track, otherwise one.
+     *
+     * @param world world containing the track
+     * @param trackSection the track section
+     * @return the number of trains that fit on the section
+     */
+    public static int trackCapacity(UnmodifiableWorld world, TrackSection trackSection) {
+        TrackPiece trackPieceA = world.getTile(trackSection.tileA()).trackPiece();
+        TrackPiece trackPieceB = world.getTile(trackSection.tileB()).trackPiece();
+        return trackPieceA.trackType().isDouble() && trackPieceB.trackType().isDouble() ? 2 : 1;
+    }
 }

@@ -44,7 +44,14 @@ infrastructure:
   Outside the JDK, `util` may use only the JetBrains annotations, and Gson only
   in `util.json`. Code in `util` does no logging; it reports problems to its
   callers through return values and exceptions.
-- `freerails.model` contains the game domain and world state.
+- `freerails.model` contains the game domain and world state, and owns as much
+  of the game-specific calculation and logic as possible: game rules, costs,
+  prices, cargo, train and station behavior, and reports. Moving such code into
+  `model` is encouraged, also when only part of a class is game logic: when code
+  in `move`, `server`, `network`, `io`, or `client` computes something from the
+  game state alone, move that computation to `model` and leave the other
+  package to do only its own job, such as building moves, scheduling them,
+  transferring, storing, or presenting.
 - `freerails.move` represents player actions as moves that can be checked and
   applied to the world, and the move generators that produce them.
 - `freerails.network` contains the client/server protocol: log-on types, the
@@ -337,7 +344,8 @@ pieces if `canRemoveOtherPlayersTracks` is set; changing its track type
 may remove a station. The track-piece calculations behind track moves live in
 `TrackPiece`; `TrackMoveGenerator` builds the moves from them.
 
-Track bookkeeping and prices are added by `TrackMoveTransactionsGenerator`. For
+Track bookkeeping and prices are calculated by `model.track.TrackCosts` and added to
+track moves by `TrackMoveTransactionsGenerator`. For
 every player and track type, the `TRACK` transaction quantities add up to the
 length of that type on the tiles the player owns; yearly maintenance, the
 balance-sheet track value, and `TransactionUtils.hasAnyTrackBeenBuilt` rely on
@@ -346,8 +354,10 @@ changes it, and a change of track type moves the length from the old type to the
 new one. The acting player pays: the purchasing price and terrain construction cost
 for added length; half the purchasing price back for removed length; and, for a
 change of track type (upgrade, station, or bridge), the difference in purchasing
-price if the new type costs more, plus a fixed charge of the new type's yearly
-maintenance for stations and bridges. Player-initiated charges are cash-constrained.
+price if the new type costs more. Each tile that gets a track type it did not have
+before, built new or changed, also pays that type's `fixedCost` from
+`track_types.json` once (stations, bridges, and tunnels have one; removal refunds
+none of it). Player-initiated charges are cash-constrained.
 `TrackBookkeepingTest` checks the quantities against the map.
 
 ### Track model

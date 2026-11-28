@@ -24,16 +24,15 @@ import freerails.client.MoneyFormatter;
 import freerails.model.ModelConstants;
 import freerails.model.building.EngineShop;
 import freerails.model.economy.reporting.BalanceSheetGenerator;
+import freerails.model.economy.reporting.BrokerReport;
 import freerails.model.economy.reporting.IncomeStatementGenerator;
 import freerails.model.economy.Money;
 import freerails.model.economy.Broker;
-import freerails.model.economy.StockPrice;
-import freerails.model.economy.StockPriceCalculator;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
 import freerails.model.economy.transaction.aggregator.NetWorthAggregator;
 import freerails.model.operations.train.Engine;
 import freerails.model.operations.train.Train;
 import freerails.model.operations.train.TrainTemplate;
+import freerails.model.operations.train.TrainUtils;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.player.Player;
@@ -778,7 +777,7 @@ final class JavaFxGameplayDialogs {
                 TrainOrder order = selectedOrder(schedule, orders);
                 List<Integer> consist = new ArrayList<>(
                         order.hasSpecifiedConsist() ? order.getConsist() : List.of());
-                if (consist.size() >= ModelConstants.MAX_NUMBER_OF_WAGONS) {
+                if (!TrainUtils.canAddWagon(consist)) {
                     throw new IllegalStateException("The selected stop already has the maximum number of wagons.");
                 }
                 consist.add(wagonType);
@@ -938,19 +937,18 @@ final class JavaFxGameplayDialogs {
             synchronized (updateLock) {
                 UnmodifiableWorld world = modelRoot.getWorld();
                 Player player = modelRoot.getPlayer();
-                FinancialDataAggregator ownData = new FinancialDataAggregator(world, player);
-                ownData.aggregate();
+                BrokerReport own = BrokerReport.create(world, player);
                 html = brokerHtml(world);
-                details = "Cash: " + world.getCurrentBalance(player)
-                        + "\nOutstanding bonds: " + ownData.getBonds();
+                details = "Cash: " + own.cash()
+                        + "\nOutstanding bonds: " + own.bonds();
                 canIssueBond = Broker.checkIssueBond(world, player).isEmpty();
                 canRepayBond = Broker.checkRepayBond(world, player).isEmpty();
                 Player selected = target.getValue();
                 if (selected != null) {
                     int playerIndex = world.getPlayerIndex(selected.getId());
-                    StockPrice price = new StockPriceCalculator(world).calculate()[playerIndex];
-                    details += "\n" + selected.getName() + " share price: " + price.currentPrice
-                            + "\nShares held: " + ownData.getStockInRRs()[playerIndex];
+                    details += "\n" + selected.getName() + " share price: "
+                            + BrokerReport.create(world, selected).pricePerShare()
+                            + "\nShares held: " + own.stockHeldInRailroads().get(playerIndex);
                     canBuy = Broker.checkShareTrade(world, player, selected.getId(),
                             ModelConstants.STOCK_BUNDLE_SIZE).isEmpty();
                     canSell = Broker.checkShareTrade(world, player, selected.getId(),
@@ -1032,7 +1030,7 @@ final class JavaFxGameplayDialogs {
             if (cargoSelector.getValue() == null) {
                 return;
             }
-            if (consist.getItems().size() >= ModelConstants.MAX_NUMBER_OF_WAGONS) {
+            if (!TrainUtils.canAddWagon(consist.getItems())) {
                 showError.accept("The maximum train length is "
                         + ModelConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
                 return;

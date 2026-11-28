@@ -18,7 +18,6 @@
 
 package freerails.move.generator;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.operations.cargo.CargoBatch;
@@ -36,7 +35,6 @@ import freerails.move.ChangeCargoAtStationMove;
 import freerails.move.CompostMove;
 import freerails.move.Move;
 import freerails.move.UpdateTrainMove;
-import freerails.util.IntPoint2D;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -92,6 +90,27 @@ public class DropOffAndPickupCargoMoveGenerator {
                                              boolean waiting, boolean autoConsist, UnmodifiableSchedule schedule,
                                              UnmodifiableCargoBatchBundle trainCargo,
                                              TrainConfiguration configuration) {
+        this(trainId, stationId, world, player, waiting, autoConsist, trainCargo,
+                CargoUtils.prepareCargoTransfer(world, player, schedule, trainCargo, configuration,
+                        world.getStation(player, stationId), autoConsist));
+    }
+
+    /**
+     * Creates the moves of a planned cargo transfer.
+     *
+     * @param trainId ID of the train
+     * @param stationId ID of the station
+     * @param world the read-only world used to inspect definitions and station state
+     * @param player the owner of the train and station
+     * @param waiting whether the train waits until its requested load is full
+     * @param autoConsist whether the train consist may be updated automatically
+     * @param trainCargo cargo carried by the train before the transfer
+     * @param cargoTransferPlan the planned transfer
+     */
+    public DropOffAndPickupCargoMoveGenerator(int trainId, int stationId, UnmodifiableWorld world, Player player,
+                                             boolean waiting, boolean autoConsist,
+                                             UnmodifiableCargoBatchBundle trainCargo,
+                                             CargoUtils.CargoTransferPlan cargoTransferPlan) {
         this.player = player;
         this.trainId = trainId;
         this.stationId = stationId;
@@ -99,13 +118,8 @@ public class DropOffAndPickupCargoMoveGenerator {
 
         waitingForFullLoad = waiting;
         trainBefore = new CargoBatchBundle(trainCargo);
-        trainAfter = new CargoBatchBundle(trainCargo);
 
         Station station = world.getStation(player, stationId);
-        stationAfter = new CargoBatchBundle(station.getCargoBatchBundle());
-
-        CargoUtils.CargoTransferPlan cargoTransferPlan = CargoUtils.prepareCargoTransfer(world, player, schedule,
-                trainCargo, configuration, station, autoConsist);
         stationAfter = cargoTransferPlan.stationAfter();
         trainAfter = cargoTransferPlan.trainAfter();
         consist = cargoTransferPlan.consist();
@@ -114,10 +128,9 @@ public class DropOffAndPickupCargoMoveGenerator {
         moves = new ArrayList<>();
 
         for (CargoBatch cargoBatch : cargoTransferPlan.cargoDroppedOff().getCargoBatches()) {
-            double distance = IntPoint2D.subtract(cargoBatch.sourceP(), station.getLocation()).norm();
             int amount = cargoTransferPlan.cargoDroppedOff().getAmount(cargoBatch);
 
-            Money money = new Money((long) (amount * Math.log(distance) * ModelConstants.CARGO_DELIVERY_EARNINGS_FACTOR));
+            Money money = CargoUtils.deliveryEarnings(cargoBatch, station.getLocation(), amount);
             CargoDeliveryTransaction transaction = new CargoDeliveryTransaction(money, world.getClock().getCurrentTime(), amount, stationId, trainId, cargoBatch);
             moves.add(new AddTransactionMove(player, transaction));
         }

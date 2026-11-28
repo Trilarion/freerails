@@ -28,6 +28,7 @@ import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
+import freerails.model.terrain.city.CityUtils;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
@@ -40,6 +41,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
@@ -448,5 +451,45 @@ public final class StationUtils {
 
         return -1;
         // Don't show terrain...
+    }
+
+    /**
+     * Checks whether a station can be placed at a location: on the map, on existing connected
+     * track, and not on another station.
+     *
+     * @param world world to check in
+     * @param location where the station would be placed, or {@code null}
+     * @return the reason why the station cannot be placed, or empty if it can
+     */
+    public static Optional<String> checkStationPlacement(@NotNull UnmodifiableWorld world, IntPoint2D location) {
+        if (location == null || !world.boundsContain(location)) {
+            return Optional.of("A station must be built on the map.");
+        }
+        TrackPiece trackPiece = world.getTile(location).trackPiece();
+        if (trackPiece != null && trackPiece.trackType().isStation()) {
+            return Optional.of("There is already a station here.");
+        }
+        if (trackPiece == null || trackPiece.trackConfiguration().get8bitTemplate() == 0) {
+            return Optional.of("A station must be placed on existing connected track.");
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Chooses the name of a new station: the name of the nearest city, made unique, or
+     * "Central Station #id" if the world has no cities.
+     *
+     * @param world world containing the cities and existing stations
+     * @param location location of the new station
+     * @param stationId ID of the new station
+     * @return the station name
+     */
+    public static String newStationName(@NotNull UnmodifiableWorld world, @NotNull IntPoint2D location, int stationId) {
+        try {
+            String cityName = CityUtils.findNearestCity(world, location);
+            return createStationName(world, cityName);
+        } catch (NoSuchElementException e) {
+            return "Central Station #" + stationId;
+        }
     }
 }

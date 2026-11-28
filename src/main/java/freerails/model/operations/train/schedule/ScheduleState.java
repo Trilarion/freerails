@@ -30,6 +30,8 @@ public final class ScheduleState implements UnmodifiableSchedule {
     private static final long serialVersionUID = 1L;
     public static final UnmodifiableSchedule EMPTY = new ScheduleState();
     private static final int MAXIMUM_ONE_SHOT_STOPS = 1;
+    /** The most stops that {@link #initialSchedule} gives a newly built train. */
+    public static final int MAXIMUM_STOPS_OF_NEW_TRAIN = 5;
 
     /**
      * Stores the immutable stop orders and current order index for a train schedule.
@@ -56,6 +58,28 @@ public final class ScheduleState implements UnmodifiableSchedule {
      */
     public ScheduleState() {
         this(List.of(), -1);
+    }
+
+    /**
+     * Creates the schedule of a newly built train: a stop at each of the first
+     * {@link #MAXIMUM_STOPS_OF_NEW_TRAIN} stations, starting with the first.
+     *
+     * @param stationIds IDs of the player's stations, in the order to visit them
+     * @param autoConsist {@code true} to choose the wagons automatically at each stop, as for a
+     *                    train built without wagons; {@code false} to keep the train's wagons
+     * @return the schedule; empty if there are no stations
+     */
+    public static ScheduleState initialSchedule(Iterable<Integer> stationIds, boolean autoConsist) {
+        ScheduleState schedule = new ScheduleState();
+        for (int stationId : stationIds) {
+            if (schedule.getNumberOfOrders() >= MAXIMUM_STOPS_OF_NEW_TRAIN) {
+                break;
+            }
+            schedule = schedule.addOrder(autoConsist
+                    ? TrainOrder.autoConsist(stationId)
+                    : TrainOrder.keepConsist(stationId));
+        }
+        return schedule.getNumberOfOrders() == 0 ? schedule : schedule.setOrderToGoto(0);
     }
 
     /**

@@ -157,9 +157,9 @@ public class TrackBookkeepingTest extends TestCase {
      */
     public void testExpensiveStationsCostThePriceDifference() {
         TrackType track = new TrackType(0, "track", TrackCategory.TRACK, EnumSet.of(TrackProperty.SINGLE),
-                new Money(1000), new Money(10_000), EnumSet.of(TerrainCategory.COUNTRY), templates());
+                new Money(1000), new Money(10_000), Money.ZERO, EnumSet.of(TerrainCategory.COUNTRY), templates());
         TrackType station = new TrackType(1, "station", TrackCategory.STATION, EnumSet.of(TrackProperty.SINGLE),
-                new Money(2000), new Money(1_000_000), EnumSet.of(TerrainCategory.COUNTRY), templates());
+                new Money(3000), new Money(1_000_000), new Money(2000), EnumSet.of(TerrainCategory.COUNTRY), templates());
         track.prepare();
         station.prepare();
         SortedSet<TrackType> trackTypes = new TreeSet<>(List.of(track, station));

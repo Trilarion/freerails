@@ -493,4 +493,27 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
             }
         }
 
+
+    /**
+     * Creates the motion of a train that stops where this motion ends and waits there, for
+     * example for the track ahead to clear.
+     *
+     * @return the stopped motion
+     */
+    public TrainMotion stopAtEnd() {
+        PathOnTiles tiles = getTiles(getDuration());
+        return new TrainMotion(tiles, tiles.steps(), getTrainLength(), ConstantAccelerationMotion.STOPPED);
+    }
+
+    /**
+     * Creates the motion of a train that continues from where this motion ends by one more step.
+     *
+     * @param step the tile transition to take next
+     * @param speeds the speeds along the step
+     * @return the next motion
+     */
+    public TrainMotion continueWith(TileTransition step, Motion speeds) {
+        PathOnTiles currentTiles = getTiles(getDuration());
+        return new TrainMotion(currentTiles.addStep(step), currentTiles.steps(), getTrainLength(), speeds);
+    }
 }
