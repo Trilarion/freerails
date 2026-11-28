@@ -18,6 +18,9 @@
 
 package freerails.util;
 
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.geometry.Segment;
+import freerails.util.serialization.SerializationUtils;
 import org.junit.Assert;
 
 import java.io.IOException;
@@ -44,7 +47,7 @@ public final class TestUtils {
      */
     public static void assertCloneBySerializationBehavesWell(Serializable serializable) {
         Assert.assertEquals(serializable, serializable);
-        Serializable copy = Utils.cloneBySerialisation(serializable);
+        Serializable copy = SerializationUtils.cloneBySerialisation(serializable);
         Assert.assertEquals(copy, copy);
         Assert.assertEquals(serializable, copy);
 

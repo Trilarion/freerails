@@ -22,9 +22,9 @@
 package freerails.model.operations.train.motion;
 
 
+import freerails.util.collections.CollectionUtils;
 import freerails.model.operations.train.activity.Activity;
 import freerails.model.operations.train.TrainState;
-import freerails.util.Utils;
 
 import java.io.Serial;
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ public class CompositeMotion extends Activity<MotionState> implements Motion {
     private CompositeMotion(double startTime, Motion... motions) {
         super(startTime);
         this.motions = new ArrayList<>(Arrays.asList(motions));
-        Utils.verifyNoneNull(this.motions);
+        CollectionUtils.verifyNoneNull(this.motions);
         double time = 0, distance = 0;
         for (Motion motion : motions) {
             time += motion.getTotalTime();

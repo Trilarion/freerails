@@ -25,7 +25,7 @@ import freerails.model.MapFixtureFactory2;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 

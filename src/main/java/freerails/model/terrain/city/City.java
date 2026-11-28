@@ -19,7 +19,7 @@
 package freerails.model.terrain.city;
 
 import freerails.util.Identifiable;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 /**
  * Stores a city's stable identifier, display name, and map location.

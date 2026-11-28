@@ -18,8 +18,8 @@
 
 package freerails.network.command;
 
-import freerails.util.Utils;
 
+import java.util.Objects;
 import java.io.Serial;
 import java.io.Serializable;
 
@@ -42,8 +42,8 @@ public class SetPropertyCommandToClient implements CommandToClient {
      * @throws NullPointerException if either argument is null
      */
     public SetPropertyCommandToClient(ClientProperty key, Serializable value) {
-        this.key = Utils.verifyNotNull(key);
-        this.value = Utils.verifyNotNull(value);
+        this.key = Objects.requireNonNull(key);
+        this.value = Objects.requireNonNull(value);
     }
 
     /**

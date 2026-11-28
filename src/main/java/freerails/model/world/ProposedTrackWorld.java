@@ -35,7 +35,7 @@ import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

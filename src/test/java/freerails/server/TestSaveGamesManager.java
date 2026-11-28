@@ -18,9 +18,9 @@
 
 package freerails.server;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.server.persistence.SaveGamesManager;
 import freerails.server.persistence.SavedGame;
-import freerails.util.Utils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -49,7 +49,7 @@ public class TestSaveGamesManager implements SaveGamesManager {
     @Override
     public void saveGame(String path, SavedGame savedGame) {
         // Make a copy so that the saved version's state cannot be changed.
-        savedGames.put(path, (SavedGame) Utils.cloneBySerialisation(savedGame));
+        savedGames.put(path, (SavedGame) SerializationUtils.cloneBySerialisation(savedGame));
     }
 
     /**
@@ -59,6 +59,6 @@ public class TestSaveGamesManager implements SaveGamesManager {
      */
     @Override
     public SavedGame loadGame(String path) {
-        return (SavedGame) Utils.cloneBySerialisation(savedGames.get(path));
+        return (SavedGame) SerializationUtils.cloneBySerialisation(savedGames.get(path));
     }
 }

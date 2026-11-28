@@ -18,7 +18,7 @@
 
 package freerails.client;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
 

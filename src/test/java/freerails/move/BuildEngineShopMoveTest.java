@@ -24,8 +24,8 @@ import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.operations.station.Station;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 
 /**
  * Tests build engine shop move behavior.

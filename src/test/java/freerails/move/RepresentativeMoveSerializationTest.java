@@ -18,6 +18,7 @@
 
 package freerails.move;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.economy.Money;
@@ -36,9 +37,8 @@ import freerails.model.world.TestTrainMotion;
 import freerails.move.mapupdatemove.ChangeTileMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.RemoveStationCompositeMove;
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -102,7 +102,7 @@ public class RepresentativeMoveSerializationTest extends TestCase {
      * @param move the move under test.
      */
     private void assertSurvivesSerialization(Move move) {
-        Move copy = (Move) Utils.cloneBySerialisation(move);
+        Move copy = (Move) SerializationUtils.cloneBySerialisation(move);
 
         assertNotSame(move, copy);
         assertEquals(move, copy);

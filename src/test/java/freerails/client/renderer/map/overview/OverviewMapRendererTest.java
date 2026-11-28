@@ -19,14 +19,14 @@
 package freerails.client.renderer.map.overview;
 
 import freerails.client.renderer.map.MapRenderer;
-import freerails.util.ARGBColor;
+import freerails.util.color.ARGBColor;
 import freerails.model.economy.Money;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.world.World;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.awt.*;

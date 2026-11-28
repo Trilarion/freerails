@@ -19,8 +19,8 @@
 package freerails.util.net;
 
 import freerails.network.NetworkLimits;
-import freerails.util.Utils;
 
+import java.util.Objects;
 import java.io.IOException;
 import java.io.Serializable;
 import java.net.InetSocketAddress;
@@ -60,7 +60,7 @@ public class EchoServer {
      * @throws IOException if the start running operation fails.
      */
     public void startRunning(InetSocketAddress address) throws IOException {
-        Utils.verifyNotNull(address);
+        Objects.requireNonNull(address);
 
         if (running) {
             throw new IllegalStateException("Already running.");

@@ -22,12 +22,12 @@ import freerails.model.simulation.Time;
 import freerails.model.operations.cargo.CargoCategory;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.economy.reporting.IncomeStatementGenerator;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.Money;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 /**

@@ -18,13 +18,14 @@
 
 package freerails.client.controller;
 
+import java.util.Objects;
+
 import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 
 /**
  * Moves the map cursor for keyboard input and builds track along the way.
@@ -45,7 +46,7 @@ public class CursorController {
      * @param modelRoot the client model holding the cursor position
      */
     public CursorController(ModelRoot modelRoot) {
-        this.modelRoot = Utils.verifyNotNull(modelRoot);
+        this.modelRoot = Objects.requireNonNull(modelRoot);
     }
 
     /**

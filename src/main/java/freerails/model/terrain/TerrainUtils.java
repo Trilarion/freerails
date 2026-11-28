@@ -18,9 +18,9 @@
 
 package freerails.model.terrain;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.List;
 import java.util.Optional;
@@ -92,7 +92,7 @@ public class TerrainUtils {
         if (location == null || !world.boundsContain(location)) {
             return Optional.of("Select a valid map tile before building an industry.");
         }
-        if (!Utils.containsId(terrainId, world.getTerrains())
+        if (!IdentifiableUtils.containsId(terrainId, world.getTerrains())
                 || world.getTerrain(terrainId).getIndustryBuildCost() == null) {
             return Optional.of("This industry cannot be built.");
         }

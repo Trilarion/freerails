@@ -23,8 +23,8 @@
 package freerails.client.renderer.tile;
 
 import freerails.model.terrain.Terrain;
-import freerails.util.BinaryNumberFormatter;
-import freerails.util.IntPoint2D;
+import freerails.util.text.BinaryNumberFormatter;
+import freerails.util.geometry.IntPoint2D;
 import freerails.client.util.ImageManager;
 import freerails.model.world.UnmodifiableWorld;
 

@@ -18,7 +18,7 @@
 
 package freerails.util.serialization;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 

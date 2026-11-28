@@ -31,8 +31,8 @@ import java.util.Map;
  *
  * <p>The JDK counts references and bytes over the whole life of the object stream being filtered,
  * also across {@code reset()}, so these limits apply to everything that stream reads. A caller that
- * wants them to apply to each message must read each message with its own stream, as
- * {@link freerails.util.net.Connection} does.
+ * wants them to apply to each message must read each message with its own stream, for example
+ * with {@link SerializationUtils#deserialize(byte[], ObjectInputFilter)}.
  *
  * @param maxDepth maximum object graph depth
  * @param maxReferences maximum number of object references read by the stream

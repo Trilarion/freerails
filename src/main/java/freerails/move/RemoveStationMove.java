@@ -52,10 +52,10 @@ public record RemoveStationMove(Player player, int stationId) implements Move {
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof RemoveStationMove other)) {
+        if (!(obj instanceof RemoveStationMove(Player player1, int id))) {
             return false;
         }
-        return stationId == other.stationId && Objects.equals(player, other.player);
+        return stationId == id && Objects.equals(player, player1);
     }
 
     /**

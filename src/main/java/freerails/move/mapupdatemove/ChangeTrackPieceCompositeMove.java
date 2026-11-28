@@ -29,7 +29,7 @@ import freerails.model.game.Rules;
 import freerails.model.player.Player;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 import java.io.Serial;
 import java.util.Arrays;
 import java.util.Objects;

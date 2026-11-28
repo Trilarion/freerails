@@ -28,7 +28,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.TrackMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 /**
  * Generates the moves that build, remove, and upgrade track. The track piece

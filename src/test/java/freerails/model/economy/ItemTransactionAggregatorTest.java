@@ -26,7 +26,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.Arrays;

@@ -19,11 +19,11 @@
 package freerails.model.operations.train.motion;
 
 import freerails.model.operations.train.TrainState;
-import freerails.util.Segment;
-import freerails.util.Pair;
+import freerails.util.geometry.Segment;
+import freerails.util.collections.Pair;
 import freerails.model.track.PathIterator;
 import freerails.model.track.SimplePathIteratorImpl;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.io.Serial;
 import java.io.Serializable;

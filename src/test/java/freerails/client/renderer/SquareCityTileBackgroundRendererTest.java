@@ -23,7 +23,7 @@ package freerails.client.renderer;
 
 import freerails.client.renderer.map.MapLayerRenderer;
 import freerails.client.renderer.map.SquareTileBackgroundRenderer;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.awt.*;

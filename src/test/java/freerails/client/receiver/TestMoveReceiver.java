@@ -21,10 +21,11 @@
  */
 package freerails.client.receiver;
 
+import java.util.Objects;
+
 import freerails.move.generator.MoveGenerator;
 import freerails.move.Move;
 import freerails.move.Status;
-import freerails.util.Utils;
 import freerails.model.world.World;
 
 /**
@@ -39,7 +40,7 @@ public class TestMoveReceiver implements ServerBoundMoveReceiver {
      * @param world the world state used by the test.
      */
     public TestMoveReceiver(World world) {
-        this.world = Utils.verifyNotNull(world);
+        this.world = Objects.requireNonNull(world);
     }
 
     /**

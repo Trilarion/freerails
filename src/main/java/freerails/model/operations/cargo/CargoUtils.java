@@ -30,7 +30,7 @@ import freerails.model.operations.train.TrainUtils;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.ArrayList;
 import java.util.Arrays;

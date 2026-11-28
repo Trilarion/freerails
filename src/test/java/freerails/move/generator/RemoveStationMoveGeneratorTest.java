@@ -35,9 +35,9 @@ import freerails.move.Status;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.RemoveStationCompositeMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 /**

@@ -18,13 +18,13 @@
 
 package freerails.move;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.operations.cargo.ImmutableCargoBatchBundle;
 import freerails.model.operations.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -89,7 +89,7 @@ public class ChangeCargoAtStationMove implements Move {
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        if (!Utils.containsId(stationId, world.getStations(player))) {
+        if (!IdentifiableUtils.containsId(stationId, world.getStations(player))) {
             return Status.fail("Station not existing.");
         }
         return Status.OK;

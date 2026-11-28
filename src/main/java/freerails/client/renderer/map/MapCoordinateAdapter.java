@@ -20,7 +20,7 @@ package freerails.client.renderer.map;
 
 import freerails.client.ClientConstants;
 import freerails.model.ModelConstants;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 /** Converts integer map/model coordinates to the active tile set's pixel space. */
 public final class MapCoordinateAdapter {

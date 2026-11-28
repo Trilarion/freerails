@@ -24,7 +24,7 @@ import freerails.client.controller.StationBuilder;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.HashSet;
 import java.util.Set;

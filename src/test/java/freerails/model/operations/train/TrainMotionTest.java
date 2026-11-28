@@ -22,7 +22,7 @@
 package freerails.model.operations.train;
 
 import freerails.model.operations.train.motion.TrainMotion;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.terrain.TileTransition;
 import freerails.model.operations.train.motion.CompositeMotion;
 import freerails.model.operations.train.motion.ConstantAccelerationMotion;

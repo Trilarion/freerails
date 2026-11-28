@@ -18,8 +18,9 @@
 
 package freerails.util.net;
 
-import freerails.util.Utils;
 
+import freerails.util.serialization.SerializationUtils;
+import java.util.Objects;
 import java.io.*;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -72,8 +73,8 @@ public class Connection implements AutoCloseable {
      * @throws IllegalArgumentException if the socket is not open and connected
      */
     private Connection(Socket socket, ObjectInputFilter inputFilter) throws IOException {
-        Utils.verifyNotNull(socket);
-        this.inputFilter = Utils.verifyNotNull(inputFilter, "inputFilter");
+        Objects.requireNonNull(socket);
+        this.inputFilter = Objects.requireNonNull(inputFilter, "inputFilter");
         if (!socket.isConnected() || socket.isClosed()) {
             throw new IllegalArgumentException("Socket is not open or connected.");
         }
@@ -104,7 +105,7 @@ public class Connection implements AutoCloseable {
     private void readMessages() {
         try {
             while (open) {
-                queueMessage(Utils.deserialize(readBlock(in), inputFilter));
+                queueMessage(SerializationUtils.deserialize(readBlock(in), inputFilter));
             }
         } catch (EOFException e) {
             // Socket closure does not finish the compressed stream.
@@ -177,7 +178,7 @@ public class Connection implements AutoCloseable {
      * @throws IllegalArgumentException if the socket is not open and connected
      */
     public static Connection make(Socket socket, ObjectInputFilter inputFilter) throws IOException {
-        Utils.verifyNotNull(socket);
+        Objects.requireNonNull(socket);
         return new Connection(socket, inputFilter);
     }
 
@@ -191,8 +192,8 @@ public class Connection implements AutoCloseable {
      * @throws NullPointerException if {@code address} or {@code inputFilter} is null
      */
     public static Connection make(InetSocketAddress address, ObjectInputFilter inputFilter) throws IOException {
-        Utils.verifyNotNull(address);
-        Utils.verifyNotNull(inputFilter, "inputFilter");
+        Objects.requireNonNull(address);
+        Objects.requireNonNull(inputFilter, "inputFilter");
         Socket socket = new Socket();
         try {
             socket.connect(address);
@@ -257,11 +258,11 @@ public class Connection implements AutoCloseable {
      * @throws IllegalStateException if the connection is closed
      */
     public synchronized void sendObject(Serializable object) throws IOException {
-        Utils.verifyNotNull(object, "object");
+        Objects.requireNonNull(object, "object");
         if (!open) {
             throw new IllegalStateException("Connection is not open");
         }
-        byte[] block = Utils.serialize(object);
+        byte[] block = SerializationUtils.serialize(object);
         if (block.length > MAX_MESSAGE_BYTES) {
             throw new InvalidObjectException("The message is longer than " + MAX_MESSAGE_BYTES + " bytes.");
         }

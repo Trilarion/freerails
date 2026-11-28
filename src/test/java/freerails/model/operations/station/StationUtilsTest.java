@@ -22,8 +22,8 @@ import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 /**

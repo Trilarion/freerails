@@ -20,11 +20,11 @@ package freerails.client.receiver;
 
 import freerails.move.*;
 import freerails.move.mapupdatemove.MapUpdateMove;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.WorldMapListener;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -54,7 +54,7 @@ public class MoveChainFork implements MoveReceiver {
      * @param moveReceiver the move receiver parameter
      */
     public void addCompleteMoveReceiver(MoveReceiver moveReceiver) {
-        moveReceivers.add(Utils.verifyNotNull(moveReceiver));
+        moveReceivers.add(Objects.requireNonNull(moveReceiver));
     }
 
     /**
@@ -72,7 +72,7 @@ public class MoveChainFork implements MoveReceiver {
      * @param moveReceiver the move receiver parameter
      */
     public void addSplitMoveReceiver(MoveReceiver moveReceiver) {
-        splitMoveReceivers.add(Utils.verifyNotNull(moveReceiver));
+        splitMoveReceivers.add(Objects.requireNonNull(moveReceiver));
     }
 
     /**
@@ -81,7 +81,7 @@ public class MoveChainFork implements MoveReceiver {
      * @param listener the listener parameter
      */
     public void addMapListener(WorldMapListener listener) {
-        mapListeners.add(Utils.verifyNotNull(listener));
+        mapListeners.add(Objects.requireNonNull(listener));
     }
 
     /**

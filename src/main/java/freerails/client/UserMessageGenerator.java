@@ -18,6 +18,7 @@
 
 package freerails.client;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.DeliverySummary;
@@ -25,7 +26,6 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.*;
-import freerails.util.Utils;
 import freerails.client.util.SoundManager;
 
 import java.util.*;
@@ -63,8 +63,8 @@ public class UserMessageGenerator implements MoveReceiver {
      * @param soundPlayer plays the named sound with the given number of extra loops
      */
     UserMessageGenerator(ModelRoot modelRoot, ObjIntConsumer<String> soundPlayer) {
-        this.modelRoot = Utils.verifyNotNull(modelRoot);
-        this.soundPlayer = Utils.verifyNotNull(soundPlayer);
+        this.modelRoot = Objects.requireNonNull(modelRoot);
+        this.soundPlayer = Objects.requireNonNull(soundPlayer);
     }
 
     /**
@@ -121,7 +121,7 @@ public class UserMessageGenerator implements MoveReceiver {
             modelRoot.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, String.join("\n", messages));
         }
         // The greater the revenue, the more loops of the sample are played.
-        int loops = (int) Math.clamp(revenue.amount() / REVENUE_PER_CASH_SOUND_LOOP, 0, Integer.MAX_VALUE);
+        int loops = Math.clamp(revenue.amount() / REVENUE_PER_CASH_SOUND_LOOP, 0, Integer.MAX_VALUE);
         soundPlayer.accept(ClientConstants.SOUND_CASH, loops);
     }
 
@@ -137,7 +137,7 @@ public class UserMessageGenerator implements MoveReceiver {
     private static String deliveryMessage(UnmodifiableWorld world, Player player, DeliveryStop stop,
                                           DeliverySummary summary) {
         // The station may have been removed since the delivery.
-        String stationName = Utils.containsId(stop.stationId(), world.getStations(player))
+        String stationName = IdentifiableUtils.containsId(stop.stationId(), world.getStations(player))
                 ? world.getStation(player, stop.stationId()).getStationName()
                 : "station " + stop.stationId();
         StringBuilder message = new StringBuilder();
@@ -161,9 +161,9 @@ public class UserMessageGenerator implements MoveReceiver {
         Player player = modelRoot.getPlayer();
         Set<Integer> movingTrains = new LinkedHashSet<>();
         for (Move leaf : leaves) {
-            if (leaf instanceof AddTrainMotionMove motionMove && motionMove.player().equals(player)
-                    && motionMove.activity().isMovement()) {
-                movingTrains.add(motionMove.trainId());
+            if (leaf instanceof AddTrainMotionMove(Player player1, int trainId, freerails.model.operations.train.motion.TrainMotion activity) && player1.equals(player)
+                    && activity.isMovement()) {
+                movingTrains.add(trainId);
             }
         }
 

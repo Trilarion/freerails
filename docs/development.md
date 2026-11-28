@@ -27,7 +27,7 @@ FreeRails separates game state and rules from interaction, presentation, and
 infrastructure:
 
 - `freerails.util` is a general-purpose Java library that supports the
-  application, such as integer geometry, arrays, and `ARGBColor`. It must not
+  application, such as geometry, colors, collections, and serialization. It must not
   depend on any other FreeRails package, and it must not contain or depend on
   application-specific values or logic: no game rules, FreeRails names, file
   locations, settings, or knowledge of which classes the application uses. All
@@ -37,13 +37,12 @@ infrastructure:
   and algorithm helpers, or a generic algorithm behind an application-specific
   front end. Split such a class so that the general part goes to `util` and the
   application-specific part stays where it is, and reuse a `util` helper rather
-  than writing a private copy of it in another package. Besides the root
-  package, `util` has `util.graph` (incremental A* search), `util.json` (JSON
-  files and Gson adapters), `util.net` (socket connection and acceptor),
-  `util.serialization` (deserialization filter), and `util.text` (templates).
-  Outside the JDK, `util` may use only the JetBrains annotations, and Gson only
-  in `util.json`. Code in `util` does no logging; it reports problems to its
-  callers through return values and exceptions.
+  than writing a private copy of it in another package. General-purpose code
+  stays in `util` even if the application does not use it (yet); it is kept and
+  tested like the rest. Outside the JDK, `util` may use only the JetBrains
+  annotations, and Gson only in `util.json`. Code in `util` does no logging; it
+  reports problems to its callers through return values and exceptions. Its
+  subpackages are listed below.
 - `freerails.model` contains the game domain and world state, and owns as much
   of the game-specific calculation and logic as possible: game rules, costs,
   prices, cargo, train and station behavior, and reports. Moving such code into
@@ -84,10 +83,26 @@ Each package may depend only on the packages listed for it:
   for JSON and resource loading; not `server`, `io.scenario`, or `io.savegame`.
 - `freerails.app`: everything. No other package may depend on it.
 
+Within `util`, each package may depend only on the packages listed for it:
+
+- `util` (root): `Identifiable` and `IdentifiableUtils` (lookups by identifier);
+  no subpackage.
+- `util.geometry`: points, rectangles, segments, and 2D arrays; nothing.
+- `util.color`: `ARGBColor`; nothing.
+- `util.collections`: `CollectionUtils`, iterators, and `Pair`; nothing.
+- `util.text`: `Templates` and `BinaryNumberFormatter`; nothing.
+- `util.serialization`: `SerializationUtils` and `SerializationFilter`; nothing.
+- `util.io`: `FileUtils`; nothing.
+- `util.graph`: `Graph` (integer vertices, edges reported to a callback) and incremental A*
+  search; nothing.
+- `util.net`: socket `Connection` and `ServerSocketAcceptor`; `util.serialization`.
+- `util.json`: JSON files and Gson adapters; the `util` root and `util.color`.
+
 JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
 `freerails.client`. No other package may use them, not even for simple value types such
-as `Rectangle`, `Point`, or `Color`: use `IntPoint2D`, `IntRectangle`, and `ARGBColor`
-from `util` instead, and convert to AWT or JavaFX types inside the client.
+as `Rectangle`, `Point`, or `Color`: use `IntPoint2D` and `IntRectangle` from
+`util.geometry` and `ARGBColor` from `util.color` instead, and convert to AWT or JavaFX
+types inside the client.
 
 There are no cycles between these packages. Code in `src/test` and `src/tools` may use
 any package. No test checks these rules automatically; review the imports between

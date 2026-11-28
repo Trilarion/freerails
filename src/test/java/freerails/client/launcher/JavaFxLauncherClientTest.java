@@ -27,7 +27,7 @@ import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.lang.reflect.Proxy;

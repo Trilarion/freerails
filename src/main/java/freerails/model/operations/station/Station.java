@@ -22,7 +22,7 @@ import freerails.util.Identifiable;
 import freerails.model.operations.cargo.ImmutableCargoBatchBundle;
 import freerails.model.operations.cargo.UnmodifiableCargoBatchBundle;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

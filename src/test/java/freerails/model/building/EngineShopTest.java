@@ -18,9 +18,9 @@
 
 package freerails.model.building;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.train.TrainTemplate;
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
@@ -52,7 +52,7 @@ public class EngineShopTest extends TestCase {
         EngineShop shop = new EngineShop(2, new IntPoint2D(3, 4));
         shop.setProduction(List.of(new TrainTemplate(4, List.of(7, 8))));
 
-        EngineShop copy = (EngineShop) Utils.cloneBySerialisation(shop);
+        EngineShop copy = (EngineShop) SerializationUtils.cloneBySerialisation(shop);
 
         assertEquals(shop.getId(), copy.getId());
         assertEquals(shop.getLocation(), copy.getLocation());

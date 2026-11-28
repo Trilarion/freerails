@@ -18,11 +18,11 @@
 
 package freerails.move;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.player.Player;
 import freerails.model.operations.train.Train;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -82,7 +82,7 @@ public class AddTrainMove implements Move {
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        if (Utils.containsId(train.getId(), world.getTrains(player))) {
+        if (IdentifiableUtils.containsId(train.getId(), world.getTrains(player))) {
             return Status.fail("Train with id already existing.");
         }
         return Status.OK;

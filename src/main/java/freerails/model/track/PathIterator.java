@@ -18,7 +18,7 @@
 
 package freerails.model.track;
 
-import freerails.util.Segment;
+import freerails.util.geometry.Segment;
 
 /**
  * Exposes a path as a sequence of straight line segments without revealing the

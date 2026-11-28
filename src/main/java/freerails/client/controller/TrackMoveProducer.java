@@ -29,13 +29,13 @@ import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.generator.MoveGenerator;
 import freerails.move.generator.RemoveTrackMoveGenerator;
 import freerails.move.generator.UpgradeTrackMoveGenerator;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
 
+import java.util.Objects;
 import java.util.Collection;
 import java.util.Stack;
 
@@ -56,8 +56,8 @@ public class TrackMoveProducer {
      * @param properties the client properties that hold the build strategy and build mode
      */
     public TrackMoveProducer(MoveExecutor executor, ClientProperties properties) {
-        this.executor = Utils.verifyNotNull(executor);
-        this.properties = Utils.verifyNotNull(properties);
+        this.executor = Objects.requireNonNull(executor);
+        this.properties = Objects.requireNonNull(properties);
         setBuildTrackStrategy(BuildTrackStrategy.getDefault(executor.getWorld()));
     }
 

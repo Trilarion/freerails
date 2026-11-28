@@ -18,9 +18,9 @@
 
 package freerails.util.json;
 
+import freerails.util.IdentifiableUtils;
 import com.google.gson.Gson;
 import freerails.util.Identifiable;
-import freerails.util.Utils;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -125,7 +125,7 @@ public final class JsonFiles {
                                                                                    Type listType)
             throws IOException {
         List<T> list = load(gson, in, listType);
-        Utils.verifyUniqueIds(list);
+        IdentifiableUtils.verifyUniqueIds(list);
         return new TreeSet<>(list);
     }
 

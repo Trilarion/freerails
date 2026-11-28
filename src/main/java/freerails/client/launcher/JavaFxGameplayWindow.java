@@ -35,7 +35,7 @@ import freerails.model.track.TrackType;
 import freerails.model.operations.train.Train;
 import freerails.model.simulation.Speed;
 import freerails.move.ChangeGameSpeedMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;

@@ -31,13 +31,13 @@ import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.move.generator.TrackMoveTransactionsGenerator;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.*;
 import freerails.util.TestUtils;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;

@@ -18,6 +18,7 @@
 
 package freerails.server;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.TransactionUtils;
@@ -42,8 +43,8 @@ import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.UpdateStationCargoPolicyMove;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -84,7 +85,7 @@ public class FullServerGameModelTest extends TestCase {
     }
 
     private static Money yearlyMaintenance(World world, Player player) {
-        World copy = (World) freerails.util.Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
         // Maintenance counts track built before the current time.
         copy.getClock().advanceTime();
         Money before = copy.getCurrentBalance(player);

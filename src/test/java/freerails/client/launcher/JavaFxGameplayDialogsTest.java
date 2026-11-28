@@ -24,7 +24,7 @@ import freerails.model.economy.reporting.IncomeStatementGenerator;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.move.AddPlayerMove;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;

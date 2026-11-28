@@ -19,7 +19,7 @@
 package freerails.model.terrain.city;
 
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.NoSuchElementException;

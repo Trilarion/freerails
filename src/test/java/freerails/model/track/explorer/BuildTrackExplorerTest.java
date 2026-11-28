@@ -29,12 +29,12 @@ import freerails.model.track.explorer.BuildTrackExplorer;
 import freerails.move.generator.TrackMoveGenerator;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
 import freerails.model.operations.train.PositionOnTrack;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.File;
@@ -96,7 +96,7 @@ public class BuildTrackExplorerTest extends TestCase {
         // Test starting in the middle of the map.
         start = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.NORTH);
 
-        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
+        EdgeCursor explorer = new EdgeCursor(new BuildTrackExplorer(world, player));
         explorer.setPosition(start.toInt());
         assertNextVertexIs(TileTransition.NORTH, 10, 9, explorer);
         assertNextVertexIs(TileTransition.NORTH_EAST, 11, 9, explorer);
@@ -133,7 +133,7 @@ public class BuildTrackExplorerTest extends TestCase {
         assertEquals(600000, world.getTerrain(3).getIndustryBuildCost().amount());
         PositionOnTrack start = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.NORTH);
 
-        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
+        EdgeCursor explorer = new EdgeCursor(new BuildTrackExplorer(world, player));
         explorer.setPosition(start.toInt());
         assertTrue(explorer.hasNextEdge());
         explorer.nextEdge();
@@ -165,7 +165,7 @@ public class BuildTrackExplorerTest extends TestCase {
         // Test starting in the middle of the map.
         start = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.NORTH);
 
-        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
+        EdgeCursor explorer = new EdgeCursor(new BuildTrackExplorer(world, player));
         explorer.setPosition(start.toInt());
         assertNextVertexIs(TileTransition.NORTH_EAST, 11, 9, explorer);
         // We miss out SW, S, and SE since we don't want to double back on ourselves.
@@ -192,7 +192,7 @@ public class BuildTrackExplorerTest extends TestCase {
         // If we enter 10, 10 from the south, the legal build directions currently
         // returned by the explorer are east, south-east, south, south-west, and west.
         PositionOnTrack start = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.SOUTH);
-        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
+        EdgeCursor explorer = new EdgeCursor(new BuildTrackExplorer(world, player));
         explorer.setPosition(start.toInt());
         assertNextVertexIs(TileTransition.EAST, 11, 10, explorer);
         assertNextVertexIs(TileTransition.SOUTH_EAST, 11, 11, explorer);
@@ -272,7 +272,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * Returns the positions the explorer proposes from a start tile, heading north.
      */
     private List<PositionOnTrack> nextVertices(IntPoint2D start) {
-        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
+        EdgeCursor explorer = new EdgeCursor(new BuildTrackExplorer(world, player));
         explorer.setPosition(new PositionOnTrack(start, TileTransition.NORTH).toInt());
         List<PositionOnTrack> vertices = new ArrayList<>();
         while (explorer.hasNextEdge()) {
@@ -289,7 +289,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * @param y the y to use in the test.
      * @param explorer the explorer to use in the test.
      */
-    private void assertNextVertexIs(TileTransition oneTileMoveVector, int x, int y, BuildTrackExplorer explorer) {
+    private void assertNextVertexIs(TileTransition oneTileMoveVector, int x, int y, EdgeCursor explorer) {
         assertTrue(explorer.hasNextEdge());
         explorer.nextEdge();
         PositionOnTrack pos = new PositionOnTrack(explorer.getVertexConnectedByEdge());
@@ -309,5 +309,79 @@ public class BuildTrackExplorerTest extends TestCase {
         Status status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
+    }
+
+    /**
+     * Tests that the estimate is zero at the target and consistent along every edge of the map.
+     */
+    public void testEstimateIsConsistent() {
+        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
+        java.util.List<Integer> positions = new ArrayList<>();
+        for (int x = 0; x < 20; x++) {
+            for (int y = 0; y < 20; y++) {
+                for (TileTransition direction : TileTransition.getTransitions()) {
+                    positions.add(new PositionOnTrack(new IntPoint2D(x, y), direction).toInt());
+                }
+            }
+        }
+        int target = new PositionOnTrack(new IntPoint2D(15, 12), TileTransition.NORTH).toInt();
+        assertTrue(EstimateAssertions.assertConsistent(explorer, positions, target) > 1000);
+    }
+
+    /**
+     * Tests that an edge onto a tile without track is costed as new track even if the edge
+     * before it followed existing track.
+     */
+    public void testNewTrackEdgeAfterExistingTrackEdgeIncludesBuildCosts() {
+        TrackType trackType = world.getTrackType(0);
+        ChangeTrackPieceCompositeMove move = TrackMoveGenerator.generateBuildTrackMove(new IntPoint2D(10, 10),
+                TileTransition.EAST, trackType, trackType, world, player);
+        assertTrue(move.applicable(world).isSuccess());
+        move.apply(world);
+        world.setTile(new IntPoint2D(9, 10), new TerrainTile(3));
+
+        EdgeCursor explorer = new EdgeCursor(new BuildTrackExplorer(world, player));
+        explorer.setPosition(new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.NORTH).toInt());
+        java.util.Map<Integer, Integer> costs = new java.util.HashMap<>();
+        while (explorer.hasNextEdge()) {
+            explorer.nextEdge();
+            costs.put(explorer.getVertexConnectedByEdge(), explorer.getEdgeCost());
+        }
+        int east = new PositionOnTrack(new IntPoint2D(11, 10), TileTransition.EAST).toInt();
+        int west = new PositionOnTrack(new IntPoint2D(9, 10), TileTransition.WEST).toInt();
+        assertEquals(Integer.valueOf(1_000_000), costs.get(east));
+        assertEquals(Integer.valueOf(1_030_000), costs.get(west));
+    }
+
+    /**
+     * Tests that the edges of every position on a varied map stay the same: order, targets, and
+     * costs. The fingerprint was recorded from the explorer before its cursor interface was
+     * replaced.
+     */
+    public void testEdgeFingerprint() {
+        TrackType trackType = world.getTrackType(0);
+        IntPoint2D[] from = {new IntPoint2D(5, 5), new IntPoint2D(6, 5), new IntPoint2D(7, 5), new IntPoint2D(7, 6)};
+        TileTransition[] directions = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH, TileTransition.SOUTH_EAST};
+        for (int i = 0; i < from.length; i++) {
+            ChangeTrackPieceCompositeMove move = TrackMoveGenerator.generateBuildTrackMove(from[i], directions[i],
+                    trackType, trackType, world, player);
+            assertTrue(move.applicable(world).isSuccess());
+            move.apply(world);
+        }
+        world.setTile(new IntPoint2D(10, 9), new TerrainTile(7));
+        world.setTile(new IntPoint2D(11, 10), new TerrainTile(7));
+        world.setTile(new IntPoint2D(4, 4), new TerrainTile(3));
+        world.setTile(new IntPoint2D(8, 8), new TerrainTile(3));
+
+        java.util.List<Integer> positions = new ArrayList<>();
+        for (int x = 0; x < 20; x++) {
+            for (int y = 0; y < 20; y++) {
+                for (TileTransition direction : TileTransition.getTransitions()) {
+                    positions.add(new PositionOnTrack(new IntPoint2D(x, y), direction).toInt());
+                }
+            }
+        }
+        java.util.List<String> edges = EdgeRecorder.edges(new BuildTrackExplorer(world, player), positions);
+        assertEquals("14644/839335070", EdgeRecorder.fingerprint(edges));
     }
 }

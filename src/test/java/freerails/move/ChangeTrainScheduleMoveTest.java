@@ -25,8 +25,8 @@ import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.player.Player;
 import freerails.model.world.World;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 /**

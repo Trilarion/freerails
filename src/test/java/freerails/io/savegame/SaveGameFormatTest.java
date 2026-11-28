@@ -33,8 +33,8 @@ import freerails.model.terrain.TileTransition;
 import freerails.model.world.World;
 import freerails.network.LogOnCredentials;
 import freerails.server.persistence.SavedGame;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.*;

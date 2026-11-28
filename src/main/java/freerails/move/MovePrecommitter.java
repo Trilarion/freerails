@@ -23,7 +23,7 @@ package freerails.move;
 
 import freerails.move.generator.MoveGenerator;
 import freerails.model.world.World;
-import freerails.util.Pair;
+import freerails.util.collections.Pair;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

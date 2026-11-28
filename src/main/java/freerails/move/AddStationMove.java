@@ -18,11 +18,11 @@
 
 package freerails.move;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -89,7 +89,7 @@ public class AddStationMove implements Move {
         // need to check that there is not another station close by
 
         // check if station with id is already existing
-        if (Utils.containsId(station.getId(), world.getStations(player))) {
+        if (IdentifiableUtils.containsId(station.getId(), world.getStations(player))) {
             return Status.fail("Station with id already existing");
         }
         return Status.OK;
@@ -102,7 +102,7 @@ public class AddStationMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
-        if (Utils.containsId(station.getId(), world.getStations(player))) {
+        if (IdentifiableUtils.containsId(station.getId(), world.getStations(player))) {
             throw new RuntimeException("Station with id already existing");
         }
         world.addStation(player, new Station(station));

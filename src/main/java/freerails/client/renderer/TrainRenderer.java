@@ -23,10 +23,10 @@ import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainPositionOnMap;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
-import freerails.util.Segment;
+import freerails.util.geometry.Segment;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.PathIterator;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
 

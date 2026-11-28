@@ -15,9 +15,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 /**
- * Provides a deserialization filter with size and complexity limits and a class allowlist.
+ * Provides Java object serialization helpers: serializing to and from byte arrays, and a
+ * deserialization filter with size and complexity limits and a class allowlist.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

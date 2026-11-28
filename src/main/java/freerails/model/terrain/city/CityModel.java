@@ -21,13 +21,12 @@ package freerails.model.terrain.city;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.terrain.TerrainTile;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 import java.util.*;
-import java.util.List;
 import java.util.function.BiConsumer;
 
 /**

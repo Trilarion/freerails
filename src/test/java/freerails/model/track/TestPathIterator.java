@@ -21,8 +21,8 @@
  */
 package freerails.model.track;
 
-import freerails.util.Segment;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.Segment;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.List;
 import java.util.NoSuchElementException;

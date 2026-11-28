@@ -21,7 +21,7 @@ package freerails.client.renderer.map;
 import freerails.client.ModelRootProperty;
 import freerails.client.util.Painter;
 import freerails.client.ClientProperties;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.client.ClientConstants;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;

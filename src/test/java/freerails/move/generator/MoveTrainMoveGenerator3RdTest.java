@@ -29,7 +29,7 @@ import freerails.move.MoveExecutor;
 import freerails.move.Status;
 import freerails.move.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.operations.train.PositionOnTrack;
 import freerails.model.terrain.TileTransition;
 import freerails.model.world.World;

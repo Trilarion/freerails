@@ -30,7 +30,7 @@ import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 /**

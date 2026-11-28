@@ -18,8 +18,8 @@
 
 package freerails.util.net;
 
-import freerails.util.Utils;
 
+import java.util.Objects;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -47,8 +47,8 @@ public class ServerSocketAcceptor implements AutoCloseable {
      */
     public ServerSocketAcceptor(InetSocketAddress address, BlockingQueue<Socket> sockets)
             throws IOException {
-        this.sockets = Utils.verifyNotNull(sockets);
-        Utils.verifyNotNull(address);
+        this.sockets = Objects.requireNonNull(sockets);
+        Objects.requireNonNull(address);
         serverSocket = new ServerSocket(address.getPort(), 0, address.getAddress());
         open = true;
         acceptThread = new Thread(this::acceptConnections, "Server Connection Acceptor");

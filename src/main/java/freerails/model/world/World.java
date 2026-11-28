@@ -18,6 +18,8 @@
 
 package freerails.model.world;
 
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.collections.CollectionUtils;
 import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.building.EngineShop;
@@ -126,7 +128,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setEngines(@NotNull SortedSet<Engine> engines) {
-            this.engines = new TreeSet<>(Utils.verifyNotNull(engines));
+            this.engines = new TreeSet<>(Objects.requireNonNull(engines));
             return this;
         }
 
@@ -137,7 +139,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setCities(@NotNull SortedSet<City> cities) {
-            this.cities = new TreeSet<>(Utils.verifyNotNull(cities));
+            this.cities = new TreeSet<>(Objects.requireNonNull(cities));
             return this;
         }
 
@@ -148,7 +150,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setCargos(@NotNull SortedSet<Cargo> cargos) {
-            this.cargos = new TreeSet<>(Utils.verifyNotNull(cargos));
+            this.cargos = new TreeSet<>(Objects.requireNonNull(cargos));
             return this;
         }
 
@@ -159,7 +161,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setTerrainTypes(@NotNull SortedSet<Terrain> terrainTypes) {
-            this.terrainTypes = new TreeSet<>(Utils.verifyNotNull(terrainTypes));
+            this.terrainTypes = new TreeSet<>(Objects.requireNonNull(terrainTypes));
             return this;
         }
 
@@ -170,7 +172,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setTrackTypes(@NotNull SortedSet<TrackType> trackTypes) {
-            this.trackTypes = new TreeSet<>(Utils.verifyNotNull(trackTypes));
+            this.trackTypes = new TreeSet<>(Objects.requireNonNull(trackTypes));
             return this;
         }
 
@@ -182,7 +184,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setMapSize(@NotNull IntPoint2D mapSize) {
-            this.mapSize = new IntPoint2D(Utils.verifyNotNull(mapSize));
+            this.mapSize = new IntPoint2D(Objects.requireNonNull(mapSize));
             return this;
         }
 
@@ -193,7 +195,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setRules(@NotNull Rules rules) {
-            this.rules = Utils.verifyNotNull(rules);
+            this.rules = Objects.requireNonNull(rules);
             return this;
         }
 
@@ -204,7 +206,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setSentiments(@NotNull SortedSet<Sentiment> sentiments) {
-            this.sentiments = new TreeSet<>(Utils.verifyNotNull(sentiments));
+            this.sentiments = new TreeSet<>(Objects.requireNonNull(sentiments));
             return this;
         }
 
@@ -215,7 +217,7 @@ public class World implements UnmodifiableWorld {
          * @return this builder
          */
         public Builder setClock(@NotNull Clock clock) {
-            Clock value = Utils.verifyNotNull(clock);
+            Clock value = Objects.requireNonNull(clock);
             this.clock = new Clock(value.getStartYear(), value.getTicksPerYear(), value.getCurrentTime());
             return this;
         }
@@ -324,29 +326,29 @@ public class World implements UnmodifiableWorld {
 
     /** Rebuilds the transient stable-ID lookup tables from the world lists. */
     private void initializeIndexes() {
-        engineById = Utils.mapById(engines);
-        cityById = Utils.mapById(cities);
-        cargoById = Utils.mapById(cargos);
-        terrainById = Utils.mapById(terrainTypes);
-        trackTypeById = Utils.mapById(trackTypes);
-        sentimentById = Utils.mapById(sentiments);
+        engineById = IdentifiableUtils.mapById(engines);
+        cityById = IdentifiableUtils.mapById(cities);
+        cargoById = IdentifiableUtils.mapById(cargos);
+        terrainById = IdentifiableUtils.mapById(terrainTypes);
+        trackTypeById = IdentifiableUtils.mapById(trackTypes);
+        sentimentById = IdentifiableUtils.mapById(sentiments);
         cargosByIndex = new ArrayList<>(cargos);
-        cargoIndexById = Utils.mapIdToIndex(cargosByIndex);
+        cargoIndexById = IdentifiableUtils.mapIdToIndex(cargosByIndex);
         trackTypesByIndex = new ArrayList<>(trackTypes);
-        trackTypeIndexById = Utils.mapIdToIndex(trackTypesByIndex);
-        playerIndexById = Utils.mapIdToIndex(players);
+        trackTypeIndexById = IdentifiableUtils.mapIdToIndex(trackTypesByIndex);
+        playerIndexById = IdentifiableUtils.mapIdToIndex(players);
 
         trainIndexByIdByPlayer = new HashMap<>();
         trains.forEach((playerId, playerTrains) ->
-                trainIndexByIdByPlayer.put(playerId, Utils.mapIdToIndex(playerTrains)));
+                trainIndexByIdByPlayer.put(playerId, IdentifiableUtils.mapIdToIndex(playerTrains)));
         stationByIdByPlayer = new HashMap<>();
         stations.forEach((playerId, playerStations) ->
-                stationByIdByPlayer.put(playerId, Utils.mapById(playerStations)));
+                stationByIdByPlayer.put(playerId, IdentifiableUtils.mapById(playerStations)));
         engineShopByIdByPlayer = new HashMap<>();
         players.forEach(player -> {
             int playerId = player.getId();
             SortedSet<EngineShop> shops = engineShops.computeIfAbsent(playerId, ignored -> new TreeSet<>());
-            engineShopByIdByPlayer.put(playerId, Utils.mapById(shops));
+            engineShopByIdByPlayer.put(playerId, IdentifiableUtils.mapById(shops));
         });
     }
 
@@ -372,7 +374,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Engine getEngine(int id) {
-        return Utils.getExisting(engineById, id, "engine ID");
+        return CollectionUtils.getExisting(engineById, id, "engine ID");
     }
 
     /** {@inheritDoc} */
@@ -384,7 +386,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public City getCity(int id) {
-        return Utils.getExisting(cityById, id, "city ID");
+        return CollectionUtils.getExisting(cityById, id, "city ID");
     }
 
     /** {@inheritDoc} */
@@ -396,13 +398,13 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Cargo getCargo(int id) {
-        return Utils.getExisting(cargoById, id, "cargo ID");
+        return CollectionUtils.getExisting(cargoById, id, "cargo ID");
     }
 
     /** {@inheritDoc} */
     @Override
     public int getCargoIndex(int cargoId) {
-        return Utils.getExisting(cargoIndexById, cargoId, "cargo ID");
+        return CollectionUtils.getExisting(cargoIndexById, cargoId, "cargo ID");
     }
 
     /** {@inheritDoc} */
@@ -420,7 +422,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Terrain getTerrain(int id) {
-        return Utils.getExisting(terrainById, id, "terrain ID");
+        return CollectionUtils.getExisting(terrainById, id, "terrain ID");
     }
 
     /** {@inheritDoc} */
@@ -432,13 +434,13 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public TrackType getTrackType(int id) {
-        return Utils.getExisting(trackTypeById, id, "track type ID");
+        return CollectionUtils.getExisting(trackTypeById, id, "track type ID");
     }
 
     /** {@inheritDoc} */
     @Override
     public int getTrackTypeIndex(int trackTypeId) {
-        return Utils.getExisting(trackTypeIndexById, trackTypeId, "track type ID");
+        return CollectionUtils.getExisting(trackTypeIndexById, trackTypeId, "track type ID");
     }
 
     /** {@inheritDoc} */
@@ -588,7 +590,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Station getStation(Player player, int id) {
-        return Utils.getExisting(stationByIdByPlayer.get(getPlayerId(player)), id, "station ID");
+        return CollectionUtils.getExisting(stationByIdByPlayer.get(getPlayerId(player)), id, "station ID");
     }
 
     /** {@inheritDoc} */
@@ -600,7 +602,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public EngineShop getEngineShop(Player player, int id) {
-        return Utils.getExisting(engineShopByIdByPlayer.get(getPlayerId(player)), id, "engine shop ID");
+        return CollectionUtils.getExisting(engineShopByIdByPlayer.get(getPlayerId(player)), id, "engine shop ID");
     }
 
     /**
@@ -634,7 +636,7 @@ public class World implements UnmodifiableWorld {
         int playerId = getPlayerId(player);
         SortedSet<EngineShop> playerShops = engineShops.get(playerId);
         Map<Integer, EngineShop> shopsById = engineShopByIdByPlayer.get(playerId);
-        EngineShop engineShop = Utils.getExisting(shopsById, id, "engine shop ID");
+        EngineShop engineShop = CollectionUtils.getExisting(shopsById, id, "engine shop ID");
         playerShops.remove(engineShop);
         shopsById.remove(id);
     }
@@ -671,7 +673,7 @@ public class World implements UnmodifiableWorld {
         int playerId = getPlayerId(player);
         SortedSet<Station> playerStations = stations.get(playerId);
         Map<Integer, Station> stationsById = stationByIdByPlayer.get(playerId);
-        Station station = Utils.getExisting(stationsById, id, "station ID");
+        Station station = CollectionUtils.getExisting(stationsById, id, "station ID");
         engineShops.get(playerId).stream()
                 .filter(engineShop -> engineShop.getLocation().equals(station.getLocation()))
                 .map(EngineShop::getId)
@@ -684,7 +686,7 @@ public class World implements UnmodifiableWorld {
     /** Returns the sentiment currently selected by this world. */
     @Override
     public Sentiment getSentiment() {
-        return Utils.getExisting(sentimentById, currentSentimentId, "sentiment ID");
+        return CollectionUtils.getExisting(sentimentById, currentSentimentId, "sentiment ID");
     }
 
     /** {@inheritDoc} */
@@ -723,7 +725,7 @@ public class World implements UnmodifiableWorld {
      *         for this player object
      */
     public int addPlayer(Player player) {
-        Utils.verifyNotNull(player);
+        Objects.requireNonNull(player);
         if (playerIndexById.containsKey(player.getId())) {
             throw new IllegalArgumentException("Player with ID already exists: " + player.getId());
         }
@@ -1026,7 +1028,7 @@ public class World implements UnmodifiableWorld {
      */
     @Override
     public int getPlayerIndex(int playerId) {
-        return Utils.getExisting(playerIndexById, playerId, "player ID");
+        return CollectionUtils.getExisting(playerIndexById, playerId, "player ID");
     }
 
     /**

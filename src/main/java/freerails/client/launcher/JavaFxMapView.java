@@ -34,8 +34,8 @@ import freerails.model.operations.station.Station;
 import freerails.model.player.Player;
 import freerails.model.terrain.city.City;
 import freerails.model.world.WorldMapListener;
-import freerails.util.IntRectangle;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntRectangle;
+import freerails.util.geometry.IntPoint2D;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
@@ -155,7 +155,7 @@ final class JavaFxMapView implements ModelRootListener, WorldMapListener, AutoCl
         this.updateLock = Objects.requireNonNull(updateLock, "updateLock");
         this.onRenderFailure = Objects.requireNonNull(onRenderFailure, "onRenderFailure");
 
-        freerails.util.IntPoint2D mapSize = mainRenderer.getMapSizeInPixels();
+        freerails.util.geometry.IntPoint2D mapSize = mainRenderer.getMapSizeInPixels();
         mapWidth = mapSize.x();
         mapHeight = mapSize.y();
         mapContent.setMinSize(mapWidth, mapHeight);
@@ -509,7 +509,7 @@ final class JavaFxMapView implements ModelRootListener, WorldMapListener, AutoCl
                 graphics.dispose();
             }
 
-            freerails.util.IntPoint2D overviewSize = overviewRenderer.getMapSizeInPixels();
+            freerails.util.geometry.IntPoint2D overviewSize = overviewRenderer.getMapSizeInPixels();
             int overviewWidth = Math.max(1, overviewSize.x());
             int overviewHeight = Math.max(1, overviewSize.y());
             int[] overviewPixels = null;

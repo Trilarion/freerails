@@ -23,7 +23,7 @@ import freerails.model.simulation.Speed;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.TrackPiece;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.util.List;

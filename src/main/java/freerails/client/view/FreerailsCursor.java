@@ -23,7 +23,7 @@ import freerails.client.ModelRootProperty;
 import freerails.client.renderer.RendererRoot;
 import freerails.client.controller.BuildMode;
 import freerails.client.ClientProperties;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
 import java.awt.font.FontRenderContext;

@@ -36,10 +36,10 @@ import freerails.model.world.*;
 import freerails.move.generator.TrackMoveTransactionsGenerator;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.TrackMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.File;

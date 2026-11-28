@@ -18,6 +18,7 @@
 
 package freerails.move;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.operations.cargo.ImmutableCargoBatchBundle;
@@ -38,7 +39,7 @@ import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.world.World;
 import freerails.move.mapupdatemove.ChangeTileMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 /**
@@ -302,7 +303,7 @@ public class MoveStateContractTest extends TestCase {
      * @return the result of copy world.
      */
     private World copyWorld() {
-        return (World) freerails.util.Utils.cloneBySerialisation(world);
+        return (World) SerializationUtils.cloneBySerialisation(world);
     }
 
     /**

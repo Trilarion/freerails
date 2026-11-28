@@ -20,7 +20,7 @@ package freerails.move.mapupdatemove;
 
 import freerails.move.Move;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 
 /**
  * This interface tags Moves that change items on the map and tells the caller

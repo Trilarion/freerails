@@ -26,7 +26,7 @@ import freerails.model.simulation.Time;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.world.World;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 

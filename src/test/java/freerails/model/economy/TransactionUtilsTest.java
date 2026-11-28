@@ -26,9 +26,9 @@ import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.Set;

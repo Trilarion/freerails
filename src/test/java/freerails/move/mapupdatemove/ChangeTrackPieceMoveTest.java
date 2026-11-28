@@ -30,12 +30,12 @@ import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.game.Rules;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 
 import java.io.File;
 import java.net.URL;

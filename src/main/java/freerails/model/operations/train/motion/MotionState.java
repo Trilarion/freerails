@@ -21,9 +21,9 @@
  */
 package freerails.model.operations.train.motion;
 
-import freerails.util.Utils;
 import freerails.model.operations.train.TrainState;
 
+import java.util.Objects;
 import java.io.Serial;
 import java.io.Serializable;
 
@@ -57,7 +57,7 @@ public class MotionState implements Serializable {
         dt = time;
         s = distance;
         this.speed = speed;
-        this.activity = Utils.verifyNotNull(activity);
+        this.activity = Objects.requireNonNull(activity);
     }
 
     /** Compares the sampled values and train state. */

@@ -18,11 +18,11 @@
 
 package freerails.move;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.player.Player;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -93,7 +93,7 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion activit
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        if (!Utils.containsId(trainId, world.getTrains(player))) {
+        if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
             return Status.fail("Unknown train");
         }
         return Status.OK;
@@ -120,10 +120,10 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion activit
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof AddTrainMotionMove o)) {
+        if (!(obj instanceof AddTrainMotionMove(Player player1, int id, TrainMotion activity1))) {
             return false;
         }
-        return Objects.equals(player, o.player) && trainId == o.trainId && Objects.equals(activity, o.activity);
+        return Objects.equals(player, player1) && trainId == id && Objects.equals(activity, activity1);
     }
 
 }

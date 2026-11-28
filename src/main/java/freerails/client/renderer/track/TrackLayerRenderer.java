@@ -24,7 +24,7 @@ import freerails.client.renderer.map.MapLayerRenderer;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.track.TrackPiece;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
 

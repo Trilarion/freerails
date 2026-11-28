@@ -39,7 +39,7 @@ import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.move.generator.UpgradeTrackMoveGenerator;
 import freerails.move.mapupdatemove.ChangeTileMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.io.File;

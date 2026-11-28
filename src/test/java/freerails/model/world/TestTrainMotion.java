@@ -23,7 +23,7 @@ import freerails.model.operations.train.PathOnTiles;
 import freerails.model.operations.train.TrainState;
 import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainMotion;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.List;
 

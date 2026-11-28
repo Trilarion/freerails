@@ -22,6 +22,7 @@
 package freerails.move;
 
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.ModelConstants;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
@@ -29,7 +30,6 @@ import freerails.model.player.Player;
 import freerails.model.building.EngineShop;
 import freerails.model.operations.train.TrainTemplate;
 import freerails.model.operations.train.TrainUtils;
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -112,18 +112,18 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        if (!Utils.containsId(engineShopId, world.getEngineShops(player))) {
+        if (!IdentifiableUtils.containsId(engineShopId, world.getEngineShops(player))) {
             return Status.fail("Engine shop not existing.");
         }
         for (TrainTemplate template : production) {
-            if (!Utils.containsId(template.engineId(), world.getEngines())) {
+            if (!IdentifiableUtils.containsId(template.engineId(), world.getEngines())) {
                 return Status.fail("Unknown engine type ID " + template.engineId());
             }
             if (!TrainUtils.hasAllowedNumberOfWagons(template.wagonTypes())) {
                 return Status.fail("A train has at most " + ModelConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
             }
             for (int wagonType : template.wagonTypes()) {
-                if (!Utils.containsId(wagonType, world.getCargos())) {
+                if (!IdentifiableUtils.containsId(wagonType, world.getCargos())) {
                     return Status.fail("Unknown wagon type ID " + wagonType);
                 }
             }

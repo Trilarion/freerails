@@ -27,7 +27,7 @@ import freerails.model.terrain.city.City;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
 import freerails.client.util.Painter;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 
 import java.awt.*;

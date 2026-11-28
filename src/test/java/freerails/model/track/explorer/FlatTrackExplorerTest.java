@@ -26,13 +26,13 @@ import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.move.generator.TrackMoveGenerator;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.operations.train.PositionOnTrack;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.File;
@@ -87,102 +87,78 @@ public class FlatTrackExplorerTest extends TestCase {
     }
 
     /**
-     * Tests get first vector to try behavior.
-     * @throws NoTrackException if the test get first vector to try operation fails.
+     * Tests that the first step goes 45 degrees clockwise from the way back, or the next
+     * connection clockwise from there.
      */
-    public void testGetFirstVectorToTry() throws NoTrackException {
+    public void testFirstStep() {
         PositionOnTrack p = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
-        FlatTrackExplorer fte = new FlatTrackExplorer(world, p);
-        TileTransition v = fte.getFirstVectorToTry();
-        assertEquals(TileTransition.EAST, v);
+        assertEquals(TileTransition.EAST, FlatTrackExplorer.firstStep(world, p).getComingFrom());
     }
 
     /**
-     * Tests that the track explorer at point 10,10 tells us that we can move
-     * west, east, or northeast.
-     *
-     * @throws NoTrackException if no track
+     * Tests the edges and their order at a junction.
      */
-    public void testGetPossibleDirections() throws NoTrackException {
-        FlatTrackExplorer fte;
-
+    public void testEdgesInClockwiseOrder() {
+        EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
         PositionOnTrack p = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
-        fte = new FlatTrackExplorer(world, p);
+        edges.setPosition(p.toInt());
 
         // There should be 3 branches.
-        assertTrue(fte.hasNextEdge());
-        fte.nextEdge();
-        p.setValuesFromInt(fte.getVertexConnectedByEdge());
+        assertTrue(edges.hasNextEdge());
+        edges.nextEdge();
+        p.setValuesFromInt(edges.getVertexConnectedByEdge());
         assertEquals(TileTransition.EAST, p.getComingFrom());
-        assertTrue(fte.hasNextEdge());
-        fte.nextEdge();
 
-        p.setValuesFromInt(fte.getVertexConnectedByEdge());
+        assertTrue(edges.hasNextEdge());
+        edges.nextEdge();
+        p.setValuesFromInt(edges.getVertexConnectedByEdge());
         assertEquals(TileTransition.WEST, p.getComingFrom());
 
-        assertTrue(fte.hasNextEdge());
-        fte.nextEdge();
-        p.setValuesFromInt(fte.getVertexConnectedByEdge());
+        assertTrue(edges.hasNextEdge());
+        edges.nextEdge();
+        p.setValuesFromInt(edges.getVertexConnectedByEdge());
         assertEquals(TileTransition.NORTH_EAST, p.getComingFrom());
-        assertTrue(!fte.hasNextEdge());
+        assertFalse(edges.hasNextEdge());
     }
 
     /**
-     * Tests that we can move the track explorer at point 10,10 northeast, and
-     * that when we have done this, we can move it back again.
-     *
-     * @throws NoTrackException if no track
+     * Tests moving along the track and back.
      */
-    public void testMoveTrackExplorer() throws NoTrackException {
-        FlatTrackExplorer fte;
+    public void testMoveAlongTrack() {
+        PositionOnTrack start = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST);
 
-        PositionOnTrack p = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST);
-        fte = new FlatTrackExplorer(world, p);
+        PositionOnTrack next = FlatTrackExplorer.firstStep(world, start);
+        assertEquals(TileTransition.NORTH_EAST, next.getComingFrom());
+        assertEquals(new IntPoint2D(11, 9), next.getLocation());
 
-        PositionOnTrack pos = new PositionOnTrack(fte.getPosition());
-        assertEquals(10, pos.getLocation().x());
-        assertEquals(10, pos.getLocation().y());
-        assertTrue(fte.hasNextEdge());
-        fte.nextEdge();
-        pos.setValuesFromInt(fte.getVertexConnectedByEdge());
-        assertEquals(TileTransition.NORTH_EAST, pos.getComingFrom());
-        assertEquals(11, pos.getLocation().x());
-        assertEquals(9, pos.getLocation().y());
-
-        int branchPosition = fte.getVertexConnectedByEdge();
-        fte.moveForward();
-        assertEquals(branchPosition, fte.getPosition());
-
-        pos.setValuesFromInt(fte.getPosition());
-        assertEquals(11, pos.getLocation().x());
-        assertEquals(9, pos.getLocation().y());
-
-        assertTrue(fte.hasNextEdge());
-        fte.nextEdge();
-        assertEquals(TileTransition.SOUTH_WEST, fte.currentBranch.getComingFrom());
-        assertTrue(!fte.hasNextEdge());
-        fte.moveForward();
-        pos.setValuesFromInt(fte.getPosition());
-        assertEquals(10, pos.getLocation().x());
-        assertEquals(10, pos.getLocation().y());
+        // At the end of the track the only edge leads back.
+        EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
+        edges.setPosition(next.toInt());
+        assertTrue(edges.hasNextEdge());
+        edges.nextEdge();
+        PositionOnTrack back = new PositionOnTrack(edges.getVertexConnectedByEdge());
+        assertEquals(TileTransition.SOUTH_WEST, back.getComingFrom());
+        assertEquals(new IntPoint2D(10, 10), back.getLocation());
+        assertFalse(edges.hasNextEdge());
     }
 
     /**
-     * Verifies that the explorer reports an available edge when track continues from its starting position.
-     * @throws NoTrackException if the test has next operation fails.
+     * Tests that a position on track has edges and one without track has none.
      */
-    public void testHasNext() throws NoTrackException {
-        FlatTrackExplorer explorer = new FlatTrackExplorer(world, new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST));
-        assertTrue(explorer.hasNextEdge());
+    public void testEdgesWithAndWithoutTrack() {
+        EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
+        edges.setPosition(new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST).toInt());
+        assertTrue(edges.hasNextEdge());
+        edges.setPosition(new PositionOnTrack(new IntPoint2D(4, 7), TileTransition.EAST).toInt());
+        assertFalse(edges.hasNextEdge());
     }
 
     /**
-     * Tests no track behavior.
+     * Tests that the first step from a position without track is refused.
      */
     public void testNoTrack() {
         try {
-            FlatTrackExplorer explorer = new FlatTrackExplorer(world,
-                    new PositionOnTrack(new IntPoint2D(4, 7), TileTransition.EAST));
+            FlatTrackExplorer.firstStep(world, new PositionOnTrack(new IntPoint2D(4, 7), TileTransition.EAST));
             fail("Expected an Exception");
         } catch (NoTrackException e) {
             // ignore
@@ -209,5 +185,44 @@ public class FlatTrackExplorerTest extends TestCase {
         }
 
         assertEquals(directions, directions2);
+    }
+
+    /**
+     * Tests that the estimate is zero at the target and consistent along every edge of the track.
+     * @throws NoTrackException if there is no track at the start
+     */
+    public void testEstimateIsConsistent() throws NoTrackException {
+        java.util.List<Integer> positions = new java.util.ArrayList<>();
+        for (IntPoint2D tile : new IntPoint2D[]{new IntPoint2D(9, 10), new IntPoint2D(10, 10),
+                new IntPoint2D(11, 10), new IntPoint2D(11, 9)}) {
+            for (PositionOnTrack position : FlatTrackExplorer.getPossiblePositions(world, tile)) {
+                positions.add(position.toInt());
+            }
+        }
+        FlatTrackExplorer explorer = new FlatTrackExplorer(world);
+        int target = positions.getLast();
+        assertTrue(EstimateAssertions.assertConsistent(explorer, positions, target) > 0);
+    }
+
+    /**
+     * Tests that the edges of every position on the track stay the same: order, targets, and
+     * costs. The fingerprint was recorded from the explorer before its cursor interface was
+     * replaced.
+     * @throws NoTrackException if there is no track at a position
+     */
+    public void testEdgeFingerprint() throws NoTrackException {
+        java.util.List<Integer> positions = new java.util.ArrayList<>();
+        for (int x = 0; x < 20; x++) {
+            for (int y = 0; y < 20; y++) {
+                if (world.getTile(new IntPoint2D(x, y)).hasTrack()) {
+                    for (PositionOnTrack position : FlatTrackExplorer.getPossiblePositions(world, new IntPoint2D(x, y))) {
+                        positions.add(position.toInt());
+                    }
+                }
+            }
+        }
+        FlatTrackExplorer explorer = new FlatTrackExplorer(world);
+        java.util.List<String> edges = EdgeRecorder.edges(explorer, positions);
+        assertEquals("12/1308197814", EdgeRecorder.fingerprint(edges));
     }
 }

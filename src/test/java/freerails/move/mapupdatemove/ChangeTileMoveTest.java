@@ -27,7 +27,7 @@ import freerails.model.track.TrackType;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Status;
 import freerails.model.MapFixtureFactory2;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 /**
  * Tests change tile move behavior.

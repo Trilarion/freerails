@@ -20,8 +20,8 @@ package freerails.client.renderer.track;
 
 import freerails.client.ClientConstants;
 import freerails.model.track.TrackType;
-import freerails.util.BinaryNumberFormatter;
-import freerails.util.IntPoint2D;
+import freerails.util.text.BinaryNumberFormatter;
+import freerails.util.geometry.IntPoint2D;
 import freerails.client.util.ImageManager;
 import freerails.model.world.UnmodifiableWorld;
 

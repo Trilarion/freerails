@@ -33,7 +33,7 @@ import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.ModelConstants;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.terrain.TileTransition;
 import freerails.model.player.Player;
 import freerails.model.operations.train.*;

@@ -28,7 +28,7 @@ import freerails.model.terrain.Terrain;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackType;
 import freerails.model.operations.train.Engine;
-import freerails.util.IntArray2D;
+import freerails.util.geometry.IntArray2D;
 
 import java.io.File;
 import java.io.FileInputStream;

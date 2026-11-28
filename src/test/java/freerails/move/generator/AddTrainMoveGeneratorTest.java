@@ -30,8 +30,8 @@ import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
 
-import freerails.util.IntPoint2D;
-import freerails.util.BidirectionalIterator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.collections.BidirectionalIterator;
 import freerails.model.terrain.TileTransition;
 import freerails.model.player.Player;
 import freerails.model.operations.train.*;

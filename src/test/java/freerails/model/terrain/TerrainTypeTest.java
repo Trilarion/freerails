@@ -26,9 +26,9 @@ import freerails.model.operations.cargo.CargoConversion;
 import freerails.model.operations.cargo.CargoProductionOrConsumption;
 import freerails.model.economy.Money;
 import freerails.util.TestUtils;
-import freerails.util.Utils;
 import junit.framework.TestCase;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -134,7 +134,7 @@ public class TerrainTypeTest extends TestCase {
      */
     @SafeVarargs
     public static <E> List<E> asList(E... e) {
-        Utils.verifyNotNull(e);
+        Objects.requireNonNull(e);
         return Collections.unmodifiableList(Arrays.asList(e));
     }
 

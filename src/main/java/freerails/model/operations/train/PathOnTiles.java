@@ -21,7 +21,9 @@
  */
 package freerails.model.operations.train;
 
-import freerails.util.*;
+import freerails.util.collections.Pair;
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.geometry.Segment;
 import freerails.model.ModelConstants;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.PathIterator;
@@ -47,7 +49,7 @@ public class PathOnTiles implements Serializable {
      */
     public PathOnTiles(IntPoint2D start, List<TileTransition> tileTransitions) {
         vectors = List.copyOf(tileTransitions);
-        this.start = Utils.verifyNotNull(start);
+        this.start = Objects.requireNonNull(start);
     }
 
     /** Compares the starting tile and ordered transitions. */

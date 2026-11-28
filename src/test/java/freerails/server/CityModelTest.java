@@ -31,9 +31,9 @@ import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
 import freerails.move.GrowCitiesMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.IOException;

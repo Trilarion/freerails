@@ -18,9 +18,9 @@
 
 package freerails.model.operations.station;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.cargo.CargoBatchBundle;
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
@@ -113,7 +113,7 @@ public class StationTest extends TestCase {
         station.setSupply(new StationSupply(Map.of(42, 3)));
         station.setDemandForCargo(new StationDemand(Set.of(42)));
 
-        Station copy = (Station) Utils.cloneBySerialisation(station);
+        Station copy = (Station) SerializationUtils.cloneBySerialisation(station);
 
         assertEquals(3, copy.getSupply().getSupply(42));
         assertTrue(copy.getDemandForCargo().isCargoDemanded(42));

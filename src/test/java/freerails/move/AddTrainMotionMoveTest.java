@@ -22,7 +22,7 @@
 package freerails.move;
 
 import freerails.model.operations.train.motion.TrainMotion;
-import freerails.util.BidirectionalIterator;
+import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
 import freerails.model.world.TestTrainMotion;

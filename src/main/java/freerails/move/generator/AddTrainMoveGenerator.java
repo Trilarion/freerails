@@ -26,8 +26,7 @@ import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.move.*;
 
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.Money;
@@ -35,6 +34,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.operations.train.*;
 
+import java.util.Objects;
 import java.io.Serial;
 import java.util.Arrays;
 import java.util.List;
@@ -63,10 +63,10 @@ public class AddTrainMoveGenerator implements MoveGenerator {
      */
     public AddTrainMoveGenerator(int engineId, List<Integer> wagons, IntPoint2D p, Player player, UnmodifiableSchedule schedule) {
         this.engineId = engineId;
-        this.wagons = Utils.verifyNotNull(wagons);
-        point = Utils.verifyNotNull(p);
-        this.player = Utils.verifyNotNull(player);
-        this.schedule = Utils.verifyNotNull(schedule);
+        this.wagons = Objects.requireNonNull(wagons);
+        point = Objects.requireNonNull(p);
+        this.player = Objects.requireNonNull(player);
+        this.schedule = Objects.requireNonNull(schedule);
     }
 
     /**

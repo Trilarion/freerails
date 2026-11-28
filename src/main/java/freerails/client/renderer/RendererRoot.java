@@ -19,7 +19,7 @@
 package freerails.client.renderer;
 
 import freerails.client.renderer.tile.TileRendererList;
-import freerails.util.ARGBColor;
+import freerails.util.color.ARGBColor;
 import freerails.client.renderer.track.TrackPieceRenderer;
 import freerails.model.world.UnmodifiableWorld;
 

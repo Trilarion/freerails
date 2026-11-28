@@ -21,9 +21,9 @@
  */
 package freerails.network;
 
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
 import java.io.Serial;
 import java.io.Serializable;
 
@@ -46,8 +46,8 @@ public record LogOnCredentials(String username, String password) implements Seri
      * @throws NullPointerException if either value is null
      */
     public LogOnCredentials(String username, String password) {
-        this.username = Utils.verifyNotNull(username);
-        this.password = Utils.verifyNotNull(password);
+        this.username = Objects.requireNonNull(username);
+        this.password = Objects.requireNonNull(password);
     }
 
     /**

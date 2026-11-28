@@ -18,7 +18,7 @@
 
 package freerails.client.launcher;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

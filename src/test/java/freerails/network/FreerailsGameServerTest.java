@@ -41,7 +41,7 @@ import freerails.network.command.RequestWorldCommandToServer;
 import freerails.network.command.SetWorldCommandToClient;
 import freerails.model.ModelConstants;
 import freerails.model.simulation.Speed;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.server.FreerailsGameServer;
 import freerails.server.persistence.ScenarioSource;
 import freerails.server.ServerGameModel;

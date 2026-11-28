@@ -22,7 +22,7 @@
  */
 package freerails.client.renderer.map;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
 

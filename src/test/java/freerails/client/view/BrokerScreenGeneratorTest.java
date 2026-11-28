@@ -30,7 +30,7 @@ import freerails.move.Status;
 import freerails.model.*;
 import freerails.model.player.Player;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 /**

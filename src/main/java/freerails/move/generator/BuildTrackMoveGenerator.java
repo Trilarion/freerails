@@ -22,7 +22,7 @@ import freerails.model.player.Player;
 import freerails.model.terrain.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.Move;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

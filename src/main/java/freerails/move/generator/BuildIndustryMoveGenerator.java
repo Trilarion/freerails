@@ -30,7 +30,7 @@ import freerails.move.CompostMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.move.mapupdatemove.ChangeTileMove;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

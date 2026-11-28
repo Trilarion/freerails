@@ -30,7 +30,7 @@ import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackType;
 import freerails.move.MoveExecutor;
 import freerails.move.SimpleMoveExecutor;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.game.Rules;

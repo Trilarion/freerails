@@ -24,14 +24,14 @@ import freerails.model.track.TrackOverlapResult;
 import freerails.model.track.TrackUtils;
 import freerails.model.world.*;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.track.TrackPiece;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 import java.io.Serial;
 import java.util.Objects;
 import java.util.Optional;

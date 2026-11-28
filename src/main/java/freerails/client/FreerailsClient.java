@@ -18,7 +18,6 @@
 
 package freerails.client;
 
-import freerails.network.NetworkLimits;
 import freerails.move.Move;
 import freerails.move.MovePrecommitter;
 import freerails.move.Status;

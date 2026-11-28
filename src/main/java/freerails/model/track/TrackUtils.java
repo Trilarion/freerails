@@ -24,12 +24,12 @@ import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.explorer.FlatTrackExplorer;
-import freerails.util.graph.GraphExplorer;
+import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
 import freerails.model.track.pathfinding.PathOnTrackFinder;
 import freerails.model.operations.train.PositionOnTrack;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -293,30 +293,20 @@ public final class TrackUtils {
      * @throws NoTrackException if the current position has no usable track
      */
     public static TileTransition findNextStep(UnmodifiableWorld world, PositionOnTrack currentPosition, IntPoint2D target) {
-        HashMap<Integer, TileTransition> destPaths;
-        TileTransition nextTileTransition;
-        destPaths = new HashMap<>();
         PathOnTrackFinder pathFinder = new PathOnTrackFinder(world);
-
         try {
             pathFinder.setupSearch(currentPosition.getLocation(), target);
-            pathFinder.search(-1);
-            TileTransition[] pathAsVectors = pathFinder.pathAsVectors();
-            List<Integer> pathAsInts = pathFinder.pathAsInts();
-            for (int i = 0; i < pathAsInts.size() - 1; i++) {
-                int calcPos = pathAsInts.get(i) & (PositionOnTrack.MAX_COORDINATE | PositionOnTrack.MAX_COORDINATE << PositionOnTrack.BITS_FOR_COORDINATE);
-                destPaths.put(calcPos, pathAsVectors[i + 1]);
+            if (pathFinder.search(-1) == PathFinderStatus.PATH_FOUND) {
+                TileTransition[] pathAsVectors = pathFinder.pathAsVectors();
+                if (pathAsVectors.length > 0) {
+                    return pathAsVectors[0];
+                }
             }
-            nextTileTransition = pathAsVectors[0];
-            return nextTileTransition;
         } catch (PathNotFoundException e) {
-            // The pathfinder couldn't find a path so we go in any legal direction.
-            GraphExplorer explorer = new FlatTrackExplorer(world, currentPosition);
-            explorer.nextEdge();
-            int next = explorer.getVertexConnectedByEdge();
-            PositionOnTrack nextPosition = new PositionOnTrack(next);
-            return nextPosition.getComingFrom();
+            // There is no track at one of the points; fall through to any legal direction.
         }
+        // No path, or already at the target: go in any legal direction.
+        return FlatTrackExplorer.firstStep(world, currentPosition).getComingFrom();
     }
 
     /**

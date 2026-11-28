@@ -31,7 +31,7 @@ import freerails.move.Status;
 import freerails.move.UpdateTrainMove;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.HashMap;

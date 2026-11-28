@@ -23,18 +23,12 @@ package freerails.util.graph;
  */
 public enum PathFinderStatus {
 
-    PATH_NOT_FOUND(Integer.MIN_VALUE), PATH_FOUND(Integer.MIN_VALUE + 1), SEARCH_PAUSED(Integer.MIN_VALUE + 2), SEARCH_NOT_STARTED(Integer.MIN_VALUE + 3);
-
-    public final int id;
-
-    /**
-     * Associates the status with its integer sentinel.
-     *
-     * @param id integer value used to represent this status
-     */
-    PathFinderStatus(int id) {
-        this.id = id;
-    }
-
-
+    /** No search has been set up, or it has been abandoned. */
+    SEARCH_NOT_STARTED,
+    /** The search ran out of time and can be continued. */
+    SEARCH_PAUSED,
+    /** The search has finished and found a path. */
+    PATH_FOUND,
+    /** The search has finished and there is no path. */
+    PATH_NOT_FOUND
 }

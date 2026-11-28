@@ -17,8 +17,10 @@
  */
 
 /**
- * Provides an incremental A* path finder over graphs whose vertices are encoded as integers and
- * explored through a {@link freerails.util.graph.GraphExplorer}.
+ * Provides an incremental A* path finder, {@link freerails.util.graph.AStarPathFinder}, over graphs
+ * whose vertices are encoded as integers and whose edges are reported by a
+ * {@link freerails.util.graph.Graph}, which may also estimate remaining costs. Searches can run
+ * in time-limited steps and report their progress as a {@link freerails.util.graph.PathFinderStatus}.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

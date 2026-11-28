@@ -23,9 +23,9 @@
  */
 package freerails.client.renderer.map;
 
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 
+import java.util.Objects;
 import java.awt.*;
 
 /**
@@ -43,7 +43,7 @@ public class SquareTileBackgroundRenderer extends BufferedTiledBackgroundRendere
      * @param mapLayerRenderer the map layer renderer parameter
      */
     public SquareTileBackgroundRenderer(MapLayerRenderer mapLayerRenderer) {
-        this.mapLayerRenderer = Utils.verifyNotNull(mapLayerRenderer);
+        this.mapLayerRenderer = Objects.requireNonNull(mapLayerRenderer);
     }
 
     /**

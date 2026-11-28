@@ -21,9 +21,9 @@
  */
 package freerails.io.savegame;
 
+import freerails.util.io.FileUtils;
 import freerails.server.persistence.SaveGamesManager;
 import freerails.server.persistence.SavedGame;
-import freerails.util.Utils;
 import freerails.util.serialization.SerializationFilter;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
@@ -53,7 +53,7 @@ public class FullSaveGameManager implements SaveGamesManager {
      * Version of the save-game structure. Bump it whenever {@code SaveGameFormatTest} reports that
      * the structure of the serialized classes changed, then regenerate the test's golden file.
      */
-    public static final int FORMAT_VERSION = 4;
+    public static final int FORMAT_VERSION = 5;
     /** Deserialization limits and class allowlist for save-game files. */
     private static final SerializationFilter INPUT_FILTER =
             new SerializationFilter(1_000, 50_000_000, 1024L * 1024 * 1024, 50_000_000, List.of("freerails."));
@@ -117,7 +117,7 @@ public class FullSaveGameManager implements SaveGamesManager {
                 objectOutputStream.writeUTF(buildVersion);
                 objectOutputStream.writeObject(savedGame);
             }
-            Utils.moveReplacing(temporaryFile, saveGameFile);
+            FileUtils.moveReplacing(temporaryFile, saveGameFile);
         } finally {
             Files.deleteIfExists(temporaryFile);
         }

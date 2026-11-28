@@ -21,7 +21,7 @@ package freerails.util.json;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
-import freerails.util.ARGBColor;
+import freerails.util.color.ARGBColor;
 
 import java.io.IOException;
 

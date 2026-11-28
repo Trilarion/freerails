@@ -18,6 +18,7 @@
 
 package freerails.model.world;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.economy.reporting.BalanceSheetGenerator;
@@ -33,9 +34,8 @@ import freerails.model.operations.train.TrainState;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.move.AddTransactionMove;
 import freerails.move.AdvanceClockMove;
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.HashSet;
@@ -84,7 +84,7 @@ public class WorldDeterminismTest extends TestCase {
     public void testRepeatedModelQueriesDoNotMutateTheWorldOrTrain() {
         Player player = new Player(1, "One");
         World world = createWorld(player);
-        World beforeQueries = (World) Utils.cloneBySerialisation(world);
+        World beforeQueries = (World) SerializationUtils.cloneBySerialisation(world);
         Train train = world.getTrain(player, 2);
         Time currentTime = world.getClock().getCurrentTime();
         Set<?> expectedSections = new HashSet<>(train.occupiedTrackSection(currentTime));

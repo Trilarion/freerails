@@ -19,7 +19,7 @@
 package freerails.client.renderer;
 
 import freerails.client.ClientConstants;
-import freerails.util.ARGBColor;
+import freerails.util.color.ARGBColor;
 import freerails.io.GsonManager;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.terrain.Terrain;

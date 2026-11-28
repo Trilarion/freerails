@@ -25,8 +25,8 @@ import freerails.model.track.TrackSection;
 import freerails.model.operations.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
-import freerails.util.BidirectionalIterator;
-import freerails.util.IntPoint2D;
+import freerails.util.collections.BidirectionalIterator;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;

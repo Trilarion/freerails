@@ -18,14 +18,15 @@
 
 package freerails.model.terrain;
 
+import freerails.util.collections.CollectionUtils;
 import com.google.gson.annotations.SerializedName;
 import freerails.model.operations.cargo.CargoConversion;
 import freerails.model.operations.cargo.CargoProductionOrConsumption;
 import freerails.model.economy.Money;
 import freerails.util.Identifiable;
-import freerails.util.Utils;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
 import java.io.Serial;
 import java.util.List;
 
@@ -62,13 +63,13 @@ public final class Terrain extends Identifiable {
      */
     public Terrain(int id, String name, TerrainCategory category, Money trackConstructionCostPerMile, @Nullable Money industryBuildCost, List<CargoProductionOrConsumption> productions, List<CargoConversion> conversions, List<CargoProductionOrConsumption> consumptions) {
         super(id);
-        this.name = Utils.verifyNotNull(name);
-        this.category = Utils.verifyNotNull(category);
-        this.rightOfWayCost = Utils.verifyNotNull(trackConstructionCostPerMile);
+        this.name = Objects.requireNonNull(name);
+        this.category = Objects.requireNonNull(category);
+        this.rightOfWayCost = Objects.requireNonNull(trackConstructionCostPerMile);
         this.buildCost = industryBuildCost;
-        this.productions = Utils.verifyUnmodifiable(productions);
-        this.conversions = Utils.verifyUnmodifiable(conversions);
-        this.consumptions = Utils.verifyUnmodifiable(consumptions);
+        this.productions = CollectionUtils.verifyUnmodifiable(productions);
+        this.conversions = CollectionUtils.verifyUnmodifiable(conversions);
+        this.consumptions = CollectionUtils.verifyUnmodifiable(consumptions);
     }
 
     /** Returns the display name of this terrain type. */

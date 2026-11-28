@@ -16,70 +16,124 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
 package freerails.util.graph;
 
+import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
+import java.util.NoSuchElementException;
+
 /**
- * Tests open list behavior.
+ * Tests {@link OpenList}.
  */
 public class OpenListTest extends TestCase {
+
+    private final OpenList openList = new OpenList();
 
     /**
      * Tests contains behavior.
      */
     public void testContains() {
-        OpenList openList = new OpenList();
         assertFalse(openList.contains(0));
         openList.add(0, 4);
         assertTrue(openList.contains(0));
         assertFalse(openList.contains(4));
-        openList.popNodeWithSmallestF();
+        openList.popSmallest();
         assertFalse(openList.contains(0));
     }
 
     /**
-     * Tests smallest f behavior.
+     * Tests that the smallest score is returned and removed first.
      */
-    public void testSmallestF() {
-        OpenList openList = new OpenList();
+    public void testSmallestScore() {
         openList.add(0, 4);
-        assertEquals(4, openList.smallestF());
+        assertEquals(4, openList.smallestScore());
         openList.add(1, 5);
-        assertEquals(4, openList.smallestF());
+        assertEquals(4, openList.smallestScore());
         openList.add(5, 1);
-        assertEquals(1, openList.smallestF());
-        openList.popNodeWithSmallestF();
-        assertEquals(4, openList.smallestF());
-        openList.popNodeWithSmallestF();
-        assertEquals(5, openList.smallestF());
+        assertEquals(1, openList.smallestScore());
+        assertEquals(5, openList.popSmallest());
+        assertEquals(4, openList.smallestScore());
+        assertEquals(0, openList.popSmallest());
+        assertEquals(5, openList.smallestScore());
     }
 
     /**
-     * Tests size behavior.
+     * Tests size and emptiness.
      */
     public void testSize() {
-        OpenList openList = new OpenList();
         assertEquals(0, openList.size());
+        assertTrue(openList.isEmpty());
         openList.add(0, 4);
         assertEquals(1, openList.size());
-        openList.popNodeWithSmallestF();
+        assertFalse(openList.isEmpty());
+        openList.popSmallest();
         assertEquals(0, openList.size());
+        assertTrue(openList.isEmpty());
     }
 
     /**
-     * Tests add behavior.
+     * Tests that adding a vertex again lowers or raises its score.
      */
-    public void testAdd() {
-        OpenList openList = new OpenList();
+    public void testChangeScore() {
         openList.add(1, 4);
-        assertEquals(1, openList.size());
-        assertEquals(4, openList.smallestF());
         openList.add(1, 6);
         assertEquals(1, openList.size());
-        assertEquals(6, openList.smallestF());
+        assertEquals(6, openList.smallestScore());
+        assertEquals(6, openList.getScore(1));
+
+        openList.add(2, 7);
+        openList.add(2, 3);
+        assertEquals(2, openList.popSmallest());
+        openList.add(1, 9);
+        openList.add(3, 8);
+        assertEquals(3, openList.popSmallest());
+        assertEquals(1, openList.popSmallest());
+        assertTrue(openList.isEmpty());
+    }
+
+    /**
+     * Tests that equal scores come out in the order they were added.
+     */
+    public void testEqualScoresInOrderOfAdding() {
+        openList.add(9, 2);
+        openList.add(4, 2);
+        assertEquals(9, openList.popSmallest());
+        assertEquals(4, openList.popSmallest());
+    }
+
+    /**
+     * Tests large scores and negative vertices.
+     */
+    public void testLargeScores() {
+        openList.add(-5, Long.MAX_VALUE);
+        openList.add(Integer.MIN_VALUE, Long.MAX_VALUE - 1);
+        assertEquals(Integer.MIN_VALUE, openList.popSmallest());
+        assertEquals(-5, openList.popSmallest());
+    }
+
+    /**
+     * Tests the empty open list.
+     */
+    public void testEmpty() {
+        TestUtils.assertThrows(NoSuchElementException.class, openList::popSmallest);
+        TestUtils.assertThrows(NoSuchElementException.class, openList::smallestScore);
+        TestUtils.assertThrows(NoSuchElementException.class, () -> openList.getScore(3));
+        openList.add(3, 1);
+        openList.clear();
+        assertTrue(openList.isEmpty());
+        TestUtils.assertThrows(NoSuchElementException.class, openList::popSmallest);
+    }
+
+    /**
+     * Tests that a smaller tie-breaker comes first among equal scores.
+     */
+    public void testTieBreaker() {
+        openList.add(1, 5, 9);
+        openList.add(2, 5, 3);
+        openList.add(3, 4, 99);
+        assertEquals(3, openList.popSmallest());
+        assertEquals(2, openList.popSmallest());
+        assertEquals(1, openList.popSmallest());
     }
 }

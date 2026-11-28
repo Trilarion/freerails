@@ -23,7 +23,7 @@ import freerails.model.operations.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
-import freerails.util.BidirectionalIterator;
+import freerails.util.collections.BidirectionalIterator;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

@@ -24,10 +24,10 @@ package freerails.client.renderer.tile;
 
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.Terrain;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 
+import java.util.Objects;
 import java.awt.*;
 import java.io.File;
 import java.util.Set;
@@ -50,8 +50,8 @@ public abstract class AbstractTileRenderer implements TileRenderer {
      * @param numberTileIcons the number tile icons
      */
     protected AbstractTileRenderer(Terrain terrainType, Set<Integer> typesTreatedAsSame, int numberTileIcons) {
-        this.terrainType = Utils.verifyNotNull(terrainType);
-        this.typesTreatedAsSame = Set.copyOf(Utils.verifyNotNull(typesTreatedAsSame));
+        this.terrainType = Objects.requireNonNull(terrainType);
+        this.typesTreatedAsSame = Set.copyOf(Objects.requireNonNull(typesTreatedAsSame));
         tileIcons = new Image[numberTileIcons];
     }
 
@@ -87,7 +87,7 @@ public abstract class AbstractTileRenderer implements TileRenderer {
      */
     protected Image getIcon(IntPoint2D mapLocation, UnmodifiableWorld world) {
         int index = selectTileIconIndex(mapLocation, world);
-        return Utils.verifyNotNull(tileIcons[index], String.format("TileRenderer.getIcon: icon at index %d is null", index));
+        return Objects.requireNonNull(tileIcons[index], String.format("TileRenderer.getIcon: icon at index %d is null", index));
     }
 
     /**

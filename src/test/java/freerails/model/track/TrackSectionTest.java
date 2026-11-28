@@ -18,7 +18,7 @@
 
 package freerails.model.track;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.terrain.TileTransition;
 import junit.framework.TestCase;
 

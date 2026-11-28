@@ -24,11 +24,11 @@ package freerails.move;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.Utils;
 import freerails.model.world.World;
 import freerails.model.player.Player;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
 import java.io.Serial;
 
 /**
@@ -66,7 +66,7 @@ public class AddTransactionMove implements Move {
      */
     public AddTransactionMove(@NotNull Player player, @NotNull Transaction transaction, boolean constrain) {
         this.player = player;
-        this.transaction = Utils.verifyNotNull(transaction);
+        this.transaction = Objects.requireNonNull(transaction);
         cashConstrained = constrain;
     }
 

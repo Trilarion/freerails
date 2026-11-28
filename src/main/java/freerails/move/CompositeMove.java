@@ -21,8 +21,8 @@
  */
 package freerails.move;
 
+import freerails.util.collections.CollectionUtils;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.Utils;
 import freerails.model.world.World;
 import org.jetbrains.annotations.NotNull;
 
@@ -48,7 +48,7 @@ public class CompositeMove implements ContainerMove {
      * @param moves the moves to execute in order
      */
     public CompositeMove(List<Move> moves) {
-        this.moves = Utils.immutableList(moves);
+        this.moves = CollectionUtils.immutableList(moves);
     }
 
     /**

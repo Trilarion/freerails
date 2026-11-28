@@ -26,7 +26,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.ArrayList;
 import java.util.List;

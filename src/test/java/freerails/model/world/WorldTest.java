@@ -21,6 +21,7 @@
  */
 package freerails.model.world;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.building.EngineShop;
 import freerails.model.operations.cargo.CargoBatchBundle;
@@ -35,9 +36,8 @@ import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackConfiguration;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import freerails.util.Utils;
 import freerails.model.economy.*;
 import freerails.model.player.Player;
 import freerails.model.track.TrackCategory;
@@ -47,7 +47,7 @@ import freerails.model.operations.train.Train;
 import freerails.model.operations.train.Engine;
 import freerails.model.operations.train.TrainConfiguration;
 import freerails.model.operations.train.TrainTemplate;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.Serializable;
@@ -84,7 +84,7 @@ public class WorldTest extends TestCase {
          * Returns a copy of this world object - making changes to this copy will
          * not change this object.
          */
-        copy = (World) Utils.cloneBySerialisation(original);
+        copy = (World) SerializationUtils.cloneBySerialisation(original);
         assertNotSame("The copies should be different objects.", original, copy);
         assertEquals("The copies should be logically equal.", original, copy);
     }
@@ -94,7 +94,7 @@ public class WorldTest extends TestCase {
      */
     public void testSerializationRoundTripCreatesIndependentMutableWorld() {
         World original = createWorldWithMutableState();
-        World copy = (World) Utils.cloneBySerialisation(original);
+        World copy = (World) SerializationUtils.cloneBySerialisation(original);
         Player copiedPlayer = copy.getPlayer(copy.getPlayerIndex(0));
         IntPoint2D location = IntPoint2D.ZERO;
         TerrainTile originalTile = original.getTile(location);
@@ -117,28 +117,28 @@ public class WorldTest extends TestCase {
      */
     public void testSerializationRoundTripEqualsAndHashCodeTrackWorldState() {
         World original = createWorldWithMutableState();
-        World copy = (World) Utils.cloneBySerialisation(original);
+        World copy = (World) SerializationUtils.cloneBySerialisation(original);
 
         assertEquals(original, copy);
         assertEquals(original.hashCode(), copy.hashCode());
 
         IntPoint2D location = IntPoint2D.ZERO;
-        World changed = (World) Utils.cloneBySerialisation(original);
+        World changed = (World) SerializationUtils.cloneBySerialisation(original);
         changed.setTile(location, new TerrainTile(1));
         assertFalse(original.equals(changed));
 
-        changed = (World) Utils.cloneBySerialisation(original);
+        changed = (World) SerializationUtils.cloneBySerialisation(original);
         Player changedPlayer = changed.getPlayer(changed.getPlayerIndex(0));
         changed.addTransaction(changedPlayer, new Transaction(
                 TransactionCategory.MISC_INCOME, new Money(50), changed.getClock().getCurrentTime()));
         assertFalse(original.equals(changed));
 
-        changed = (World) Utils.cloneBySerialisation(original);
+        changed = (World) SerializationUtils.cloneBySerialisation(original);
         changedPlayer = changed.getPlayer(changed.getPlayerIndex(0));
         changed.addTrain(changedPlayer, trainWithAvailableEngine(changed, 2));
         assertFalse(original.equals(changed));
 
-        changed = (World) Utils.cloneBySerialisation(original);
+        changed = (World) SerializationUtils.cloneBySerialisation(original);
         changed.setSpeed(Speed.FAST);
         assertFalse(original.equals(changed));
     }
@@ -153,7 +153,7 @@ public class WorldTest extends TestCase {
         world.addEngineShop(player, new EngineShop(3, new IntPoint2D(4, 5)));
         world.addPlayer(new Player(1, "Two"));
 
-        World copy = (World) Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
         Player copiedPlayer = copy.getPlayer(copy.getPlayerIndex(0));
         Player otherCopiedPlayer = copy.getPlayer(copy.getPlayerIndex(1));
 
@@ -164,7 +164,7 @@ public class WorldTest extends TestCase {
         assertTrue(copy.getEngineShops(otherCopiedPlayer).isEmpty());
         TestUtils.assertThrows(UnsupportedOperationException.class, () -> copy.getEngineShops(copiedPlayer).clear());
 
-        World changed = (World) Utils.cloneBySerialisation(world);
+        World changed = (World) SerializationUtils.cloneBySerialisation(world);
         Player changedPlayer = changed.getPlayer(changed.getPlayerIndex(0));
         changed.getEngineShop(changedPlayer, 3).setProduction(List.of(new TrainTemplate(1, List.of(2))));
         assertFalse(world.equals(changed));
@@ -197,7 +197,7 @@ public class WorldTest extends TestCase {
          * Returns a copy of this world object - making changes to this copy will
          * not change this object.
          */
-        copy = (World) Utils.cloneBySerialisation(original);
+        copy = (World) SerializationUtils.cloneBySerialisation(original);
 
         Player player = new Player(0, "Name");
         int index = copy.addPlayer(player);
@@ -223,12 +223,12 @@ public class WorldTest extends TestCase {
          * Returns a copy of this world object - making changes to this copy will
          * not change this object.
          */
-        copy = (World) Utils.cloneBySerialisation(original);
+        copy = (World) SerializationUtils.cloneBySerialisation(original);
         /**
          * Returns a copy of this world object - making changes to this copy will
          * not change this object.
          */
-        copy2 = (World) Utils.cloneBySerialisation(original);
+        copy2 = (World) SerializationUtils.cloneBySerialisation(original);
         // Test adding players.
         Player a = new Player(0, "Fred");
         Player b = new Player(1, "John");
@@ -517,7 +517,7 @@ public class WorldTest extends TestCase {
         assertEquals(world.getCities().stream().map(City::getId).sorted().toList(),
                 world.getCities().stream().map(City::getId).toList());
 
-        World copy = (World) Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
         for (var engine : copy.getEngines()) {
             assertSame(engine, copy.getEngine(engine.getId()));
         }
@@ -624,7 +624,7 @@ public class WorldTest extends TestCase {
         assertEquals(List.of(first.getId(), second.getId()),
                 world.getPlayers().stream().map(Player::getId).toList());
 
-        World copy = (World) Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
         assertEquals(0, copy.getPlayerIndex(40));
         assertEquals(1, copy.getPlayerIndex(7));
         assertEquals(new Money(25), copy.getCurrentBalance(firstReference));
@@ -656,7 +656,7 @@ public class WorldTest extends TestCase {
         assertEquals(new Money(25), world.getCurrentBalance(first));
         assertEquals(Money.ZERO, world.getCurrentBalance(second));
 
-        World copy = (World) Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
         assertEquals(List.of(first, second), List.copyOf(copy.getPlayers()));
         assertEquals(0, copy.getPlayerIndex(40));
         assertEquals(1, copy.getPlayerIndex(7));
@@ -806,7 +806,7 @@ public class WorldTest extends TestCase {
         world.addTransaction(firstPlayer, bond);
         world.addTransaction(firstPlayer, income);
 
-        World copy = (World) Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
 
         assertNotSame(world, copy);
         assertEquals(world, copy);
@@ -872,7 +872,7 @@ public class WorldTest extends TestCase {
         assertEquals(12, world.getTrackTypeAtIndex(0).getId());
         assertEquals(88, world.getTrackTypeAtIndex(1).getId());
 
-        World copy = (World) Utils.cloneBySerialisation(world);
+        World copy = (World) SerializationUtils.cloneBySerialisation(world);
         assertEquals(0, copy.getCargoIndex(7));
         assertEquals(1, copy.getCargoIndex(90));
         assertEquals(0, copy.getTrackTypeIndex(12));

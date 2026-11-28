@@ -27,7 +27,7 @@ import freerails.move.mapupdatemove.MapUpdateMove;
 import junit.framework.TestCase;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,7 +46,7 @@ public class MoveChainForkTest extends TestCase {
         List<IntRectangle> changed = new ArrayList<>();
         fork.addMapListener(changed::add);
 
-        fork.mapReplaced(new freerails.util.IntPoint2D(20, 10));
+        fork.mapReplaced(new freerails.util.geometry.IntPoint2D(20, 10));
 
         assertEquals(List.of(new IntRectangle(0, 0, 20, 10)), changed);
     }

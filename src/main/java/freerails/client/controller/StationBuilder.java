@@ -23,7 +23,7 @@ import freerails.move.Move;
 import freerails.move.MoveExecutor;
 import freerails.move.Status;
 import freerails.move.generator.AddStationMoveGenerator;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import org.tinylog.Logger;

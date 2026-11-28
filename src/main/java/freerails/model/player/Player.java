@@ -19,8 +19,8 @@
 package freerails.model.player;
 
 import freerails.util.Identifiable;
-import freerails.util.Utils;
 
+import java.util.Objects;
 import java.io.Serial;
 
 /**
@@ -55,7 +55,7 @@ public class Player extends Identifiable {
      */
     public Player(int id, String name) {
         super(id);
-        this.name = Utils.verifyNotNull(name);
+        this.name = Objects.requireNonNull(name);
     }
 
     /**

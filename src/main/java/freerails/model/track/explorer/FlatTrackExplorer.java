@@ -18,225 +18,141 @@
 
 package freerails.model.track.explorer;
 
-import freerails.util.graph.GraphExplorer;
-import freerails.model.track.NoTrackException;
-import freerails.util.IntPoint2D;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.operations.train.PositionOnTrack;
 import freerails.model.terrain.TileTransition;
+import freerails.model.track.NoTrackException;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
-import freerails.model.operations.train.PositionOnTrack;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.graph.EdgeConsumer;
+import freerails.util.graph.Graph;
 
-import java.io.Serial;
-import java.io.Serializable;
-import java.util.NoSuchElementException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Explores the connections of existing track. Vertex values are encoded
- * {@link PositionOnTrack} objects.
+ * The graph of existing track: from an encoded {@link PositionOnTrack}, an edge leads along each
+ * connection of the tile's track to the neighboring tile. The edges are reported clockwise,
+ * starting 45 degrees clockwise from the way back and ending with the way back. An edge costs its
+ * length.
  */
-public class FlatTrackExplorer implements GraphExplorer, Serializable {
+public class FlatTrackExplorer implements Graph {
 
-    @Serial
-    private static final long serialVersionUID = 1L;
-    /** A representative branch direction used to seed exploration. */
-    public final PositionOnTrack currentBranch = new PositionOnTrack(IntPoint2D.ZERO, TileTransition.NORTH);
     private final UnmodifiableWorld world;
-    private PositionOnTrack currentPosition;
-    private boolean beforeFirst = true;
 
     /**
-     * Creates an explorer at a position on an existing track piece.
+     * Creates the graph of a world's existing track.
      *
-     * @param world world containing the track
-     * @param positionOnTrack initial position and incoming direction
-     * @throws NoTrackException if the position's tile has no track piece
+     * @param world the world
      */
-    public FlatTrackExplorer(UnmodifiableWorld world, PositionOnTrack positionOnTrack) throws NoTrackException {
+    public FlatTrackExplorer(UnmodifiableWorld world) {
         this.world = world;
-        TerrainTile tile = world.getTile(positionOnTrack.getLocation());
-        if (tile.trackPiece() == null) {
-            throw new NoTrackException(positionOnTrack.toString());
-        }
-
-        currentPosition = new PositionOnTrack(positionOnTrack.getLocation(), positionOnTrack.getComingFrom());
     }
 
     /**
-     * Returns all valid orientations for track at the specified map location.
+     * Returns the possible positions at a tile with track: one for each connection of its track,
+     * heading from that connection towards the center of the tile.
      *
      * @param world world containing the track
-     * @param location location of track to consider
-     * @return an array of PositionOnTrack objects describing the set of
-     * possible orientations at this position (heading towards the
-     * center of the tile)
+     * @param location the tile
+     * @return the positions, in direction order
      */
     public static PositionOnTrack[] getPossiblePositions(UnmodifiableWorld world, IntPoint2D location) {
-        TrackPiece trackPiece = world.getTile(location).trackPiece();
-        TrackConfiguration conf = trackPiece.trackConfiguration();
-        TileTransition[] vectors = TileTransition.getTransitions();
-
-        // Count the number of possible positions.
-        int n = 0;
-        for (TileTransition vector1 : vectors) {
-            if (conf.contains(vector1.get8bitTemplate())) {
-                n++;
-            }
-        }
-
-        PositionOnTrack[] possiblePositions = new PositionOnTrack[n];
-
-        n = 0;
-        for (TileTransition vector : vectors) {
+        TrackConfiguration conf = world.getTile(location).trackPiece().trackConfiguration();
+        List<PositionOnTrack> positions = new ArrayList<>();
+        for (TileTransition vector : TileTransition.getTransitions()) {
             if (conf.contains(vector.get8bitTemplate())) {
-                possiblePositions[n] = new PositionOnTrack(location, vector.getOpposite());
-                n++;
+                positions.add(new PositionOnTrack(location, vector.getOpposite()));
             }
         }
-
-        return possiblePositions;
+        return positions.toArray(new PositionOnTrack[0]);
     }
 
     /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int getPosition() {
-        return currentPosition.toInt();
-    }
-
-    /**
-     * Sets the current encoded position and restarts edge iteration.
+     * Returns the first move from a position along existing track: the first of the edges in
+     * {@link #forEachEdge} order.
      *
-     * @param vertex encoded position on track
+     * @param world world containing the track
+     * @param position the position
+     * @return the position after the move
+     * @throws NoTrackException if there is no track at the position
+     * @throws IllegalStateException if the track at the position has no connection
      */
-    @Override
-    public void setPosition(int vertex) {
-        beforeFirst = true;
-        currentPosition.setValuesFromInt(vertex);
-    }
-
-    /**
-     * Moves to the destination of the currently selected edge.
-     *
-     * @throws IllegalStateException if no edge has yet been selected
-     */
-    @Override
-    public void moveForward() {
-        if (beforeFirst) {
-            throw new IllegalStateException();
+    public static PositionOnTrack firstStep(UnmodifiableWorld world, PositionOnTrack position) throws NoTrackException {
+        TrackPiece trackPiece = world.getTile(position.getLocation()).trackPiece();
+        if (trackPiece == null) {
+            throw new NoTrackException(position.toString());
         }
-        setPosition(getVertexConnectedByEdge());
+        List<TileTransition> directions = directions(trackPiece.trackConfiguration(), position);
+        if (directions.isEmpty()) {
+            throw new IllegalStateException("The track at " + position + " has no connection.");
+        }
+        return step(position, directions.getFirst());
     }
 
     /**
-     * Selects the next existing track connection.
+     * Reports an edge for each connection of the track at a position, in the order described for
+     * this class. A position without track has no edges.
      *
-     * @throws NoSuchElementException if no edge remains
-     * @throws IllegalStateException if the track configuration has no usable transition
+     * @param vertex encoded position
+     * @param consumer receives each edge's far end and cost
      */
     @Override
-    public void nextEdge() {
-        if (!hasNextEdge()) {
-            throw new NoSuchElementException();
+    public void forEachEdge(int vertex, EdgeConsumer consumer) {
+        PositionOnTrack position = new PositionOnTrack(vertex);
+        TrackPiece trackPiece = world.getTile(position.getLocation()).trackPiece();
+        if (trackPiece == null) {
+            return;
         }
-        TileTransition v = getFirstVectorToTry();
-        TerrainTile ft = world.getTile(currentPosition.getLocation());
-        TrackPiece tp = ft.trackPiece();
-        TrackConfiguration conf = tp.trackConfiguration();
+        for (TileTransition direction : directions(trackPiece.trackConfiguration(), position)) {
+            consumer.accept(step(position, direction).toInt(), (int) Math.round(direction.getLength()));
+        }
+    }
+
+    /**
+     * Estimates the remaining cost as the grid distance between the two tiles, with each step
+     * costing as much as its edge cost; see {@link GridDistance}.
+     *
+     * @param from encoded track position to estimate from
+     * @param to encoded track position to estimate to
+     * @return the estimate
+     */
+    @Override
+    public long estimateCost(int from, int to) {
+        return GridDistance.estimate(from, to, Math.round(GridDistance.straightLength()),
+                Math.round(GridDistance.diagonalLength()));
+    }
+
+    /**
+     * Lists the connections of a track configuration that a position can move along, clockwise
+     * from 45 degrees past the way back up to the way back.
+     *
+     * @param conf the track configuration at the position
+     * @param position the position
+     * @return the directions to move in
+     */
+    private static List<TileTransition> directions(TrackConfiguration conf, PositionOnTrack position) {
         TileTransition[] vectors = TileTransition.getTransitions();
-
-        int i = v.getID();
-
-        int loopCounter = 0;
-
-        while (!conf.contains(vectors[i].get8bitTemplate())) {
-            i++;
-            i = i % 8;
-            loopCounter++;
-
-            if (8 < loopCounter) {
-                throw new IllegalStateException();
-                // This should never happen... but it does happen when you removed the track from under a train.
+        int wayBack = position.getComingFrom().getOpposite().getID();
+        List<TileTransition> directions = new ArrayList<>();
+        for (int k = 1; k <= 8; k++) {
+            TileTransition direction = vectors[(wayBack + k) % 8];
+            if (conf.contains(direction.get8bitTemplate())) {
+                directions.add(direction);
             }
         }
-
-        TileTransition branchDirection = TileTransition.getInstance(i);
-        currentBranch.setComingFrom(branchDirection);
-        currentBranch.setLocation(IntPoint2D.add(currentPosition.getLocation(), branchDirection.getD()));
-
-        beforeFirst = false;
+        return directions;
     }
 
     /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int getVertexConnectedByEdge() {
-        return currentBranch.toInt();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int getEdgeCost() {
-        return (int) Math.round(currentBranch.getComingFrom().getLength());
-    }
-
-    /**
-     * Tests whether an edge remains. Before the first edge is selected, the
-     * incoming connection is available as the first edge.
+     * Returns the position after moving one tile in a direction.
      *
-     * @return {@code true} if another edge can be selected
+     * @param position the position
+     * @param direction the direction
+     * @return the next position
      */
-    @Override
-    public boolean hasNextEdge() {
-        if (beforeFirst) {
-            // We can always go back the way we have come, so if we are before
-            // the first
-            // branch, there must be a branch: the one we used to get here.
-            return true;
-        }
-        // Since we can always go back the way we have come, if the direction of
-        // current branch is not equal to the opposite of the current direction,
-        // there must be another branch.
-        TileTransition currentBranchDirection = currentBranch.getComingFrom();
-        TileTransition oppositeToCurrentDirection = currentPosition.getComingFrom().getOpposite();
-
-        return oppositeToCurrentDirection.getID() != currentBranchDirection.getID();
+    private static PositionOnTrack step(PositionOnTrack position, TileTransition direction) {
+        return new PositionOnTrack(IntPoint2D.add(position.getLocation(), direction.getD()), direction);
     }
-
-    /**
-     * Returns the direction from which edge scanning should begin, rotating
-     * clockwise from the direction of arrival or the current branch.
-     *
-     * @return first transition direction to test
-     */
-    public TileTransition getFirstVectorToTry() {
-        if (beforeFirst) {
-            // Return the vector that is 45 degrees clockwise from the opposite
-            // of the current position.
-            TileTransition v = currentPosition.getComingFrom();
-            v = v.getOpposite();
-
-            int i = v.getID();
-            i++;
-            i = i % 8;
-            v = TileTransition.getInstance(i);
-
-            return v;
-        }
-        // Return the vector that is 45 degrees clockwise from the direction
-        // of the current branch.
-        TileTransition v = currentBranch.getComingFrom();
-        int i = v.getID();
-        i++;
-        i = i % 8;
-        v = TileTransition.getInstance(i);
-
-        return v;
-    }
-
 }

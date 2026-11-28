@@ -17,8 +17,8 @@
  */
 
 /**
- * Provides {@link freerails.util.graph.GraphExplorer} implementations that traverse and explore
- * track configurations.
+ * Provides {@link freerails.util.graph.Graph} implementations over track positions: existing
+ * track, and the track a player could build.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

@@ -18,7 +18,7 @@
 
 package freerails.model.terrain;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 /**
  * Associates a map location with the identifier of its terrain type.

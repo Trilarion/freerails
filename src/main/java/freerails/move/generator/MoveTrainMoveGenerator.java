@@ -27,7 +27,7 @@ import freerails.model.operations.station.StationUtils;
 import freerails.model.operations.train.motion.*;
 import freerails.move.*;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.terrain.TileTransition;

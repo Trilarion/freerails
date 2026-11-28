@@ -21,9 +21,9 @@
  */
 package freerails.model.operations.train;
 
-import freerails.util.Segment;
-import freerails.util.IntPoint2D;
-import freerails.util.Pair;
+import freerails.util.geometry.Segment;
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.collections.Pair;
 import freerails.util.TestUtils;
 import freerails.model.ModelConstants;
 import freerails.model.track.PathIterator;

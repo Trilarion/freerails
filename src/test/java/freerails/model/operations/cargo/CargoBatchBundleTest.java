@@ -21,9 +21,9 @@
  */
 package freerails.model.operations.cargo;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.simulation.Time;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
@@ -209,7 +209,7 @@ public class CargoBatchBundleTest extends TestCase {
 
         ImmutableCargoBatchBundle snapshot = new ImmutableCargoBatchBundle(builder);
         ImmutableCargoBatchBundle copy =
-                (ImmutableCargoBatchBundle) Utils.cloneBySerialisation(snapshot);
+                (ImmutableCargoBatchBundle) SerializationUtils.cloneBySerialisation(snapshot);
 
         assertEquals(snapshot, copy);
         assertEquals(snapshot.hashCode(), copy.hashCode());
@@ -246,8 +246,8 @@ public class CargoBatchBundleTest extends TestCase {
         assertEquals(bundle2, bundle2);
 
         // serialize
-        Serializable cloneA = Utils.cloneBySerialisation(bundle1);
-        Serializable cloneB = Utils.cloneBySerialisation(bundle2);
+        Serializable cloneA = SerializationUtils.cloneBySerialisation(bundle1);
+        Serializable cloneB = SerializationUtils.cloneBySerialisation(bundle2);
         assertEquals(cloneA, cloneB);
     }
 

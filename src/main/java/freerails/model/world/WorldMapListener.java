@@ -18,7 +18,7 @@
 
 package freerails.model.world;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 
 /**
  * Classes that need to be notified of changes to the map on the world object

@@ -24,10 +24,9 @@ package freerails.model.track.pathfinding;
 import freerails.util.graph.IncrementalPathFinder;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
-import freerails.util.graph.SimpleAStarPathFinder;
+import freerails.util.graph.AStarPathFinder;
 import freerails.model.track.explorer.FlatTrackExplorer;
-import freerails.model.track.NoTrackException;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
@@ -45,7 +44,7 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
 
     private static final TaggedLogger logger = Logger.tag("PathOnTrackFinder");
 
-    private final SimpleAStarPathFinder pathFinder = new SimpleAStarPathFinder();
+    private final AStarPathFinder pathFinder = new AStarPathFinder();
     private final UnmodifiableWorld world;
     private IntPoint2D startPoint;
 
@@ -122,12 +121,11 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
      *
      * @param maxDuration maximum duration of this search call in milliseconds,
      *                    or a non-positive value for no time limit
-     * @throws PathNotFoundException if the search has no path or a limited
-     *                               search call has paused
+     * @return the status of the search after this call
      */
     @Override
-    public void search(long maxDuration) throws PathNotFoundException {
-        pathFinder.search(maxDuration);
+    public PathFinderStatus search(long maxDuration) {
+        return pathFinder.search(maxDuration);
     }
 
     /**
@@ -153,13 +151,7 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
 
         PositionOnTrack[] startPoints = FlatTrackExplorer.getPossiblePositions(world, from);
         PositionOnTrack[] targetPoints = FlatTrackExplorer.getPossiblePositions(world, target);
-        FlatTrackExplorer explorer;
-        try {
-            explorer = new FlatTrackExplorer(world, startPoints[0]);
-        } catch (NoTrackException e) {
-            throw new PathNotFoundException(e);
-        }
-        pathFinder.setupSearch(toInts(startPoints), toInts(targetPoints), explorer);
+        pathFinder.setupSearch(toInts(startPoints), toInts(targetPoints), new FlatTrackExplorer(world));
     }
 
 }

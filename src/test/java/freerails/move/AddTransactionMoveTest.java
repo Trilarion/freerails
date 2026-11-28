@@ -24,7 +24,7 @@ package freerails.move;
 import freerails.model.economy.*;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 
 /**
  * Tests add transaction move behavior.

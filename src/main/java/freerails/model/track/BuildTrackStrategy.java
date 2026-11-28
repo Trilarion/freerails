@@ -25,8 +25,8 @@ package freerails.model.track;
 
 import freerails.model.terrain.Terrain;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.Utils;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -48,7 +48,7 @@ public class BuildTrackStrategy {
      * @param rules mapping from terrain ID to track type ID
      */
     private BuildTrackStrategy(Map<Integer, Integer> rules) {
-        this.rules = Utils.verifyNotNull(rules);
+        this.rules = Objects.requireNonNull(rules);
     }
 
     /**

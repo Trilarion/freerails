@@ -1,7 +1,7 @@
-formatVersion=4
+formatVersion=5
 
 class freerails.model.building.EngineShop extends freerails.util.Identifiable
-  location: freerails.util.IntPoint2D
+  location: freerails.util.geometry.IntPoint2D
   production: java.util.List<freerails.model.operations.train.TrainTemplate>
 
 record freerails.model.economy.Money
@@ -57,7 +57,7 @@ class freerails.model.operations.cargo.Cargo extends freerails.util.Identifiable
 
 record freerails.model.operations.cargo.CargoBatch
   cargoTypeId: int
-  sourceP: freerails.util.IntPoint2D
+  sourceP: freerails.util.geometry.IntPoint2D
   originalStationId: int
   creationTime: freerails.model.simulation.Time
 
@@ -83,7 +83,7 @@ class freerails.model.operations.cargo.ImmutableCargoBatchBundle
 class freerails.model.operations.station.Station extends freerails.util.Identifiable
   cargoBatchBundle: freerails.model.operations.cargo.ImmutableCargoBatchBundle
   demandForCargo: freerails.model.operations.station.StationDemand
-  location: freerails.util.IntPoint2D
+  location: freerails.util.geometry.IntPoint2D
   name: java.lang.String
   supply: freerails.model.operations.station.StationSupply
 
@@ -101,7 +101,7 @@ class freerails.model.operations.train.Engine extends freerails.util.Identifiabl
   upkeep: freerails.model.economy.Money
 
 class freerails.model.operations.train.PathOnTiles
-  start: freerails.util.IntPoint2D
+  start: freerails.util.geometry.IntPoint2D
   vectors: java.util.List<freerails.model.terrain.TileTransition>
 
 class freerails.model.operations.train.Train extends freerails.util.Identifiable
@@ -234,7 +234,7 @@ enum freerails.model.terrain.TileTransition$TileDirection
   NORTH_WEST
 
 class freerails.model.terrain.city.City extends freerails.util.Identifiable
-  location: freerails.util.IntPoint2D
+  location: freerails.util.geometry.IntPoint2D
   name: java.lang.String
 
 enum freerails.model.track.TrackCategory
@@ -280,7 +280,7 @@ class freerails.model.world.World hooks readObject
   engineShops: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.building.EngineShop>>
   engines: java.util.SortedSet<freerails.model.operations.train.Engine>
   map: freerails.model.terrain.TerrainTile[]
-  mapSize: freerails.util.IntPoint2D
+  mapSize: freerails.util.geometry.IntPoint2D
   players: java.util.List<freerails.model.player.Player>
   rules: freerails.model.game.Rules
   sentiments: java.util.SortedSet<freerails.model.game.Sentiment>
@@ -302,6 +302,6 @@ record freerails.server.persistence.SavedGame
 class freerails.util.Identifiable
   id: int
 
-record freerails.util.IntPoint2D
+record freerails.util.geometry.IntPoint2D
   x: int
   y: int

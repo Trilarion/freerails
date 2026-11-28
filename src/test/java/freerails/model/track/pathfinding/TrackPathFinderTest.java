@@ -21,6 +21,7 @@
  */
 package freerails.model.track.pathfinding;
 
+import freerails.util.collections.CollectionUtils;
 import freerails.util.graph.PathNotFoundException;
 import freerails.io.GsonManager;
 import freerails.model.economy.Money;
@@ -30,11 +31,10 @@ import freerails.model.terrain.TerrainCategory;
 import freerails.model.terrain.TileTransition;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackType;
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.game.Rules;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.File;
@@ -61,7 +61,7 @@ public class TrackPathFinderTest extends TestCase {
         super.setUp();
         // load terrain types
         SortedSet<Terrain> terrainTypes = new TreeSet<>();
-        terrainTypes.add(new Terrain(0, "Terrain", TerrainCategory.COUNTRY, Money.ZERO, Money.ZERO, Utils.immutableList(new ArrayList<>()), Utils.immutableList(new ArrayList<>()), Utils.immutableList(new ArrayList<>())));
+        terrainTypes.add(new Terrain(0, "Terrain", TerrainCategory.COUNTRY, Money.ZERO, Money.ZERO, CollectionUtils.immutableList(new ArrayList<>()), CollectionUtils.immutableList(new ArrayList<>()), CollectionUtils.immutableList(new ArrayList<>())));
 
         // generate track types
         SortedSet<TrackType> trackTypes = WorldGenerator.testTrackTypes();
@@ -110,9 +110,9 @@ public class TrackPathFinderTest extends TestCase {
 
             assertEquals(first, second);
             assertEquals(second, third);
-            assertEquals(List.of(new IntPoint2D(3, 3), new IntPoint2D(4, 3)), first);
+            assertEquals(List.of(new IntPoint2D(3, 2), new IntPoint2D(4, 3)), first);
 
-            TileTransition[] expectedTransitions = {TileTransition.SOUTH_EAST, TileTransition.EAST};
+            TileTransition[] expectedTransitions = {TileTransition.EAST, TileTransition.SOUTH_EAST};
             assertEquals(expectedTransitions.length, first.size());
             for (int i = 0; i < expectedTransitions.length; i++) {
                 IntPoint2D from = i == 0 ? new IntPoint2D(2, 2) : first.get(i - 1);

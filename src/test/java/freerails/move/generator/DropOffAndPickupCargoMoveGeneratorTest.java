@@ -34,7 +34,7 @@ import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.Move;
 import freerails.move.Status;
 
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.operations.cargo.*;
 import freerails.model.operations.station.StationDemand;
@@ -44,7 +44,7 @@ import freerails.model.terrain.TerrainTile;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 

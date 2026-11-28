@@ -21,16 +21,16 @@
  */
 package freerails.move;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.operations.train.Train;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import freerails.util.Utils;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
 import freerails.model.operations.train.PathOnTiles;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.Serializable;
@@ -94,7 +94,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
         assertEquals("Reflexivity violated: the move does not equal itself", m, m);
 
         try {
-            Object o = Utils.cloneBySerialisation(m);
+            Object o = SerializationUtils.cloneBySerialisation(m);
             assertEquals(m, o);
             assertEquals("The hashcodes should be the same!", m.hashCode(), o.hashCode());
         } catch (Exception e) {

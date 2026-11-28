@@ -30,8 +30,8 @@ import freerails.model.track.TrackType;
 import freerails.model.operations.train.Engine;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.IntArray2D;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntArray2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.*;
 

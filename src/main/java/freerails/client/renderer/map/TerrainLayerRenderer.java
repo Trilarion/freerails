@@ -23,7 +23,7 @@ import freerails.client.renderer.tile.TileRenderer;
 import freerails.client.renderer.tile.TileRendererList;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

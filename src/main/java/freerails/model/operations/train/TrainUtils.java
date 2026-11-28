@@ -34,7 +34,7 @@ import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -153,22 +153,17 @@ public final class TrainUtils {
      * @throws IllegalArgumentException if no track is available at the selected position
      */
     public static PathOnTiles initPositionTrainGetPath(UnmodifiableWorld world, IntPoint2D point, int engineId, List<Integer> wagons) {
-        PositionOnTrack[] pp = FlatTrackExplorer.getPossiblePositions(world, point);
-        FlatTrackExplorer fte;
-        try {
-            fte = new FlatTrackExplorer(world, pp[0]);
-        } catch (NoTrackException e) {
-            throw new IllegalArgumentException(e.getMessage(), e);
-        }
+        PositionOnTrack p = FlatTrackExplorer.getPossiblePositions(world, point)[0];
 
         List<TileTransition> tileTransitions = new ArrayList<>();
         int length = calculateTrainLength(engineId, wagons);
         double distanceTravelled = 0;
-        PositionOnTrack p = new PositionOnTrack();
         while (distanceTravelled < length) {
-            fte.nextEdge();
-            fte.moveForward();
-            p.setValuesFromInt(fte.getPosition());
+            try {
+                p = FlatTrackExplorer.firstStep(world, p);
+            } catch (NoTrackException e) {
+                throw new IllegalArgumentException(e.getMessage(), e);
+            }
             TileTransition v = p.getComingFrom();
             distanceTravelled += v.getLength();
             tileTransitions.add(v);
@@ -208,14 +203,11 @@ public final class TrainUtils {
 
         while (extraDistanceNeeded > 0) {
 
-            FlatTrackExplorer flatTrackExplorer;
             try {
-                flatTrackExplorer = new FlatTrackExplorer(world, nextPositionOnTrack);
+                nextPositionOnTrack = FlatTrackExplorer.firstStep(world, nextPositionOnTrack);
             } catch (NoTrackException e) {
                 throw new IllegalArgumentException(e.getMessage(), e);
             }
-            flatTrackExplorer.nextEdge();
-            nextPositionOnTrack.setValuesFromInt(flatTrackExplorer.getVertexConnectedByEdge());
             TileTransition cameFrom = nextPositionOnTrack.getFacingTo();
             tileTransitions.addFirst(cameFrom);
             extraDistanceNeeded -= cameFrom.getLength();

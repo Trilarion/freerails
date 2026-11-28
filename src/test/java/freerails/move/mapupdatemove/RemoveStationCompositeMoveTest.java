@@ -39,8 +39,8 @@ import freerails.move.Status;
 import freerails.move.UpdateTrainMove;
 import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.RemoveStationMoveGenerator;
-import freerails.util.IntPoint2D;
-import freerails.util.WorldGenerator;
+import freerails.util.geometry.IntPoint2D;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.List;

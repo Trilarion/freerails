@@ -21,8 +21,8 @@
  */
 package freerails.move;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.player.Player;
-import freerails.util.Utils;
 
 /**
  * Tests add player move behavior.
@@ -34,7 +34,7 @@ public class AddPlayerMoveTest extends AbstractMoveTestCase {
      */
     public void testMove() {
         Player newPlayer = new Player(0, "New Player");
-        assertTrue("Check reflexivity of Player.equals(.)", Utils.equalsBySerialization(newPlayer, newPlayer));
+        assertTrue("Check reflexivity of Player.equals(.)", SerializationUtils.equalsBySerialization(newPlayer, newPlayer));
         // add a new player
         AddPlayerMove move = new AddPlayerMove(newPlayer);
         assertSurvivesSerialisation(move);

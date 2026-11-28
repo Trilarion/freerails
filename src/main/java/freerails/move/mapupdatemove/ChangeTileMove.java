@@ -39,14 +39,14 @@ package freerails.move.mapupdatemove;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackPiece;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TerrainCategory;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.IntRectangle;
+import freerails.util.geometry.IntRectangle;
 import java.io.Serial;
 import java.util.Objects;
 

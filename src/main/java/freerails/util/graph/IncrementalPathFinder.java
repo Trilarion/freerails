@@ -16,9 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
 package freerails.util.graph;
 
 /**
@@ -34,16 +31,17 @@ public interface IncrementalPathFinder {
     PathFinderStatus getStatus();
 
     /**
-     * Continues the search for at most the requested duration when the limit is
-     * positive; a non-positive value allows the search to run to completion.
+     * Continues the search for at most the requested duration when the limit is positive; a
+     * non-positive value lets the search run to completion. Once the search has finished, further
+     * calls return the same result.
      *
-     * @param maxDuration maximum duration of this search call in milliseconds,
-     *                    or a non-positive value for no time limit
-     * @throws PathNotFoundException if the search has no path; implementations
-     *                               may also use it to report that a limited
-     *                               search call has paused
+     * @param maxDuration maximum duration of this call in milliseconds, or a non-positive value
+     *                    for no time limit
+     * @return {@link PathFinderStatus#PATH_FOUND}, {@link PathFinderStatus#PATH_NOT_FOUND}, or
+     *         {@link PathFinderStatus#SEARCH_PAUSED} if the time limit was reached first
+     * @throws IllegalStateException if no search has been set up
      */
-    void search(long maxDuration) throws PathNotFoundException;
+    PathFinderStatus search(long maxDuration);
 
     /**
      * Clears the current search state and discards any partial or completed path.

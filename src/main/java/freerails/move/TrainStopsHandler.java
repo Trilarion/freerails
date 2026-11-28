@@ -26,7 +26,7 @@ import freerails.model.operations.train.TrainStop;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.generator.DropOffAndPickupCargoMoveGenerator;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.ArrayList;
 import java.util.List;

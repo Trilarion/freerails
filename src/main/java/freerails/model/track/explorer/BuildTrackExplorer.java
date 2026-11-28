@@ -16,149 +16,197 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
 package freerails.model.track.explorer;
 
-import freerails.util.graph.GraphExplorer;
-import freerails.model.economy.Money;
-import freerails.model.track.*;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
-import freerails.model.world.UnmodifiableWorld;
 import freerails.model.ModelConstants;
+import freerails.model.economy.Money;
+import freerails.model.operations.train.PositionOnTrack;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TileTransition;
-import freerails.model.operations.train.PositionOnTrack;
+import freerails.model.track.BuildTrackStrategy;
+import freerails.model.track.TrackConfiguration;
+import freerails.model.track.TrackPiece;
+import freerails.model.track.TrackType;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.util.geometry.IntPoint2D;
+import freerails.util.graph.EdgeConsumer;
+import freerails.util.graph.Graph;
 
-import java.util.NoSuchElementException;
+import java.util.Objects;
 
 /**
- * Explores legal adjacent track placements from an encoded position. Vertex
- * values are encoded {@link PositionOnTrack} objects.
+ * The graph of track that a player could build: from an encoded {@link PositionOnTrack}, an edge
+ * leads to each neighboring tile that track can legally be built or followed to. Edges are
+ * reported in direction order, from north clockwise. An edge costs its length, plus, unless it
+ * follows existing track, the track's purchase, terrain, and fixed costs.
  */
-public class BuildTrackExplorer implements GraphExplorer {
+public class BuildTrackExplorer implements Graph {
 
-    private final PositionOnTrack currentBranch = new PositionOnTrack(IntPoint2D.ZERO, TileTransition.NORTH);
-    private final PositionOnTrack currentPosition = new PositionOnTrack(IntPoint2D.ZERO, TileTransition.NORTH);
+    /** Cost of each model unit of track length, whether new or existing; the same as standard track. */
+    private static final int DISTANCE_COST = 10000;
+
     private final UnmodifiableWorld world;
     private final Player player;
-    private boolean beforeFirst = true;
-    private int directionInt = 0;
     private BuildTrackStrategy buildTrackStrategy;
-    private boolean usingExistingTrack = false;
 
     /**
-     * Creates an explorer starting from the default map position.
+     * Creates the graph of track that a player could build, with the default build strategy.
      *
-     * @param world world defining terrain, track, and map bounds
-     * @param player player for whom track is being planned
+     * @param world the world to build in
+     * @param player the player who builds
      */
     public BuildTrackExplorer(UnmodifiableWorld world, Player player) {
-        this(world, player, null);
-    }
-
-    /**
-     * Creates an explorer starting at the supplied tile, or at the default
-     * position when {@code start} is {@code null}.
-     *
-     * @param world world defining terrain, track, and map bounds
-     * @param player player for whom track is being planned
-     * @param start starting tile coordinate, or {@code null} for the default
-     */
-    public BuildTrackExplorer(UnmodifiableWorld world, Player player, IntPoint2D start) {
         this.world = world;
         this.player = player;
-        PositionOnTrack pos;
-
-        if (null == start) {
-            pos = new PositionOnTrack();
-        } else {
-            pos = new PositionOnTrack(start, TileTransition.NORTH);
-        }
-
-        currentPosition.setValuesFromInt(pos.toInt());
-        directionInt = 0;
         buildTrackStrategy = BuildTrackStrategy.getDefault(world);
     }
 
     /**
-     * Tests whether we can build track in the direction specified by m_direction.
-     * <p>
-     * If we enter a tile from a given direction, the tiles we can build track
-     * to depend on the following. (1) The terrain type of the surrounding tiles -
-     * track can only be built on certain terrain types. (2) The direction we
-     * entered the current tile from. (3) Any existing track on the current tile -
-     * limits possible track configurations. (4) The terrain type of the current
-     * tile - terrain type determines which track types and hence which track
-     * configurations can be built.
+     * Sets the strategy that chooses the track type for each terrain.
+     *
+     * @param buildTrackStrategy the strategy
      */
-    private boolean canBuildTrack() {
+    public void setBuildTrackStrategy(BuildTrackStrategy buildTrackStrategy) {
+        this.buildTrackStrategy = Objects.requireNonNull(buildTrackStrategy);
+    }
+
+    /**
+     * Reports an edge for each direction in which track can be built or followed from a position,
+     * from north clockwise.
+     *
+     * @param vertex encoded position
+     * @param consumer receives each edge's far end and cost
+     */
+    @Override
+    public void forEachEdge(int vertex, EdgeConsumer consumer) {
+        PositionOnTrack position = new PositionOnTrack(vertex);
+        for (int direction = 0; direction < 8; direction++) {
+            long cost = edgeCost(position, direction);
+            if (cost >= 0) {
+                TileTransition step = TileTransition.getInstance(direction);
+                PositionOnTrack next = new PositionOnTrack(IntPoint2D.add(position.getLocation(), step.getD()), step);
+                consumer.accept(next.toInt(), (int) Math.min(cost, Integer.MAX_VALUE));
+            }
+        }
+    }
+
+    /**
+     * Estimates the remaining cost as the grid distance between the two tiles, with each step
+     * costing only its distance part, which every edge costs at least; see {@link GridDistance}.
+     *
+     * @param from encoded track position to estimate from
+     * @param to encoded track position to estimate to
+     * @return the estimate
+     */
+    @Override
+    public long estimateCost(int from, int to) {
+        return GridDistance.estimate(from, to, Math.round(DISTANCE_COST * GridDistance.straightLength()),
+                Math.round(DISTANCE_COST * GridDistance.diagonalLength()));
+    }
+
+    /**
+     * Returns the cost of building or following track from a position in a direction.
+     *
+     * @param position the position
+     * @param directionId the direction's ID
+     * @return the cost, or {@code -1} if no track can be built or followed that way
+     */
+    private long edgeCost(PositionOnTrack position, int directionId) {
+        Boolean existingTrack = followsExistingTrack(position, directionId);
+        if (existingTrack == null) {
+            return -1;
+        }
+        TileTransition edgeDirection = TileTransition.getInstance(directionId);
+        double length = edgeDirection.getLength();
+        long cost = Math.round(DISTANCE_COST * length);
+        if (existingTrack) {
+            return cost;
+        }
+
+        IntPoint2D tileA = position.getLocation();
+        IntPoint2D tileB = IntPoint2D.add(tileA, edgeDirection.getD());
+        TrackType ruleA = getAppropriateTrackType(tileA);
+        TrackType ruleB = getAppropriateTrackType(tileB);
+
+        Money purchaseCost = Money.add(ruleA.getPurchasingPrice(), ruleB.getPurchasingPrice());
+        long purchaseScale = Math.round(length * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
+        cost += Money.multiply(purchaseCost, purchaseScale).amount();
+
+        Money terrainCost = Money.add(
+                world.getTerrain(world.getTile(tileA).terrainTypeId()).getTrackConstructionCostPerMile(),
+                world.getTerrain(world.getTile(tileB).terrainTypeId()).getTrackConstructionCostPerMile());
+        cost += Money.multiply(terrainCost, purchaseScale).amount();
+
+        // Add the fixed cost of tile A if it gets a track type it does not have yet, as
+        // TrackCosts charges it when the track is built.
+        TrackPiece trackPiece = world.getTile(tileA).trackPiece();
+        if (trackPiece == null || !trackPiece.trackType().equals(ruleA)) {
+            assert trackPiece == null || !trackPiece.trackType().isStation(); // We shouldn't be upgrading a station.
+            long fixedCostScale = Math.round(ModelConstants.MODEL_UNITS_PER_TILE * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
+            cost += Money.multiply(ruleA.getFixedCost(), fixedCostScale).amount();
+        }
+        return cost;
+    }
+
+    /**
+     * Checks whether track can be built or followed from a position in a direction.
+     *
+     * @param position the position
+     * @param directionId the direction's ID
+     * @return {@code null} if not, {@code true} if the edge follows existing track, and
+     *         {@code false} if track has to be built
+     */
+    private Boolean followsExistingTrack(PositionOnTrack position, int directionId) {
         // Check that we are not doubling back on ourselves.
-        TileTransition opposite2current = currentPosition.getComingFrom().getOpposite();
-        IntPoint2D currentP = currentPosition.getLocation();
+        TileTransition opposite2current = position.getComingFrom().getOpposite();
+        IntPoint2D currentP = position.getLocation();
         int directionWeCameFrom = opposite2current.getID();
         int directionWeCameFromPlus = (directionWeCameFrom + 1) % 8;
         int directionWeCameFromMinus = (directionWeCameFrom + 7) % 8;
 
-        if (directionInt == directionWeCameFrom || directionInt == directionWeCameFromPlus || directionInt == directionWeCameFromMinus) {
-            return false;
+        if (directionId == directionWeCameFrom || directionId == directionWeCameFromPlus
+                || directionId == directionWeCameFromMinus) {
+            return null;
         }
 
         // Check that we are not going off the map.
-        TileTransition directionOfNextTile = TileTransition.getInstance(directionInt);
+        TileTransition directionOfNextTile = TileTransition.getInstance(directionId);
         IntPoint2D newP = IntPoint2D.add(currentP, directionOfNextTile.getD());
-
         if (!world.boundsContain(newP)) {
-            return false;
+            return null;
         }
-
-        TrackType ruleForNextTile;
-        TrackType ruleForLastTile;
-
-        // Determine the track rule for the next tile.
-        final TerrainTile nextTile = world.getTile(newP);
 
         // Check track ownership on both tiles with the rule the track moves use.
+        final TerrainTile nextTile = world.getTile(newP);
         if (!mayAddConnection(world.getTile(currentP).trackPiece(), directionOfNextTile)
                 || !mayAddConnection(nextTile.trackPiece(), directionOfNextTile.getOpposite())) {
-            return false;
+            return null;
         }
 
-        ruleForNextTile = getAppropriateTrackType(newP);
-
+        TrackType ruleForNextTile = getAppropriateTrackType(newP);
         if (null == ruleForNextTile) {
-            return false; // We can't build track on the tile.
+            return null; // We can't build track on the tile.
         }
-
-        ruleForLastTile = getAppropriateTrackType(currentP);
-
+        TrackType ruleForLastTile = getAppropriateTrackType(currentP);
         if (null == ruleForLastTile) {
-            return false; // We can't build track on the tile.
+            return null; // We can't build track on the tile.
         }
-        // Determine the track rule for the current tile.
-        TerrainTile currentTile = world.getTile(currentP);
 
-        // Check for illegal track configurations.
-        TrackPiece currentTileTrackPiece = currentTile.trackPiece();
+        TrackPiece currentTileTrackPiece = world.getTile(currentP).trackPiece();
         TrackPiece nextTileTrackPiece = nextTile.trackPiece();
-
         if (currentTileTrackPiece == null || nextTileTrackPiece == null) {
-            return true;
+            // Track has to be built on at least one of the tiles.
+            return false;
         }
 
-        final TrackConfiguration trackAlreadyPresent1 = currentTileTrackPiece.trackConfiguration();
-        final TrackConfiguration trackAlreadyPresent2 = nextTileTrackPiece.trackConfiguration();
-        TrackConfiguration fromConfig = trackAlreadyPresent1;
-
-        fromConfig = TrackConfiguration.add(fromConfig, opposite2current);
-        TileTransition goingTo = TileTransition.getInstance(directionInt);
+        // Check for illegal track configurations on the tile we are leaving.
+        TrackConfiguration trackAlreadyPresent1 = currentTileTrackPiece.trackConfiguration();
+        TileTransition goingTo = TileTransition.getInstance(directionId);
+        TrackConfiguration fromConfig = TrackConfiguration.add(trackAlreadyPresent1, opposite2current);
         fromConfig = TrackConfiguration.add(fromConfig, goingTo);
-
         if (!ruleForLastTile.trackPieceIsLegal(fromConfig)) {
-            return false;
+            return null;
         }
 
         // Check for diagonal conflicts.
@@ -168,36 +216,27 @@ public class BuildTrackExplorer implements GraphExplorer {
             // We did a bounds check above.
             assert world.boundsContain(new IntPoint2D(currentP.x(), y2check));
 
-            TerrainTile tileToCheck = world.getTile(new IntPoint2D(currentP.x(), y2check));
-            TrackPiece trackPiece = tileToCheck.trackPiece();
+            TrackPiece trackPiece = world.getTile(new IntPoint2D(currentP.x(), y2check)).trackPiece();
             if (trackPiece != null) {
-                TrackConfiguration configToCheck = tileToCheck.trackPiece().trackConfiguration();
-                TileTransition vectorToCheck = TileTransition.getInstance(new IntPoint2D(directionOfNextTile.deltaX, -directionOfNextTile.deltaY));
-
+                TrackConfiguration configToCheck = trackPiece.trackConfiguration();
+                TileTransition vectorToCheck = TileTransition.getInstance(
+                        new IntPoint2D(directionOfNextTile.deltaX, -directionOfNextTile.deltaY));
                 if (configToCheck.contains(vectorToCheck)) {
                     // then we have a diagonal conflict.
-                    return false;
+                    return null;
                 }
             }
         }
 
         // Check for illegal track configurations on the tile we are entering.
-        TrackConfiguration fromConfig2 = trackAlreadyPresent2;
-
-        TileTransition goingBack = TileTransition.getInstance(directionInt).getOpposite();
-        fromConfig2 = TrackConfiguration.add(fromConfig2, goingBack);
-
+        TileTransition goingBack = goingTo.getOpposite();
+        TrackConfiguration fromConfig2 = TrackConfiguration.add(nextTileTrackPiece.trackConfiguration(), goingBack);
         if (!ruleForNextTile.trackPieceIsLegal(fromConfig2)) {
-            return false;
+            return null;
         }
 
-        /*
-         * Set the using existing track. We do this because a path that uses
-         * existing track is cheaper to build.
-         */
-        usingExistingTrack = trackAlreadyPresent1.contains(goingTo);
-
-        return true;
+        // A path that uses existing track is cheaper to build.
+        return trackAlreadyPresent1.contains(goingTo);
     }
 
     /**
@@ -242,160 +281,4 @@ public class BuildTrackExplorer implements GraphExplorer {
         return type;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>The estimate includes edge distance, track purchase/upgrade costs,
-     * and terrain track-construction costs for track that is not already present.
-     *
-     * @throws IllegalStateException if no edge has yet been selected
-     */
-    @Override
-    public int getEdgeCost() {
-        if (beforeFirst) {
-            throw new IllegalStateException();
-        }
-        TileTransition edgeDirection = TileTransition.getInstance(directionInt - 1);
-        double length = edgeDirection.getLength();
-        final int DISTANCE_COST = 10000; // Same as the cost of standard
-        // track.
-        int cost = (int) Math.round(DISTANCE_COST * length);
-
-        if (!usingExistingTrack) {
-            IntPoint2D p = currentPosition.getLocation();
-            IntPoint2D tileA = new IntPoint2D(p.x(), p.y());
-            IntPoint2D tileB = new IntPoint2D(p.x() + edgeDirection.deltaX, p.y() + edgeDirection.deltaY);
-            TrackType ruleA = getAppropriateTrackType(tileA);
-            TrackType ruleB = getAppropriateTrackType(tileB);
-            /*
-             * If there is a station at either of the points, don't include its
-             * price in the cost calculation since it has already been paid.
-             * Otherwise, add the cost of building the track.
-             */
-            Money purchaseCost = Money.add(ruleA.getPurchasingPrice(), ruleB.getPurchasingPrice());
-            long purchaseScale = Math.round(length * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
-            cost += Money.multiply(purchaseCost, purchaseScale).amount();
-
-            Money terrainCost = Money.add(
-                    world.getTerrain(world.getTile(tileA).terrainTypeId()).getTrackConstructionCostPerMile(),
-                    world.getTerrain(world.getTile(tileB).terrainTypeId()).getTrackConstructionCostPerMile());
-            cost += Money.multiply(terrainCost, purchaseScale).amount();
-
-            // Add the one-off upgrade surcharge if the new tile type differs from the current one.
-            // Legacy cost models used a dedicated fixed-cost field, but TrackType now exposes only
-            // purchase and maintenance values. The maintenance value is therefore used as the closest
-            // equivalent proxy for the upgrade fee while preserving the historical accounting intent.
-            TerrainTile a = world.getTile(tileA);
-            TrackPiece trackPiece = a.trackPiece();
-            if (trackPiece != null) {
-                TrackType currentRuleA = trackPiece.trackType();
-                if (!currentRuleA.equals(ruleA)) {
-                    assert !currentRuleA.isStation(); // We shouldn't be upgrading a station.
-                    long upgradeScale = Math.round(ModelConstants.MODEL_UNITS_PER_TILE * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
-                    cost += Money.multiply(ruleA.getYearlyMaintenance(), upgradeScale).amount();
-                }
-            }
-        }
-        return cost;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public int getPosition() {
-        return currentPosition.toInt();
-    }
-
-    /**
-     * Sets the current encoded position and restarts its edge scan.
-     *
-     * @param vertex encoded position on track
-     */
-    @Override
-    public void setPosition(int vertex) {
-        currentPosition.setValuesFromInt(vertex);
-        directionInt = 0;
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @throws IllegalStateException if no edge has yet been selected
-     */
-    @Override
-    public int getVertexConnectedByEdge() {
-        if (beforeFirst) {
-            throw new IllegalStateException();
-        }
-        return currentBranch.toInt();
-    }
-
-    /**
-     * Advances through directions until a legal build edge is found or all
-     * eight directions have been checked.
-     *
-     * <p>This explorer behaves as a stateful iterator: the search cursor moves
-     * forward while scanning directions, and a subsequent call to
-     * {@link #nextEdge()} consumes the current selection. The mutation is
-     * therefore intentional and matches the rest of the {@link GraphExplorer}
-     * contract.
-     *
-     * @return {@code true} if a legal edge is available
-     */
-    @Override
-    public boolean hasNextEdge() {
-        while (directionInt < 8) {
-            if (canBuildTrack()) {
-                return true;
-            }
-
-            directionInt++;
-        }
-
-        return false;
-    }
-
-    /**
-     * Moves to the destination of the currently selected edge.
-     *
-     * @throws IllegalStateException if no edge has yet been selected
-     */
-    @Override
-    public void moveForward() {
-        if (beforeFirst) {
-            throw new IllegalStateException();
-        }
-        setPosition(getVertexConnectedByEdge());
-    }
-
-    /**
-     * Selects the next legal outgoing track placement.
-     *
-     * @throws NoSuchElementException if no legal edge remains
-     */
-    @Override
-    public void nextEdge() {
-        if (!hasNextEdge()) {
-            throw new NoSuchElementException();
-        }
-        // The direction we are moving relative to the current position.
-        TileTransition direction = TileTransition.getInstance(directionInt);
-
-        currentBranch.setComingFrom(direction);
-        currentBranch.setLocation(IntPoint2D.add(currentPosition.getLocation(), direction.getD()));
-
-        directionInt++;
-        beforeFirst = false;
-    }
-
-    /**
-     * Sets the terrain-to-track selection rules used by this explorer.
-     *
-     * @param buildTrackStrategy strategy to use; must not be {@code null}
-     * @throws NullPointerException if {@code buildTrackStrategy} is null
-     */
-    public void setBuildTrackStrategy(BuildTrackStrategy buildTrackStrategy) {
-        this.buildTrackStrategy = Utils.verifyNotNull(buildTrackStrategy);
-    }
 }

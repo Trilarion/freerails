@@ -29,7 +29,7 @@ import freerails.move.Status;
 import freerails.model.*;
 import freerails.model.economy.Money;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 /**

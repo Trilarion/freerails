@@ -24,10 +24,10 @@ package freerails.model.track.pathfinding;
 import freerails.util.graph.IncrementalPathFinder;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
-import freerails.util.graph.SimpleAStarPathFinder;
+import freerails.util.graph.AStarPathFinder;
 import freerails.model.track.*;
 import freerails.model.track.explorer.BuildTrackExplorer;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
@@ -45,7 +45,7 @@ import java.util.List;
 public class TrackPathFinder implements IncrementalPathFinder {
 
     private static final TaggedLogger logger = Logger.tag("TrackPathFinder");
-    private final SimpleAStarPathFinder pathFinder = new SimpleAStarPathFinder();
+    private final AStarPathFinder pathFinder = new AStarPathFinder();
     private final UnmodifiableWorld world;
     private final Player player;
     private IntPoint2D startPoint;
@@ -134,7 +134,9 @@ public class TrackPathFinder implements IncrementalPathFinder {
      */
     public List<IntPoint2D> generatePath(IntPoint2D start, IntPoint2D targetPoint, BuildTrackStrategy buildTrackStrategy) throws PathNotFoundException {
         setupSearch(start, targetPoint, buildTrackStrategy);
-        pathFinder.search(-1);
+        if (pathFinder.search(-1) != PathFinderStatus.PATH_FOUND) {
+            throw new PathNotFoundException("No track can be built from " + start + " to " + targetPoint + '.');
+        }
 
         List<Integer> path = pathFinder.retrievePath();
 
@@ -187,12 +189,11 @@ public class TrackPathFinder implements IncrementalPathFinder {
      *
      * @param maxDuration maximum duration of this search call in milliseconds,
      *                    or a non-positive value for no time limit
-     * @throws PathNotFoundException if the search has no path or a limited
-     *                               search call has paused
+     * @return the status of the search after this call
      */
     @Override
-    public void search(long maxDuration) throws PathNotFoundException {
-        pathFinder.search(maxDuration);
+    public PathFinderStatus search(long maxDuration) {
+        return pathFinder.search(maxDuration);
     }
 
     /**
@@ -212,7 +213,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
         int[] targetInts = findTargets(targetPoint);
         int[] startInts = findTargets(startPoint);
 
-        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player, startPoint);
+        BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
         explorer.setBuildTrackStrategy(buildTrackStrategy);
 
         pathFinder.setupSearch(startInts, targetInts, explorer);

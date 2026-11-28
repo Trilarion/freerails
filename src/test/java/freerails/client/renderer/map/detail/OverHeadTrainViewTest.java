@@ -24,7 +24,7 @@ import freerails.model.operations.train.Train;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.motion.TrainPositionOnMap;
 import freerails.model.world.TestTrainMotion;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.awt.*;

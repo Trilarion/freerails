@@ -35,8 +35,7 @@ import freerails.model.track.BuildTrackStrategy;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.Move;
 import freerails.move.Status;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
@@ -45,6 +44,7 @@ import freerails.model.track.TrackPiece;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -94,7 +94,7 @@ public class BuildTrackController {
      */
     private BuildTrackStrategy getBuildTrackStrategy() {
         BuildTrackStrategy buildTrackStrategy = (BuildTrackStrategy) modelRoot.getProperties().getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY);
-        return Utils.verifyNotNull(buildTrackStrategy);
+        return Objects.requireNonNull(buildTrackStrategy);
     }
 
     /**
@@ -412,18 +412,13 @@ public class BuildTrackController {
      * shown.
      */
     private void updateSearch() {
-        try {
-            if (buildNewTrack) {
-                trackPathFinder.search(100);
-            } else {
-                pathOnTrackFinder.search(100);
-            }
-        } catch (PathNotFoundException e) {
-            setCursorMessage(e.getMessage());
+        PathFinderStatus result = buildNewTrack ? trackPathFinder.search(100) : pathOnTrackFinder.search(100);
+        if (result == PathFinderStatus.PATH_NOT_FOUND) {
+            setCursorMessage("Path not found.");
             return;
         }
 
-        if (searchStatus() == PathFinderStatus.PATH_FOUND) {
+        if (result == PathFinderStatus.PATH_FOUND) {
             if (buildNewTrack) {
                 builtTrack = trackPathFinder.pathAsPoints();
                 moveCursorMoreTiles(builtTrack);

@@ -15,16 +15,17 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 /**
- * Provides general-purpose data structures and helper methods shared across
- * the application. Utilities include collection and serialization helpers,
- * identified values, pairs, ARGB colors, integer geometry types such as {@link IntPoint2D} and
- * {@link Segment}, and iterator support.
+ * Provides a general-purpose Java library that supports the application. The root package holds
+ * identified values ({@link freerails.util.Identifiable}) and lookups by identifier; the
+ * subpackages hold geometry, colors, collections, text, serialization, file, network, JSON, and
+ * graph search helpers.
  *
- * <p>This package is a general-purpose library: code here must not depend on other
- * FreeRails packages or on application-specific values or logic, so it could be used
- * unchanged in any other application. All such general-purpose code belongs here.
+ * <p>Code here must not depend on other FreeRails packages or on application-specific values or
+ * logic, so it could be used unchanged in any other application. All such general-purpose code
+ * belongs here, also when the application does not use it (yet). The root package depends on no
+ * subpackage, and each subpackage depends only on the packages listed for it in the development
+ * guide.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

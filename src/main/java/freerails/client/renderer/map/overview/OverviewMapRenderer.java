@@ -34,8 +34,8 @@
 package freerails.client.renderer.map.overview;
 
 import freerails.client.renderer.map.MapRenderer;
-import freerails.util.ARGBColor;
-import freerails.util.IntPoint2D;
+import freerails.util.color.ARGBColor;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.terrain.TerrainTile;
 

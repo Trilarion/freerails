@@ -18,6 +18,7 @@
 
 package freerails.client;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.client.controller.StationBuilder;
 import freerails.client.controller.TrackMoveProducer;
 import freerails.model.MapFixtureFactory2;
@@ -39,8 +40,7 @@ import freerails.model.world.World;
 import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;
 import freerails.move.generator.MoveTrainMoveGenerator;
-import freerails.util.IntPoint2D;
-import freerails.util.Utils;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -145,7 +145,7 @@ public class UserMessageGeneratorTest extends TestCase {
         CargoBatchBundle cargo = new CargoBatchBundle();
         cargo.addCargo(new CargoBatch(0, new IntPoint2D(6, 6), new Time(0), 1), 800);
         world.getStation(player, 1).setCargoBatchBundle(cargo);
-        Station station2 = (Station) Utils.cloneBySerialisation(world.getStation(player, 2));
+        Station station2 = (Station) SerializationUtils.cloneBySerialisation(world.getStation(player, 2));
         station2.setDemandForCargo(new StationDemand(Set.of(0)));
         world.removeStation(player, 2);
         world.addStation(player, station2);

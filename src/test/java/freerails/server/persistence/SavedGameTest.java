@@ -21,7 +21,7 @@ package freerails.server.persistence;
 import freerails.model.world.World;
 import freerails.network.LogOnCredentials;
 import freerails.util.TestUtils;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.List;

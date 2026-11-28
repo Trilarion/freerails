@@ -21,19 +21,19 @@
  */
 package freerails.move.generator;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.client.controller.TrackMoveProducer;
 import freerails.client.controller.StationBuilder;
 import freerails.client.ClientProperties;
 import freerails.model.operations.train.motion.TrainMotion;
-import freerails.util.BidirectionalIterator;
+import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
 import freerails.model.track.OccupiedTracks;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.move.*;
 
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.*;
 import freerails.model.operations.cargo.*;
 import freerails.model.player.Player;
@@ -469,7 +469,7 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         StationDemand demand = new StationDemand(Set.of(0));
         Station station2 = world.getStation(player, 2);
 
-        Station stationWithNewDemand = (Station) Utils.cloneBySerialisation(station2);
+        Station stationWithNewDemand = (Station) SerializationUtils.cloneBySerialisation(station2);
         stationWithNewDemand.setDemandForCargo(demand);
         world.removeStation(player, 2);
         world.addStation(player, stationWithNewDemand);

@@ -21,7 +21,7 @@ package freerails.model.operations.train;
 import freerails.model.ModelConstants;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.terrain.TileTransition;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.world.TestTrainMotion;
 import freerails.util.TestUtils;

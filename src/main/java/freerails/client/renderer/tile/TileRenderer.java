@@ -19,7 +19,7 @@
 package freerails.client.renderer.tile;
 
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
 

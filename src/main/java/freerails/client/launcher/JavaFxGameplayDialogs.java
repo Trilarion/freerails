@@ -55,7 +55,7 @@ import freerails.model.operations.cargo.Cargo;
 import freerails.model.operations.station.Station;
 import freerails.client.ClientConstants;
 import freerails.client.view.BrokerScreenGenerator;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.util.text.Templates;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;

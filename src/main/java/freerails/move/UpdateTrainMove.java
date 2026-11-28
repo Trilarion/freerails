@@ -18,6 +18,7 @@
 
 package freerails.move;
 
+import freerails.util.IdentifiableUtils;
 import freerails.model.operations.cargo.ImmutableCargoBatchBundle;
 import freerails.model.operations.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.player.Player;
@@ -28,7 +29,6 @@ import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.util.Utils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -132,7 +132,7 @@ public class UpdateTrainMove implements Move {
      */
     @Override
     public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
-        if (!Utils.containsId(trainId, world.getTrains(player))) {
+        if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
             return Status.fail("Unknown train");
         }
         if (consist != null) {

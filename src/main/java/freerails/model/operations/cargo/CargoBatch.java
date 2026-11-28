@@ -19,7 +19,7 @@
 package freerails.model.operations.cargo;
 
 import freerails.model.simulation.Time;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

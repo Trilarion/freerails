@@ -21,7 +21,7 @@ package freerails.move;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.generator.MoveGenerator;
-import freerails.util.Pair;
+import freerails.util.collections.Pair;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;

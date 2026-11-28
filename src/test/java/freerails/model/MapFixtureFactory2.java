@@ -18,16 +18,16 @@
 
 package freerails.model;
 
+import freerails.util.serialization.SerializationUtils;
 import freerails.model.player.Player;
 import freerails.model.game.Rules;
 import freerails.model.terrain.Terrain;
 import freerails.move.AddPlayerMove;
 import freerails.move.Status;
-import freerails.util.Utils;
-import freerails.util.IntPoint2D;
+import freerails.util.geometry.IntPoint2D;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.world.World;
-import freerails.util.WorldGenerator;
+import freerails.model.WorldGenerator;
 
 /**
  * Stores a static world object and provides copies to clients.
@@ -54,7 +54,7 @@ public class MapFixtureFactory2 {
          * Returns a copy of this world object - making changes to this copy will
          * not change this object.
          */
-        return (World) Utils.cloneBySerialisation(world);
+        return (World) SerializationUtils.cloneBySerialisation(world);
     }
 
     /**
@@ -64,7 +64,7 @@ public class MapFixtureFactory2 {
      * @return a world copy with fixture players and terrain
      */
     public static synchronized World getCopy(Rules rules) {
-        return (World) Utils.cloneBySerialisation(createWorld(rules));
+        return (World) SerializationUtils.cloneBySerialisation(createWorld(rules));
     }
 
     /**
