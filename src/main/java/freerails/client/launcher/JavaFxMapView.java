@@ -26,14 +26,15 @@ import freerails.client.ActionRoot;
 import freerails.client.renderer.map.MapCoordinateAdapter;
 import freerails.client.renderer.map.MapRenderer;
 import freerails.client.view.FreerailsCursor;
-import freerails.controller.BuildMode;
-import freerails.controller.BuildTrackController;
-import freerails.controller.CursorController;
-import freerails.controller.TrackMoveProducer;
+import freerails.client.controller.BuildMode;
+import freerails.client.controller.BuildTrackController;
+import freerails.client.controller.CursorController;
+import freerails.client.controller.TrackMoveProducer;
 import freerails.model.operations.station.Station;
 import freerails.model.player.Player;
 import freerails.model.terrain.city.City;
 import freerails.model.world.WorldMapListener;
+import freerails.util.IntRectangle;
 import freerails.util.IntPoint2D;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -248,19 +249,19 @@ final class JavaFxMapView implements ModelRootListener, WorldMapListener, AutoCl
      * @param changedTiles changed tile bounds
      */
     @Override
-    public void tilesChanged(java.awt.Rectangle changedTiles) {
+    public void tilesChanged(IntRectangle changedTiles) {
         synchronized (updateLock) {
-            long tileCount = (long) changedTiles.width * changedTiles.height;
+            long tileCount = (long) changedTiles.width() * changedTiles.height();
             if (tileCount > 100) {
                 mainRenderer.refreshAll();
                 overviewRenderer.refreshAll();
             } else {
-                java.awt.Rectangle bounds = new java.awt.Rectangle(0, 0,
+                IntRectangle bounds = new IntRectangle(0, 0,
                         modelRoot.getWorld().getMapSize().x(),
                         modelRoot.getWorld().getMapSize().y());
-                java.awt.Rectangle clipped = changedTiles.intersection(bounds);
-                for (int x = clipped.x; x < clipped.x + clipped.width; x++) {
-                    for (int y = clipped.y; y < clipped.y + clipped.height; y++) {
+                IntRectangle clipped = changedTiles.intersection(bounds);
+                for (int x = clipped.x(); x < clipped.x() + clipped.width(); x++) {
+                    for (int y = clipped.y(); y < clipped.y() + clipped.height(); y++) {
                         IntPoint2D tile = new IntPoint2D(x, y);
                         mainRenderer.refreshTile(tile);
                         overviewRenderer.refreshTile(tile);

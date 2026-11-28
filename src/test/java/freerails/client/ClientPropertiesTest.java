@@ -18,7 +18,7 @@
 
 package freerails.client;
 
-import freerails.controller.BuildMode;
+import freerails.client.controller.BuildMode;
 import freerails.util.IntPoint2D;
 import junit.framework.TestCase;
 

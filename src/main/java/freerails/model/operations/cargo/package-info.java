@@ -20,6 +20,6 @@
  * Provides classes that represent cargo, cargo loads, and cargo production or
  * conversion.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.model.operations.cargo;

@@ -54,8 +54,6 @@ public class IntPoint2DTest extends TestCase {
         assertFalse(vector.above(new IntPoint2D(3, 3)));
         assertTrue(vector.aboveOrEqual(new IntPoint2D(3, 4)));
         assertFalse(vector.aboveOrEqual(new IntPoint2D(4, 3)));
-        assertEquals(new java.awt.Point(3, 4), IntPoint2D.toPoint(vector));
-        assertEquals(new java.awt.Dimension(3, 4), IntPoint2D.toDimension(vector));
     }
 
     /**

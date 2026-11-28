@@ -20,8 +20,8 @@ package freerails.client;
 
 import freerails.client.model.StationBuildModel;
 import freerails.client.renderer.RendererRoot;
-import freerails.controller.StationBuilder;
-import freerails.controller.TrackMoveProducer;
+import freerails.client.controller.StationBuilder;
+import freerails.client.controller.TrackMoveProducer;
 import freerails.model.world.UnmodifiableWorld;
 
 /**

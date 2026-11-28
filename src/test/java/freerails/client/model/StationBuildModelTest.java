@@ -20,7 +20,7 @@ package freerails.client.model;
 
 import freerails.client.ModelRootImpl;
 import freerails.client.TestModelRoots;
-import freerails.controller.StationBuilder;
+import freerails.client.controller.StationBuilder;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;

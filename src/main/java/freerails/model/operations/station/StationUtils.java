@@ -34,7 +34,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.util.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -224,15 +224,15 @@ public final class StationUtils {
         // scan adjacent tiles and compute List<CargoProductionOrConsumption>
         int stationDiameter = stationRadius * 2 + 1;
 
-        Rectangle stationRadiusRect = new Rectangle(location.x() - stationRadius, location.y() - stationRadius, stationDiameter, stationDiameter);
+        IntRectangle stationRadiusRect = new IntRectangle(location.x() - stationRadius, location.y() - stationRadius, stationDiameter, stationDiameter);
         IntPoint2D mapSize = world.getMapSize();
-        Rectangle mapRect = new Rectangle(0, 0, mapSize.x(), mapSize.y());
-        Rectangle tiles2scan = stationRadiusRect.intersection(mapRect);
+        IntRectangle mapRect = new IntRectangle(0, 0, mapSize.x(), mapSize.y());
+        IntRectangle tiles2scan = stationRadiusRect.intersection(mapRect);
 
         // Look at the terrain type of each tile and retrieve the cargo supplied.
         // The station radius determines how many tiles each side we look at.
-        for (int i1 = tiles2scan.x; i1 < tiles2scan.x + tiles2scan.width; i1++) {
-            for (int j = tiles2scan.y; j < tiles2scan.y + tiles2scan.height; j++) {
+        for (int i1 = tiles2scan.x(); i1 < tiles2scan.x() + tiles2scan.width(); i1++) {
+            for (int j = tiles2scan.y(); j < tiles2scan.y() + tiles2scan.height(); j++) {
                 // increment supply and demand
                 int tileTypeNumber = world.getTile(new IntPoint2D(i1, j)).terrainTypeId();
 
@@ -371,14 +371,14 @@ public final class StationUtils {
         int stationRadius = world.getTrackType(trackTypeId).getStationRadius();
         IntPoint2D location = station.getLocation();
         int stationDiameter = stationRadius * 2 + 1;
-        Rectangle stationRadiusRect = new Rectangle(location.x() - stationRadius, location.y() - stationRadius,
+        IntRectangle stationRadiusRect = new IntRectangle(location.x() - stationRadius, location.y() - stationRadius,
                 stationDiameter, stationDiameter);
         IntPoint2D mapSize = world.getMapSize();
-        Rectangle tilesToScan = stationRadiusRect.intersection(new Rectangle(0, 0, mapSize.x(), mapSize.y()));
+        IntRectangle tilesToScan = stationRadiusRect.intersection(new IntRectangle(0, 0, mapSize.x(), mapSize.y()));
         OptionalInt productCargoId = OptionalInt.empty();
 
-        for (int x = tilesToScan.x; x < tilesToScan.x + tilesToScan.width; x++) {
-            for (int y = tilesToScan.y; y < tilesToScan.y + tilesToScan.height; y++) {
+        for (int x = tilesToScan.x(); x < tilesToScan.x() + tilesToScan.width(); x++) {
+            for (int y = tilesToScan.y(); y < tilesToScan.y() + tilesToScan.height(); y++) {
                 Terrain terrain = world.getTerrain(world.getTile(new IntPoint2D(x, y)).terrainTypeId());
                 for (CargoConversion conversion : terrain.getConversions()) {
                     if (conversion.sourceCargoId() == sourceCargoId) {

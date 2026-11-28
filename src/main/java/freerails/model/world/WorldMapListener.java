@@ -18,7 +18,7 @@
 
 package freerails.model.world;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 
 /**
  * Classes that need to be notified of changes to the map on the world object
@@ -32,5 +32,5 @@ public interface WorldMapListener {
      *                     points contained by the rectangle must be within the map's
      *                     bounds.
      */
-    void tilesChanged(Rectangle tilesChanged);
+    void tilesChanged(IntRectangle tilesChanged);
 }

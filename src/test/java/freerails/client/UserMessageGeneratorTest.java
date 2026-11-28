@@ -18,8 +18,8 @@
 
 package freerails.client;
 
-import freerails.controller.StationBuilder;
-import freerails.controller.TrackMoveProducer;
+import freerails.client.controller.StationBuilder;
+import freerails.client.controller.TrackMoveProducer;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;

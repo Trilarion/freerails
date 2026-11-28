@@ -19,6 +19,6 @@
 /**
  * Defines gameplay rules and sentiment values.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.model.game;

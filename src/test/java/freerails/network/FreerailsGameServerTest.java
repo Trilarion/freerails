@@ -43,10 +43,10 @@ import freerails.model.ModelConstants;
 import freerails.model.simulation.Speed;
 import freerails.util.IntPoint2D;
 import freerails.server.FreerailsGameServer;
-import freerails.server.ScenarioSource;
+import freerails.server.persistence.ScenarioSource;
 import freerails.server.ServerGameModel;
 import freerails.server.TestSaveGamesManager;
-import freerails.util.network.Connection;
+import freerails.network.util.Connection;
 import junit.framework.TestCase;
 
 import java.io.IOException;

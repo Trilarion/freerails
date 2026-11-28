@@ -22,7 +22,7 @@
 package freerails.model.track.pathfinding;
 
 import freerails.client.ClientProperties;
-import freerails.controller.*;
+import freerails.client.controller.*;
 import freerails.model.MapFixtureFactory2;
 import freerails.move.MoveExecutor;
 import freerails.move.SimpleMoveExecutor;

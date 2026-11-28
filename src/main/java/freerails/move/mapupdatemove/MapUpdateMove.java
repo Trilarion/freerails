@@ -20,7 +20,7 @@ package freerails.move.mapupdatemove;
 
 import freerails.move.Move;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 
 /**
  * This interface tags Moves that change items on the map and tells the caller
@@ -34,5 +34,5 @@ public interface MapUpdateMove extends Move {
      *
      * @return the rectangle enclosing the affected map tiles
      */
-    Rectangle getUpdatedTiles();
+    IntRectangle getUpdatedTiles();
 }

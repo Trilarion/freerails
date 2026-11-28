@@ -21,11 +21,9 @@
  */
 package freerails.io.savegame;
 
-import freerails.UserData;
-import freerails.Version;
-import freerails.server.SaveGamesManager;
-import freerails.server.SavedGame;
-import freerails.util.SerializationFilter;
+import freerails.server.persistence.SaveGamesManager;
+import freerails.server.persistence.SavedGame;
+import freerails.network.util.SerializationFilter;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -35,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Objects;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipException;
@@ -54,27 +53,23 @@ public class FullSaveGameManager implements SaveGamesManager {
      * Version of the save-game structure. Bump it whenever {@code SaveGameFormatTest} reports that
      * the structure of the serialized classes changed, then regenerate the test's golden file.
      */
-    public static final int FORMAT_VERSION = 2;
+    public static final int FORMAT_VERSION = 3;
     /** Deserialization limits and class allowlist for save-game files. */
     private static final SerializationFilter INPUT_FILTER =
             new SerializationFilter(1_000, 50_000_000, 1024L * 1024 * 1024, 50_000_000);
     private static final TaggedLogger logger = Logger.tag("FullSaveGameManager");
     private final File saveGameDirectory;
-
-    /**
-     * Creates a manager that stores save games in the user's FreeRails data folder.
-     */
-    public FullSaveGameManager() {
-        this(UserData.FREERAILS_USER_FOLDER);
-    }
+    private final String buildVersion;
 
     /**
      * Creates a manager for the specified save-game directory.
      *
      * @param saveGameDirectory directory used for save-game files
+     * @param buildVersion description of this build, written into save games for information
      */
-    FullSaveGameManager(File saveGameDirectory) {
-        this.saveGameDirectory = saveGameDirectory;
+    public FullSaveGameManager(File saveGameDirectory, String buildVersion) {
+        this.saveGameDirectory = Objects.requireNonNull(saveGameDirectory, "saveGameDirectory");
+        this.buildVersion = Objects.requireNonNull(buildVersion, "buildVersion");
     }
 
     /**
@@ -119,7 +114,7 @@ public class FullSaveGameManager implements SaveGamesManager {
                          new GZIPOutputStream(fileOutputStream))) {
                 objectOutputStream.writeInt(MAGIC);
                 objectOutputStream.writeInt(FORMAT_VERSION);
-                objectOutputStream.writeUTF(buildVersion());
+                objectOutputStream.writeUTF(buildVersion);
                 objectOutputStream.writeObject(savedGame);
             }
             moveIntoPlace(temporaryFile, saveGameFile);
@@ -155,7 +150,7 @@ public class FullSaveGameManager implements SaveGamesManager {
             if (formatVersion != FORMAT_VERSION) {
                 throw new IOException("Save game " + path + " has format " + formatVersion
                         + " (written by build " + writtenBy + "), but this build ("
-                        + buildVersion() + ") only supports format " + FORMAT_VERSION);
+                        + buildVersion + ") only supports format " + FORMAT_VERSION);
             }
 
             if (!(objectInputStream.readObject() instanceof SavedGame savedGame)) {
@@ -170,15 +165,6 @@ public class FullSaveGameManager implements SaveGamesManager {
                 | ClassCastException e) {
             throw new IOException("Could not read save game " + path + ": " + e.getMessage(), e);
         }
-    }
-
-    /**
-     * Returns a description of the build writing or reading save games.
-     *
-     * @return the version and git revision of this build
-     */
-    private static String buildVersion() {
-        return Version.VERSION + " (" + Version.GIT_REVISION + ")";
     }
 
     /**

@@ -47,7 +47,6 @@ import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.model.terrain.Terrain;
-import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.network.command.LoadGameCommandToServer;
 import freerails.network.command.NewGameCommandToServer;
 import freerails.network.command.RefreshListOfGamesCommandToServer;
@@ -193,7 +192,10 @@ final class JavaFxGameplayDialogs {
      * Lets the player choose a scenario and asks the server to start a new game with it.
      */
     void showNewGame() {
-        List<String> scenarios = List.of(new ClasspathScenarioSource().getAvailableScenarioNames());
+        List<String> scenarios = readServerNames(ModelRootProperty.SCENARIOS_LIST, "scenario");
+        if (scenarios == null) {
+            return;
+        }
         if (scenarios.isEmpty()) {
             showError.accept("No scenarios are available.");
             return;
@@ -1185,25 +1187,39 @@ final class JavaFxGameplayDialogs {
      * Reads and displays the saved-game property with strict type validation.
      */
     private void updateSavedGamesList() {
-        List<String> names;
-        synchronized (updateLock) {
-            Object value = modelRoot.getProperties().getProperty(ModelRootProperty.SAVED_GAMES_LIST);
-            if (!(value instanceof List<?> values)) {
-                showError.accept("The server returned an invalid saved-games list.");
-                return;
-            }
-            names = new ArrayList<>(values.size());
-            for (Object item : values) {
-                if (!(item instanceof String name)) {
-                    showError.accept("The server returned an invalid saved-game entry.");
-                    return;
-                }
-                names.add(name);
-            }
+        List<String> names = readServerNames(ModelRootProperty.SAVED_GAMES_LIST, "saved-game");
+        if (names == null) {
+            return;
         }
         savedGamesList.getItems().setAll(names);
         if (loadButton != null) {
             loadButton.setDisable(savedGamesList.getSelectionModel().getSelectedItem() == null);
+        }
+    }
+
+    /**
+     * Reads a list of names sent by the server, with strict type validation.
+     *
+     * @param property the client property holding the list
+     * @param kind what the names identify, used in error messages
+     * @return the names, or {@code null} after reporting an invalid list
+     */
+    private List<String> readServerNames(ModelRootProperty property, String kind) {
+        synchronized (updateLock) {
+            Object value = modelRoot.getProperties().getProperty(property);
+            if (!(value instanceof List<?> values)) {
+                showError.accept("The server returned an invalid " + kind + " list.");
+                return null;
+            }
+            List<String> names = new ArrayList<>(values.size());
+            for (Object item : values) {
+                if (!(item instanceof String name)) {
+                    showError.accept("The server returned an invalid " + kind + " entry.");
+                    return null;
+                }
+                names.add(name);
+            }
+            return names;
         }
     }
 

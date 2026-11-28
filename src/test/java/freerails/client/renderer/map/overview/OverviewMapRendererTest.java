@@ -19,7 +19,7 @@
 package freerails.client.renderer.map.overview;
 
 import freerails.client.renderer.map.MapRenderer;
-import freerails.io.ARGBColor;
+import freerails.util.ARGBColor;
 import freerails.model.economy.Money;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;

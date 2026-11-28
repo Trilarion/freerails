@@ -18,6 +18,8 @@
 
 package freerails.server;
 
+import freerails.server.persistence.SaveGamesManager;
+import freerails.server.persistence.SavedGame;
 import freerails.util.Utils;
 
 import java.util.HashMap;

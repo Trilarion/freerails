@@ -26,7 +26,7 @@ import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.*;
 import freerails.util.Utils;
-import freerails.util.ui.SoundManager;
+import freerails.client.util.SoundManager;
 
 import java.util.*;
 import java.util.function.ObjIntConsumer;

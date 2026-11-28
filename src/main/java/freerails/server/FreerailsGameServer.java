@@ -32,7 +32,10 @@ import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.world.World;
 import freerails.network.*;
 import freerails.network.command.*;
-import freerails.util.network.Connection;
+import freerails.server.persistence.SaveGamesManager;
+import freerails.server.persistence.SavedGame;
+import freerails.server.persistence.ScenarioSource;
+import freerails.network.util.Connection;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

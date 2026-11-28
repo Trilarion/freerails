@@ -31,7 +31,7 @@ import freerails.move.Status;
 import freerails.move.UpdateTrainMove;
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,7 +58,7 @@ public class RemoveStationCompositeMove extends CompositeMove implements TrackMo
     private final ChangeTrackPieceMove trackChange;
     private final RemoveStationMove stationRemoval;
     private final List<UpdateTrainMove> scheduleUpdates;
-    private final Rectangle rectangle;
+    private final IntRectangle rectangle;
 
     /**
      * Creates a remove station composite move from the supplied values.
@@ -105,7 +105,7 @@ public class RemoveStationCompositeMove extends CompositeMove implements TrackMo
      * @return the bounds of the map tiles updated by station removal
      */
     @Override
-    public Rectangle getUpdatedTiles() {
+    public IntRectangle getUpdatedTiles() {
         return rectangle;
     }
 

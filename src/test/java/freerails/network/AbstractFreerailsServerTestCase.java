@@ -21,8 +21,8 @@ package freerails.network;
 import freerails.server.FreerailsGameServer;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.server.TestSaveGamesManager;
-import freerails.util.network.Connection;
-import freerails.util.network.ServerSocketAcceptor;
+import freerails.network.util.Connection;
+import freerails.network.util.ServerSocketAcceptor;
 import junit.framework.TestCase;
 
 import java.io.IOException;

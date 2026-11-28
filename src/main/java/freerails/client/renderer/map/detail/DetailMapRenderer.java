@@ -21,7 +21,7 @@ package freerails.client.renderer.map.detail;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.*;
 import freerails.client.renderer.track.BuildTrackRenderer;
-import freerails.util.ui.Painter;
+import freerails.client.util.Painter;
 import freerails.client.renderer.*;
 import freerails.client.ModelRoot;
 import freerails.util.IntPoint2D;

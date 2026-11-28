@@ -19,14 +19,14 @@
 package freerails.client.renderer;
 
 import freerails.client.ClientConstants;
-import freerails.io.ARGBColor;
+import freerails.util.ARGBColor;
 import freerails.io.GsonManager;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.terrain.Terrain;
 import freerails.model.operations.train.Engine;
-import freerails.util.ui.SoundManager;
-import freerails.util.ui.ImageManager;
-import freerails.util.ui.ImageManagerImpl;
+import freerails.client.util.SoundManager;
+import freerails.client.util.ImageManager;
+import freerails.client.util.ImageManagerImpl;
 import freerails.client.renderer.tile.*;
 import freerails.client.renderer.track.TrackPieceRenderer;
 import freerails.client.renderer.track.TrackPieceRendererList;

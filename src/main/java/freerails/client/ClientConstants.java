@@ -18,11 +18,9 @@
 
 package freerails.client;
 
-import freerails.UserData;
 import freerails.util.IntPoint2D;
 
 import java.awt.*;
-import java.io.File;
 
 /**
  * Important constants
@@ -178,11 +176,6 @@ public final class ClientConstants {
     public static final int MAP_SCROLL_SPEED = 2;
     public static final Font USER_MESSAGE_FONT = new Font("Arial", Font.PLAIN, 12);
     public static final Font LARGE_MESSAGE_FONT = new Font("Arial", Font.PLAIN, 24);
-
-    public static final File USER_HOME_FOLDER = new File(System.getProperty("user.home"));
-    public static final File FREERAILS_USER_FOLDER = UserData.FREERAILS_USER_FOLDER;
-    public static final File OPTIONS_FILE = new File(FREERAILS_USER_FOLDER, "Freerails.options");
-
 
     /**
      * Creates a client constants instance.

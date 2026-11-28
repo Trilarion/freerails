@@ -19,6 +19,7 @@
 package freerails.io;
 
 import freerails.model.terrain.Terrain;
+import freerails.util.ARGBColor;
 import junit.framework.TestCase;
 
 import java.io.ByteArrayInputStream;

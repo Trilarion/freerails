@@ -25,7 +25,7 @@ import freerails.util.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.util.*;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -102,15 +102,15 @@ public class CityModel {
 
         // Identify city's bounds.
         IntPoint2D mapSize = world.getMapSize();
-        Rectangle mapRect = new Rectangle(0, 0, mapSize.x(), mapSize.y());
+        IntRectangle mapRect = new IntRectangle(0, 0, mapSize.x(), mapSize.y());
         City city = world.getCity(cityID);
         IntPoint2D topleft = IntPoint2D.subtract(city.getLocation(), new IntPoint2D(3, 3));
-        Rectangle cityArea = new Rectangle(topleft.x(), topleft.y(), 7, 7);
+        IntRectangle cityArea = new IntRectangle(topleft.x(), topleft.y(), 7, 7);
         cityArea = cityArea.intersection(mapRect);
 
         // Count tile types.
-        for (int x = cityArea.x; x < cityArea.x + cityArea.width; x++) {
-            for (int y = cityArea.y; y < cityArea.y + cityArea.height; y++) {
+        for (int x = cityArea.x(); x < cityArea.x() + cityArea.width(); x++) {
+            for (int y = cityArea.y(); y < cityArea.y() + cityArea.height(); y++) {
                 TerrainTile tile = world.getTile(new IntPoint2D(x, y));
 
                 // Count the number of stations at the city.

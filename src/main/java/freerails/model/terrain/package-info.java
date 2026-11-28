@@ -20,6 +20,6 @@
  * Provides classes that represent terrain types, map tiles, and terrain properties
  * such as right-of-way cost and cargo supply or demand.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.model.terrain;

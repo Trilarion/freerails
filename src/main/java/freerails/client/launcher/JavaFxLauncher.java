@@ -18,10 +18,8 @@
 
 package freerails.client.launcher;
 
-import freerails.Options;
+import freerails.client.Settings;
 import freerails.client.ClientConstants;
-import freerails.io.savegame.FullSaveGameManager;
-import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.network.LogOnResponse;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -105,6 +103,7 @@ public final class JavaFxLauncher extends Application {
      * Starts JavaFX with launcher services, role restrictions, and lifecycle callbacks.
      *
      * @param services application services supplied to the launcher, or {@code null} for a client-only role
+     * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode the launcher mode required by the selected role, or {@code null}
      * @param allowServerOnly whether the server-only launcher mode is available
      * @param onStarted runs after the JavaFX launcher is displayed
@@ -112,12 +111,14 @@ public final class JavaFxLauncher extends Application {
      */
     public static void launch(
             LauncherServices services,
+            GameCatalog catalog,
             Integer forcedMode,
             boolean allowServerOnly,
             Runnable onStarted,
             Runnable onStopped) {
         launchRequest = new LaunchRequest(
                 services,
+                Objects.requireNonNull(catalog, "catalog"),
                 forcedMode,
                 allowServerOnly,
                 Objects.requireNonNull(onStarted, "onStarted"),
@@ -209,8 +210,8 @@ public final class JavaFxLauncher extends Application {
             serverOnlyButton.setDisable(request.forcedMode() != ClientConstants.MODE_SERVER_ONLY);
         }
 
-        scenarioList.getItems().setAll(new ClasspathScenarioSource().getAvailableScenarioNames());
-        saveGameList.getItems().setAll(new FullSaveGameManager().getSaveGameNames());
+        scenarioList.getItems().setAll(request.catalog().getScenarioNames());
+        saveGameList.getItems().setAll(request.catalog().getSaveGameNames());
         if (!scenarioList.getItems().isEmpty()) {
             scenarioList.getSelectionModel().selectFirst();
         } else if (!saveGameList.getItems().isEmpty()) {
@@ -228,16 +229,16 @@ public final class JavaFxLauncher extends Application {
             }
             refreshNextButton();
         });
-        serverPortField.setText(String.valueOf(Options.PORT));
+        serverPortField.setText(String.valueOf(Settings.port));
         serverPortField.setPromptText("Port (0-65535)");
         serverPortField.textProperty().addListener((observable, oldValue, newValue) -> {
             persistOptions();
             refreshNextButton();
         });
 
-        playerNameField.setText(Options.NAME);
-        remoteHostField.setText(Options.IP);
-        remotePortField.setText(String.valueOf(Options.PORT));
+        playerNameField.setText(Settings.name);
+        remoteHostField.setText(Settings.ip);
+        remotePortField.setText(String.valueOf(Settings.port));
         remoteHostField.textProperty().addListener((observable, oldValue, newValue) -> {
             persistOptions();
             refreshNextButton();
@@ -259,7 +260,7 @@ public final class JavaFxLauncher extends Application {
         ToggleGroup screenModeGroup = new ToggleGroup();
         windowedButton.setToggleGroup(screenModeGroup);
         fullScreenButton.setToggleGroup(screenModeGroup);
-        boolean fullscreen = Boolean.TRUE.equals(Options.MAINWINDOW_FULLSCREEN);
+        boolean fullscreen = Settings.fullScreen;
         windowedButton.setSelected(!fullscreen);
         fullScreenButton.setSelected(fullscreen);
         windowedButton.selectedProperty().addListener((observable, oldValue, newValue) -> persistOptions());
@@ -924,20 +925,20 @@ public final class JavaFxLauncher extends Application {
     private void persistOptions() {
         String name = selectedPlayerName();
         if (name != null && !name.isEmpty()) {
-            Options.NAME = name;
+            Settings.name = name;
         }
         String host = remoteHostField.getText();
         if (host != null && !host.isEmpty()) {
-            Options.IP = host;
+            Settings.ip = host;
         }
         String portText = switch (selectedMode()) {
             case ClientConstants.MODE_START_NETWORK_GAME, ClientConstants.MODE_SERVER_ONLY -> serverPortField.getText();
             default -> remotePortField.getText();
         };
         if (isValidPort(portText)) {
-            Options.PORT = parsePort(portText);
+            Settings.port = parsePort(portText);
         }
-        Options.MAINWINDOW_FULLSCREEN = fullScreenButton.isSelected();
+        Settings.fullScreen = fullScreenButton.isSelected();
     }
 
     /**
@@ -1060,6 +1061,7 @@ public final class JavaFxLauncher extends Application {
      * Holds launch configuration and lifecycle callbacks for the active JavaFX application.
      *
      * @param services application services supplied to the launcher
+     * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode required launcher mode, if any
      * @param allowServerOnly whether server-only mode is available
      * @param onStarted runs after the JavaFX launcher is displayed
@@ -1067,6 +1069,7 @@ public final class JavaFxLauncher extends Application {
      */
     private record LaunchRequest(
             LauncherServices services,
+            GameCatalog catalog,
             Integer forcedMode,
             boolean allowServerOnly,
             Runnable onStarted,

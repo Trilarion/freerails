@@ -30,7 +30,7 @@ import freerails.model.operations.train.motion.TrainPositionOnMap;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.IntPoint2D;
-import freerails.util.ui.Painter;
+import freerails.client.util.Painter;
 
 import java.awt.*;
 

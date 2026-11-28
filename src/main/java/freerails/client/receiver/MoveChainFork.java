@@ -24,7 +24,7 @@ import freerails.util.IntPoint2D;
 import freerails.util.Utils;
 import freerails.model.world.WorldMapListener;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -100,7 +100,7 @@ public class MoveChainFork implements MoveReceiver {
      * @param mapSize the size of the map in tiles
      */
     public void mapReplaced(IntPoint2D mapSize) {
-        Rectangle wholeMap = new Rectangle(0, 0, mapSize.x(), mapSize.y());
+        IntRectangle wholeMap = new IntRectangle(0, 0, mapSize.x(), mapSize.y());
         for (WorldMapListener listener : mapListeners) {
             listener.tilesChanged(wholeMap);
         }
@@ -137,7 +137,7 @@ public class MoveChainFork implements MoveReceiver {
             }
 
             if (leaf instanceof MapUpdateMove mapUpdateMove) {
-                Rectangle rectangle = mapUpdateMove.getUpdatedTiles();
+                IntRectangle rectangle = mapUpdateMove.getUpdatedTiles();
                 if (!rectangle.isEmpty()) {
                     for (WorldMapListener listener : mapListeners) {
                         listener.tilesChanged(rectangle);

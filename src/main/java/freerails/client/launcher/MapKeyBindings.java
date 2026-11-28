@@ -26,7 +26,7 @@ import java.util.Optional;
 /**
  * Maps the keys of the map view to cursor moves. The number pad moves the cursor
  * and may build track; control and the arrow keys only move the cursor (see
- * {@link freerails.controller.BuildMode}).
+ * {@link freerails.client.controller.BuildMode}).
  */
 final class MapKeyBindings {
 

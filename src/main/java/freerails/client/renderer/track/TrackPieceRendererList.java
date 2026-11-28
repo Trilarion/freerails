@@ -20,7 +20,7 @@ package freerails.client.renderer.track;
 
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.util.ui.ImageManager;
+import freerails.client.util.ImageManager;
 
 import java.io.IOException;
 import java.util.HashMap;

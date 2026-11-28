@@ -20,7 +20,7 @@ package freerails.client.model;
 
 import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
-import freerails.controller.StationBuilder;
+import freerails.client.controller.StationBuilder;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.Status;

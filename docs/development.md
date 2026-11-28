@@ -13,8 +13,8 @@ principles, development and code style, repository layout, and build guidance.
 Paths in this guide are relative to the repository root.
 
 - `src/main/java/freerails` — Java application code, organized into packages for the
-  client UI, game model, controllers, moves, networking, scenarios, server, and shared
-  utilities.
+  client UI and its controllers, game model, moves, networking, persistence, server, and
+  shared utilities.
 - `src/main/resources` — game graphics, sounds, interface content, and scenario data.
 - `src/test/java` and `src/test/resources` — automated tests and their supporting data.
 - `docs` — development notes and specifications; the Sphinx player manual is in `docs/user`.
@@ -26,31 +26,63 @@ Paths in this guide are relative to the repository root.
 FreeRails separates game state and rules from interaction, presentation, and
 infrastructure:
 
-- `freerails.model` contains the game domain and world state. It should remain
-independent of the client, controller, server, and move layers.
+- `freerails.util` is a general-purpose Java library that supports the
+  application, such as integer geometry, arrays, and `ARGBColor`. It must not
+  depend on any other FreeRails package, and it must not contain or depend on
+  application-specific values or logic: no game rules, FreeRails names, file
+  locations, settings, or knowledge of which classes the application uses. All
+  general-purpose code, meaning code that could be used unchanged in any other
+  application, belongs here.
+- `freerails.model` contains the game domain and world state.
 - `freerails.move` represents player actions as moves that can be checked and
-applied to the world.
-- `freerails.controller` translates user intent into game actions.
+  applied to the world, and the move generators that produce them.
+- `freerails.network` contains the client/server protocol: log-on types, the
+  commands in `network.command`, and in `network.util` the socket connection and
+  acceptor and the deserialization filter that limits what they and save-game
+  loading accept.
 - `freerails.server` processes game actions, maintains the authoritative game
-state, and owns game-start orchestration through injected scenario and save-game
-interfaces.
-- `freerails.client` coordinates the desktop application, user interaction,
-JavaFX views, and rendering. It does not depend on `freerails.server`; the
-launcher requests host operations through `LauncherServices`.
-- `freerails.io` contains serialization and file/resource adapters, including
-  scenario and save-game persistence.
-- `freerails.network` contains communication-level types.
-- Shared utilities live in `freerails.util`.
+  state, and owns game-start orchestration. What it needs from storage is defined
+  in `server.persistence`: `ScenarioSource`, `SaveGamesManager`, and `SavedGame`.
+- `freerails.io` contains JSON serialization and resource loading, and the
+  implementations of `server.persistence` (`io.scenario`, `io.savegame`).
+- `freerails.client` coordinates the desktop application: the launcher, the
+  JavaFX views, rendering, the controllers in `client.controller` that turn user
+  input into moves, presentation helpers such as image and sound managers in
+  `client.util`, and the user's `Settings` and file locations.
+- `freerails.app` holds the composition root `Start` and the generated build
+  `Version`. `Start` alone creates the `io` implementations and the local server
+  and passes them to the client as `LauncherServices` (host operations) and
+  `GameCatalog` (scenario and saved-game names). The root `freerails` package
+  holds no production code.
 
-Keep dependencies moving toward these responsibilities. In particular, avoid introducing
-dependencies from the game model to application layers or creating new package cycles.
-Some existing code does not yet satisfy every boundary; do not treat those exceptions as a
-pattern for new code.
+Each package may depend only on the packages listed for it:
+
+- `freerails.util`: nothing else in FreeRails.
+- `freerails.model`: `util`.
+- `freerails.move`: `model`, `util`.
+- `freerails.network`: `model`, `move`, `util`.
+- `freerails.server`: `model`, `move`, `network`, `util`.
+- `freerails.io`: `model`, `network`, `server.persistence`, `util`; nothing else in
+  `server`.
+- `freerails.client`: `model`, `move`, `network`, `util`, and the `io` root package
+  for JSON and resource loading; not `server`, `io.scenario`, or `io.savegame`.
+- `freerails.app`: everything. No other package may depend on it.
+
+JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
+`freerails.client`. No other package may use them, not even for simple value types such
+as `Rectangle`, `Point`, or `Color`: use `IntPoint2D`, `IntRectangle`, and `ARGBColor`
+from `util` instead, and convert to AWT or JavaFX types inside the client.
+
+There are no cycles between these packages. Code in `src/test` and `src/tools` may use
+any package. No test checks these rules automatically; review the imports between
+top-level packages from time to time and fix new violations rather than extending this
+list.
 
 Further notes:
 
-- JavaFX is the production desktop UI framework. Java2D remains for shared map rendering and image processing.
-- `freerails.Start` composes the JavaFX desktop client and optional local server.
+- JavaFX is the production desktop UI framework. Java2D remains for map rendering and
+  image processing. Both stay inside `freerails.client`.
+- `freerails.app.Start` composes the JavaFX desktop client and optional local server.
   Run with no arguments or `--both` for the local server and interactive client
   setup (the default local-game option connects the client to that server, while
   the client can also join another server). Use `--client` to launch remote-client
@@ -72,9 +104,10 @@ aggregates the definition data and terrain map, and converts explicitly to and f
 `freerails.model.scenario.ScenarioWorldInitializer` builds the initial world from that
 data. Scenario JSON layout and classpath resource access belong to
 `freerails.io.scenario`; the server requests scenarios through its `ScenarioSource`
-interface, implemented by the I/O layer and wired by the launcher. Save-game persistence
-implementations belong to `freerails.io.savegame`, while the server-facing `SaveGamesManager`
-contract remains in `freerails.server`. Player-specific live state remains outside
+interface, implemented by the I/O layer and wired by `freerails.app.Start`. Save-game
+persistence implementations belong to `freerails.io.savegame`, while the server-facing
+`SaveGamesManager` contract remains in `freerails.server.persistence`. Player-specific live
+state remains outside
 scenario configuration and is handled by game setup or save-game persistence.
 
 Economic value types, account and transaction state, and transaction aggregation belong
@@ -423,9 +456,9 @@ A crash feature needs:
   architecture changes.
 - Keep Markdown prose wrapped to roughly 80-100 characters so the source stays
   readable in editors, reviews, and git diffs.
-- Do not use tables in Markdown documentation. Use lists instead, for example
-  one item per row with the first column as the lead-in. Long table rows cannot
-  be wrapped, which makes them hard to read and to diff.
+- Never use tables in Markdown documentation, with no exceptions. Use lists
+  instead, for example one item per row with the first column as the lead-in.
+  Long table rows cannot be wrapped, which makes them hard to read and to diff.
 
 ### Scope
 

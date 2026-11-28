@@ -55,7 +55,7 @@ import java.util.List;
 
 /**
  * A ServerGameModel that contains the automations used in the actual game. Saved games store only the world (see
- * {@link SavedGame}), so this model holds no persistent state of its own.
+ * {@link freerails.server.persistence.SavedGame}), so this model holds no persistent state of its own.
  */
 public class FullServerGameModel implements ServerGameModel {
 

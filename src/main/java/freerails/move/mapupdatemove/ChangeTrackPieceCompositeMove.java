@@ -29,7 +29,7 @@ import freerails.model.game.Rules;
 import freerails.model.player.Player;
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.io.Serial;
 import java.util.Arrays;
 import java.util.Objects;
@@ -41,7 +41,7 @@ public final class ChangeTrackPieceCompositeMove extends CompositeMove implement
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final Rectangle rectangle;
+    private final IntRectangle rectangle;
     private final Player player;
 
     /**
@@ -61,7 +61,7 @@ public final class ChangeTrackPieceCompositeMove extends CompositeMove implement
      * @return the bounds of the map tiles updated by this composite move
      */
     @Override
-    public Rectangle getUpdatedTiles() {
+    public IntRectangle getUpdatedTiles() {
         return rectangle;
     }
 

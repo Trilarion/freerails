@@ -19,6 +19,6 @@
 /**
  * Defines moves that update terrain, track pieces, and other map state.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.move.mapupdatemove;

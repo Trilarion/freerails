@@ -19,12 +19,13 @@
 /**
  * Provides general-purpose data structures and helper methods shared across
  * the application. Utilities include collection and serialization helpers,
- * identified values, pairs, integer geometry types such as {@link IntPoint2D} and
+ * identified values, pairs, ARGB colors, integer geometry types such as {@link IntPoint2D} and
  * {@link Segment}, and iterator support.
  *
- * <p>Code in this package should not depend on other FreeRails packages, so
- * these utilities remain reusable throughout the application.
+ * <p>This package is a general-purpose library: code here must not depend on other
+ * FreeRails packages or on application-specific values or logic, so it could be used
+ * unchanged in any other application. All such general-purpose code belongs here.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.util;

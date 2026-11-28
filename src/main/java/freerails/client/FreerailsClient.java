@@ -28,7 +28,7 @@ import freerails.network.command.*;
 import freerails.client.receiver.MoveChainFork;
 import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.world.World;
-import freerails.util.network.Connection;
+import freerails.network.util.Connection;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

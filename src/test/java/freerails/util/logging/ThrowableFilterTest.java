@@ -21,7 +21,7 @@ public class ThrowableFilterTest {
     public void removesConfiguredPrefixesAndRetainsOtherFrames() throws IOException {
         RuntimeException exception = new RuntimeException("failure");
         exception.setStackTrace(new StackTraceElement[] {
-                frame("freerails.Start", "main"),
+                frame("freerails.app.Start", "main"),
                 frame("java.lang.Thread", "run"),
                 frame("com.google.gson.JsonParser", "parse"),
                 frame("org.apache.commons.io.IOUtils", "read"),
@@ -32,7 +32,7 @@ public class ThrowableFilterTest {
 
         assertEquals("failure", filtered.getMessage());
         assertEquals(List.of(
-                frame("freerails.Start", "main"),
+                frame("freerails.app.Start", "main"),
                 frame("com.example.Library", "execute")), filtered.getStackTrace());
     }
 

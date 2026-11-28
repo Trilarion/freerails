@@ -18,7 +18,7 @@
 
 package freerails.client.renderer.map.detail;
 
-import freerails.util.ui.Painter;
+import freerails.client.util.Painter;
 import freerails.client.ClientProperties;
 import freerails.client.ModelRootProperty;
 import freerails.client.ModelRootValue;

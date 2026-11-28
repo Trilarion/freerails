@@ -21,7 +21,7 @@ package freerails.client.view;
 import freerails.client.ClientConstants;
 import freerails.client.ModelRootProperty;
 import freerails.client.renderer.RendererRoot;
-import freerails.controller.BuildMode;
+import freerails.client.controller.BuildMode;
 import freerails.client.ClientProperties;
 import freerails.util.IntPoint2D;
 

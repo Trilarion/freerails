@@ -18,7 +18,7 @@
 
 package freerails.client;
 
-import freerails.controller.BuildMode;
+import freerails.client.controller.BuildMode;
 import freerails.util.IntPoint2D;
 
 import java.util.ArrayList;
@@ -53,6 +53,7 @@ public class ClientProperties {
         properties.put(ModelRootProperty.TIME, 0.0d);
         properties.put(ModelRootProperty.TRACK_BUILDER_MODE, BuildMode.BUILD_TRACK);
         properties.put(ModelRootProperty.SAVED_GAMES_LIST, Collections.emptyList());
+        properties.put(ModelRootProperty.SCENARIOS_LIST, Collections.emptyList());
     }
 
     /**

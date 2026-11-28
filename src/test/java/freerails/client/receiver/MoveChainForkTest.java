@@ -27,7 +27,7 @@ import freerails.move.mapupdatemove.MapUpdateMove;
 import junit.framework.TestCase;
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,12 +43,12 @@ public class MoveChainForkTest extends TestCase {
      */
     public void testMapReplacedReportsWholeMap() {
         MoveChainFork fork = new MoveChainFork();
-        List<Rectangle> changed = new ArrayList<>();
+        List<IntRectangle> changed = new ArrayList<>();
         fork.addMapListener(changed::add);
 
         fork.mapReplaced(new freerails.util.IntPoint2D(20, 10));
 
-        assertEquals(List.of(new Rectangle(0, 0, 20, 10)), changed);
+        assertEquals(List.of(new IntRectangle(0, 0, 20, 10)), changed);
     }
 
     /**
@@ -91,11 +91,11 @@ public class MoveChainForkTest extends TestCase {
      * tile change of a new industry.
      */
     public void testNotifiesMapListenersOfMapUpdatesInOrthogonalContainer() {
-        Rectangle tiles = new Rectangle(3, 4, 1, 1);
+        IntRectangle tiles = new IntRectangle(3, 4, 1, 1);
         Move move = new CompostMove(List.of(new TestMapUpdateMove(tiles), new ChangeGameSpeedMove(PLAYER, Speed.FAST)));
 
         MoveChainFork fork = new MoveChainFork();
-        List<Rectangle> changed = new ArrayList<>();
+        List<IntRectangle> changed = new ArrayList<>();
         fork.addMapListener(changed::add);
         fork.process(move);
 
@@ -107,12 +107,12 @@ public class MoveChainForkTest extends TestCase {
      * empty rectangles are skipped.
      */
     public void testNotifiesMapListenersOfUpdatesAtMapEdgeAndSkipsEmptyRectangles() {
-        Rectangle firstColumn = new Rectangle(0, 4, 1, 1);
-        Rectangle firstRow = new Rectangle(3, 0, 1, 1);
-        Rectangle empty = new Rectangle(0, 0, 0, 0);
+        IntRectangle firstColumn = new IntRectangle(0, 4, 1, 1);
+        IntRectangle firstRow = new IntRectangle(3, 0, 1, 1);
+        IntRectangle empty = new IntRectangle(0, 0, 0, 0);
 
         MoveChainFork fork = new MoveChainFork();
-        List<Rectangle> changed = new ArrayList<>();
+        List<IntRectangle> changed = new ArrayList<>();
         fork.addMapListener(changed::add);
         fork.process(new TestMapUpdateMove(firstColumn));
         fork.process(new TestMapUpdateMove(firstRow));
@@ -126,7 +126,7 @@ public class MoveChainForkTest extends TestCase {
      *
      * @param tiles the rectangle reported as updated
      */
-    private record TestMapUpdateMove(Rectangle tiles) implements MapUpdateMove {
+    private record TestMapUpdateMove(IntRectangle tiles) implements MapUpdateMove {
 
         /**
          * Reports that the move can always be applied.
@@ -154,7 +154,7 @@ public class MoveChainForkTest extends TestCase {
          * @return the updated tiles
          */
         @Override
-        public Rectangle getUpdatedTiles() {
+        public IntRectangle getUpdatedTiles() {
             return tiles;
         }
     }

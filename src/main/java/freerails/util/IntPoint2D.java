@@ -20,7 +20,6 @@ package freerails.util;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
 import java.io.Serial;
 import java.io.Serializable;
 
@@ -236,26 +235,5 @@ public record IntPoint2D(int x, int y) implements Serializable, Comparable<IntPo
      */
     public boolean aboveOrEqual(IntPoint2D o) {
         return x >= o.x && y >= o.y;
-    }
-
-    /**
-     * Converts a vector to an AWT point.
-     *
-     * @param p vector to convert
-     * @return a point with the same coordinates
-     */
-    public static Point toPoint(IntPoint2D p) {
-        return new Point(p.x, p.y);
-    }
-
-    /**
-     * Converts a vector to an AWT dimension.
-     *
-     * @param p vector to convert
-     * @return a dimension whose width and height are the vector's
-     * {@code x} and {@code y}
-     */
-    public static Dimension toDimension(IntPoint2D p) {
-        return new Dimension(p.x, p.y);
     }
 }

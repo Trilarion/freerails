@@ -26,7 +26,7 @@ package freerails.client.renderer.map;
 import freerails.model.terrain.city.City;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
-import freerails.util.ui.Painter;
+import freerails.client.util.Painter;
 import freerails.util.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 

@@ -60,7 +60,8 @@ public interface LauncherServices {
     /**
      * Registers for connected-player updates.
      *
-     * @param listener receives the current player names after each update
+     * @param listener receives the current player names after each update; it may be called on
+     *                 any thread, so a listener that updates the UI must move to the UI thread itself
      */
     void addConnectedPlayersListener(Consumer<String[]> listener);
 }

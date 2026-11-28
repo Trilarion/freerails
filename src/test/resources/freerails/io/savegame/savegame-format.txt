@@ -1,4 +1,4 @@
-formatVersion=2
+formatVersion=3
 
 class freerails.model.building.EngineShop extends freerails.util.Identifiable
   location: freerails.util.IntPoint2D
@@ -294,7 +294,7 @@ record freerails.network.LogOnCredentials
   username: java.lang.String
   password: java.lang.String
 
-record freerails.server.SavedGame
+record freerails.server.persistence.SavedGame
   world: freerails.model.world.World
   credentials: java.util.List<freerails.network.LogOnCredentials>
 

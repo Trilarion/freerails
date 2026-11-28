@@ -20,6 +20,6 @@
  * Provides client renderers. Map, tile, and track renderers are organized in
  * subpackages and use Java2D where the JavaFX client adapts existing renderers.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.client.renderer;

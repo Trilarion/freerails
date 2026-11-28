@@ -19,7 +19,7 @@
 package freerails.io.scenario;
 
 import freerails.model.scenario.ScenarioData;
-import freerails.server.ScenarioSource;
+import freerails.server.persistence.ScenarioSource;
 
 import java.io.IOException;
 import java.util.Locale;

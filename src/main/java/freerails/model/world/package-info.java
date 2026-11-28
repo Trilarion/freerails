@@ -22,6 +22,6 @@
  * as move applicability checks. Despite its name, {@code UnmodifiableWorld}
  * includes a speed-setting method and is not a strictly read-only view.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.model.world;

@@ -19,6 +19,6 @@
 /**
  * Provides renderers for track layers and track pieces on the game map.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.client.renderer.track;

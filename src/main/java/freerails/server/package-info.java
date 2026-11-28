@@ -21,6 +21,6 @@
  * and save-game access. Client/server commands and connection-level data are
  * defined in the network packages.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.server;

@@ -31,7 +31,7 @@ import freerails.model.terrain.TerrainTile;
 import freerails.model.track.TrackPiece;
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.io.Serial;
 import java.util.Objects;
 import java.util.Optional;
@@ -247,7 +247,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
      * @return the bounds of the map tiles updated by this move
      */
     @Override
-    public Rectangle getUpdatedTiles() {
+    public IntRectangle getUpdatedTiles() {
         // If we are building or removing a station, we need to repaint/remove the station radius that appears on the map.
         int radius = 1;
 
@@ -279,7 +279,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
         width = radius * 2 + 1;
         height = radius * 2 + 1;
 
-        return new Rectangle(x, y, width, height);
+        return new IntRectangle(x, y, width, height);
     }
 
 }

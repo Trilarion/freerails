@@ -28,13 +28,13 @@ import freerails.client.renderer.RendererRoot;
 import freerails.client.renderer.RendererRootImpl;
 import freerails.client.renderer.map.detail.DetailMapRenderer;
 import freerails.client.renderer.map.overview.OverviewMapRenderer;
-import freerails.controller.BuildTrackController;
+import freerails.client.controller.BuildTrackController;
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.network.command.ClientProperty;
-import freerails.util.ui.SoundManager;
+import freerails.client.util.SoundManager;
 import javafx.util.Duration;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
@@ -351,6 +351,8 @@ public final class JavaFxLauncherClient extends FreerailsClient {
         super.setProperty(property, value);
         if (property == ClientProperty.SAVED_GAMES) {
             properties.setProperty(ModelRootProperty.SAVED_GAMES_LIST, value);
+        } else if (property == ClientProperty.MAPS_AVAILABLE) {
+            properties.setProperty(ModelRootProperty.SCENARIOS_LIST, value);
         }
     }
 }

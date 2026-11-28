@@ -33,6 +33,7 @@ import freerails.model.terrain.city.City;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
 import freerails.model.operations.train.Engine;
+import freerails.util.ARGBColor;
 import freerails.util.IntArray2D;
 import org.apache.commons.io.FileUtils;
 

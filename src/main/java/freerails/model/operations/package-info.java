@@ -21,6 +21,6 @@
  * activities and motion, station cargo queues, and cargo handling. Independently
  * useful APIs are organized in the {@code train}, {@code station}, and
  * {@code cargo} subpackages. Moves that change this state remain in
- * {@link freerails.move}.
+ * {@code freerails.move}.
  */
 package freerails.model.operations;

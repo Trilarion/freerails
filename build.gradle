@@ -37,7 +37,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'freerails.Start'
+    mainClass = 'freerails.app.Start'
 }
 
 test {
@@ -57,7 +57,7 @@ jar {
 
     manifest {
         attributes(
-                 'Main-Class': 'freerails.Start'
+                 'Main-Class': 'freerails.app.Start'
         )
     }
     from {
@@ -65,7 +65,7 @@ jar {
     }
 }
 
-def versionFile = layout.projectDirectory.file("src/main/java/freerails/Version.java").asFile
+def versionFile = layout.projectDirectory.file("src/main/java/freerails/app/Version.java").asFile
 def projectVersion = project.version
 
 tasks.register('generateVersionInfo') {
@@ -92,7 +92,7 @@ tasks.register('generateVersionInfo') {
 
         versionFile.write(
                 """
-package freerails;
+package freerails.app;
 
 /**
  * Holds build-time version information for the application.

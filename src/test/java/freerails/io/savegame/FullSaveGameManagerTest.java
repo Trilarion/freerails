@@ -20,7 +20,7 @@ package freerails.io.savegame;
 
 import freerails.model.world.World;
 import freerails.network.LogOnCredentials;
-import freerails.server.SavedGame;
+import freerails.server.persistence.SavedGame;
 import freerails.util.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.util.WorldGenerator;
@@ -51,7 +51,7 @@ public class FullSaveGameManagerTest extends TestCase {
     public void testSaveListAndLoadUseConfiguredDirectory() throws Exception {
         Path parentDirectory = Files.createTempDirectory("freerails-savegame-test");
         File saveGameDirectory = parentDirectory.resolve("FreeRails User Data").toFile();
-        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory);
+        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory, "test build");
         String saveGameName = "round-trip.sav";
 
         try {
@@ -78,7 +78,7 @@ public class FullSaveGameManagerTest extends TestCase {
     public void testRejectsSaveGamePaths() throws Exception {
         Path parentDirectory = Files.createTempDirectory("freerails-savegame-path-test");
         Path saveGameDirectory = parentDirectory.resolve("FreeRails User Data");
-        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile());
+        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile(), "test build");
 
         try {
             TestUtils.assertThrows(IOException.class, () -> manager.saveGame(
@@ -97,7 +97,7 @@ public class FullSaveGameManagerTest extends TestCase {
      */
     public void testSaveOverwritesExistingSaveGame() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-overwrite-test");
-        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile());
+        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile(), "test build");
 
         try {
             manager.saveGame("game.sav", createSavedGame());
@@ -117,7 +117,7 @@ public class FullSaveGameManagerTest extends TestCase {
      */
     public void testFailedSaveKeepsPreviousSaveGame() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-failure-test");
-        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile());
+        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile(), "test build");
 
         try {
             manager.saveGame("game.sav", createSavedGame());
@@ -143,7 +143,7 @@ public class FullSaveGameManagerTest extends TestCase {
      */
     public void testRejectsInvalidSaveGameFiles() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-invalid-test");
-        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile());
+        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile(), "test build");
 
         try {
             Files.writeString(saveGameDirectory.resolve("plain.sav"), "not a save game");
@@ -186,7 +186,7 @@ public class FullSaveGameManagerTest extends TestCase {
      */
     public void testRejectsDisallowedClasses() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-filter-test");
-        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile());
+        FullSaveGameManager manager = new FullSaveGameManager(saveGameDirectory.toFile(), "test build");
 
         try {
             writeGzippedObjectStream(saveGameDirectory.resolve("evil.sav"), out -> {

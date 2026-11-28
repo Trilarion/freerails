@@ -21,7 +21,7 @@
  */
 package freerails.client.renderer;
 
-import freerails.util.ui.ImageManager;
+import freerails.client.util.ImageManager;
 import freerails.model.terrain.TileTransition;
 
 import java.awt.*;

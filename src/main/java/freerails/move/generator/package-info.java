@@ -20,6 +20,6 @@
  * Creates moves from user requests and current world state. Generated actions
  * follow the contract of {@link freerails.move.Move}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.rst">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
 package freerails.move.generator;

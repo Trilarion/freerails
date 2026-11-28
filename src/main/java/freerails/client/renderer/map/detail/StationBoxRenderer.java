@@ -23,7 +23,7 @@ import freerails.client.ModelRootProperty;
 import freerails.client.renderer.RendererRoot;
 import freerails.model.operations.cargo.*;
 import freerails.model.world.*;
-import freerails.util.ui.Painter;
+import freerails.client.util.Painter;
 import freerails.client.ModelRoot;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;

@@ -46,7 +46,7 @@ import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.TerrainCategory;
 import org.jetbrains.annotations.NotNull;
 
-import java.awt.*;
+import freerails.util.IntRectangle;
 import java.io.Serial;
 import java.util.Objects;
 
@@ -151,7 +151,7 @@ public class ChangeTileMove implements MapUpdateMove {
      * @return the bounds of the tile updated by this move
      */
     @Override
-    public Rectangle getUpdatedTiles() {
-        return new Rectangle(location.x(), location.y(), 1, 1);
+    public IntRectangle getUpdatedTiles() {
+        return new IntRectangle(location.x(), location.y(), 1, 1);
     }
 }
