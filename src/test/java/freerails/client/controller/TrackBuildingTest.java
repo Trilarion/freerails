@@ -19,8 +19,8 @@
 package freerails.client.controller;
 
 import freerails.client.ClientProperties;
-import freerails.model.track.pathfinding.PathFinderStatus;
-import freerails.model.track.pathfinding.PathNotFoundException;
+import freerails.util.graph.PathFinderStatus;
+import freerails.util.graph.PathNotFoundException;
 import freerails.model.track.pathfinding.TrackPathFinder;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.move.MoveExecutor;

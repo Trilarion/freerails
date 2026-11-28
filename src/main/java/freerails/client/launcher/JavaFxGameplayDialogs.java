@@ -57,6 +57,7 @@ import freerails.model.operations.station.Station;
 import freerails.client.ClientConstants;
 import freerails.client.view.BrokerScreenGenerator;
 import freerails.util.IntPoint2D;
+import freerails.util.text.Templates;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
@@ -91,19 +92,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Presents JavaFX gameplay dialogs backed by existing model and server commands.
  */
 final class JavaFxGameplayDialogs {
 
-    private static final Pattern TEMPLATE_TOKEN = Pattern.compile("\\$([^$]+)\\$");
     private final Stage owner;
     private final ModelRootImpl modelRoot;
     private final Object updateLock;
@@ -1088,39 +1082,7 @@ final class JavaFxGameplayDialogs {
      * @return populated HTML report
      */
     static String populateTemplate(String resource, Map<String, ?> values) {
-        URL url = JavaFxGameplayDialogs.class.getResource(resource);
-        if (url == null) {
-            throw new IllegalStateException("Could not find report template " + resource);
-        }
-        String template;
-        try (InputStream input = url.openStream()) {
-            template = new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not read report template " + resource, exception);
-        }
-        return replaceTemplateTokens(template, values);
-    }
-
-    /**
-     * Replaces every report template token and fails when a value is missing.
-     *
-     * @param template HTML template string
-     * @param values template token values
-     * @return populated template
-     */
-    static String replaceTemplateTokens(String template, Map<String, ?> values) {
-        Matcher matcher = TEMPLATE_TOKEN.matcher(template);
-        StringBuilder output = new StringBuilder();
-        while (matcher.find()) {
-            String token = matcher.group(1);
-            if (!values.containsKey(token)) {
-                throw new IllegalStateException("No value provided for report field " + token);
-            }
-            matcher.appendReplacement(output,
-                    Matcher.quoteReplacement(String.valueOf(values.get(token))));
-        }
-        matcher.appendTail(output);
-        return output.toString();
+        return Templates.fillResource(JavaFxGameplayDialogs.class, resource, values);
     }
 
     /**

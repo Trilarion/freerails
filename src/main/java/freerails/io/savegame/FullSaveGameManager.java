@@ -23,16 +23,16 @@ package freerails.io.savegame;
 
 import freerails.server.persistence.SaveGamesManager;
 import freerails.server.persistence.SavedGame;
-import freerails.network.util.SerializationFilter;
+import freerails.util.Utils;
+import freerails.util.serialization.SerializationFilter;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.io.*;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Objects;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -56,7 +56,7 @@ public class FullSaveGameManager implements SaveGamesManager {
     public static final int FORMAT_VERSION = 3;
     /** Deserialization limits and class allowlist for save-game files. */
     private static final SerializationFilter INPUT_FILTER =
-            new SerializationFilter(1_000, 50_000_000, 1024L * 1024 * 1024, 50_000_000);
+            new SerializationFilter(1_000, 50_000_000, 1024L * 1024 * 1024, 50_000_000, List.of("freerails."));
     private static final TaggedLogger logger = Logger.tag("FullSaveGameManager");
     private final File saveGameDirectory;
     private final String buildVersion;
@@ -117,7 +117,7 @@ public class FullSaveGameManager implements SaveGamesManager {
                 objectOutputStream.writeUTF(buildVersion);
                 objectOutputStream.writeObject(savedGame);
             }
-            moveIntoPlace(temporaryFile, saveGameFile);
+            Utils.moveReplacing(temporaryFile, saveGameFile);
         } finally {
             Files.deleteIfExists(temporaryFile);
         }
@@ -164,21 +164,6 @@ public class FullSaveGameManager implements SaveGamesManager {
         } catch (ClassNotFoundException | ObjectStreamException | EOFException | ZipException
                 | ClassCastException e) {
             throw new IOException("Could not read save game " + path + ": " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Moves a completely written temporary file over the target save-game file.
-     *
-     * @param source the temporary file
-     * @param target the save-game file
-     * @throws IOException if the file cannot be moved
-     */
-    private static void moveIntoPlace(Path source, Path target) throws IOException {
-        try {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

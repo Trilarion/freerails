@@ -324,102 +324,30 @@ public class World implements UnmodifiableWorld {
 
     /** Rebuilds the transient stable-ID lookup tables from the world lists. */
     private void initializeIndexes() {
-        engineById = createIdLookup(engines);
-        cityById = createIdLookup(cities);
-        cargoById = createIdLookup(cargos);
-        terrainById = createIdLookup(terrainTypes);
-        trackTypeById = createIdLookup(trackTypes);
-        sentimentById = createIdLookup(sentiments);
+        engineById = Utils.mapById(engines);
+        cityById = Utils.mapById(cities);
+        cargoById = Utils.mapById(cargos);
+        terrainById = Utils.mapById(terrainTypes);
+        trackTypeById = Utils.mapById(trackTypes);
+        sentimentById = Utils.mapById(sentiments);
         cargosByIndex = new ArrayList<>(cargos);
-        cargoIndexById = createIndex(cargosByIndex);
+        cargoIndexById = Utils.mapIdToIndex(cargosByIndex);
         trackTypesByIndex = new ArrayList<>(trackTypes);
-        trackTypeIndexById = createIndex(trackTypesByIndex);
-        playerIndexById = createIndex(players);
+        trackTypeIndexById = Utils.mapIdToIndex(trackTypesByIndex);
+        playerIndexById = Utils.mapIdToIndex(players);
 
         trainIndexByIdByPlayer = new HashMap<>();
         trains.forEach((playerId, playerTrains) ->
-                trainIndexByIdByPlayer.put(playerId, createIndex(playerTrains)));
+                trainIndexByIdByPlayer.put(playerId, Utils.mapIdToIndex(playerTrains)));
         stationByIdByPlayer = new HashMap<>();
         stations.forEach((playerId, playerStations) ->
-                stationByIdByPlayer.put(playerId, createIdLookup(playerStations)));
+                stationByIdByPlayer.put(playerId, Utils.mapById(playerStations)));
         engineShopByIdByPlayer = new HashMap<>();
         players.forEach(player -> {
             int playerId = player.getId();
             SortedSet<EngineShop> shops = engineShops.computeIfAbsent(playerId, ignored -> new TreeSet<>());
-            engineShopByIdByPlayer.put(playerId, createIdLookup(shops));
+            engineShopByIdByPlayer.put(playerId, Utils.mapById(shops));
         });
-    }
-
-    /**
-     * Builds an ID-to-object lookup for an identifiable collection.
-     *
-     * @param values identifiable objects to index
-     * @param <T> indexed object type
-     * @return map from stable IDs to their objects
-     * @throws IllegalArgumentException if identifiers are duplicated
-     */
-    private static <T extends Identifiable> Map<Integer, T> createIdLookup(Collection<T> values) {
-        Map<Integer, T> valueById = new HashMap<>();
-        for (T value : values) {
-            if (valueById.put(value.getId(), value) != null) {
-                throw new IllegalArgumentException("Duplicate model ID: " + value.getId());
-            }
-        }
-        return valueById;
-    }
-
-    /**
-     * Builds an ID-to-position map for an ordered list.
-     *
-     * @param values ordered identifiable objects to index
-     * @param <T> indexed object type
-     * @return map from stable IDs to zero-based list positions
-     * @throws IllegalArgumentException if identifiers are duplicated
-     */
-    private static <T extends Identifiable> Map<Integer, Integer> createIndex(List<T> values) {
-        Map<Integer, Integer> indexById = new HashMap<>();
-        for (int index = 0; index < values.size(); index++) {
-            int id = values.get(index).getId();
-            if (indexById.put(id, index) != null) {
-                throw new IllegalArgumentException("Duplicate model ID: " + id);
-            }
-        }
-        return indexById;
-    }
-
-    /**
-     * Looks up an identifier in an index map.
-     *
-     * @param id stable identifier to find
-     * @param indexById identifier-to-position map
-     * @param type name used in the unknown-ID error
-     * @return the identifier's zero-based position
-     * @throws IllegalArgumentException if the identifier is absent
-     */
-    private static int getIndex(int id, Map<Integer, Integer> indexById, String type) {
-        Integer index = indexById.get(id);
-        if (index == null) {
-            throw new IllegalArgumentException("Unknown " + type + " ID: " + id);
-        }
-        return index;
-    }
-
-    /**
-     * Looks up an object by its stable identifier.
-     *
-     * @param id stable identifier to find
-     * @param valuesById identifier-to-object lookup
-     * @param <T> indexed object type
-     * @return the matching object
-     * @throws IllegalArgumentException if the identifier is absent
-     */
-    private static <T> T get(int id, Map<Integer, T> valuesById) {
-        T value = valuesById.get(id);
-        if (value == null) {
-            throw new IllegalArgumentException(
-                    String.format("Element with Id=%d not existing in collection.", id));
-        }
-        return value;
     }
 
     /**
@@ -444,7 +372,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Engine getEngine(int id) {
-        return get(id, engineById);
+        return Utils.getExisting(engineById, id, "engine ID");
     }
 
     /** {@inheritDoc} */
@@ -456,7 +384,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public City getCity(int id) {
-        return get(id, cityById);
+        return Utils.getExisting(cityById, id, "city ID");
     }
 
     /** {@inheritDoc} */
@@ -468,13 +396,13 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Cargo getCargo(int id) {
-        return get(id, cargoById);
+        return Utils.getExisting(cargoById, id, "cargo ID");
     }
 
     /** {@inheritDoc} */
     @Override
     public int getCargoIndex(int cargoId) {
-        return getIndex(cargoId, cargoIndexById, "cargo");
+        return Utils.getExisting(cargoIndexById, cargoId, "cargo ID");
     }
 
     /** {@inheritDoc} */
@@ -492,7 +420,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Terrain getTerrain(int id) {
-        return get(id, terrainById);
+        return Utils.getExisting(terrainById, id, "terrain ID");
     }
 
     /** {@inheritDoc} */
@@ -504,13 +432,13 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public TrackType getTrackType(int id) {
-        return get(id, trackTypeById);
+        return Utils.getExisting(trackTypeById, id, "track type ID");
     }
 
     /** {@inheritDoc} */
     @Override
     public int getTrackTypeIndex(int trackTypeId) {
-        return getIndex(trackTypeId, trackTypeIndexById, "track type");
+        return Utils.getExisting(trackTypeIndexById, trackTypeId, "track type ID");
     }
 
     /** {@inheritDoc} */
@@ -660,7 +588,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public Station getStation(Player player, int id) {
-        return get(id, stationByIdByPlayer.get(getPlayerId(player)));
+        return Utils.getExisting(stationByIdByPlayer.get(getPlayerId(player)), id, "station ID");
     }
 
     /** {@inheritDoc} */
@@ -672,7 +600,7 @@ public class World implements UnmodifiableWorld {
     /** {@inheritDoc} */
     @Override
     public EngineShop getEngineShop(Player player, int id) {
-        return get(id, engineShopByIdByPlayer.get(getPlayerId(player)));
+        return Utils.getExisting(engineShopByIdByPlayer.get(getPlayerId(player)), id, "engine shop ID");
     }
 
     /**
@@ -706,7 +634,7 @@ public class World implements UnmodifiableWorld {
         int playerId = getPlayerId(player);
         SortedSet<EngineShop> playerShops = engineShops.get(playerId);
         Map<Integer, EngineShop> shopsById = engineShopByIdByPlayer.get(playerId);
-        EngineShop engineShop = get(id, shopsById);
+        EngineShop engineShop = Utils.getExisting(shopsById, id, "engine shop ID");
         playerShops.remove(engineShop);
         shopsById.remove(id);
     }
@@ -743,7 +671,7 @@ public class World implements UnmodifiableWorld {
         int playerId = getPlayerId(player);
         SortedSet<Station> playerStations = stations.get(playerId);
         Map<Integer, Station> stationsById = stationByIdByPlayer.get(playerId);
-        Station station = get(id, stationsById);
+        Station station = Utils.getExisting(stationsById, id, "station ID");
         engineShops.get(playerId).stream()
                 .filter(engineShop -> engineShop.getLocation().equals(station.getLocation()))
                 .map(EngineShop::getId)
@@ -756,7 +684,7 @@ public class World implements UnmodifiableWorld {
     /** Returns the sentiment currently selected by this world. */
     @Override
     public Sentiment getSentiment() {
-        return get(currentSentimentId, sentimentById);
+        return Utils.getExisting(sentimentById, currentSentimentId, "sentiment ID");
     }
 
     /** {@inheritDoc} */
@@ -1098,7 +1026,7 @@ public class World implements UnmodifiableWorld {
      */
     @Override
     public int getPlayerIndex(int playerId) {
-        return getIndex(playerId, playerIndexById, "player");
+        return Utils.getExisting(playerIndexById, playerId, "player ID");
     }
 
     /**

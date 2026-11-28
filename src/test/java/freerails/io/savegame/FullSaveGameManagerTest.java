@@ -25,7 +25,6 @@ import freerails.util.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.util.WorldGenerator;
 import junit.framework.TestCase;
-import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -66,7 +65,7 @@ public class FullSaveGameManagerTest extends TestCase {
             assertEquals(savedGame.credentials(), loadedGame.credentials());
             assertEquals(WorldGenerator.TEST_PLAYER.getName(), loadedGame.world().getPlayer(0).getName());
         } finally {
-            FileUtils.deleteDirectory(parentDirectory.toFile());
+            TestUtils.deleteDirectory(parentDirectory);
         }
     }
 
@@ -86,7 +85,7 @@ public class FullSaveGameManagerTest extends TestCase {
             assertFalse(Files.exists(parentDirectory.resolve("outside.sav")));
             assertFalse(Files.exists(saveGameDirectory));
         } finally {
-            FileUtils.deleteDirectory(parentDirectory.toFile());
+            TestUtils.deleteDirectory(parentDirectory);
         }
     }
 
@@ -106,7 +105,7 @@ public class FullSaveGameManagerTest extends TestCase {
             assertNotNull(manager.loadGame("game.sav"));
             assertEquals(List.of("game.sav"), listFileNames(saveGameDirectory));
         } finally {
-            FileUtils.deleteDirectory(saveGameDirectory.toFile());
+            TestUtils.deleteDirectory(saveGameDirectory);
         }
     }
 
@@ -132,7 +131,7 @@ public class FullSaveGameManagerTest extends TestCase {
             assertTrue(Arrays.equals(previous, Files.readAllBytes(saveGameDirectory.resolve("game.sav"))));
             assertEquals(List.of("game.sav"), listFileNames(saveGameDirectory));
         } finally {
-            FileUtils.deleteDirectory(saveGameDirectory.toFile());
+            TestUtils.deleteDirectory(saveGameDirectory);
         }
     }
 
@@ -175,7 +174,7 @@ public class FullSaveGameManagerTest extends TestCase {
                 TestUtils.assertThrows(IOException.class, () -> manager.loadGame(name));
             }
         } finally {
-            FileUtils.deleteDirectory(saveGameDirectory.toFile());
+            TestUtils.deleteDirectory(saveGameDirectory);
         }
     }
 
@@ -199,7 +198,7 @@ public class FullSaveGameManagerTest extends TestCase {
             IOException e = TestUtils.assertThrows(IOException.class, () -> manager.loadGame("evil.sav"));
             assertTrue(e.getCause() instanceof InvalidClassException);
         } finally {
-            FileUtils.deleteDirectory(saveGameDirectory.toFile());
+            TestUtils.deleteDirectory(saveGameDirectory);
         }
     }
 

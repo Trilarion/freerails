@@ -20,7 +20,12 @@ package freerails.util;
 
 import org.junit.Assert;
 
+import java.io.IOException;
 import java.io.Serializable;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 
 /**
@@ -99,5 +104,22 @@ public final class TestUtils {
          * Provides test support for failing runnable.
          */
         void run() throws Exception;
+    }
+
+    /**
+     * Deletes a directory and everything in it. Does nothing if the directory does not exist.
+     *
+     * @param directory directory to delete
+     * @throws IOException if a file or directory cannot be deleted
+     */
+    public static void deleteDirectory(Path directory) throws IOException {
+        if (!Files.exists(directory)) {
+            return;
+        }
+        try (Stream<Path> paths = Files.walk(directory)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(path);
+            }
+        }
     }
 }

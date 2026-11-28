@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.util.graph;
 
 /**
  * Lets callers explore a graph without exposing its storage representation.

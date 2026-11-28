@@ -18,6 +18,7 @@
 
 package freerails.app;
 
+import freerails.network.NetworkLimits;
 import freerails.client.ClientConstants;
 import freerails.client.Settings;
 import freerails.client.launcher.GameCatalog;
@@ -25,8 +26,8 @@ import freerails.client.launcher.JavaFxLauncher;
 import freerails.client.launcher.LauncherServices;
 import freerails.io.savegame.FullSaveGameManager;
 import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.network.util.Connection;
-import freerails.network.util.ServerSocketAcceptor;
+import freerails.util.net.Connection;
+import freerails.util.net.ServerSocketAcceptor;
 import freerails.server.FreerailsGameServer;
 import freerails.server.FullServerGameModel;
 import freerails.server.persistence.SaveGamesManager;
@@ -243,7 +244,7 @@ public final class Start {
                     try {
                         Socket socket = sockets.take();
                         try {
-                            server.addConnection(Connection.make(socket));
+                            server.addConnection(Connection.make(socket, NetworkLimits.MESSAGE_FILTER));
                         } catch (IOException e) {
                             Logger.tag("Start").warn(e, "Could not establish an accepted client connection.");
                         }

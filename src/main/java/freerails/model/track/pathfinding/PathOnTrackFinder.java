@@ -21,6 +21,10 @@
  */
 package freerails.model.track.pathfinding;
 
+import freerails.util.graph.IncrementalPathFinder;
+import freerails.util.graph.PathFinderStatus;
+import freerails.util.graph.PathNotFoundException;
+import freerails.util.graph.SimpleAStarPathFinder;
 import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.model.track.NoTrackException;
 import freerails.util.IntPoint2D;

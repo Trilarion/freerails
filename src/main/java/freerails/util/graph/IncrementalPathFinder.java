@@ -19,7 +19,7 @@
 /*
  *
  */
-package freerails.model.track.pathfinding;
+package freerails.util.graph;
 
 /**
  * Contract for a pathfinder whose search can be run in time-limited steps.

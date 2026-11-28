@@ -18,14 +18,15 @@
 
 package freerails.io;
 
+import freerails.util.json.ExclusionStrategy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
-import freerails.io.adapter.ColorAdapter;
+import freerails.util.json.ColorAdapter;
+import freerails.util.json.JsonFiles;
 import freerails.io.adapter.MoneyAdapter;
 import freerails.util.Identifiable;
-import freerails.model.ModelConstants;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.economy.Money;
 import freerails.model.game.Sentiment;
@@ -35,15 +36,10 @@ import freerails.model.track.TrackType;
 import freerails.model.operations.train.Engine;
 import freerails.util.ARGBColor;
 import freerails.util.IntArray2D;
-import org.apache.commons.io.FileUtils;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
 import java.lang.reflect.Type;
 import java.util.*;
 
@@ -183,7 +179,7 @@ public final class GsonManager {
     public static Map<String, ARGBColor> loadTerrainColors(InputStream in) throws IOException {
         Map<String, ARGBColor> colors;
         try {
-            colors = gson.fromJson(reader(in), terrainColorsMapType);
+            colors = JsonFiles.load(gson, in, terrainColorsMapType);
         } catch (JsonParseException e) {
             throw new IOException("Invalid terrain colors.", e);
         }
@@ -276,7 +272,7 @@ public final class GsonManager {
      * @throws IOException if the file cannot be read
      */
     public static <E> E load(File file, Type type) throws IOException {
-        return fromFile(file, in -> load(in, type));
+        return JsonFiles.load(gson, file, type);
     }
 
     /**
@@ -290,7 +286,7 @@ public final class GsonManager {
      * @throws IOException if the stream cannot be read
      */
     public static <E> E load(InputStream in, Type type) throws IOException {
-        return gson.fromJson(reader(in), type);
+        return JsonFiles.load(gson, in, type);
     }
 
     /**
@@ -302,30 +298,8 @@ public final class GsonManager {
      * @return loaded value
      * @throws IOException if the file cannot be read
      */
-    private static <E> E fromFile(File file, StreamLoader<E> loader) throws IOException {
-        try (InputStream in = new FileInputStream(file)) {
-            return loader.load(in);
-        }
-    }
-
-    /**
-     * Wraps a stream in a buffered reader using the JSON character set.
-     *
-     * @param in source stream
-     * @return reader over the stream
-     */
-    private static Reader reader(InputStream in) {
-        return new BufferedReader(new InputStreamReader(in, ModelConstants.defaultCharset));
-    }
-
-    /**
-     * Loads a value from an open stream.
-     *
-     * @param <E> result type
-     */
-    @FunctionalInterface
-    private interface StreamLoader<E> {
-        E load(InputStream in) throws IOException;
+    private static <E> E fromFile(File file, JsonFiles.StreamLoader<E> loader) throws IOException {
+        return JsonFiles.fromFile(file, loader);
     }
 
     /**
@@ -339,80 +313,30 @@ public final class GsonManager {
      * @throws IllegalArgumentException if identifiers are duplicated
      */
     private static <T extends Identifiable> SortedSet<T> loadAsSortedSet(InputStream in, Type type) throws IOException {
-        List<T> list = gson.fromJson(reader(in), type);
-
-        // check for uniqueness
-        verifyUniqueIds(list);
-
-        return new TreeSet<>(list);
+        return JsonFiles.loadSortedSetWithUniqueIds(gson, in, type);
     }
 
     /**
-     * Verifies that a collection contains no duplicate identifiers.
-     *
-     * @param c identifiable values to inspect
-     * @param <E> element type
-     * @throws IllegalArgumentException if two values share an identifier
-     * @throws NullPointerException if {@code c} or an element is null
-     */
-    public static <E extends Identifiable> void verifyUniqueIds(Collection<E> c) {
-        Map<Integer, Object> map = new HashMap<>(c.size());
-        for (E e: c) {
-            Integer id = e.getId();
-            if (map.containsKey(id)) {
-                throw new IllegalArgumentException(String.format("Contains non-unique Ids (id = %d).", id));
-            } else {
-                map.put(id, null);
-            }
-        }
-    }
-
-    /**
-     * Serializes an object as formatted JSON and writes it to a file.
+     * Serializes an object as formatted JSON and writes it to a file, creating
+     * missing parent directories.
      *
      * @param file destination file
      * @param object object to serialize
      * @throws IOException if the file cannot be written
      */
     public static void save(File file, Object object) throws IOException {
-        // serialize to JSON
-        String json = gson.toJson(object);
-
-        // write JSON
-        FileUtils.writeStringToFile(file, json, ModelConstants.defaultCharset);
+        JsonFiles.save(gson, file, object);
     }
 
     /**
-     * Serializes an object as compact JSON and writes it to a file.
+     * Serializes an object as compact JSON and writes it to a file, creating
+     * missing parent directories.
      *
      * @param file destination file
      * @param object object to serialize
      * @throws IOException if the file cannot be written
      */
     public static void saveCompact(File file, Object object) throws IOException {
-        // serialize to JSON
-        String json = compact_gson.toJson(object);
-
-        // write JSON
-        FileUtils.writeStringToFile(file, json, ModelConstants.defaultCharset);
-    }
-
-    /**
-     * Creates a map keyed by identifier from a list of identifiable values.
-     *
-     * @param list values to index
-     * @param <E> identifiable element type
-     * @return map from identifier to value
-     * @throws IllegalArgumentException if identifiers are duplicated
-     */
-    public static <E extends Identifiable> Map<Integer, E> toMap(List<E> list) {
-        Map<Integer, E> map = new HashMap<>();
-        for (E e: list) {
-            if (map.containsKey(e.getId())) {
-                throw new IllegalArgumentException("List contains non-unique ids.");
-            }
-            map.put(e.getId(), e);
-        }
-        return map;
+        JsonFiles.save(compact_gson, file, object);
     }
 }

@@ -32,14 +32,24 @@ infrastructure:
   application-specific values or logic: no game rules, FreeRails names, file
   locations, settings, or knowledge of which classes the application uses. All
   general-purpose code, meaning code that could be used unchanged in any other
-  application, belongs here.
+  application, belongs here. Moving such code into `util` is encouraged, also
+  when only part of a class is general: collection, serialization, I/O, parsing,
+  and algorithm helpers, or a generic algorithm behind an application-specific
+  front end. Split such a class so that the general part goes to `util` and the
+  application-specific part stays where it is, and reuse a `util` helper rather
+  than writing a private copy of it in another package. Besides the root
+  package, `util` has `util.graph` (incremental A* search), `util.json` (JSON
+  files and Gson adapters), `util.net` (socket connection and acceptor),
+  `util.serialization` (deserialization filter), and `util.text` (templates).
+  Outside the JDK, `util` may use only the JetBrains annotations, and Gson only
+  in `util.json`. Code in `util` does no logging; it reports problems to its
+  callers through return values and exceptions.
 - `freerails.model` contains the game domain and world state.
 - `freerails.move` represents player actions as moves that can be checked and
   applied to the world, and the move generators that produce them.
 - `freerails.network` contains the client/server protocol: log-on types, the
-  commands in `network.command`, and in `network.util` the socket connection and
-  acceptor and the deserialization filter that limits what they and save-game
-  loading accept.
+  commands in `network.command`, and `NetworkLimits`, the deserialization filter
+  for the messages that client and server exchange over a `util.net.Connection`.
 - `freerails.server` processes game actions, maintains the authoritative game
   state, and owns game-start orchestration. What it needs from storage is defined
   in `server.persistence`: `ScenarioSource`, `SaveGamesManager`, and `SavedGame`.
@@ -62,8 +72,7 @@ Each package may depend only on the packages listed for it:
 - `freerails.move`: `model`, `util`.
 - `freerails.network`: `model`, `move`, `util`.
 - `freerails.server`: `model`, `move`, `network`, `util`.
-- `freerails.io`: `model`, `network`, `server.persistence`, `util`; nothing else in
-  `server`.
+- `freerails.io`: `model`, `server.persistence`, `util`; nothing else in `server`.
 - `freerails.client`: `model`, `move`, `network`, `util`, and the `io` root package
   for JSON and resource loading; not `server`, `io.scenario`, or `io.savegame`.
 - `freerails.app`: everything. No other package may depend on it.

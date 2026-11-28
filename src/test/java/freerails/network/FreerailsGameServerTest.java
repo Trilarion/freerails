@@ -46,7 +46,7 @@ import freerails.server.FreerailsGameServer;
 import freerails.server.persistence.ScenarioSource;
 import freerails.server.ServerGameModel;
 import freerails.server.TestSaveGamesManager;
-import freerails.network.util.Connection;
+import freerails.util.net.Connection;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -200,9 +200,9 @@ public class FreerailsGameServerTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection clientConnection = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
             AtomicInteger connectionChangeEvents = new AtomicInteger();
             server.addPropertyChangeListener(event -> connectionChangeEvents.incrementAndGet());
@@ -246,9 +246,9 @@ public class FreerailsGameServerTest extends TestCase {
             Connection[] serverSides = new Connection[2];
             try {
                 for (int i = 0; i < 2; i++) {
-                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept()));
+                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
                     clients[i] = Connection.make(new InetSocketAddress(
-                            InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                            InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                     serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
                     clients[i].sendObject(new LogOnCredentials("Name" + i, "password" + i));
                     server.addConnection(serverSides[i]);
@@ -314,9 +314,9 @@ public class FreerailsGameServerTest extends TestCase {
             Connection[] serverSides = new Connection[2];
             try {
                 for (int i = 0; i < 2; i++) {
-                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept()));
+                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
                     clients[i] = Connection.make(new InetSocketAddress(
-                            InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                            InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                     serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
                     clients[i].sendObject(new LogOnCredentials("Name" + i, "password" + i));
                     server.addConnection(serverSides[i]);

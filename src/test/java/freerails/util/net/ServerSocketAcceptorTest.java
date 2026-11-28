@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.util;
+package freerails.util.net;
 
 import junit.framework.TestCase;
 

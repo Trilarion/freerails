@@ -18,6 +18,7 @@
 
 package freerails.model.track.explorer;
 
+import freerails.util.graph.GraphExplorer;
 import freerails.model.track.NoTrackException;
 import freerails.util.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;

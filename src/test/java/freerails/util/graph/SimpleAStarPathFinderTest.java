@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.pathfinding;
+package freerails.util.graph;
 
-import freerails.model.track.explorer.GraphExplorer;
+import freerails.util.graph.GraphExplorer;
 import junit.framework.TestCase;
 
 import java.util.NoSuchElementException;

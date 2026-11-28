@@ -21,6 +21,7 @@
  */
 package freerails.model.track.explorer;
 
+import freerails.util.graph.GraphExplorer;
 import freerails.model.economy.Money;
 import freerails.model.track.*;
 import freerails.util.IntPoint2D;

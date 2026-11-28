@@ -16,30 +16,43 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.util;
+package freerails.util.serialization;
 
 import java.io.ObjectInputFilter;
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Deserialization filter shared by network connections and save-game loading. It applies size and
- * complexity limits and allows only FreeRails classes plus standard value and container classes.
+ * Deserialization filter that applies size and complexity limits and allows only the classes of
+ * the given packages plus standard value and container classes.
  *
  * <p>The JDK counts references and bytes over the whole life of the object stream being filtered,
  * also across {@code reset()}, so these limits apply to everything that stream reads. A caller that
  * wants them to apply to each message must read each message with its own stream, as
- * {@link Connection} does.
+ * {@link freerails.util.net.Connection} does.
  *
  * @param maxDepth maximum object graph depth
  * @param maxReferences maximum number of object references read by the stream
  * @param maxStreamBytes maximum number of bytes read from the stream
  * @param maxArrayLength maximum length of any single array
+ * @param allowedPackagePrefixes prefixes of the class names that are allowed in addition to the
+ *                               standard classes, such as {@code "com.example."}
  */
-public record SerializationFilter(long maxDepth, long maxReferences, long maxStreamBytes, long maxArrayLength)
+public record SerializationFilter(long maxDepth, long maxReferences, long maxStreamBytes, long maxArrayLength,
+                                  List<String> allowedPackagePrefixes)
         implements ObjectInputFilter {
+
+    /**
+     * Copies the allowed package prefixes.
+     *
+     * @throws NullPointerException if the prefixes or one of them is null
+     */
+    public SerializationFilter {
+        allowedPackagePrefixes = List.copyOf(allowedPackagePrefixes);
+    }
 
     @Override
     public Status checkInput(FilterInfo info) {
@@ -62,7 +75,7 @@ public record SerializationFilter(long maxDepth, long maxReferences, long maxStr
      * @param type class being checked
      * @return {@code true} if the class is permitted by the filter
      */
-    public static boolean isAllowedClass(Class<?> type) {
+    public boolean isAllowedClass(Class<?> type) {
         if (type.isArray()) {
             Class<?> component = type.getComponentType();
             return component == Object.class || component == Map.Entry.class || component.isPrimitive()
@@ -72,8 +85,10 @@ public record SerializationFilter(long maxDepth, long maxReferences, long maxStr
             return false;
         }
         String name = type.getName();
-        if (name.startsWith("freerails.")) {
-            return true;
+        for (String prefix : allowedPackagePrefixes) {
+            if (name.startsWith(prefix)) {
+                return true;
+            }
         }
         if (type == String.class || type == Boolean.class || type == Byte.class
                 || type == Short.class || type == Integer.class || type == Long.class

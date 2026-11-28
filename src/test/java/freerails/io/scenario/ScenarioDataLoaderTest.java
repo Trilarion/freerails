@@ -27,8 +27,8 @@ import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.terrain.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.IntPoint2D;
+import freerails.util.TestUtils;
 import junit.framework.TestCase;
-import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -92,7 +92,7 @@ public class ScenarioDataLoaderTest extends TestCase {
                     ScenarioDataLoader.load(temporaryDirectory.toFile(), "small_south_america");
             assertTrue(loadedLegacySettings.cityGrowthEnabled());
         } finally {
-            FileUtils.deleteDirectory(temporaryDirectory.toFile());
+            TestUtils.deleteDirectory(temporaryDirectory);
         }
     }
 
@@ -149,7 +149,7 @@ public class ScenarioDataLoaderTest extends TestCase {
                 assertEquals(expected, loaded);
             }
         } finally {
-            FileUtils.deleteDirectory(temporaryDirectory.toFile());
+            TestUtils.deleteDirectory(temporaryDirectory);
         }
     }
 
@@ -165,7 +165,7 @@ public class ScenarioDataLoaderTest extends TestCase {
         } catch (FileNotFoundException expected) {
             assertEquals("Missing scenario file: engines.json", expected.getMessage());
         } finally {
-            FileUtils.deleteDirectory(temporaryDirectory.toFile());
+            TestUtils.deleteDirectory(temporaryDirectory);
         }
     }
 

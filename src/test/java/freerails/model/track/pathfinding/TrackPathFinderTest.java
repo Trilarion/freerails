@@ -21,6 +21,7 @@
  */
 package freerails.model.track.pathfinding;
 
+import freerails.util.graph.PathNotFoundException;
 import freerails.io.GsonManager;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;

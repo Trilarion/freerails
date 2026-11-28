@@ -36,7 +36,7 @@ public class SetWorldCommandToClient implements CommandToClient {
      * Creates a command for delivering the supplied world to the client.
      *
      * <p>No defensive copy is made: commands reach clients only through a
-     * socket {@link freerails.network.util.Connection}, which serializes the
+     * socket {@link freerails.util.net.Connection}, which serializes the
      * world while the server holds its lock and resets the object stream after
      * each message. The client therefore always receives its own independent
      * copy of the world.

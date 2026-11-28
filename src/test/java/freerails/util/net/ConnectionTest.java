@@ -1,5 +1,6 @@
-package freerails.network.util;
+package freerails.util.net;
 
+import freerails.network.NetworkLimits;
 import freerails.network.LogOnCredentials;
 import freerails.model.player.Player;
 import freerails.model.track.TrackConfiguration;
@@ -42,7 +43,7 @@ public class ConnectionTest extends TestCase {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
         Connection client = Connection.make(new InetSocketAddress(
-                InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                InetAddress.getLoopbackAddress(), server.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
 
         try {
             client.sendObject("ping");
@@ -64,9 +65,9 @@ public class ConnectionTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
 
             try {
@@ -98,9 +99,9 @@ public class ConnectionTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
 
             try {
@@ -131,7 +132,7 @@ public class ConnectionTest extends TestCase {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
         Connection client = Connection.make(new InetSocketAddress(
-                InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                InetAddress.getLoopbackAddress(), server.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
 
         try {
             ArrayList<Object> notSerializable = new ArrayList<>(List.of(new Object()));
@@ -159,9 +160,9 @@ public class ConnectionTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
 
             try {
@@ -190,9 +191,9 @@ public class ConnectionTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
 
             try {
@@ -217,7 +218,7 @@ public class ConnectionTest extends TestCase {
             try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
                 ExecutorService executor = Executors.newSingleThreadExecutor();
                 Future<Connection> serverConnectionFuture = executor.submit(() ->
-                        Connection.make(listener.accept()));
+                        Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
                 try (Socket raw = new Socket(InetAddress.getLoopbackAddress(), listener.getLocalPort())) {
                     Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
                     try {
@@ -256,10 +257,10 @@ public class ConnectionTest extends TestCase {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() -> {
                 Socket socket = listener.accept();
-                return Connection.make(socket);
+                return Connection.make(socket, NetworkLimits.MESSAGE_FILTER);
             });
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
 
             try {
@@ -283,7 +284,7 @@ public class ConnectionTest extends TestCase {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
         Connection client = Connection.make(new InetSocketAddress(
-                InetAddress.getLoopbackAddress(), server.getLocalPort()));
+                InetAddress.getLoopbackAddress(), server.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
 
         client.close();
         try {
@@ -301,9 +302,9 @@ public class ConnectionTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
             World world = WorldGenerator.defaultWorld();
 
@@ -333,9 +334,9 @@ public class ConnectionTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept()));
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
             Connection client = Connection.make(new InetSocketAddress(
-                    InetAddress.getLoopbackAddress(), listener.getLocalPort()));
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
             Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
             Player player = new Player(3, "Test player");
             TrackPiece trackPiece = new TrackPiece(

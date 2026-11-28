@@ -21,8 +21,8 @@ package freerails.network;
 import freerails.server.FreerailsGameServer;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.server.TestSaveGamesManager;
-import freerails.network.util.Connection;
-import freerails.network.util.ServerSocketAcceptor;
+import freerails.util.net.Connection;
+import freerails.util.net.ServerSocketAcceptor;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -80,7 +80,7 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
             while (true) {
                 try {
                     Socket socket = sockets.take();
-                    Connection connection = Connection.make(socket);
+                    Connection connection = Connection.make(socket, NetworkLimits.MESSAGE_FILTER);
                     server.addConnection(connection);
                 } catch (IOException | InterruptedException e) {
                     throw new RuntimeException(e);

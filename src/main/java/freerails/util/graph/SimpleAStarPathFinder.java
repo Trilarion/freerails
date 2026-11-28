@@ -16,11 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.pathfinding;
+package freerails.util.graph;
 
-import freerails.model.track.explorer.GraphExplorer;
-import org.tinylog.Logger;
-import org.tinylog.TaggedLogger;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -34,7 +31,6 @@ public class SimpleAStarPathFinder implements Serializable, IncrementalPathFinde
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private static final TaggedLogger logger = Logger.tag("SimpleAStarPathFinder");
     private final OpenList openList = new OpenList();
     private final Collection<Integer> startingPositions = new HashSet<>();
     private final HashMap<Integer, Integer> closedList = new HashMap<>();
@@ -92,7 +88,6 @@ public class SimpleAStarPathFinder implements Serializable, IncrementalPathFinde
      * @throws PathNotFoundException if the search cannot find a route
      */
     private List<Integer> findpath(int[] currentPosition, int[] targets, GraphExplorer e) throws PathNotFoundException {
-        logger.debug(currentPosition.length + " starting points; " + targets.length + " targets.");
 
         setupSearch(currentPosition, targets, e);
         search(-1);
@@ -177,7 +172,6 @@ public class SimpleAStarPathFinder implements Serializable, IncrementalPathFinde
                     // less than that of the node with the smallest F value on
                     // the open list, then the best path so far is the shortest
                     // path.
-                    logger.debug("Path successfully found after " + loopCounter + " iterations.");
                     path.add(bestPath);
 
                     int step = bestPath;
@@ -187,7 +181,6 @@ public class SimpleAStarPathFinder implements Serializable, IncrementalPathFinde
                         path.add(step);
                     }
 
-                    logger.debug("Path found!");
                     status = PathFinderStatus.PATH_FOUND;
 
                     return;
@@ -195,7 +188,6 @@ public class SimpleAStarPathFinder implements Serializable, IncrementalPathFinde
             }
 
             // push q on the closed list
-            // PositionOnTrack p = new PositionOnTrack(q);
             closedList.put(q, f);
             loopCounter++;
 
@@ -214,7 +206,6 @@ public class SimpleAStarPathFinder implements Serializable, IncrementalPathFinde
         }
 
         status = PathFinderStatus.PATH_NOT_FOUND;
-        logger.debug("No path found and open list empty after " + loopCounter + " iterations.");
 
         throw new PathNotFoundException("Path not found.");
     }

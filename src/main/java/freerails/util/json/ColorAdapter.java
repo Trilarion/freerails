@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.io.adapter;
+package freerails.util.json;
 
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;

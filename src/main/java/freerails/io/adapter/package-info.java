@@ -17,7 +17,7 @@
  */
 
 /**
- * Provides Gson type adapters for values that need custom JSON handling.
+ * Provides Gson type adapters for game values that need custom JSON handling.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

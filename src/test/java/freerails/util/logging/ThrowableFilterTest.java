@@ -24,7 +24,7 @@ public class ThrowableFilterTest {
                 frame("freerails.app.Start", "main"),
                 frame("java.lang.Thread", "run"),
                 frame("com.google.gson.JsonParser", "parse"),
-                frame("org.apache.commons.io.IOUtils", "read"),
+                frame("org.jetbrains.annotations.NotNull", "value"),
                 frame("com.example.Library", "execute")
         });
 

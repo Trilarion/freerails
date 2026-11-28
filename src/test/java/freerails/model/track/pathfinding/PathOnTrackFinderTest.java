@@ -21,6 +21,8 @@
  */
 package freerails.model.track.pathfinding;
 
+import freerails.util.graph.PathFinderStatus;
+import freerails.util.graph.PathNotFoundException;
 import freerails.client.ClientProperties;
 import freerails.client.controller.*;
 import freerails.model.MapFixtureFactory2;

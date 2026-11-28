@@ -18,6 +18,7 @@
 
 package freerails.client;
 
+import freerails.network.NetworkLimits;
 import freerails.move.Move;
 import freerails.move.MovePrecommitter;
 import freerails.move.Status;
@@ -28,7 +29,7 @@ import freerails.network.command.*;
 import freerails.client.receiver.MoveChainFork;
 import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.world.World;
-import freerails.network.util.Connection;
+import freerails.util.net.Connection;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -74,7 +75,7 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
         logger.debug("Connect to remote server.  " + address + ':' + port);
 
         try {
-            connectionToServer = Connection.make(new InetSocketAddress(address, port));
+            connectionToServer = Connection.make(new InetSocketAddress(address, port), NetworkLimits.MESSAGE_FILTER);
             readerFailureReported = false;
         } catch (IOException e) {
             return LogOnResponse.failure(e.getMessage());

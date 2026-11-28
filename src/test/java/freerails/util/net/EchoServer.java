@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.util;
+package freerails.util.net;
 
+import freerails.network.NetworkLimits;
 import freerails.util.Utils;
 
 import java.io.IOException;
@@ -79,7 +80,7 @@ public class EchoServer {
                     newlyConnectedSockets.remove(socket);
                     Connection newConnection = null;
                     try {
-                        newConnection = Connection.make(socket);
+                        newConnection = Connection.make(socket, NetworkLimits.MESSAGE_FILTER);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.util;
+package freerails.util.serialization;
 
 import freerails.util.IntPoint2D;
 import freerails.util.TestUtils;
@@ -32,27 +32,27 @@ import java.util.Map;
 public class SerializationFilterTest extends TestCase {
 
     private static final SerializationFilter FILTER =
-            new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000);
+            new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000, List.of("freerails."));
 
     /**
      * Tests that FreeRails, value and standard container classes are allowed.
      */
     public void testAllowsSupportedClasses() {
-        assertTrue(SerializationFilter.isAllowedClass(IntPoint2D.class));
-        assertTrue(SerializationFilter.isAllowedClass(String.class));
-        assertTrue(SerializationFilter.isAllowedClass(ArrayList.class));
-        assertTrue(SerializationFilter.isAllowedClass(int[].class));
-        assertTrue(SerializationFilter.isAllowedClass(IntPoint2D[].class));
-        assertTrue(SerializationFilter.isAllowedClass(List.of(1, 2).getClass()));
+        assertTrue(FILTER.isAllowedClass(IntPoint2D.class));
+        assertTrue(FILTER.isAllowedClass(String.class));
+        assertTrue(FILTER.isAllowedClass(ArrayList.class));
+        assertTrue(FILTER.isAllowedClass(int[].class));
+        assertTrue(FILTER.isAllowedClass(IntPoint2D[].class));
+        assertTrue(FILTER.isAllowedClass(List.of(1, 2).getClass()));
     }
 
     /**
      * Tests that unrelated JDK classes are rejected.
      */
     public void testRejectsUnsupportedClasses() {
-        assertFalse(SerializationFilter.isAllowedClass(File.class));
-        assertFalse(SerializationFilter.isAllowedClass(java.util.Date.class));
-        assertFalse(SerializationFilter.isAllowedClass(File[].class));
+        assertFalse(FILTER.isAllowedClass(File.class));
+        assertFalse(FILTER.isAllowedClass(java.util.Date.class));
+        assertFalse(FILTER.isAllowedClass(File[].class));
     }
 
     /**
@@ -78,7 +78,7 @@ public class SerializationFilterTest extends TestCase {
      * Tests that the array length limit is enforced.
      */
     public void testRejectsOversizedArray() {
-        SerializationFilter filter = new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 10);
+        SerializationFilter filter = new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 10, List.of("freerails."));
         TestUtils.assertThrows(InvalidClassException.class, () -> roundTrip(new int[11], filter));
     }
 

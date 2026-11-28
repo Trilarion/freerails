@@ -22,12 +22,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.apache.commons.io.FileUtils;
+import freerails.util.json.JsonFiles;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Objects;
 
 /**
@@ -113,7 +114,7 @@ public final class Settings {
         Objects.requireNonNull(file, "file");
         String json;
         try {
-            json = FileUtils.readFileToString(file, StandardCharsets.UTF_8);
+            json = Files.readString(file.toPath(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -156,7 +157,7 @@ public final class Settings {
         values.addProperty(KEY_PORT, port);
         Gson gson = new GsonBuilder().serializeNulls().setPrettyPrinting().create();
         try {
-            FileUtils.writeStringToFile(file, gson.toJson(values), StandardCharsets.UTF_8);
+            JsonFiles.save(gson, file, values);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

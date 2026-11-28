@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.pathfinding;
+package freerails.util.graph;
 
 import java.io.Serial;
 import java.io.Serializable;

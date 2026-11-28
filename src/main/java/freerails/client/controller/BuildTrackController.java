@@ -18,6 +18,8 @@
 
 package freerails.client.controller;
 
+import freerails.util.graph.PathFinderStatus;
+import freerails.util.graph.PathNotFoundException;
 import freerails.client.ClientConstants;
 import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;

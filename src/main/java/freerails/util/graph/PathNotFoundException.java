@@ -19,7 +19,7 @@
 /*
  *
  */
-package freerails.model.track.pathfinding;
+package freerails.util.graph;
 
 import java.io.Serial;
 

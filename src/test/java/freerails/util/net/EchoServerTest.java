@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.util;
+package freerails.util.net;
 
+import freerails.network.NetworkLimits;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -41,7 +42,7 @@ public class EchoServerTest extends TestCase {
         server.startRunning(address);
         assertTrue(server.isRunning());
         address = new InetSocketAddress(InetAddress.getLoopbackAddress(), server.getLocalPort());
-        Connection c = Connection.make(address);
+        Connection c = Connection.make(address, NetworkLimits.MESSAGE_FILTER);
         assertTrue(c.isOpen());
 
         // Connections exchange no header, so the server may register this one a little later.

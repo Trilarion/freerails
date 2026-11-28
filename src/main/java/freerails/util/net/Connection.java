@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.util;
+package freerails.util.net;
 
 import freerails.util.Utils;
 
@@ -33,28 +33,27 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 /**
- * Sends serializable FreeRails protocol objects over a socket and queues
- * objects received by a dedicated reader thread.
+ * Sends serializable objects over a socket and queues objects received by a
+ * dedicated reader thread.
  *
  * <p>Each message travels as its own block: its length, then the message
  * serialized by its own object stream. The receiver refuses a block that is
  * too long before reading it, and decodes each block with its own object
- * stream and {@link #INPUT_FILTER}. The JDK counts the references and bytes
- * that a filter limits over the whole life of an object stream, so one stream
- * per message makes these limits apply to each message rather than to the
- * whole connection, which a long game would otherwise exceed. It also means a
- * message never refers back to an object sent earlier, so the receiver always
- * gets the current state and neither end keeps earlier messages.
+ * stream and the input filter given when the connection is made. The JDK
+ * counts the references and bytes that a filter limits over the whole life of
+ * an object stream, so one stream per message makes these limits apply to each
+ * message rather than to the whole connection, which a long-lived connection
+ * would otherwise exceed. It also means a message never refers back to an
+ * object sent earlier, so the receiver always gets the current state and
+ * neither end keeps earlier messages.
  */
 public class Connection implements AutoCloseable {
 
-    /** Deserialization limits and class allowlist, applied to each message. */
-    private static final SerializationFilter INPUT_FILTER =
-            new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000);
     /** The longest message block the receiver accepts, in bytes. */
     static final int MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
     private static final int MAX_QUEUED_MESSAGES = 32;
 
+    private final ObjectInputFilter inputFilter;
     private final Socket socket;
     private final DataOutputStream out;
     private final DataInputStream in;
@@ -68,11 +67,13 @@ public class Connection implements AutoCloseable {
      * Initializes the block streams and starts the inbound reader for a connected socket.
      *
      * @param socket connected socket to wrap
+     * @param inputFilter filter applied to each received message
      * @throws IOException if the streams cannot be initialized
      * @throws IllegalArgumentException if the socket is not open and connected
      */
-    private Connection(Socket socket) throws IOException {
+    private Connection(Socket socket, ObjectInputFilter inputFilter) throws IOException {
         Utils.verifyNotNull(socket);
+        this.inputFilter = Utils.verifyNotNull(inputFilter, "inputFilter");
         if (!socket.isConnected() || socket.isClosed()) {
             throw new IllegalArgumentException("Socket is not open or connected.");
         }
@@ -103,7 +104,7 @@ public class Connection implements AutoCloseable {
     private void readMessages() {
         try {
             while (open) {
-                queueMessage(decode(readBlock(in)));
+                queueMessage(Utils.deserialize(readBlock(in), inputFilter));
             }
         } catch (EOFException e) {
             // Socket closure does not finish the compressed stream.
@@ -147,41 +148,6 @@ public class Connection implements AutoCloseable {
     }
 
     /**
-     * Decodes one message with its own object stream, so the filter's limits apply
-     * to this message alone.
-     *
-     * @param block the bytes of the serialized message
-     * @return the message
-     * @throws IOException if the message cannot be read or the filter refuses it
-     * @throws ClassNotFoundException if a class of the message cannot be found
-     */
-    private static Serializable decode(byte[] block) throws IOException, ClassNotFoundException {
-        try (ObjectInputStream objectInput = new ObjectInputStream(new ByteArrayInputStream(block))) {
-            objectInput.setObjectInputFilter(INPUT_FILTER);
-            Object object = objectInput.readObject();
-            if (!(object instanceof Serializable serializable)) {
-                throw new InvalidClassException("Received object is not serializable.");
-            }
-            return serializable;
-        }
-    }
-
-    /**
-     * Serializes one message with its own object stream.
-     *
-     * @param object the message
-     * @return the bytes of the serialized message
-     * @throws IOException if the message cannot be serialized
-     */
-    private static byte[] encode(Serializable object) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ObjectOutputStream objectOutput = new ObjectOutputStream(bytes)) {
-            objectOutput.writeObject(object);
-        }
-        return bytes.toByteArray();
-    }
-
-    /**
      * Adds an inbound message to the bounded queue, waiting while it is full.
      *
      * @param message serializable message to queue
@@ -204,30 +170,33 @@ public class Connection implements AutoCloseable {
      * Wraps an already connected socket in a message connection.
      *
      * @param socket connected socket
+     * @param inputFilter filter applied to each received message
      * @return connection using the socket
      * @throws IOException if stream setup fails
-     * @throws NullPointerException if {@code socket} is null
+     * @throws NullPointerException if {@code socket} or {@code inputFilter} is null
      * @throws IllegalArgumentException if the socket is not open and connected
      */
-    public static Connection make(Socket socket) throws IOException {
+    public static Connection make(Socket socket, ObjectInputFilter inputFilter) throws IOException {
         Utils.verifyNotNull(socket);
-        return new Connection(socket);
+        return new Connection(socket, inputFilter);
     }
 
     /**
      * Connects to an address and creates a message connection.
      *
      * @param address remote socket address
+     * @param inputFilter filter applied to each received message
      * @return connected message connection
      * @throws IOException if connecting or stream setup fails
-     * @throws NullPointerException if {@code address} is null
+     * @throws NullPointerException if {@code address} or {@code inputFilter} is null
      */
-    public static Connection make(InetSocketAddress address) throws IOException {
+    public static Connection make(InetSocketAddress address, ObjectInputFilter inputFilter) throws IOException {
         Utils.verifyNotNull(address);
+        Utils.verifyNotNull(inputFilter, "inputFilter");
         Socket socket = new Socket();
         try {
             socket.connect(address);
-            return make(socket);
+            return make(socket, inputFilter);
         } catch (IOException | RuntimeException e) {
             try {
                 socket.close();
@@ -292,7 +261,7 @@ public class Connection implements AutoCloseable {
         if (!open) {
             throw new IllegalStateException("Connection is not open");
         }
-        byte[] block = encode(object);
+        byte[] block = Utils.serialize(object);
         if (block.length > MAX_MESSAGE_BYTES) {
             throw new InvalidObjectException("The message is longer than " + MAX_MESSAGE_BYTES + " bytes.");
         }

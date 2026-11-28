@@ -35,7 +35,7 @@ import freerails.network.command.*;
 import freerails.server.persistence.SaveGamesManager;
 import freerails.server.persistence.SavedGame;
 import freerails.server.persistence.ScenarioSource;
-import freerails.network.util.Connection;
+import freerails.util.net.Connection;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

@@ -18,7 +18,7 @@
 
 package freerails.server;
 
-import freerails.network.util.Connection;
+import freerails.util.net.Connection;
 
 /**
  * Defines a server that can accept connections to clients.

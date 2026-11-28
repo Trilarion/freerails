@@ -18,7 +18,8 @@
 
 /**
  * Configures JSON serialization and deserialization for game and application data.
- * Custom Gson adapters are defined in {@code freerails.io.adapter}.
+ * Custom Gson adapters for game values are defined in {@code freerails.io.adapter}; general
+ * JSON file handling and adapters are in {@code freerails.util.json}.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

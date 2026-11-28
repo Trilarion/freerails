@@ -21,6 +21,10 @@ package freerails.util;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.*;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 
 /**
@@ -90,22 +94,50 @@ public final class Utils {
      */
     public static Serializable cloneBySerialisation(Serializable serializable) {
         byte[] bytes = writeToByteArray(serializable);
-        return readFromByteArray(bytes);
+        try {
+            return deserialize(bytes, null);
+        } catch (IOException | ClassNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /**
-     * Deserializes an object from a byte array.
+     * Serializes an object into a byte array with its own object stream.
+     *
+     * @param serializable object to serialize
+     * @return its serialized representation
+     * @throws IOException if the object cannot be serialized
+     */
+    public static byte[] serialize(Serializable serializable) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ObjectOutputStream objectOutput = new ObjectOutputStream(bytes)) {
+            objectOutput.writeObject(serializable);
+        }
+        return bytes.toByteArray();
+    }
+
+    /**
+     * Deserializes one object from a byte array with its own object stream, so that the
+     * limits of a filter apply to this object alone.
      *
      * @param bytes serialized object data
+     * @param filter filter applied to the object stream, or {@code null} for none
      * @return the deserialized object
-     * @throws IllegalStateException if the data cannot be deserialized
+     * @throws IOException if the data cannot be read, the filter rejects it, or the object
+     * is not serializable
+     * @throws ClassNotFoundException if a class of the object cannot be found
      */
-    private static Serializable readFromByteArray(byte[] bytes) {
-        try (ObjectInputStream objectInputStream =
-                     new ObjectInputStream(new ByteArrayInputStream(bytes))) {
-            return (Serializable) objectInputStream.readObject();
-        } catch (IOException | ClassNotFoundException e) {
-            throw new IllegalStateException(e);
+    public static Serializable deserialize(byte[] bytes, ObjectInputFilter filter)
+            throws IOException, ClassNotFoundException {
+        try (ObjectInputStream objectInput = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+            if (filter != null) {
+                objectInput.setObjectInputFilter(filter);
+            }
+            Object object = objectInput.readObject();
+            if (!(object instanceof Serializable serializable)) {
+                throw new InvalidClassException("Deserialized object is not serializable.");
+            }
+            return serializable;
         }
     }
 
@@ -117,15 +149,27 @@ public final class Utils {
      * @throws IllegalStateException if the object cannot be serialized
      */
     private static byte[] writeToByteArray(Serializable serializable) {
-
-        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        try (ObjectOutputStream objectOutput = new ObjectOutputStream(byteArrayOutputStream)) {
-            objectOutput.writeObject(serializable);
+        try {
+            return serialize(serializable);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
 
-        return byteArrayOutputStream.toByteArray();
+    /**
+     * Moves a file over a target file, atomically if the file system supports it and
+     * otherwise as a plain replacing move.
+     *
+     * @param source file to move
+     * @param target file to replace
+     * @throws IOException if the file cannot be moved
+     */
+    public static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     /**
@@ -311,5 +355,73 @@ public final class Utils {
             }
         }
         return false;
+    }
+
+    /**
+     * Creates a map from identifier to object.
+     *
+     * @param values identifiable objects to index
+     * @param <E> identifiable element type
+     * @return a mutable map from identifier to object
+     * @throws IllegalArgumentException if identifiers are duplicated
+     */
+    public static <E extends Identifiable> Map<Integer, E> mapById(@NotNull Collection<E> values) {
+        Map<Integer, E> valueById = new HashMap<>(values.size());
+        for (E value : values) {
+            if (valueById.put(value.getId(), value) != null) {
+                throw new IllegalArgumentException("Duplicate ID: " + value.getId());
+            }
+        }
+        return valueById;
+    }
+
+    /**
+     * Creates a map from identifier to position in a list.
+     *
+     * @param values ordered identifiable objects to index
+     * @param <E> identifiable element type
+     * @return a mutable map from identifier to zero-based list position
+     * @throws IllegalArgumentException if identifiers are duplicated
+     */
+    public static <E extends Identifiable> Map<Integer, Integer> mapIdToIndex(@NotNull List<E> values) {
+        Map<Integer, Integer> indexById = new HashMap<>(values.size());
+        for (int index = 0; index < values.size(); index++) {
+            int id = values.get(index).getId();
+            if (indexById.put(id, index) != null) {
+                throw new IllegalArgumentException("Duplicate ID: " + id);
+            }
+        }
+        return indexById;
+    }
+
+    /**
+     * Verifies that no two objects of a collection share an identifier.
+     *
+     * @param values identifiable objects to inspect
+     * @param <E> identifiable element type
+     * @throws IllegalArgumentException if identifiers are duplicated
+     * @throws NullPointerException if the collection or one of its elements is null
+     */
+    public static <E extends Identifiable> void verifyUniqueIds(@NotNull Collection<E> values) {
+        mapById(values);
+    }
+
+    /**
+     * Returns the value stored for a key and fails if there is none.
+     *
+     * @param map map to look in
+     * @param key key to find
+     * @param description what the key identifies, used in the error message
+     * @param <K> key type
+     * @param <V> value type
+     * @return the value stored for the key
+     * @throws IllegalArgumentException if the map has no value for the key
+     */
+    public static <K, V> V getExisting(@NotNull Map<K, V> map, K key, String description) {
+        V value = map.get(key);
+        if (value == null) {
+            throw new IllegalArgumentException("Unknown " + description + ": " + key);
+        }
+        return value;
     }
 }

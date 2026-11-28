@@ -16,10 +16,25 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+package freerails.util.graph;
+
 /**
- * Provides the socket connection and acceptor that carry messages between client and server,
- * and the deserialization filter that limits what they and save-game loading accept.
- *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * Lifecycle status of an incremental path search.
  */
-package freerails.network.util;
+public enum PathFinderStatus {
+
+    PATH_NOT_FOUND(Integer.MIN_VALUE), PATH_FOUND(Integer.MIN_VALUE + 1), SEARCH_PAUSED(Integer.MIN_VALUE + 2), SEARCH_NOT_STARTED(Integer.MIN_VALUE + 3);
+
+    public final int id;
+
+    /**
+     * Associates the status with its integer sentinel.
+     *
+     * @param id integer value used to represent this status
+     */
+    PathFinderStatus(int id) {
+        this.id = id;
+    }
+
+
+}

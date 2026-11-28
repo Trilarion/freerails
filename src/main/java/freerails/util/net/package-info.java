@@ -16,25 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.pathfinding;
-
 /**
- * Lifecycle status of an incremental path search.
+ * Provides a socket connection that exchanges serializable objects as separately filtered
+ * messages, and a server socket acceptor that hands accepted sockets to a queue.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-public enum PathFinderStatus {
-
-    PATH_NOT_FOUND(Integer.MIN_VALUE), PATH_FOUND(Integer.MIN_VALUE + 1), SEARCH_PAUSED(Integer.MIN_VALUE + 2), SEARCH_NOT_STARTED(Integer.MIN_VALUE + 3);
-
-    public final int id;
-
-    /**
-     * Associates the status with its integer sentinel.
-     *
-     * @param id integer value used to represent this status
-     */
-    PathFinderStatus(int id) {
-        this.id = id;
-    }
-
-
-}
+package freerails.util.net;

@@ -27,29 +27,11 @@ import freerails.move.AddPlayerMove;
 import freerails.util.WorldGenerator;
 import org.junit.Test;
 
-import java.util.Map;
-
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** Tests HTML token substitution used by JavaFX report dialogs. */
+/** Tests that the JavaFX report dialogs fill their report templates. */
 public class JavaFxGameplayDialogsTest {
-
-    /** Keeps replacement values containing regex syntax literal. */
-    @Test
-    public void replacesTokensLiterally() {
-        assertEquals("<p>Cash $100: \\1</p>",
-                JavaFxGameplayDialogs.replaceTemplateTokens(
-                        "<p>$heading$: $value$</p>",
-                        Map.of("heading", "Cash $100", "value", "\\1")));
-    }
-
-    /** Rejects a template whose token has no corresponding report value. */
-    @Test(expected = IllegalStateException.class)
-    public void rejectsMissingTemplateValues() {
-        JavaFxGameplayDialogs.replaceTemplateTokens("<p>$missing$</p>", Map.of());
-    }
 
     /** Renders the financial report templates with values produced by their generators. */
     @Test
