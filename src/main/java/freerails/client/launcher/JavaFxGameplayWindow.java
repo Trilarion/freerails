@@ -920,7 +920,9 @@ public final class JavaFxGameplayWindow {
                 .append(world.getCargo(production.cargoId()).getName())
                 .append(": ").append(CargoUtils.toCarLoads(production.rate())).append(" cars/year\n"));
         terrain.getConsumptions().forEach(consumption -> terrainText.append("Demands ")
-                .append(world.getCargo(consumption.cargoId()).getName()).append('\n'));
+                .append(world.getCargo(consumption.cargoId()).getName())
+                .append(" (").append(consumption.prerequisite())
+                .append(consumption.prerequisite() == 1 ? " tile" : " tiles").append(" needed)\n"));
         terrain.getConversions().forEach(conversion -> terrainText.append("Converts ")
                 .append(world.getCargo(conversion.sourceCargoId()).getName()).append(" to ")
                 .append(world.getCargo(conversion.productCargoId()).getName()).append('\n'));

@@ -18,19 +18,19 @@
     "consumptions": [
       {
         "cargoId": 0,
-        "rate": 1.0
+        "prerequisite": 2
       },
       {
         "cargoId": 1,
-        "rate": 1.0
+        "prerequisite": 2
       },
       {
         "cargoId": 4,
-        "rate": 1.0
+        "prerequisite": 2
       },
       {
         "cargoId": 2,
-        "rate": 1.0
+        "prerequisite": 2
       }
     ],
     "id": 0
@@ -70,15 +70,15 @@
     "consumptions": [
       {
         "cargoId": 4,
-        "rate": 1.0
+        "prerequisite": 4
       },
       {
         "cargoId": 0,
-        "rate": 1.0
+        "prerequisite": 4
       },
       {
         "cargoId": 1,
-        "rate": 1.0
+        "prerequisite": 4
       }
     ],
     "id": 2
@@ -188,19 +188,19 @@
     "consumptions": [
       {
         "cargoId": 5,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 6,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 10,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 11,
-        "rate": 1.0
+        "prerequisite": 1
       }
     ],
     "id": 8
@@ -332,23 +332,23 @@
     "consumptions": [
       {
         "cargoId": 5,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 6,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 7,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 10,
-        "rate": 1.0
+        "prerequisite": 1
       },
       {
         "cargoId": 11,
-        "rate": 1.0
+        "prerequisite": 1
       }
     ],
     "id": 17

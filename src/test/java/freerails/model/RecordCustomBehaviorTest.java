@@ -19,7 +19,7 @@
 package freerails.model;
 
 import freerails.model.operations.cargo.CargoConversion;
-import freerails.model.operations.cargo.CargoProductionOrConsumption;
+import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.game.Rules;
 import freerails.model.simulation.Time;
 import freerails.model.terrain.TerrainTile;
@@ -44,10 +44,10 @@ public class RecordCustomBehaviorTest extends TestCase {
         assertTrue(new Rules(true, false).canRemoveOtherPlayersTracks());
         assertFalse(new Rules(false, false).canRemoveOtherPlayersTracks());
 
-        CargoProductionOrConsumption production = new CargoProductionOrConsumption(2, 1.5);
-        assertEquals(production, new CargoProductionOrConsumption(2, 1.5));
-        assertFalse(production.equals(new CargoProductionOrConsumption(3, 1.5)));
-        assertFalse(production.equals(new CargoProductionOrConsumption(2, 2.5)));
+        CargoProduction production = new CargoProduction(2, 1.5);
+        assertEquals(production, new CargoProduction(2, 1.5));
+        assertFalse(production.equals(new CargoProduction(3, 1.5)));
+        assertFalse(production.equals(new CargoProduction(2, 2.5)));
 
         CargoConversion conversion = new CargoConversion(2, 3, 1.5);
         assertEquals(conversion, new CargoConversion(2, 3, 1.5));
@@ -60,9 +60,9 @@ public class RecordCustomBehaviorTest extends TestCase {
      * Tests cargo rates normalize negative zero behavior.
      */
     public void testCargoRatesNormalizeNegativeZero() {
-        CargoProductionOrConsumption production = new CargoProductionOrConsumption(2, -0.0);
+        CargoProduction production = new CargoProduction(2, -0.0);
         assertEquals(0L, Double.doubleToRawLongBits(production.rate()));
-        assertEquals(production, new CargoProductionOrConsumption(2, 0.0));
+        assertEquals(production, new CargoProduction(2, 0.0));
 
         CargoConversion conversion = new CargoConversion(2, 3, -0.0);
         assertEquals(0L, Double.doubleToRawLongBits(conversion.conversionRate()));

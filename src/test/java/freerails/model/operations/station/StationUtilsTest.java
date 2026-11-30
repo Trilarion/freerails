@@ -21,6 +21,7 @@ package freerails.model.operations.station;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.simulation.Time;
+import freerails.model.terrain.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
@@ -61,6 +62,88 @@ public class StationUtilsTest extends TestCase {
 
         assertEquals(46, after.getAmount(batch));
         assertEquals(48, station.getCargoBatchBundle().getAmount(batch));
+    }
+
+    /**
+     * Tests that a station demands passengers once its radius covers two city tiles, four
+     * village tiles, or an equivalent mix, as the terrain types' prerequisites say.
+     */
+    public void testDemandNeedsTheTerrainTypesPrerequisiteNumberOfTiles() {
+        assertFalse(demandsPassengers(1, 0));
+        assertTrue(demandsPassengers(2, 0));
+        assertFalse(demandsPassengers(0, 3));
+        assertTrue(demandsPassengers(0, 4));
+        assertFalse(demandsPassengers(1, 1));
+        assertTrue(demandsPassengers(1, 2));
+    }
+
+    /**
+     * Tests that a single industry tile that converts a cargo makes a station demand it.
+     */
+    public void testOneConvertingTileIsEnoughForDemand() {
+        World world = worldWithClearArea();
+        world.setTile(new IntPoint2D(9, 9), new TerrainTile(terrainId(world, "Factory")));
+
+        Station station = calculateDepotAt(world);
+
+        assertTrue(station.getDemandForCargo().isCargoDemanded(cargoId(world, "Coffee")));
+        assertFalse(station.getDemandForCargo().isCargoDemanded(cargoId(world, "Passengers")));
+    }
+
+    /**
+     * Places city and village tiles next to a depot and returns whether it demands passengers.
+     */
+    private static boolean demandsPassengers(int cityTiles, int villageTiles) {
+        World world = worldWithClearArea();
+        int city = terrainId(world, "City");
+        int village = terrainId(world, "Village");
+        int placed = 0;
+        for (int x = 9; x <= 11; x++) {
+            for (int y = 9; y <= 11; y++) {
+                if (placed < cityTiles) {
+                    world.setTile(new IntPoint2D(x, y), new TerrainTile(city));
+                } else if (placed < cityTiles + villageTiles) {
+                    world.setTile(new IntPoint2D(x, y), new TerrainTile(village));
+                }
+                placed++;
+            }
+        }
+        Station station = calculateDepotAt(world);
+        return station.getDemandForCargo().isCargoDemanded(cargoId(world, "Passengers"));
+    }
+
+    /**
+     * Returns the default world with clear terrain around the tile (10, 10).
+     */
+    private static World worldWithClearArea() {
+        World world = WorldGenerator.defaultWorld();
+        int clear = terrainId(world, "Clear");
+        for (int x = 5; x <= 15; x++) {
+            for (int y = 5; y <= 15; y++) {
+                world.setTile(new IntPoint2D(x, y), new TerrainTile(clear));
+            }
+        }
+        return world;
+    }
+
+    /**
+     * Calculates the supply and demand of a depot, which covers a 3x3 area, at (10, 10).
+     */
+    private static Station calculateDepotAt(World world) {
+        int depot = world.getTrackTypes().stream().filter(type -> type.getName().equals("depot"))
+                .findFirst().orElseThrow().getId();
+        Station station = new Station(1, new IntPoint2D(10, 10), "Station", new CargoBatchBundle());
+        return StationUtils.calculateCargoSupplyRateAtStation(world, depot, station);
+    }
+
+    private static int terrainId(World world, String name) {
+        return world.getTerrains().stream().filter(terrain -> terrain.getName().equals(name))
+                .findFirst().orElseThrow().getId();
+    }
+
+    private static int cargoId(World world, String name) {
+        return world.getCargos().stream().filter(cargo -> cargo.getName().equals(name))
+                .findFirst().orElseThrow().getId();
     }
 
     /**

@@ -8,6 +8,12 @@ or realistic simulation.
 This document describes the intended player experience and game rules. It focuses on what
 players can do and how the world responds, not on how the game is implemented.
 
+This document is the authoritative game design for FreeRails; how the game is built is
+defined in [development.md](development.md). The descriptions of *Railroad Tycoon*
+([inspiration_railroad_tycoon_1.md](inspiration_railroad_tycoon_1.md)) and *Railroad
+Tycoon II* ([inspiration_railroad_tycoon_2.md](inspiration_railroad_tycoon_2.md)) are
+sources of inspiration only and are not binding; where they differ, this document applies.
+
 ## Design goals
 
 - Make building and operating a railroad the heart of play: players choose
@@ -51,8 +57,19 @@ and the traffic the network can carry.
 ## Stations, cargo, and train services
 
 Stations gather the goods and passengers produced or needed in the surrounding area. Their
-service area and local development determine the traffic available to a railroad. Stations
-must be placed so their service areas do not overlap. Separate engine shops can be built at
+service area and local development determine the traffic available to a railroad. The
+three station types cover a square around the station: a depot 3×3 tiles, a station 5×5,
+and a terminal 7×7. Stations must be placed so their service areas do not overlap, not
+even with the stations of other players; upgrading a station in place is allowed.
+
+Every tile in the service area adds its production to the station's supply. Demand needs a
+minimum of development: a station demands a cargo once its area holds enough tiles that
+consume it, for example two city tiles or four village tiles for passengers, mail, and
+manufactured goods, or any mix of the two that adds up (one city and two village tiles).
+A single industry tile that processes a cargo is enough for the station to demand that
+cargo. Each terrain type states how many of its tiles are needed per cargo.
+
+Separate engine shops can be built at
 stations to construct trains; other station improvements can improve operations,
 maintenance, storage, and the return on selected cargo.
 

@@ -21,21 +21,21 @@ package freerails.model.operations.cargo;
 import java.io.Serializable;
 
 /**
- * Describes a cargo type and its nonnegative production or consumption rate.
+ * Describes a cargo type that a terrain type produces and its nonnegative rate.
 
- * @param cargoId the identifier of the cargo produced or consumed
- * @param rate the quantity of cargo produced or consumed per time unit
+ * @param cargoId the identifier of the produced cargo
+ * @param rate the quantity of cargo produced per time unit
  */
-public record CargoProductionOrConsumption(int cargoId, double rate) implements Serializable {
+public record CargoProduction(int cargoId, double rate) implements Serializable {
 
     /**
-     * Creates a production or consumption rate for a cargo type.
+     * Creates a production rate for a cargo type.
      *
-     * @param cargoId identifier of the affected cargo type
-     * @param rate    quantity produced or consumed per applicable time unit
+     * @param cargoId identifier of the produced cargo type
+     * @param rate    quantity produced per applicable time unit
      * @throws IllegalArgumentException if the rate is negative or non-finite
      */
-    public CargoProductionOrConsumption(int cargoId, double rate) {
+    public CargoProduction(int cargoId, double rate) {
         if (!Double.isFinite(rate) || rate < 0) {
             throw new IllegalArgumentException("rate must be finite and non-negative.");
         }

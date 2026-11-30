@@ -20,8 +20,9 @@ package freerails.model.terrain;
 
 import freerails.util.collections.CollectionUtils;
 import com.google.gson.annotations.SerializedName;
+import freerails.model.operations.cargo.CargoConsumption;
 import freerails.model.operations.cargo.CargoConversion;
-import freerails.model.operations.cargo.CargoProductionOrConsumption;
+import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.economy.Money;
 import freerails.util.Identifiable;
 import org.jetbrains.annotations.Nullable;
@@ -45,9 +46,9 @@ public final class Terrain extends Identifiable {
     private final Money rightOfWayCost;
     @SerializedName(value = "industryBuildCost", alternate = {"buildCost"})
     private final Money buildCost;
-    private final List<CargoProductionOrConsumption> productions;
+    private final List<CargoProduction> productions;
     private final List<CargoConversion> conversions;
-    private final List<CargoProductionOrConsumption> consumptions;
+    private final List<CargoConsumption> consumptions;
 
     /**
      * Creates a terrain definition with the supplied cargo rules.
@@ -61,7 +62,7 @@ public final class Terrain extends Identifiable {
      * @param conversions cargo conversion rules
      * @param consumptions cargo consumption rules
      */
-    public Terrain(int id, String name, TerrainCategory category, Money trackConstructionCostPerMile, @Nullable Money industryBuildCost, List<CargoProductionOrConsumption> productions, List<CargoConversion> conversions, List<CargoProductionOrConsumption> consumptions) {
+    public Terrain(int id, String name, TerrainCategory category, Money trackConstructionCostPerMile, @Nullable Money industryBuildCost, List<CargoProduction> productions, List<CargoConversion> conversions, List<CargoConsumption> consumptions) {
         super(id);
         this.name = Objects.requireNonNull(name);
         this.category = Objects.requireNonNull(category);
@@ -96,7 +97,7 @@ public final class Terrain extends Identifiable {
     }
 
     /** Returns the immutable cargo production rules for this terrain. */
-    public List<CargoProductionOrConsumption> getProductions() {
+    public List<CargoProduction> getProductions() {
         return productions;
     }
 
@@ -106,7 +107,7 @@ public final class Terrain extends Identifiable {
     }
 
     /** Returns the immutable cargo consumption rules for this terrain. */
-    public List<CargoProductionOrConsumption> getConsumptions() {
+    public List<CargoConsumption> getConsumptions() {
         return consumptions;
     }
 }

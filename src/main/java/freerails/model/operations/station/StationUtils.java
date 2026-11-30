@@ -18,12 +18,12 @@
 
 package freerails.model.operations.station;
 
-import freerails.model.ModelConstants;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
+import freerails.model.operations.cargo.CargoConsumption;
 import freerails.model.operations.cargo.CargoConversion;
-import freerails.model.operations.cargo.CargoProductionOrConsumption;
+import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainTile;
@@ -55,6 +55,8 @@ public final class StationUtils {
     public static final int NOT_FOUND = Integer.MIN_VALUE;
     public static final int MAX_DISTANCE_TO_SELECT_SQUARED = 20 * 20;
     public static final List<String> stationAlternatives = Arrays.asList("Junction", "Siding", "North", "East", "South", "West");
+    /** How far below one the demand for a cargo may be and still count as demanded. */
+    private static final double DEMAND_TOLERANCE = 1e-9;
 
     /** Prevents instantiation of this utility class. */
     private StationUtils() {
@@ -222,9 +224,9 @@ public final class StationUtils {
 
         int numCargoTypes = world.getCargos().size();
         double[] supplies = new double[numCargoTypes];
-        int[] demand = new int[numCargoTypes];
+        double[] demand = new double[numCargoTypes];
 
-        // scan adjacent tiles and compute List<CargoProductionOrConsumption>
+        // Scan the tiles in the station radius.
         int stationDiameter = stationRadius * 2 + 1;
 
         IntRectangle stationRadiusRect = new IntRectangle(location.x() - stationRadius, location.y() - stationRadius, stationDiameter, stationDiameter);
@@ -242,26 +244,28 @@ public final class StationUtils {
                 Terrain terrainType = world.getTerrain(tileTypeNumber);
 
                 // Calculate supply.
-                List<CargoProductionOrConsumption> production = terrainType.getProductions();
+                List<CargoProduction> production = terrainType.getProductions();
 
                 // loop through the production array and increment
                 // the supply rates for the station
-                for (CargoProductionOrConsumption aProduction : production) {
+                for (CargoProduction aProduction : production) {
                     int cargoIndex = world.getCargoIndex(aProduction.cargoId());
                     supplies[cargoIndex] += aProduction.rate();
                 }
 
                 // Now calculate demand.
-                List<CargoProductionOrConsumption> consumption = terrainType.getConsumptions();
+                List<CargoConsumption> consumption = terrainType.getConsumptions();
 
-                for (CargoProductionOrConsumption aConsumption : consumption) {
+                // Each consuming tile contributes 1 / prerequisite of the demand.
+                for (CargoConsumption aConsumption : consumption) {
                     int cargoIndex = world.getCargoIndex(aConsumption.cargoId());
-                    demand[cargoIndex] += 1;
+                    demand[cargoIndex] += 1.0 / aConsumption.prerequisite();
                 }
 
+                // One tile that converts a cargo is enough to demand it.
                 for (CargoConversion conversion : terrainType.getConversions()) {
                     int cargoIndex = world.getCargoIndex(conversion.sourceCargoId());
-                    demand[cargoIndex] += 1;
+                    demand[cargoIndex] += 1.0;
                 }
             }
         }
@@ -279,7 +283,8 @@ public final class StationUtils {
 
         Set<Integer> demandedCargoIds = new HashSet<>();
         for (int i = 0; i < numCargoTypes; i++) {
-            if (demand[i] >= ModelConstants.PREREQUISITE_FOR_DEMAND) {
+            // The tolerance absorbs rounding when fractions such as 1/3 add up to one.
+            if (demand[i] >= 1.0 - DEMAND_TOLERANCE) {
                 demandedCargoIds.add(world.getCargoAtIndex(i).getId());
             }
         }

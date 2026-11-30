@@ -1,8 +1,12 @@
 # Railroad Tycoon II (1998)
 
+> **Inspiration only, not binding.** This document records how the original game worked
+> so that FreeRails can draw ideas from it. The authoritative game design for FreeRails
+> is [specification.md](specification.md).
+
 ## Scope and evidence
 
-This specification describes the original 1998 release of *Railroad Tycoon II*. It focuses
+This document describes the original 1998 release of *Railroad Tycoon II*. It focuses
 on the player's decisions and the game feedback needed to make them: company finance,
 track construction, stations, freight and passenger service, train operation, and scenario
 objectives. It does not treat the later *Platinum* edition or *The Second Century*
@@ -12,7 +16,7 @@ reference pages are used only for cross-checking basic release information. Sour
 in brackets refer to the links at the end.
 
 The manual documents a large set of scenario-specific rules and options. Accordingly, this
-specification describes the shared systems and identifies where a scenario or selected
+document describes the shared systems and identifies where a scenario or selected
 economic model changes their operation; it does not assume that every scenario uses every
 feature. Where the available sources do not establish a detail, it is omitted rather than
 inferred.

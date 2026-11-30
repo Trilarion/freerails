@@ -1,6 +1,10 @@
 # Sid Meier's Railroad Tycoon (1990)
 
-This specification describes the player-facing mechanics of the original *Railroad
+> **Inspiration only, not binding.** This document records how the original game worked
+> so that FreeRails can draw ideas from it. The authoritative game design for FreeRails
+> is [specification.md](specification.md).
+
+This document describes the player-facing mechanics of the original *Railroad
 Tycoon*. It focuses on the choices the player makes, the information the game presents,
 and how the simulated railroad responds. Visual details are included where they help the
 player read the map or operate the company; decorative presentation is not a goal here.
@@ -210,9 +214,9 @@ the Hall of Fame, is the long-term goal. (Source 1, pp. 18–19, 32–33, 96.)
 
 ## Sources and version-specific references
 
-Mechanics in this specification are chiefly based on the 1990 manual and its companion
+Mechanics in this document are chiefly based on the 1990 manual and its companion
 material. The Macintosh and *Deluxe* edition-specific links (Sources 4–6) are included for
-reference, but this specification does not import *Deluxe*-only features into the original
+reference, but this document does not import *Deluxe*-only features into the original
 game's description. The periodical issues and secondary overview (Sources 7–10) are useful
 for contemporary context and cross-checking the game's broad description; they are not
 used in place of the manual for detailed rules.

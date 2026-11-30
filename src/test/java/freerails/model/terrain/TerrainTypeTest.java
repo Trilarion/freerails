@@ -22,8 +22,9 @@
 package freerails.model.terrain;
 
 import freerails.io.GsonManager;
+import freerails.model.operations.cargo.CargoConsumption;
 import freerails.model.operations.cargo.CargoConversion;
-import freerails.model.operations.cargo.CargoProductionOrConsumption;
+import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.economy.Money;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
@@ -45,8 +46,8 @@ public class TerrainTypeTest extends TestCase {
      * Tests tile type impl behavior.
      */
     public void testTileTypeImpl() {
-        List<CargoProductionOrConsumption> productions = asList(new CargoProductionOrConsumption(69, 10));
-        List<CargoProductionOrConsumption> consumptions = asList(new CargoProductionOrConsumption(4, 4), new CargoProductionOrConsumption(4, 5));
+        List<CargoProduction> productions = asList(new CargoProduction(69, 10));
+        List<CargoConsumption> consumptions = asList(new CargoConsumption(4, 4), new CargoConsumption(4, 5));
         List<CargoConversion> conversions1 = asList(new CargoConversion(50, 30, 1));
 
         TestUtils.assertCloneBySerializationBehavesWell(productions.get(0));
@@ -98,22 +99,22 @@ public class TerrainTypeTest extends TestCase {
      * Tests cargo policies are copied and cannot be changed through getters behavior.
      */
     public void testCargoPoliciesAreCopiedAndCannotBeChangedThroughGetters() {
-        List<CargoProductionOrConsumption> productions =
-                new ArrayList<>(List.of(new CargoProductionOrConsumption(1, 2)));
+        List<CargoProduction> productions =
+                new ArrayList<>(List.of(new CargoProduction(1, 2)));
         List<CargoConversion> conversions = new ArrayList<>(List.of(new CargoConversion(1, 2, 0.5)));
-        List<CargoProductionOrConsumption> consumptions =
-                new ArrayList<>(List.of(new CargoProductionOrConsumption(2, 3)));
+        List<CargoConsumption> consumptions =
+                new ArrayList<>(List.of(new CargoConsumption(2, 3)));
         Terrain terrain = new Terrain(1, "Grassland", TerrainCategory.COUNTRY,
                 Money.ZERO, Money.ZERO, productions, conversions, consumptions);
 
         productions.clear();
-        productions.add(new CargoProductionOrConsumption(4, 5));
+        productions.add(new CargoProduction(4, 5));
         conversions.clear();
         consumptions.clear();
 
-        assertEquals(List.of(new CargoProductionOrConsumption(1, 2)), terrain.getProductions());
+        assertEquals(List.of(new CargoProduction(1, 2)), terrain.getProductions());
         assertEquals(List.of(new CargoConversion(1, 2, 0.5)), terrain.getConversions());
-        assertEquals(List.of(new CargoProductionOrConsumption(2, 3)), terrain.getConsumptions());
+        assertEquals(List.of(new CargoConsumption(2, 3)), terrain.getConsumptions());
         assertThrowsUnsupportedOperation(() -> terrain.getProductions().clear());
         assertThrowsUnsupportedOperation(() -> terrain.getConversions().clear());
         assertThrowsUnsupportedOperation(() -> terrain.getConsumptions().clear());

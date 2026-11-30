@@ -2,22 +2,15 @@
 
 ## How to play
 
-(1) Look at what different tiles supply and demand by moving the cursor around with
-the Terrain Info tab open (press F2).
-
-(2) Pick two cities that each have at least 2 city or 4 village tiles. Ideally, the cities
-should be 10-20 tiles apart.
-
-(3) Build track between the cities (by using the number pad keys with num lock on or by
-dragging the mouse).
-
-(4) Build stations at each of the cities (press F6, then choose a station type). Make sure the station radius
-surrounds most of the city tiles.
-
-(5) Build an engine shop (press Shift+F9) and choose a station. The shop costs 10,000.
-
-(6) Build a train (press F9), choosing the engine shop and engine. Don't add any wagons
-(they will be selected automatically).
+1. Open the Terrain Info tab (F2) and move the cursor to see what tiles supply and demand.
+2. Pick two cities 10-20 tiles apart. A station demands passengers and mail once its area
+   covers at least 2 city tiles or 4 village tiles.
+3. Build track between them: drag the mouse, or use the number pad with Num Lock on.
+4. Build a station in each city (F6, choose a station type, click a tile on the track).
+   Station areas must not overlap.
+5. Build an engine shop at one of the stations (Shift+F9). It costs 10,000.
+6. Build a train (F9): choose the engine shop and an engine. Add no wagons; they are then
+   chosen automatically at each stop.
 
 ## Game controls
 
@@ -25,9 +18,8 @@ Press F1 in the game to see all shortcuts.
 
 ### Anywhere in the game window
 
-Function keys open sidebar tabs, select map modes, and start build actions. They come in
-the keyboard's blocks of four (F1-F4 look, F5-F8 map mode, F9-F12 business); Shift gives
-a related variant. Control and a letter handle the game itself.
+Function keys open tabs, select map modes, and start build actions; Shift gives a related
+variant. Control and a letter handle the game itself.
 
 | Key | Action |
 |---|---|
@@ -55,25 +47,17 @@ F10 opens the menu bar. The build actions are also buttons on the Build tab.
 
 ### On the map view
 
-- Build Track: Drag the mouse, or use the number pad with Num Lock on, in build track mode
-- Upgrade or Remove Track: Drag the mouse in the upgrade track or bulldoze mode (the
-  keyboard only moves the cursor in these modes)
-- Move Cursor: Hold [control] and use Arrow Keys
-- Center the map on the cursor: 'C'
-- Cancel the track preview: 'Esc'
+- Build track: drag the mouse, or use the number pad, in build track mode.
+- Upgrade or remove track: drag the mouse in upgrade track or bulldoze mode.
+- Move the cursor: Ctrl and the arrow keys.
+- Scroll the map: drag with the right mouse button.
+- Center the map on the cursor: C.
+- Cancel the track preview: Esc or the right mouse button.
 
-### On the train orders screen
+### Train orders
 
-- Goto Station: 'G'
-- Change station: 'S'
-- Automatic schedule: 'A'
-- Remove station: 'Delete'
-- Toggle wait until full: 'W'
-- Remove last wagon: 'Back space'
-- Add station: 'N'
-- Insert urgent one-shot stop: 'O'
-
-### On the select station screen
-
-- Change selection: Mouse over or number pad
-- Accept selection: Click mouse or 'Enter'
+The train orders dialog lists the train's stops. Select a stop and use the buttons to add,
+remove, or reorder stops, add an urgent stop, send the train to a stop now, or change a
+stop's station. For a stop's wagons, choose Keep consist, Auto consist, or add and remove
+wagons yourself. For a stop with wagons added by hand, Toggle wait until full makes the
+train wait there until they are full.

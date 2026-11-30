@@ -6,7 +6,9 @@ the current behavior.
 
 This document is the authoritative source for FreeRails architecture, design
 principles, development and code style, repository layout, and build guidance.
-`AGENTS.md` points here rather than duplicating that guidance.
+`AGENTS.md` points here rather than duplicating that guidance. The game's rules and
+player experience are defined by the game design document,
+[specification.md](specification.md).
 
 ## Repository layout
 
@@ -17,7 +19,10 @@ Paths in this guide are relative to the repository root.
   shared utilities.
 - `src/main/resources` — game graphics, sounds, interface content, and scenario data.
 - `src/test/java` and `src/test/resources` — automated tests and their supporting data.
-- `docs` — development notes and specifications; the Sphinx player manual is in `docs/user`.
+- `docs` — the game design document (`specification.md`), this development guide, and
+  the non-binding *Railroad Tycoon* inspiration documents
+  (`inspiration_railroad_tycoon_1.md`, `inspiration_railroad_tycoon_2.md`); the Sphinx
+  player manual is in `docs/user`.
 - `build.gradle`, `settings.gradle`, and `gradle` — Gradle build configuration and the Gradle wrapper.
 - `docs/user/history.md` — project history.
 
@@ -426,8 +431,8 @@ is also planned by path finding over candidate track pieces.
 ### Planned: train crashes
 
 Train crashes are not modelled yet. Trains currently pass through each other,
-which matches the "No Collision Operation" mode of the specification
-(`docs/specification_rt1.md`). Collisions belong to dispatcher operation, where
+which matches the "No Collision Operation" mode of the original *Railroad Tycoon*
+(`docs/inspiration_railroad_tycoon_1.md`). Collisions belong to dispatcher operation, where
 trains obey block signals, so crashes depend on signals being implemented first.
 `TrainState.CRASHED` exists (and is part of the savegame format) but is never set.
 The explosion frames (`graphics/explosion/explode1.png` to `explode15.png`) and the

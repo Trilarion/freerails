@@ -1,4 +1,4 @@
-formatVersion=5
+formatVersion=6
 
 class freerails.model.building.EngineShop extends freerails.util.Identifiable
   location: freerails.util.geometry.IntPoint2D
@@ -68,12 +68,16 @@ enum freerails.model.operations.cargo.CargoCategory
   SLOW_FREIGHT
   BULK_FREIGHT
 
+record freerails.model.operations.cargo.CargoConsumption
+  cargoId: int
+  prerequisite: int
+
 record freerails.model.operations.cargo.CargoConversion
   sourceCargoId: int
   productCargoId: int
   conversionRate: double
 
-record freerails.model.operations.cargo.CargoProductionOrConsumption
+record freerails.model.operations.cargo.CargoProduction
   cargoId: int
   rate: double
 
@@ -196,10 +200,10 @@ record freerails.model.simulation.Time
 class freerails.model.terrain.Terrain extends freerails.util.Identifiable
   buildCost: freerails.model.economy.Money
   category: freerails.model.terrain.TerrainCategory
-  consumptions: java.util.List<freerails.model.operations.cargo.CargoProductionOrConsumption>
+  consumptions: java.util.List<freerails.model.operations.cargo.CargoConsumption>
   conversions: java.util.List<freerails.model.operations.cargo.CargoConversion>
   name: java.lang.String
-  productions: java.util.List<freerails.model.operations.cargo.CargoProductionOrConsumption>
+  productions: java.util.List<freerails.model.operations.cargo.CargoProduction>
   rightOfWayCost: freerails.model.economy.Money
 
 enum freerails.model.terrain.TerrainCategory

@@ -23,8 +23,9 @@ import freerails.util.collections.CollectionUtils;
 import freerails.io.GsonManager;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.operations.cargo.CargoCategory;
+import freerails.model.operations.cargo.CargoConsumption;
 import freerails.model.operations.cargo.CargoConversion;
-import freerails.model.operations.cargo.CargoProductionOrConsumption;
+import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.economy.Money;
 import freerails.model.game.Rules;
 import freerails.model.game.Sentiment;
@@ -316,13 +317,14 @@ public final class WorldGenerator {
      */
     private static SortedSet<Terrain> testTerrainTypes() {
         SortedSet<Terrain> terrainTypes = new TreeSet<>();
-        List<CargoProductionOrConsumption> x = CollectionUtils.immutableList(new ArrayList<>());
+        List<CargoProduction> x = CollectionUtils.immutableList(new ArrayList<>());
         List<CargoConversion> y = CollectionUtils.immutableList(new ArrayList<>());
-        terrainTypes.add(new Terrain(0, "Grassland", TerrainCategory.COUNTRY, Money.ZERO, Money.ZERO, x, y, x));
-        terrainTypes.add(new Terrain(1, "City", TerrainCategory.URBAN, Money.ZERO, Money.ZERO, x, y, x));
-        terrainTypes.add(new Terrain(2, "Mine", TerrainCategory.RESOURCE, Money.ZERO, Money.ZERO, x, y, x));
-        terrainTypes.add(new Terrain(3, "Factory", TerrainCategory.INDUSTRY, Money.ZERO, Money.ZERO, x, y, x));
-        terrainTypes.add(new Terrain(4, "Ocean", TerrainCategory.OCEAN, Money.ZERO, Money.ZERO, x, y, x));
+        List<CargoConsumption> z = CollectionUtils.immutableList(new ArrayList<>());
+        terrainTypes.add(new Terrain(0, "Grassland", TerrainCategory.COUNTRY, Money.ZERO, Money.ZERO, x, y, z));
+        terrainTypes.add(new Terrain(1, "City", TerrainCategory.URBAN, Money.ZERO, Money.ZERO, x, y, z));
+        terrainTypes.add(new Terrain(2, "Mine", TerrainCategory.RESOURCE, Money.ZERO, Money.ZERO, x, y, z));
+        terrainTypes.add(new Terrain(3, "Factory", TerrainCategory.INDUSTRY, Money.ZERO, Money.ZERO, x, y, z));
+        terrainTypes.add(new Terrain(4, "Ocean", TerrainCategory.OCEAN, Money.ZERO, Money.ZERO, x, y, z));
         return terrainTypes;
     }
 

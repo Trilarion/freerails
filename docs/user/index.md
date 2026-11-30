@@ -9,8 +9,6 @@ and II games.
 
 introduction
 manual
-specification
-development
 history
 changelog
 ```
