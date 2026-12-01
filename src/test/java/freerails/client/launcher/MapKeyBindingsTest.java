@@ -19,7 +19,7 @@
 package freerails.client.launcher;
 
 import freerails.client.launcher.MapKeyBindings.CursorKeyMove;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import javafx.scene.input.KeyCode;
 import junit.framework.TestCase;
 

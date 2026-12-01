@@ -387,7 +387,7 @@ map border has exactly eight neighbors. A neighbor can be named either by its
 compass direction from the center tile or by its grid offset. With a tile at
 column `x` and row `y`, north is `(x, y - 1)`, east is `(x + 1, y)`, south is
 `(x, y + 1)`, and west is `(x - 1, y)`; the diagonal neighbors combine these
-offsets. `TileTransition` defines the eight directions, their offsets, and their
+offsets. `model.map.TileTransition` defines the eight directions, their offsets, and their
 configuration bits.
 
 The track network consists of track pieces. Each piece connects two

@@ -33,10 +33,6 @@ public final class ModelConstants {
     public static final Money BOND_VALUE_REPAY = new Money(-500000);
     /** Yearly maintenance cost charged per train. */
     public static final Money TRAIN_MAINTENANCE_PER_YEAR = new Money(5000);
-    /** Fixed-point model distance units per map tile. */
-    public static final int MODEL_UNITS_PER_TILE = 100;
-    public static final double MODEL_DIAGONAL_TILE_LENGTH =
-            StrictMath.hypot(MODEL_UNITS_PER_TILE, MODEL_UNITS_PER_TILE);
     /** Preserves existing track pricing when distances are expressed in the new model units. */
     public static final double TRACK_COST_PER_MODEL_UNIT = 0.3d;
     public static final int WAGON_LENGTH = 80;
@@ -51,8 +47,6 @@ public final class ModelConstants {
      * Determines how much the player gets for delivering cargo.
      */
     public static final int CARGO_DELIVERY_EARNINGS_FACTOR = 75;
-    public static final int MAX_MAP_DIMENSION = 10_000;
-    public static final long MAX_MAP_TILE_COUNT = 1_000_000L;
 
     /** Prevents instantiation of this constants class. */
     private ModelConstants() {

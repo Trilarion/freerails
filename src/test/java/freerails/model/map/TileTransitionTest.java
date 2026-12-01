@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.terrain;
+package freerails.model.map;
 
 import junit.framework.TestCase;
 

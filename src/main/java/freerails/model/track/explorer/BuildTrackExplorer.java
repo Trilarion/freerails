@@ -20,10 +20,10 @@ package freerails.model.track.explorer;
 
 import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
-import freerails.model.operations.train.PositionOnTrack;
+import freerails.model.map.PositionOnTrack;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
@@ -32,6 +32,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.graph.EdgeConsumer;
 import freerails.util.graph.Graph;
+import freerails.model.map.MapConstants;
 
 import java.util.Objects;
 
@@ -143,7 +144,7 @@ public class BuildTrackExplorer implements Graph {
         TrackPiece trackPiece = world.getTile(tileA).trackPiece();
         if (trackPiece == null || !trackPiece.trackType().equals(ruleA)) {
             assert trackPiece == null || !trackPiece.trackType().isStation(); // We shouldn't be upgrading a station.
-            long fixedCostScale = Math.round(ModelConstants.MODEL_UNITS_PER_TILE * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
+            long fixedCostScale = Math.round(MapConstants.MODEL_UNITS_PER_TILE * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
             cost += Money.multiply(ruleA.getFixedCost(), fixedCostScale).amount();
         }
         return cost;

@@ -33,7 +33,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 
 import java.util.Objects;
 import java.util.Collection;

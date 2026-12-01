@@ -19,15 +19,12 @@
 /*
  *
  */
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.geometry.Segment;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.Pair;
 import freerails.util.TestUtils;
-import freerails.model.ModelConstants;
-import freerails.model.track.PathIterator;
-import freerails.model.terrain.TileTransition;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -79,7 +76,7 @@ public class PathOnTilesTest extends TestCase {
         IntPoint2D p1 = IntPoint2D.ZERO;
         TileTransition[] tileTransitions = new TileTransition[]{TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
         PathOnTiles pathOnTiles = new PathOnTiles(p1, List.of(tileTransitions));
-        assertEquals(3 * ModelConstants.MODEL_UNITS_PER_TILE, pathOnTiles.getTotalDistance(), 0.001);
+        assertEquals(3 * MapConstants.MODEL_UNITS_PER_TILE, pathOnTiles.getTotalDistance(), 0.001);
     }
 
     /**
@@ -104,7 +101,7 @@ public class PathOnTilesTest extends TestCase {
         assertEquals(expected, actual);
 
         PathOnTiles diagonal = new PathOnTiles(IntPoint2D.ZERO, List.of(TileTransition.NORTH_EAST));
-        assertEquals(new IntPoint2D(100, 0), diagonal.getPoint(ModelConstants.MODEL_DIAGONAL_TILE_LENGTH / 2));
+        assertEquals(new IntPoint2D(100, 0), diagonal.getPoint(MapConstants.MODEL_DIAGONAL_TILE_LENGTH / 2));
     }
 
     /**
@@ -151,7 +148,7 @@ public class PathOnTilesTest extends TestCase {
         checkPath(pathIt.a(), expected);
 
         // 3rd check
-        double i = pathOnTiles.getTotalDistance() - ModelConstants.MODEL_UNITS_PER_TILE / 3.0;
+        double i = pathOnTiles.getTotalDistance() - MapConstants.MODEL_UNITS_PER_TILE / 3.0;
         pathIt = pathOnTiles.subPath(10, i);
         expected = new IntPoint2D[]{new IntPoint2D(60, 50), new IntPoint2D(150, 50), new IntPoint2D(250, 50), new IntPoint2D(327, 50)};
         assertEquals(Integer.valueOf(expected.length), pathIt.b());
@@ -178,8 +175,8 @@ public class PathOnTilesTest extends TestCase {
         expected = new IntPoint2D[]{new IntPoint2D(60, 50), new IntPoint2D(150, 50),
                 new IntPoint2D(250, 50), new IntPoint2D(350, 50)};
         for (int j = 0; j < expected.length; j++) {
-            int x = expected[j].x() + p1.x() * ModelConstants.MODEL_UNITS_PER_TILE;
-            int y = expected[j].y() + p1.y() * ModelConstants.MODEL_UNITS_PER_TILE;
+            int x = expected[j].x() + p1.x() * MapConstants.MODEL_UNITS_PER_TILE;
+            int y = expected[j].y() + p1.y() * MapConstants.MODEL_UNITS_PER_TILE;
             expected[j] = new IntPoint2D(x, y);
         }
         assertEquals(Integer.valueOf(expected.length), pathIt.b());

@@ -19,7 +19,7 @@
 package freerails.move.generator;
 
 import freerails.model.player.Player;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.Move;
 import freerails.util.geometry.IntPoint2D;

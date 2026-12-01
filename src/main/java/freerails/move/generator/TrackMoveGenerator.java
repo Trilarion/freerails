@@ -20,10 +20,10 @@ package freerails.move.generator;
 
 import freerails.model.player.Player;
 import freerails.model.track.NoTrackException;
-import freerails.model.track.TrackConfigurations;
+import freerails.model.map.TrackConfigurations;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;

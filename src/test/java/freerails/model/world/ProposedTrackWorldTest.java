@@ -21,7 +21,7 @@ package freerails.model.world;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.simulation.Speed;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;

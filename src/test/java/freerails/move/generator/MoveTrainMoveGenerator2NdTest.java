@@ -39,11 +39,12 @@ import freerails.model.operations.cargo.*;
 import freerails.model.player.Player;
 import freerails.model.operations.station.StationDemand;
 import freerails.model.operations.station.Station;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.operations.train.*;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.World;
+import freerails.model.map.PositionOnTrack;
 
 import java.util.ArrayList;
 import java.util.Arrays;

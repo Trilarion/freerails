@@ -18,8 +18,8 @@
 
 package freerails.model.world;
 
-import freerails.model.terrain.TileTransition;
-import freerails.model.operations.train.PathOnTiles;
+import freerails.model.map.TileTransition;
+import freerails.model.map.PathOnTiles;
 import freerails.model.operations.train.TrainState;
 import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainMotion;

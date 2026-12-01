@@ -1,4 +1,4 @@
-formatVersion=6
+formatVersion=7
 
 class freerails.model.building.EngineShop extends freerails.util.Identifiable
   location: freerails.util.geometry.IntPoint2D
@@ -49,6 +49,27 @@ record freerails.model.game.Rules
 class freerails.model.game.Sentiment extends freerails.util.Identifiable
   rate: double
   name: java.lang.String
+
+class freerails.model.map.PathOnTiles
+  start: freerails.util.geometry.IntPoint2D
+  vectors: java.util.List<freerails.model.map.TileTransition>
+
+class freerails.model.map.TileTransition hooks readResolve
+  configurationBit: int
+  deltaX: int
+  deltaY: int
+  length: double
+  direction: freerails.model.map.TileTransition$TileDirection
+
+enum freerails.model.map.TileTransition$TileDirection
+  NORTH
+  NORTH_EAST
+  EAST
+  SOUTH_EAST
+  SOUTH
+  SOUTH_WEST
+  WEST
+  NORTH_WEST
 
 class freerails.model.operations.cargo.Cargo extends freerails.util.Identifiable
   unitWeight: int
@@ -104,10 +125,6 @@ class freerails.model.operations.train.Engine extends freerails.util.Identifiabl
   price: freerails.model.economy.Money
   upkeep: freerails.model.economy.Money
 
-class freerails.model.operations.train.PathOnTiles
-  start: freerails.util.geometry.IntPoint2D
-  vectors: java.util.List<freerails.model.terrain.TileTransition>
-
 class freerails.model.operations.train.Train extends freerails.util.Identifiable
   configuration: freerails.model.operations.train.TrainConfiguration
   runtimeState: freerails.model.operations.train.TrainRuntimeState
@@ -153,7 +170,7 @@ class freerails.model.operations.train.motion.TrainMotion extends freerails.mode
   initialPosition: double
   modelUnitsPerTile: int
   trainLength: int
-  path: freerails.model.operations.train.PathOnTiles
+  path: freerails.model.map.PathOnTiles
   speeds: freerails.model.operations.train.motion.Motion
   trainState: freerails.model.operations.train.TrainState
 
@@ -219,23 +236,6 @@ enum freerails.model.terrain.TerrainCategory
 record freerails.model.terrain.TerrainTile
   trackPiece: freerails.model.track.TrackPiece
   terrainTypeId: int
-
-class freerails.model.terrain.TileTransition hooks readResolve
-  configurationBit: int
-  deltaX: int
-  deltaY: int
-  length: double
-  direction: freerails.model.terrain.TileTransition$TileDirection
-
-enum freerails.model.terrain.TileTransition$TileDirection
-  NORTH
-  NORTH_EAST
-  EAST
-  SOUTH_EAST
-  SOUTH
-  SOUTH_WEST
-  WEST
-  NORTH_WEST
 
 class freerails.model.terrain.city.City extends freerails.util.Identifiable
   location: freerails.util.geometry.IntPoint2D

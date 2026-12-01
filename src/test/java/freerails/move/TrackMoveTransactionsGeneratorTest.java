@@ -27,7 +27,7 @@ import freerails.model.economy.Money;
 import freerails.model.game.Rules;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.terrain.TerrainTile;

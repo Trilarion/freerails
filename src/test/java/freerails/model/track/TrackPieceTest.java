@@ -23,7 +23,7 @@ package freerails.model.track;
 
 import freerails.util.TestUtils;
 import freerails.model.MapFixtureFactory2;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import junit.framework.TestCase;
 import org.junit.Assert;

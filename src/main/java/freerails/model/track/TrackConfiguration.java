@@ -18,7 +18,8 @@
 
 package freerails.model.track;
 
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
+import freerails.model.map.TrackConfigurations;
 
 import java.io.Serial;
 import java.util.ArrayList;

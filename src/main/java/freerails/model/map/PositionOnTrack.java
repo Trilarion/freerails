@@ -16,10 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TileTransition;
 
 /**
  * A <b>mutable</b> class that stores the coordinates of the tile an entity is

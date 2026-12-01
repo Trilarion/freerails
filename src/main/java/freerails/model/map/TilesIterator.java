@@ -15,10 +15,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TileTransition;
 
 import java.util.Iterator;
 import java.util.List;

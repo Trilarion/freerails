@@ -29,7 +29,7 @@ import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;

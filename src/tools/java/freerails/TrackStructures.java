@@ -18,7 +18,7 @@
 
 package freerails;
 
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackConfiguration;
 
 import java.awt.*;

@@ -16,23 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.operations.train;
-
-import freerails.model.track.PathIterator;
-
 /**
- * Walks a path in caller-selected distance increments, exposing each traveled
- * portion as a sequence of segments.
+ * Provides the geometry of the tile grid: the eight transitions between neighboring tiles,
+ * sets of transitions, positions on a tile with a facing direction, paths over tiles and
+ * iteration along them, and the grid's distance units and size limits. Depends on no other
+ * model package.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-public interface PathWalker extends PathIterator {
-    /** Returns whether the underlying path has distance remaining to traverse. */
-    boolean canStepForward();
-
-    /**
-     * Adds the requested distance to the amount to be traversed by subsequent
-     * calls to {@link #nextSegment()}.
-     *
-     * @param distance distance to advance along the path
-     */
-    void stepForward(double distance);
-}
+package freerails.model.map;

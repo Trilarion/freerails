@@ -16,11 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import freerails.model.terrain.TileTransition;
 import junit.framework.TestCase;
 
 /**

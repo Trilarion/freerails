@@ -19,14 +19,11 @@
 /*
  *
  */
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.collections.Pair;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.geometry.Segment;
-import freerails.model.ModelConstants;
-import freerails.model.terrain.TileTransition;
-import freerails.model.track.PathIterator;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -106,7 +103,7 @@ public class PathOnTiles implements Serializable {
             x += v.deltaX;
             y += v.deltaY;
             if (distanceSoFar == distance) {
-                return new IntPoint2D(x * ModelConstants.MODEL_UNITS_PER_TILE + ModelConstants.MODEL_UNITS_PER_TILE / 2, y * ModelConstants.MODEL_UNITS_PER_TILE + ModelConstants.MODEL_UNITS_PER_TILE / 2);
+                return new IntPoint2D(x * MapConstants.MODEL_UNITS_PER_TILE + MapConstants.MODEL_UNITS_PER_TILE / 2, y * MapConstants.MODEL_UNITS_PER_TILE + MapConstants.MODEL_UNITS_PER_TILE / 2);
             }
             if (distanceSoFar > distance) {
                 return pointWithinTransition(x, y, v, distanceSoFar - distance);
@@ -147,7 +144,7 @@ public class PathOnTiles implements Serializable {
             x += v.deltaX;
             y += v.deltaY;
             if (distanceSoFar == firstdistance) {
-                firstPoint = new IntPoint2D(x * ModelConstants.MODEL_UNITS_PER_TILE + ModelConstants.MODEL_UNITS_PER_TILE / 2, y * ModelConstants.MODEL_UNITS_PER_TILE + ModelConstants.MODEL_UNITS_PER_TILE / 2);
+                firstPoint = new IntPoint2D(x * MapConstants.MODEL_UNITS_PER_TILE + MapConstants.MODEL_UNITS_PER_TILE / 2, y * MapConstants.MODEL_UNITS_PER_TILE + MapConstants.MODEL_UNITS_PER_TILE / 2);
                 break;
             }
             if (distanceSoFar > firstdistance) {
@@ -166,7 +163,7 @@ public class PathOnTiles implements Serializable {
         do {
 
             if (distanceSoFar == lastdistance) {
-                secondPoint = new IntPoint2D(x * ModelConstants.MODEL_UNITS_PER_TILE + ModelConstants.MODEL_UNITS_PER_TILE / 2, y * ModelConstants.MODEL_UNITS_PER_TILE + ModelConstants.MODEL_UNITS_PER_TILE / 2);
+                secondPoint = new IntPoint2D(x * MapConstants.MODEL_UNITS_PER_TILE + MapConstants.MODEL_UNITS_PER_TILE / 2, y * MapConstants.MODEL_UNITS_PER_TILE + MapConstants.MODEL_UNITS_PER_TILE / 2);
                 break;
             }
             if (distanceSoFar > lastdistance) {
@@ -280,12 +277,12 @@ public class PathOnTiles implements Serializable {
      * @return the point within transition
      */
     private static IntPoint2D pointWithinTransition(int tileX, int tileY, TileTransition transition, double distanceToEnd) {
-        double excess = ModelConstants.MODEL_UNITS_PER_TILE * distanceToEnd / transition.getLength();
+        double excess = MapConstants.MODEL_UNITS_PER_TILE * distanceToEnd / transition.getLength();
         return new IntPoint2D(
-                (int) Math.round(tileX * (double) ModelConstants.MODEL_UNITS_PER_TILE
-                        - transition.deltaX * excess + ModelConstants.MODEL_UNITS_PER_TILE / 2.0),
-                (int) Math.round(tileY * (double) ModelConstants.MODEL_UNITS_PER_TILE
-                        - transition.deltaY * excess + ModelConstants.MODEL_UNITS_PER_TILE / 2.0));
+                (int) Math.round(tileX * (double) MapConstants.MODEL_UNITS_PER_TILE
+                        - transition.deltaX * excess + MapConstants.MODEL_UNITS_PER_TILE / 2.0),
+                (int) Math.round(tileY * (double) MapConstants.MODEL_UNITS_PER_TILE
+                        - transition.deltaY * excess + MapConstants.MODEL_UNITS_PER_TILE / 2.0));
     }
 
     /**
@@ -315,8 +312,8 @@ public class PathOnTiles implements Serializable {
                 break;
             }
             if (distanceSoFar >= offset) {
-                int x = ModelConstants.MODEL_UNITS_PER_TILE / 2 + ModelConstants.MODEL_UNITS_PER_TILE * tileX;
-                int y = ModelConstants.MODEL_UNITS_PER_TILE / 2 + ModelConstants.MODEL_UNITS_PER_TILE * tileY;
+                int x = MapConstants.MODEL_UNITS_PER_TILE / 2 + MapConstants.MODEL_UNITS_PER_TILE * tileX;
+                int y = MapConstants.MODEL_UNITS_PER_TILE / 2 + MapConstants.MODEL_UNITS_PER_TILE * tileY;
                 points.add(new IntPoint2D(x, y));
             }
 

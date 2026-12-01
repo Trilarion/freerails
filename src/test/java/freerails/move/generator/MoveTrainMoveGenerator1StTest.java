@@ -31,14 +31,16 @@ import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
-import freerails.model.ModelConstants;
 
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.player.Player;
 import freerails.model.operations.train.*;
 import freerails.model.operations.train.motion.Motion;
 import freerails.model.operations.train.schedule.ScheduleState;
+import freerails.model.map.PositionOnTrack;
+import freerails.model.map.PathOnTiles;
+import freerails.model.map.MapConstants;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -112,7 +114,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
         Motion speeds = preMove.nextSpeeds(world, TileTransition.EAST);
         assertNotNull(speeds);
         int wagons = world.getTrain(player, 0).getNumberOfWagons();
-        double expectedSpeed = ModelConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagons + 1);
+        double expectedSpeed = MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagons + 1);
         assertEquals(expectedSpeed, speeds.calculateSpeedAtTime(0), 0.0d);
         assertEquals(0.0d, speeds.calculateAccelerationAtTime(0), 0.0d);
         assertEquals(TileTransition.EAST.getLength(), speeds.getTotalDistance(), 0.0d);

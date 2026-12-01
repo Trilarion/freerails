@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track;
+package freerails.model.map;
 
 import freerails.util.geometry.Segment;
 

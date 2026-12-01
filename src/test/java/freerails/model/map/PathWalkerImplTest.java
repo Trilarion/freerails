@@ -16,13 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.geometry.Segment;
 import freerails.util.TestUtils;
-import freerails.model.track.PathIterator;
-import freerails.model.track.TestPathIterator;
-import freerails.model.track.SimplePathIteratorImpl;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 

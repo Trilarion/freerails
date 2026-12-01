@@ -34,7 +34,7 @@ import freerails.move.generator.TrackMoveTransactionsGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.*;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;

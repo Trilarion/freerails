@@ -35,7 +35,7 @@ import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.game.Rules;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.move.Status;
 import junit.framework.TestCase;

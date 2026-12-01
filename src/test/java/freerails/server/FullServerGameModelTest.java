@@ -26,7 +26,7 @@ import freerails.model.economy.Broker;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.transaction.Transaction;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.generator.RemoveTrackMoveGenerator;

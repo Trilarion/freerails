@@ -22,7 +22,7 @@
 package freerails.client.renderer;
 
 import freerails.client.util.ImageManager;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 
 import java.awt.*;
 import java.io.File;

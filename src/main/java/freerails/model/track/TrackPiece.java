@@ -18,6 +18,7 @@
 
 package freerails.model.track;
 
+import freerails.model.map.TrackConfigurations;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Optional;

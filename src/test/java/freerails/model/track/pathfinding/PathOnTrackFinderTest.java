@@ -29,7 +29,7 @@ import freerails.model.MapFixtureFactory2;
 import freerails.move.MoveExecutor;
 import freerails.move.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import junit.framework.TestCase;
 

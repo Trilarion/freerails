@@ -32,9 +32,10 @@ import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
-import freerails.model.operations.train.PositionOnTrack;
+import freerails.model.map.PositionOnTrack;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
+import freerails.model.map.TileTransition;
 import junit.framework.TestCase;
 
 import java.io.File;

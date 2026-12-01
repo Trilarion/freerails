@@ -39,7 +39,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;

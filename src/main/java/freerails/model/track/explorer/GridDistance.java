@@ -18,8 +18,8 @@
 
 package freerails.model.track.explorer;
 
-import freerails.model.operations.train.PositionOnTrack;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TileTransition;
 import freerails.util.geometry.IntPoint2D;
 
 /**

@@ -21,8 +21,8 @@ package freerails.model.operations.train;
 import freerails.model.operations.train.motion.TrainPositionOnMap;
 import freerails.util.geometry.Segment;
 import freerails.util.TestUtils;
-import freerails.model.track.PathIterator;
-import freerails.model.track.SimplePathIteratorImpl;
+import freerails.model.map.PathIterator;
+import freerails.model.map.SimplePathIteratorImpl;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 

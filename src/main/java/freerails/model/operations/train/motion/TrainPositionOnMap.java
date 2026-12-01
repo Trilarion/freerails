@@ -21,9 +21,10 @@ package freerails.model.operations.train.motion;
 import freerails.model.operations.train.TrainState;
 import freerails.util.geometry.Segment;
 import freerails.util.collections.Pair;
-import freerails.model.track.PathIterator;
-import freerails.model.track.SimplePathIteratorImpl;
+import freerails.model.map.PathIterator;
+import freerails.model.map.SimplePathIteratorImpl;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.map.MapConstants;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -39,7 +40,7 @@ import java.util.List;
  * train. Any intermediate points are positions of 'kinks' in the track.
  * <p>
  * Coordinates are expressed in fixed-point model units relative to the map
- * origin; {@code ModelConstants.MODEL_UNITS_PER_TILE} units correspond to one
+ * origin; {@code MapConstants.MODEL_UNITS_PER_TILE} units correspond to one
  * tile.
  * <p>
  * Train positions can be combined and divided as illustrated below (notice what

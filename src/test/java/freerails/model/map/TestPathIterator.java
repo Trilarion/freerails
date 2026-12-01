@@ -19,7 +19,7 @@
 /*
  *
  */
-package freerails.model.track;
+package freerails.model.map;
 
 import freerails.util.geometry.Segment;
 import freerails.util.geometry.IntPoint2D;

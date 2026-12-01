@@ -24,7 +24,7 @@
  */
 package freerails.model.track;
 
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 

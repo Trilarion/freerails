@@ -22,7 +22,7 @@ import freerails.model.simulation.Time;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.economy.Money;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.operations.train.TrainTemplate;

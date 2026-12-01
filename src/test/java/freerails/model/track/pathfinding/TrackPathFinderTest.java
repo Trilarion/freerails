@@ -28,7 +28,7 @@ import freerails.model.economy.Money;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackType;
 import freerails.util.geometry.IntPoint2D;

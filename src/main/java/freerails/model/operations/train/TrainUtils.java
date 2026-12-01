@@ -24,7 +24,7 @@ import freerails.model.simulation.Time;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
 import freerails.model.operations.station.StationUtils;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.model.operations.train.motion.CompositeMotion;
@@ -35,6 +35,9 @@ import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.map.PositionOnTrack;
+import freerails.model.map.PathOnTiles;
+import freerails.model.map.MapConstants;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -120,13 +123,13 @@ public final class TrainUtils {
      */
     public static Motion calculateMotionForNextSegment(double segmentLength, double currentSpeed, int wagonCount,
             boolean detailedAcceleration) {
-        double topSpeed = ModelConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagonCount + 1);
+        double topSpeed = MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagonCount + 1);
 
         if (!detailedAcceleration) {
             return ConstantAccelerationMotion.fromSpeedAccelerationDistance(topSpeed, 0, segmentLength);
         }
 
-        double acceleration = ModelConstants.MODEL_UNITS_PER_TILE / 60.0d / (wagonCount + 1);
+        double acceleration = MapConstants.MODEL_UNITS_PER_TILE / 60.0d / (wagonCount + 1);
         Motion newSpeeds;
         if (currentSpeed < topSpeed) {
             double t = (topSpeed - currentSpeed) / acceleration;

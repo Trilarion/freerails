@@ -19,8 +19,8 @@
 package freerails.client.renderer.map;
 
 import freerails.client.ClientConstants;
-import freerails.model.ModelConstants;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.map.MapConstants;
 
 /** Converts integer map/model coordinates to the active tile set's pixel space. */
 public final class MapCoordinateAdapter {
@@ -45,7 +45,7 @@ public final class MapCoordinateAdapter {
 
     /** Converts a fixed-point model distance to pixels. */
     public static int modelDistanceToPixel(double modelDistance) {
-        return (int) Math.round(modelDistance * ClientConstants.TILE_PIXEL_SIZE / ModelConstants.MODEL_UNITS_PER_TILE);
+        return (int) Math.round(modelDistance * ClientConstants.TILE_PIXEL_SIZE / MapConstants.MODEL_UNITS_PER_TILE);
     }
 
     /**

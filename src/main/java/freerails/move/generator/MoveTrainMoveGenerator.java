@@ -30,8 +30,9 @@ import freerails.move.*;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.operations.train.*;
+import freerails.model.map.PositionOnTrack;
 
 import java.io.Serial;
 import java.util.*;

@@ -20,11 +20,9 @@
  * OneTileMoveVector.java
  *
  */
-package freerails.model.terrain;
+package freerails.model.map;
 
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.ModelConstants;
-import freerails.model.track.TrackConfigurations;
 
 import java.io.Serial;
 
@@ -169,7 +167,7 @@ public class TileTransition implements TrackConfigurations {
         deltaX = direction.deltaX;
         deltaY = direction.deltaY;
         configurationBit = direction.configurationBit;
-        length = deltaX * deltaY == 0 ? ModelConstants.MODEL_UNITS_PER_TILE : ModelConstants.MODEL_DIAGONAL_TILE_LENGTH;
+        length = deltaX * deltaY == 0 ? MapConstants.MODEL_UNITS_PER_TILE : MapConstants.MODEL_DIAGONAL_TILE_LENGTH;
     }
 
     /**

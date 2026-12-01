@@ -32,10 +32,12 @@ import freerails.model.MapFixtureFactory2;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.BidirectionalIterator;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.player.Player;
 import freerails.model.operations.train.*;
 import freerails.model.operations.train.schedule.ScheduleState;
+import freerails.model.map.PositionOnTrack;
+import freerails.model.map.PathOnTiles;
 
 import java.util.ArrayList;
 import java.util.Arrays;

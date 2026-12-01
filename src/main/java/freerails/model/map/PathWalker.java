@@ -16,19 +16,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track;
+package freerails.model.map;
 
-import java.io.Serializable;
 
 /**
- * Provides the 8-bit directional representation shared by track configurations.
+ * Walks a path in caller-selected distance increments, exposing each traveled
+ * portion as a sequence of segments.
  */
-public interface TrackConfigurations extends Serializable {
+public interface PathWalker extends PathIterator {
+    /** Returns whether the underlying path has distance remaining to traverse. */
+    boolean canStepForward();
 
     /**
-     * Returns the directional bit mask, clockwise from north.
+     * Adds the requested distance to the amount to be traversed by subsequent
+     * calls to {@link #nextSegment()}.
      *
-     * @return the 8-bit directional mask
+     * @param distance distance to advance along the path
      */
-    int get8bitTemplate();
+    void stepForward(double distance);
 }

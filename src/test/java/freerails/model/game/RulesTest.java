@@ -19,7 +19,7 @@
 package freerails.model.game;
 
 import freerails.model.MapFixtureFactory2;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;

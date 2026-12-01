@@ -16,10 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.operations.train;
+package freerails.model.map;
 
 import freerails.util.geometry.Segment;
-import freerails.model.track.PathIterator;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.NoSuchElementException;

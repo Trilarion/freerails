@@ -22,14 +22,15 @@
 package freerails.model.operations.train.motion;
 
 import freerails.model.ModelConstants;
-import freerails.model.operations.train.PathOnTiles;
-import freerails.model.operations.train.PositionOnTrack;
+import freerails.model.map.PathOnTiles;
+import freerails.model.map.PositionOnTrack;
 import freerails.model.operations.train.TrainState;
 import freerails.util.collections.Pair;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.operations.train.activity.Activity;
-import freerails.model.terrain.TileTransition;
-import freerails.model.track.PathIterator;
+import freerails.model.map.TileTransition;
+import freerails.model.map.PathIterator;
+import freerails.model.map.MapConstants;
 
 import java.io.InvalidObjectException;
 import java.io.Serial;
@@ -55,7 +56,7 @@ import java.util.ArrayList;
  * to send updates less frequently. </li>
  * </ol>
  *
- * @see freerails.model.operations.train.PathOnTiles
+ * @see freerails.model.map.PathOnTiles
  * @see CompositeMotion
  */
 public class TrainMotion extends Activity<TrainPositionOnMap> {
@@ -91,7 +92,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
         this.path = path;
         this.speeds = speeds;
         this.trainLength = trainLength;
-        modelUnitsPerTile = ModelConstants.MODEL_UNITS_PER_TILE;
+        modelUnitsPerTile = MapConstants.MODEL_UNITS_PER_TILE;
 
         if (engineStep > path.steps()) throw new ArrayIndexOutOfBoundsException(String.valueOf(engineStep));
 
@@ -128,7 +129,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
     public TrainMotion(PathOnTiles path, int trainLength, double duration, TrainState act) {
         this.path = path;
         this.trainLength = trainLength;
-        modelUnitsPerTile = ModelConstants.MODEL_UNITS_PER_TILE;
+        modelUnitsPerTile = MapConstants.MODEL_UNITS_PER_TILE;
         trainState = act;
         distanceEngineWillTravel = 0;
         initialPosition = path.getTotalDistance();
@@ -151,7 +152,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
         speeds = activity.speeds;
         trainLength = activity.trainLength;
         trainState = activity.trainState;
-        modelUnitsPerTile = ModelConstants.MODEL_UNITS_PER_TILE;
+        modelUnitsPerTile = MapConstants.MODEL_UNITS_PER_TILE;
     }
 
     /**
@@ -176,7 +177,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
         this.speeds = speeds;
         this.trainLength = trainLength;
         this.trainState = trainState;
-        modelUnitsPerTile = ModelConstants.MODEL_UNITS_PER_TILE;
+        modelUnitsPerTile = MapConstants.MODEL_UNITS_PER_TILE;
     }
 
     /**
@@ -187,13 +188,13 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
      */
     @Serial
     private Object readResolve() throws ObjectStreamException {
-        if (modelUnitsPerTile == ModelConstants.MODEL_UNITS_PER_TILE) {
+        if (modelUnitsPerTile == MapConstants.MODEL_UNITS_PER_TILE) {
             return this;
         }
         if (modelUnitsPerTile != 0) {
             throw new InvalidObjectException("Unsupported model distance scale: " + modelUnitsPerTile);
         }
-        double conversionFactor = (double) ModelConstants.MODEL_UNITS_PER_TILE / LEGACY_MODEL_UNITS_PER_TILE;
+        double conversionFactor = (double) MapConstants.MODEL_UNITS_PER_TILE / LEGACY_MODEL_UNITS_PER_TILE;
         return new TrainMotion(duration, distanceEngineWillTravel * conversionFactor,
                 initialPosition * conversionFactor, path,
                 new DistanceScaledMotion(speeds, conversionFactor),

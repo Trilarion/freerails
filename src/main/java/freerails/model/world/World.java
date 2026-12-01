@@ -20,7 +20,6 @@ package freerails.model.world;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.CollectionUtils;
-import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.model.building.EngineShop;
 import freerails.model.operations.cargo.Cargo;
@@ -38,6 +37,7 @@ import freerails.util.*;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainTile;
+import freerails.model.map.MapConstants;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -312,15 +312,15 @@ public class World implements UnmodifiableWorld {
      */
     private static void validateMapSize(IntPoint2D mapSize) {
         if (mapSize.x() <= 0 || mapSize.y() <= 0
-                || mapSize.x() > ModelConstants.MAX_MAP_DIMENSION
-                || mapSize.y() > ModelConstants.MAX_MAP_DIMENSION) {
+                || mapSize.x() > MapConstants.MAX_MAP_DIMENSION
+                || mapSize.y() > MapConstants.MAX_MAP_DIMENSION) {
             throw new IllegalArgumentException("Map dimensions must be between 1 and "
-                    + ModelConstants.MAX_MAP_DIMENSION + " tiles.");
+                    + MapConstants.MAX_MAP_DIMENSION + " tiles.");
         }
         long tileCount = (long) mapSize.x() * mapSize.y();
-        if (tileCount > ModelConstants.MAX_MAP_TILE_COUNT) {
+        if (tileCount > MapConstants.MAX_MAP_TILE_COUNT) {
             throw new IllegalArgumentException("Map cannot contain more than "
-                    + ModelConstants.MAX_MAP_TILE_COUNT + " tiles.");
+                    + MapConstants.MAX_MAP_TILE_COUNT + " tiles.");
         }
     }
 

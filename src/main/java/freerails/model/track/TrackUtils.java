@@ -22,12 +22,12 @@ import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainTile;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
 import freerails.model.track.pathfinding.PathOnTrackFinder;
-import freerails.model.operations.train.PositionOnTrack;
+import freerails.model.map.PositionOnTrack;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 

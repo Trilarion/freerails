@@ -23,12 +23,13 @@ package freerails.model.operations.train;
 
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TileTransition;
+import freerails.model.map.TileTransition;
 import freerails.model.operations.train.motion.CompositeMotion;
 import freerails.model.operations.train.motion.ConstantAccelerationMotion;
 import freerails.model.operations.train.motion.Motion;
-import freerails.model.ModelConstants;
 import freerails.util.TestUtils;
+import freerails.model.map.PathOnTiles;
+import freerails.model.map.MapConstants;
 import junit.framework.TestCase;
 
 import java.io.ByteArrayInputStream;
@@ -47,7 +48,7 @@ public class TrainMotionTest extends TestCase {
      * Tests 4 bug1266695 behavior.
      */
     public void test4Bug1266695() {
-        double modelScale = ModelConstants.MODEL_UNITS_PER_TILE / 30.0d;
+        double modelScale = MapConstants.MODEL_UNITS_PER_TILE / 30.0d;
         // The figures are copied from the debugger.
         IntPoint2D start = new IntPoint2D(14, 5);
         TileTransition[] vectors = {TileTransition.getInstance(new IntPoint2D(1, 1)), TileTransition.getInstance(new IntPoint2D(1, 0))};
@@ -74,7 +75,7 @@ public class TrainMotionTest extends TestCase {
 
         TrainMotion motion = new TrainMotion(path, engineStep, trainLength, speeds);
 
-        double expectedInitialPosition = ModelConstants.MODEL_DIAGONAL_TILE_LENGTH;
+        double expectedInitialPosition = MapConstants.MODEL_DIAGONAL_TILE_LENGTH;
         double actualInitialPosition = motion.getInitialPosition();
         assertEquals(expectedInitialPosition, actualInitialPosition, 0.0d);
 
@@ -97,7 +98,7 @@ public class TrainMotionTest extends TestCase {
         int engineStep = 1;
         double remainingPathDistance = path.getTotalDistance() - path.getDistance(engineStep);
         Motion speeds = ConstantAccelerationMotion.fromSpeedAccelerationTime(
-                ModelConstants.MODEL_UNITS_PER_TILE / 3.0d, 0.0d, 9.0d);
+                MapConstants.MODEL_UNITS_PER_TILE / 3.0d, 0.0d, 9.0d);
 
         assertTrue(speeds.getTotalDistance() > remainingPathDistance);
 
@@ -117,13 +118,13 @@ public class TrainMotionTest extends TestCase {
     public void testStateAtTimeIncludesStartAndEndButRejectsOutsideInterval() {
         PathOnTiles path = new PathOnTiles(IntPoint2D.ZERO, List.of(TileTransition.EAST, TileTransition.EAST, TileTransition.EAST));
         Motion speeds = ConstantAccelerationMotion.fromSpeedAccelerationTime(
-                ModelConstants.MODEL_UNITS_PER_TILE / 3.0d, 0.0, 6.0);
+                MapConstants.MODEL_UNITS_PER_TILE / 3.0d, 0.0, 6.0);
         TrainMotion motion = new TrainMotion(path, 1, 80, speeds);
         double duration = motion.getDuration();
 
         assertEquals(0.0, motion.getDistance(0.0), 0.0);
         assertTrue(motion.getStateAtTime(0.0).getLength() > 0);
-        assertEquals(ModelConstants.MODEL_UNITS_PER_TILE / 3.0d * (duration - 0.001), motion.getDistance(duration - 0.001), 0.000001);
+        assertEquals(MapConstants.MODEL_UNITS_PER_TILE / 3.0d * (duration - 0.001), motion.getDistance(duration - 0.001), 0.000001);
         assertTrue(motion.getStateAtTime(duration - 0.001).getLength() > 0);
         assertEquals(path.getFinalPosition(), motion.getFinalPosition());
         assertEquals(200.0, motion.getDistance(duration), 0.0);
