@@ -19,10 +19,9 @@
 /**
  * Runs the railway on the game world: what happens when a train stops at a station, cargo
  * handling between trains and stations, train movement planning and loading rules, track
- * occupancy, and station lookup, naming, and cargo supply. The element types it works on are
- * in the {@code train},
- * {@code station}, and {@code cargo} packages; moves that change the world stay in
- * {@code freerails.move}.
+ * occupancy, and station lookup, naming, and cargo supply. The element types it works on
+ * are in the {@code train}, {@code station}, and {@code cargo} packages; moves that change
+ * the world stay in {@code freerails.move}.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

@@ -17,8 +17,9 @@
  */
 
 /**
- * Provides classes that represent cargo, cargo loads, and cargo production or
- * conversion.
+ * Provides classes that represent cargo types, cargo batches and bundles, wagon loads, and
+ * the cargo that terrain produces, converts, or consumes, together with helpers that convert
+ * and transfer cargo quantities. They do not read the world.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

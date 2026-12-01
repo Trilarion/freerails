@@ -17,8 +17,9 @@
  */
 
 /**
- * Provides classes that represent trains, engines, and train
- * movement state. Activities, motion models, and schedules are in subpackages.
+ * Provides classes that represent engines, trains, their consists and production templates,
+ * and a train's runtime state. Schedules, activities, and motion models are in subpackages.
+ * They do not read the world.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

@@ -17,10 +17,11 @@
  */
 
 /**
- * Defines the central game-state API. {@link World} provides mutable access, while
- * {@link UnmodifiableWorld} is the query-oriented interface used by operations such
- * as move applicability checks. Despite its name, {@code UnmodifiableWorld}
- * includes a speed-setting method and is not a strictly read-only view.
+ * Defines the game world, which holds all game elements. {@link World} provides mutable
+ * access, while {@link UnmodifiableWorld} is the query-oriented interface used, for example,
+ * by move applicability checks. Despite its name, {@code UnmodifiableWorld} includes a
+ * speed-setting method and is not a strictly read-only view. {@link ProposedTrackWorld} is a
+ * read-only view with proposed track changes on top, used to preview track building.
  * {@link TerrainTile} is one cell of the map: its terrain type and optional track piece.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>

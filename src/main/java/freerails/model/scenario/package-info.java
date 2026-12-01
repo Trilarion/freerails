@@ -16,5 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/** Scenario configuration and its conversion into initial world state. */
+/**
+ * Scenario configuration and its conversion into the initial world state.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ */
 package freerails.model.scenario;
