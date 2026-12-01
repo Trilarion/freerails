@@ -18,10 +18,10 @@
 
 package freerails.move.generator;
 
-import freerails.model.operations.station.StationUtils;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.schedule.ScheduleState;
-import freerails.model.operations.train.schedule.UnmodifiableSchedule;
+import freerails.model.station.StationUtils;
+import freerails.model.train.Train;
+import freerails.model.train.schedule.ScheduleState;
+import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.RemoveStationMove;

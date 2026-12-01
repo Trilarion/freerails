@@ -22,16 +22,16 @@
 package freerails.model.world;
 
 import freerails.util.serialization.SerializationUtils;
-import freerails.model.operations.cargo.Cargo;
-import freerails.model.building.EngineShop;
-import freerails.model.operations.cargo.CargoBatchBundle;
-import freerails.model.operations.cargo.CargoCategory;
+import freerails.model.cargo.Cargo;
+import freerails.model.station.EngineShop;
+import freerails.model.cargo.CargoBatchBundle;
+import freerails.model.cargo.CargoCategory;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.simulation.Speed;
 import freerails.model.economy.Sentiment;
 import freerails.model.simulation.Time;
-import freerails.model.operations.station.Station;
+import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackConfiguration;
@@ -42,10 +42,10 @@ import freerails.model.player.Player;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.Engine;
-import freerails.model.operations.train.TrainConfiguration;
-import freerails.model.operations.train.TrainTemplate;
+import freerails.model.train.Train;
+import freerails.model.train.Engine;
+import freerails.model.train.TrainConfiguration;
+import freerails.model.train.TrainTemplate;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 

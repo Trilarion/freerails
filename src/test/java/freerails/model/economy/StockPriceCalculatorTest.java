@@ -32,7 +32,7 @@ import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.world.World;
-import freerails.model.operations.cargo.CargoBatch;
+import freerails.model.cargo.CargoBatch;
 import freerails.model.player.Player;
 import junit.framework.TestCase;
 

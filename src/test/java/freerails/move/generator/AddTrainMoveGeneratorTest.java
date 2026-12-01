@@ -24,9 +24,9 @@ package freerails.move.generator;
 import freerails.client.controller.TrackMoveProducer;
 import freerails.client.controller.StationBuilder;
 import freerails.client.ClientProperties;
-import freerails.model.operations.train.motion.TrainMotion;
-import freerails.model.operations.train.schedule.UnmodifiableSchedule;
-import freerails.model.operations.train.schedule.TrainOrder;
+import freerails.model.train.motion.TrainMotion;
+import freerails.model.train.schedule.UnmodifiableSchedule;
+import freerails.model.train.schedule.TrainOrder;
 import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
 
@@ -34,8 +34,8 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.model.map.TileTransition;
 import freerails.model.player.Player;
-import freerails.model.operations.train.*;
-import freerails.model.operations.train.schedule.ScheduleState;
+import freerails.model.train.*;
+import freerails.model.train.schedule.ScheduleState;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.PathOnTiles;
 

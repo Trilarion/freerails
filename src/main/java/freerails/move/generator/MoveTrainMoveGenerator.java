@@ -22,15 +22,15 @@
 package freerails.move.generator;
 
 import freerails.model.track.*;
-import freerails.model.operations.station.StationUtils;
-import freerails.model.operations.train.motion.*;
+import freerails.model.station.StationUtils;
+import freerails.model.train.motion.*;
 import freerails.move.*;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
-import freerails.model.operations.train.*;
+import freerails.model.train.*;
 import freerails.model.map.PositionOnTrack;
 
 import java.io.Serial;

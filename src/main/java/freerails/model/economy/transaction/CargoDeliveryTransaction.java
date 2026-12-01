@@ -18,7 +18,7 @@
 
 package freerails.model.economy.transaction;
 
-import freerails.model.operations.cargo.CargoBatch;
+import freerails.model.cargo.CargoBatch;
 import freerails.model.economy.Money;
 import freerails.model.simulation.Time;
 

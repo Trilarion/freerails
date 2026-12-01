@@ -18,12 +18,12 @@
 
 package freerails.move;
 
-import freerails.model.building.EngineShop;
+import freerails.model.station.EngineShop;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.operations.train.TrainTemplate;
-import freerails.model.operations.train.schedule.ScheduleState;
+import freerails.model.train.TrainTemplate;
+import freerails.model.train.schedule.ScheduleState;
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.simulation.Time;

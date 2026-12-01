@@ -19,7 +19,7 @@
 package freerails.model.track;
 
 import freerails.model.player.Player;
-import freerails.model.operations.station.Station;
+import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;

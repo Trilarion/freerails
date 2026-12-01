@@ -1,8 +1,38 @@
 formatVersion=7
 
-class freerails.model.building.EngineShop extends freerails.util.Identifiable
-  location: freerails.util.geometry.IntPoint2D
-  production: java.util.List<freerails.model.operations.train.TrainTemplate>
+class freerails.model.cargo.Cargo extends freerails.util.Identifiable
+  unitWeight: int
+  category: freerails.model.cargo.CargoCategory
+  name: java.lang.String
+
+record freerails.model.cargo.CargoBatch
+  cargoTypeId: int
+  sourceP: freerails.util.geometry.IntPoint2D
+  originalStationId: int
+  creationTime: freerails.model.simulation.Time
+
+enum freerails.model.cargo.CargoCategory
+  MAIL
+  PASSENGER
+  FAST_FREIGHT
+  SLOW_FREIGHT
+  BULK_FREIGHT
+
+record freerails.model.cargo.CargoConsumption
+  cargoId: int
+  prerequisite: int
+
+record freerails.model.cargo.CargoConversion
+  sourceCargoId: int
+  productCargoId: int
+  conversionRate: double
+
+record freerails.model.cargo.CargoProduction
+  cargoId: int
+  rate: double
+
+class freerails.model.cargo.ImmutableCargoBatchBundle
+  cargoMap: java.util.SortedMap<freerails.model.cargo.CargoBatch, java.lang.Integer>
 
 record freerails.model.economy.Money
   amount: long
@@ -18,7 +48,7 @@ class freerails.model.economy.transaction.CargoDeliveryTransaction extends freer
   quantity: int
   stationId: int
   trainId: int
-  cargoBatch: freerails.model.operations.cargo.CargoBatch
+  cargoBatch: freerails.model.cargo.CargoBatch
 
 class freerails.model.economy.transaction.ItemTransaction extends freerails.model.economy.transaction.Transaction
   id: int
@@ -71,132 +101,6 @@ enum freerails.model.map.TileTransition$TileDirection
   WEST
   NORTH_WEST
 
-class freerails.model.operations.cargo.Cargo extends freerails.util.Identifiable
-  unitWeight: int
-  category: freerails.model.operations.cargo.CargoCategory
-  name: java.lang.String
-
-record freerails.model.operations.cargo.CargoBatch
-  cargoTypeId: int
-  sourceP: freerails.util.geometry.IntPoint2D
-  originalStationId: int
-  creationTime: freerails.model.simulation.Time
-
-enum freerails.model.operations.cargo.CargoCategory
-  MAIL
-  PASSENGER
-  FAST_FREIGHT
-  SLOW_FREIGHT
-  BULK_FREIGHT
-
-record freerails.model.operations.cargo.CargoConsumption
-  cargoId: int
-  prerequisite: int
-
-record freerails.model.operations.cargo.CargoConversion
-  sourceCargoId: int
-  productCargoId: int
-  conversionRate: double
-
-record freerails.model.operations.cargo.CargoProduction
-  cargoId: int
-  rate: double
-
-class freerails.model.operations.cargo.ImmutableCargoBatchBundle
-  cargoMap: java.util.SortedMap<freerails.model.operations.cargo.CargoBatch, java.lang.Integer>
-
-class freerails.model.operations.station.Station extends freerails.util.Identifiable
-  cargoBatchBundle: freerails.model.operations.cargo.ImmutableCargoBatchBundle
-  demandForCargo: freerails.model.operations.station.StationDemand
-  location: freerails.util.geometry.IntPoint2D
-  name: java.lang.String
-  supply: freerails.model.operations.station.StationSupply
-
-record freerails.model.operations.station.StationDemand
-  demandedCargoIds: java.util.Set<java.lang.Integer>
-
-record freerails.model.operations.station.StationSupply
-  supplyByCargoId: java.util.Map<java.lang.Integer, java.lang.Integer>
-
-class freerails.model.operations.train.Engine extends freerails.util.Identifiable
-  maximumSpeed: int
-  maximumThrust: int
-  name: java.lang.String
-  price: freerails.model.economy.Money
-  upkeep: freerails.model.economy.Money
-
-class freerails.model.operations.train.Train extends freerails.util.Identifiable
-  configuration: freerails.model.operations.train.TrainConfiguration
-  runtimeState: freerails.model.operations.train.TrainRuntimeState
-
-record freerails.model.operations.train.TrainConfiguration
-  engineId: int
-  wagonTypes: java.util.List<java.lang.Integer>
-
-class freerails.model.operations.train.TrainRuntimeState
-  activities: java.util.List<freerails.model.operations.train.motion.TrainMotion>
-  cargoBatchBundle: freerails.model.operations.cargo.ImmutableCargoBatchBundle
-  schedule: freerails.model.operations.train.schedule.UnmodifiableSchedule
-
-enum freerails.model.operations.train.TrainState
-  STOPPED_AT_STATION
-  READY
-  WAITING_FOR_FULL_LOAD
-  STOPPED_AT_SIGNAL
-  CRASHED
-  NEEDS_UPDATING
-
-record freerails.model.operations.train.TrainTemplate
-  engineId: int
-  wagonTypes: java.util.List<java.lang.Integer>
-
-class freerails.model.operations.train.activity.Activity
-  startTime: double
-
-class freerails.model.operations.train.motion.CompositeMotion extends freerails.model.operations.train.activity.Activity
-  totalDistance: double
-  totalTime: double
-  motions: java.util.List<freerails.model.operations.train.motion.Motion>
-
-class freerails.model.operations.train.motion.ConstantAccelerationMotion
-  acceleration: double
-  initialSpeed: double
-  totalDistance: double
-  totalTime: double
-
-class freerails.model.operations.train.motion.TrainMotion extends freerails.model.operations.train.activity.Activity hooks readResolve
-  distanceEngineWillTravel: double
-  duration: double
-  initialPosition: double
-  modelUnitsPerTile: int
-  trainLength: int
-  path: freerails.model.map.PathOnTiles
-  speeds: freerails.model.operations.train.motion.Motion
-  trainState: freerails.model.operations.train.TrainState
-
-record freerails.model.operations.train.motion.TrainMotion$DistanceScaledMotion
-  motion: freerails.model.operations.train.motion.Motion
-  scale: double
-
-class freerails.model.operations.train.schedule.ScheduleState hooks readResolve
-  state: freerails.model.operations.train.schedule.ScheduleState$State
-
-record freerails.model.operations.train.schedule.ScheduleState$State
-  orders: java.util.List<freerails.model.operations.train.schedule.TrainOrder>
-  currentOrderIndex: int
-
-class freerails.model.operations.train.schedule.TrainOrder
-  oneShot: boolean
-  stationId: int
-  waitUntilFull: boolean
-  consist: java.util.List<java.lang.Integer>
-  loadingPolicy: freerails.model.operations.train.schedule.TrainOrder$LoadingPolicy
-
-enum freerails.model.operations.train.schedule.TrainOrder$LoadingPolicy
-  KEEP_CONSIST
-  SPECIFIED_CONSIST
-  AUTO_CONSIST
-
 class freerails.model.player.Player extends freerails.util.Identifiable
   name: java.lang.String
 
@@ -214,13 +118,30 @@ enum freerails.model.simulation.Speed
 record freerails.model.simulation.Time
   ticks: int
 
+class freerails.model.station.EngineShop extends freerails.util.Identifiable
+  location: freerails.util.geometry.IntPoint2D
+  production: java.util.List<freerails.model.train.TrainTemplate>
+
+class freerails.model.station.Station extends freerails.util.Identifiable
+  cargoBatchBundle: freerails.model.cargo.ImmutableCargoBatchBundle
+  demandForCargo: freerails.model.station.StationDemand
+  location: freerails.util.geometry.IntPoint2D
+  name: java.lang.String
+  supply: freerails.model.station.StationSupply
+
+record freerails.model.station.StationDemand
+  demandedCargoIds: java.util.Set<java.lang.Integer>
+
+record freerails.model.station.StationSupply
+  supplyByCargoId: java.util.Map<java.lang.Integer, java.lang.Integer>
+
 class freerails.model.terrain.Terrain extends freerails.util.Identifiable
   buildCost: freerails.model.economy.Money
   category: freerails.model.terrain.TerrainCategory
-  consumptions: java.util.List<freerails.model.operations.cargo.CargoConsumption>
-  conversions: java.util.List<freerails.model.operations.cargo.CargoConversion>
+  consumptions: java.util.List<freerails.model.cargo.CargoConsumption>
+  conversions: java.util.List<freerails.model.cargo.CargoConversion>
   name: java.lang.String
-  productions: java.util.List<freerails.model.operations.cargo.CargoProduction>
+  productions: java.util.List<freerails.model.cargo.CargoProduction>
   rightOfWayCost: freerails.model.economy.Money
 
 enum freerails.model.terrain.TerrainCategory
@@ -270,6 +191,85 @@ class freerails.model.track.TrackType extends freerails.util.Identifiable
   validTrackConfigurations: java.util.Set<java.lang.String>
   yearlyMaintenance: freerails.model.economy.Money
 
+class freerails.model.train.Engine extends freerails.util.Identifiable
+  maximumSpeed: int
+  maximumThrust: int
+  name: java.lang.String
+  price: freerails.model.economy.Money
+  upkeep: freerails.model.economy.Money
+
+class freerails.model.train.Train extends freerails.util.Identifiable
+  configuration: freerails.model.train.TrainConfiguration
+  runtimeState: freerails.model.train.TrainRuntimeState
+
+record freerails.model.train.TrainConfiguration
+  engineId: int
+  wagonTypes: java.util.List<java.lang.Integer>
+
+class freerails.model.train.TrainRuntimeState
+  activities: java.util.List<freerails.model.train.motion.TrainMotion>
+  cargoBatchBundle: freerails.model.cargo.ImmutableCargoBatchBundle
+  schedule: freerails.model.train.schedule.UnmodifiableSchedule
+
+record freerails.model.train.TrainTemplate
+  engineId: int
+  wagonTypes: java.util.List<java.lang.Integer>
+
+class freerails.model.train.activity.Activity
+  startTime: double
+
+class freerails.model.train.motion.CompositeMotion extends freerails.model.train.activity.Activity
+  totalDistance: double
+  totalTime: double
+  motions: java.util.List<freerails.model.train.motion.Motion>
+
+class freerails.model.train.motion.ConstantAccelerationMotion
+  acceleration: double
+  initialSpeed: double
+  totalDistance: double
+  totalTime: double
+
+class freerails.model.train.motion.TrainMotion extends freerails.model.train.activity.Activity hooks readResolve
+  distanceEngineWillTravel: double
+  duration: double
+  initialPosition: double
+  modelUnitsPerTile: int
+  trainLength: int
+  path: freerails.model.map.PathOnTiles
+  speeds: freerails.model.train.motion.Motion
+  trainState: freerails.model.train.motion.TrainState
+
+record freerails.model.train.motion.TrainMotion$DistanceScaledMotion
+  motion: freerails.model.train.motion.Motion
+  scale: double
+
+enum freerails.model.train.motion.TrainState
+  STOPPED_AT_STATION
+  READY
+  WAITING_FOR_FULL_LOAD
+  STOPPED_AT_SIGNAL
+  CRASHED
+  NEEDS_UPDATING
+
+class freerails.model.train.schedule.ScheduleState hooks readResolve
+  state: freerails.model.train.schedule.ScheduleState$State
+
+record freerails.model.train.schedule.ScheduleState$State
+  orders: java.util.List<freerails.model.train.schedule.TrainOrder>
+  currentOrderIndex: int
+
+class freerails.model.train.schedule.TrainOrder
+  oneShot: boolean
+  stationId: int
+  waitUntilFull: boolean
+  consist: java.util.List<java.lang.Integer>
+  loadingPolicy: freerails.model.train.schedule.TrainOrder$LoadingPolicy
+
+enum freerails.model.train.schedule.TrainOrder$LoadingPolicy
+  KEEP_CONSIST
+  SPECIFIED_CONSIST
+  AUTO_CONSIST
+
 record freerails.model.world.TerrainTile
   trackPiece: freerails.model.track.TrackPiece
   terrainTypeId: int
@@ -277,22 +277,22 @@ record freerails.model.world.TerrainTile
 class freerails.model.world.World hooks readObject
   cityGrowthEnabled: boolean
   currentSentimentId: int
-  cargos: java.util.SortedSet<freerails.model.operations.cargo.Cargo>
+  cargos: java.util.SortedSet<freerails.model.cargo.Cargo>
   cities: java.util.SortedSet<freerails.model.terrain.city.City>
   clock: freerails.model.simulation.Clock
   currentBalance: java.util.Map<java.lang.Integer, freerails.model.economy.Money>
-  engineShops: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.building.EngineShop>>
-  engines: java.util.SortedSet<freerails.model.operations.train.Engine>
+  engineShops: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.station.EngineShop>>
+  engines: java.util.SortedSet<freerails.model.train.Engine>
   map: freerails.model.world.TerrainTile[]
   mapSize: freerails.util.geometry.IntPoint2D
   players: java.util.List<freerails.model.player.Player>
   rules: freerails.model.game.Rules
   sentiments: java.util.SortedSet<freerails.model.economy.Sentiment>
   speed: freerails.model.simulation.Speed
-  stations: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.operations.station.Station>>
+  stations: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.station.Station>>
   terrainTypes: java.util.SortedSet<freerails.model.terrain.Terrain>
   trackTypes: java.util.SortedSet<freerails.model.track.TrackType>
-  trains: java.util.Map<java.lang.Integer, java.util.List<freerails.model.operations.train.Train>>
+  trains: java.util.Map<java.lang.Integer, java.util.List<freerails.model.train.Train>>
   transactions: java.util.Map<java.lang.Integer, java.util.List<freerails.model.economy.transaction.Transaction>>
 
 record freerails.network.LogOnCredentials

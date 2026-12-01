@@ -19,7 +19,7 @@
 package freerails.model.track;
 
 import freerails.model.simulation.Time;
-import freerails.model.operations.train.Train;
+import freerails.model.train.Train;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 

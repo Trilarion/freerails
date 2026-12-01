@@ -161,7 +161,7 @@ public class UserMessageGenerator implements MoveReceiver {
         Player player = modelRoot.getPlayer();
         Set<Integer> movingTrains = new LinkedHashSet<>();
         for (Move leaf : leaves) {
-            if (leaf instanceof AddTrainMotionMove(Player player1, int trainId, freerails.model.operations.train.motion.TrainMotion activity) && player1.equals(player)
+            if (leaf instanceof AddTrainMotionMove(Player player1, int trainId, freerails.model.train.motion.TrainMotion activity) && player1.equals(player)
                     && activity.isMovement()) {
                 movingTrains.add(trainId);
             }

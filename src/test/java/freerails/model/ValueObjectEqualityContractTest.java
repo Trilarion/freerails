@@ -19,14 +19,14 @@
 package freerails.model;
 
 import freerails.model.simulation.Time;
-import freerails.model.operations.cargo.CargoBatch;
+import freerails.model.cargo.CargoBatch;
 import freerails.model.economy.Money;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
-import freerails.model.operations.train.TrainTemplate;
-import freerails.model.operations.train.schedule.TrainOrder;
+import freerails.model.train.TrainTemplate;
+import freerails.model.train.schedule.TrainOrder;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;

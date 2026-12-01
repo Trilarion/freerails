@@ -22,9 +22,9 @@
 package freerails.model.terrain;
 
 import freerails.io.GsonManager;
-import freerails.model.operations.cargo.CargoConsumption;
-import freerails.model.operations.cargo.CargoConversion;
-import freerails.model.operations.cargo.CargoProduction;
+import freerails.model.cargo.CargoConsumption;
+import freerails.model.cargo.CargoConversion;
+import freerails.model.cargo.CargoProduction;
 import freerails.model.economy.Money;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;

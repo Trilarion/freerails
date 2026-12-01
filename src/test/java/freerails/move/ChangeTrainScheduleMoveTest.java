@@ -18,11 +18,11 @@
 
 package freerails.move;
 
-import freerails.model.operations.cargo.CargoBatchBundle;
-import freerails.model.operations.station.Station;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.schedule.ScheduleState;
-import freerails.model.operations.train.schedule.TrainOrder;
+import freerails.model.cargo.CargoBatchBundle;
+import freerails.model.station.Station;
+import freerails.model.train.Train;
+import freerails.model.train.schedule.ScheduleState;
+import freerails.model.train.schedule.TrainOrder;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;

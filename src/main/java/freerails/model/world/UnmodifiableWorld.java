@@ -18,17 +18,17 @@
 
 package freerails.model.world;
 
-import freerails.model.operations.cargo.Cargo;
-import freerails.model.building.EngineShop;
+import freerails.model.cargo.Cargo;
+import freerails.model.station.EngineShop;
 import freerails.model.game.*;
 import freerails.model.simulation.*;
 import freerails.model.economy.transaction.Transaction;
-import freerails.model.operations.station.Station;
+import freerails.model.station.Station;
 import freerails.model.terrain.city.City;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
-import freerails.model.operations.train.Engine;
-import freerails.model.operations.train.Train;
+import freerails.model.train.Engine;
+import freerails.model.train.Train;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;

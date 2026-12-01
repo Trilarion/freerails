@@ -26,10 +26,10 @@ import freerails.util.IdentifiableUtils;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.model.player.Player;
-import freerails.model.building.EngineShop;
-import freerails.model.operations.train.TrainTemplate;
-import freerails.model.operations.train.TrainUtils;
-import freerails.model.operations.train.TrainConstants;
+import freerails.model.station.EngineShop;
+import freerails.model.train.TrainTemplate;
+import freerails.model.train.TrainUtils;
+import freerails.model.train.motion.TrainConstants;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

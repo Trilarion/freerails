@@ -28,11 +28,11 @@ import freerails.client.renderer.map.MapRenderer;
 import freerails.client.view.FreerailsCursor;
 import freerails.client.controller.BuildMode;
 import freerails.client.controller.BuildTrackController;
-import freerails.model.operations.cargo.CargoUtils;
+import freerails.model.cargo.CargoUtils;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackType;
-import freerails.model.operations.train.Train;
+import freerails.model.train.Train;
 import freerails.model.simulation.Speed;
 import freerails.move.ChangeGameSpeedMove;
 import freerails.util.geometry.IntPoint2D;
@@ -928,7 +928,7 @@ public final class JavaFxGameplayWindow {
                 .append(world.getCargo(conversion.productCargoId()).getName()).append('\n'));
         terrainInfo.setText(terrainText.toString());
 
-        int stationId = freerails.model.operations.station.StationUtils.getStationIdAtLocation(
+        int stationId = freerails.model.station.StationUtils.getStationIdAtLocation(
                 world, modelRoot.getPlayer(), position);
         if (stationId < 0) {
             stationInfo.setText("No station at " + position + '.');

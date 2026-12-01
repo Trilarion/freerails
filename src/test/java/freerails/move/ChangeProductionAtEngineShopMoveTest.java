@@ -21,8 +21,8 @@
  */
 package freerails.move;
 
-import freerails.model.building.EngineShop;
-import freerails.model.operations.train.TrainTemplate;
+import freerails.model.station.EngineShop;
+import freerails.model.train.TrainTemplate;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 

@@ -21,8 +21,8 @@
  */
 package freerails.move;
 
-import freerails.model.operations.train.TrainConfiguration;
-import freerails.model.operations.train.TrainStop;
+import freerails.model.train.TrainConfiguration;
+import freerails.model.train.TrainStop;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.generator.DropOffAndPickupCargoMoveGenerator;

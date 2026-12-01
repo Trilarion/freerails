@@ -20,9 +20,9 @@ package freerails.client.renderer.map.detail;
 
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.motion.TrainMotion;
-import freerails.model.operations.train.motion.TrainPositionOnMap;
+import freerails.model.train.Train;
+import freerails.model.train.motion.TrainMotion;
+import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.model.world.TestTrainMotion;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;

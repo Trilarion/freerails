@@ -22,7 +22,7 @@
 package freerails.move;
 
 import freerails.util.serialization.SerializationUtils;
-import freerails.model.operations.train.Train;
+import freerails.model.train.Train;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.player.Player;

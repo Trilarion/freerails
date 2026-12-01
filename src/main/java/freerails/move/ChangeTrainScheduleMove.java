@@ -19,9 +19,9 @@
 package freerails.move;
 
 import freerails.util.IdentifiableUtils;
-import freerails.model.operations.station.Station;
-import freerails.model.operations.train.schedule.ScheduleState;
-import freerails.model.operations.train.schedule.UnmodifiableSchedule;
+import freerails.model.station.Station;
+import freerails.model.train.schedule.ScheduleState;
+import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;

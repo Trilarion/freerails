@@ -22,10 +22,10 @@
 package freerails.move.generator;
 
 import freerails.model.simulation.Time;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.TrainTemplate;
-import freerails.model.building.EngineShop;
-import freerails.model.operations.cargo.CargoConversion;
+import freerails.model.train.Train;
+import freerails.model.train.TrainTemplate;
+import freerails.model.station.EngineShop;
+import freerails.model.cargo.CargoConversion;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.move.generator.DropOffAndPickupCargoMoveGenerator;
@@ -36,9 +36,9 @@ import freerails.move.Status;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
-import freerails.model.operations.cargo.*;
-import freerails.model.operations.station.StationDemand;
-import freerails.model.operations.station.Station;
+import freerails.model.cargo.*;
+import freerails.model.station.StationDemand;
+import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackConfiguration;

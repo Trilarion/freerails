@@ -155,13 +155,14 @@ The stock valuation formula and its share-count weighting are documented in the
 Simulation-wide time primitives (`Clock`, `Time`, and `Speed`) belong to
 `freerails.model.simulation`, rather than the gameplay-specific
 `freerails.model.game` package. Train activities and motion remain under
-`freerails.model.operations.train`; their time offsets and durations use simulation
+`freerails.model.train`; their time offsets and durations use simulation
 ticks and may be fractional for smooth interpolation. `Time` represents whole tick
 boundaries.
 
-Transport model state is grouped under `freerails.model.operations`: train consists,
-schedules, activities and motion, station cargo queues, and cargo handling. Its `train`,
-`station`, and `cargo` subpackages expose those independently useful APIs. Moves that
+Transport model state is in three packages: `freerails.model.train` holds engines and
+train consists, with schedules, activities, and motion in its subpackages;
+`freerails.model.station` holds stations, their cargo supply and demand, and engine
+shops; and `freerails.model.cargo` holds cargo types, batches, and bundles. Moves that
 change this state stay in `freerails.move`; cargo delivery transactions remain in
 `freerails.model.economy.transaction` as accounting records.
 

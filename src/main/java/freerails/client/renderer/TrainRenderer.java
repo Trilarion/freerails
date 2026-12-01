@@ -18,8 +18,8 @@
 
 package freerails.client.renderer;
 
-import freerails.model.operations.train.*;
-import freerails.model.operations.train.motion.TrainPositionOnMap;
+import freerails.model.train.*;
+import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
 import freerails.util.geometry.Segment;
@@ -28,6 +28,7 @@ import freerails.model.map.PathIterator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.PathWalkerImpl;
 import freerails.model.map.PathWalker;
+import freerails.model.train.motion.TrainConstants;
 
 import java.awt.*;
 

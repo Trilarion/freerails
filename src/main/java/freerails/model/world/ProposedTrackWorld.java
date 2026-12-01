@@ -18,15 +18,15 @@
 
 package freerails.model.world;
 
-import freerails.model.building.EngineShop;
+import freerails.model.station.EngineShop;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.game.Rules;
 import freerails.model.economy.Sentiment;
-import freerails.model.operations.cargo.Cargo;
-import freerails.model.operations.station.Station;
-import freerails.model.operations.train.Engine;
-import freerails.model.operations.train.Train;
+import freerails.model.cargo.Cargo;
+import freerails.model.station.Station;
+import freerails.model.train.Engine;
+import freerails.model.train.Train;
 import freerails.model.player.Player;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Speed;

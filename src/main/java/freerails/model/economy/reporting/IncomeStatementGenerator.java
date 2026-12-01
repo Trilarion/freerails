@@ -18,7 +18,7 @@
 
 package freerails.model.economy.reporting;
 
-import freerails.model.operations.cargo.Cargo;
+import freerails.model.cargo.Cargo;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.Transaction;

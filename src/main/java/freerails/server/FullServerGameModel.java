@@ -21,7 +21,7 @@
  */
 package freerails.server;
 
-import freerails.model.operations.cargo.CargoBatchBundle;
+import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.economy.Money;
 import freerails.model.economy.Broker;
 import freerails.model.economy.Maintenance;
@@ -30,15 +30,15 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
-import freerails.model.operations.station.Station;
-import freerails.model.operations.station.StationUtils;
+import freerails.model.station.Station;
+import freerails.model.station.StationUtils;
 import freerails.model.track.NoTrackException;
 import freerails.model.track.OccupiedTracks;
-import freerails.model.operations.train.Train;
-import freerails.model.operations.train.TrainTemplate;
-import freerails.model.building.EngineShop;
-import freerails.model.operations.train.TrainUtils;
-import freerails.model.operations.train.schedule.ScheduleState;
+import freerails.model.train.Train;
+import freerails.model.train.TrainTemplate;
+import freerails.model.station.EngineShop;
+import freerails.model.train.TrainUtils;
+import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.*;
 import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;

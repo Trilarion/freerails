@@ -20,10 +20,10 @@ package freerails.model.world;
 
 import freerails.model.map.TileTransition;
 import freerails.model.map.PathOnTiles;
-import freerails.model.operations.train.TrainState;
-import freerails.model.operations.train.motion.TrainMotion;
+import freerails.model.train.motion.TrainState;
+import freerails.model.train.motion.TrainMotion;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.operations.train.TrainConstants;
+import freerails.model.train.motion.TrainConstants;
 
 import java.util.List;
 

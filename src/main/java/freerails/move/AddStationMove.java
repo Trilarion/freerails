@@ -20,7 +20,7 @@ package freerails.move;
 
 import freerails.util.IdentifiableUtils;
 import freerails.model.player.Player;
-import freerails.model.operations.station.Station;
+import freerails.model.station.Station;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import org.jetbrains.annotations.NotNull;

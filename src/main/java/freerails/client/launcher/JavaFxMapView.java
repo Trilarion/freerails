@@ -30,7 +30,7 @@ import freerails.client.controller.BuildMode;
 import freerails.client.controller.BuildTrackController;
 import freerails.client.controller.CursorController;
 import freerails.client.controller.TrackMoveProducer;
-import freerails.model.operations.station.Station;
+import freerails.model.station.Station;
 import freerails.model.player.Player;
 import freerails.model.terrain.city.City;
 import freerails.model.world.WorldMapListener;
