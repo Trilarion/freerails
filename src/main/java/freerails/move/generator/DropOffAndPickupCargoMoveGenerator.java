@@ -35,6 +35,7 @@ import freerails.move.ChangeCargoAtStationMove;
 import freerails.move.CompostMove;
 import freerails.move.Move;
 import freerails.move.UpdateTrainMove;
+import freerails.model.operations.CargoHandling;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,7 +92,7 @@ public class DropOffAndPickupCargoMoveGenerator {
                                              UnmodifiableCargoBatchBundle trainCargo,
                                              TrainConfiguration configuration) {
         this(trainId, stationId, world, player, waiting, autoConsist, trainCargo,
-                CargoUtils.prepareCargoTransfer(world, player, schedule, trainCargo, configuration,
+                CargoHandling.prepareCargoTransfer(world, player, schedule, trainCargo, configuration,
                         world.getStation(player, stationId), autoConsist));
     }
 
@@ -110,7 +111,7 @@ public class DropOffAndPickupCargoMoveGenerator {
     public DropOffAndPickupCargoMoveGenerator(int trainId, int stationId, UnmodifiableWorld world, Player player,
                                              boolean waiting, boolean autoConsist,
                                              UnmodifiableCargoBatchBundle trainCargo,
-                                             CargoUtils.CargoTransferPlan cargoTransferPlan) {
+                                             CargoHandling.CargoTransferPlan cargoTransferPlan) {
         this.player = player;
         this.trainId = trainId;
         this.stationId = stationId;

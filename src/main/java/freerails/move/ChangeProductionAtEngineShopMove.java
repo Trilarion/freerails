@@ -28,7 +28,7 @@ import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.station.EngineShop;
 import freerails.model.train.TrainTemplate;
-import freerails.model.train.TrainUtils;
+import freerails.model.operations.TrainUtils;
 import freerails.model.train.motion.TrainConstants;
 import org.jetbrains.annotations.NotNull;
 

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.station;
+package freerails.model.operations;
 
 import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
@@ -25,6 +25,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
+import freerails.model.station.Station;
 import junit.framework.TestCase;
 
 /**

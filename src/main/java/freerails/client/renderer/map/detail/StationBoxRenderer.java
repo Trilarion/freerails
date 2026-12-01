@@ -27,6 +27,7 @@ import freerails.client.util.Painter;
 import freerails.client.ModelRoot;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
+import freerails.model.operations.CargoHandling;
 
 import java.awt.*;
 import java.io.IOException;
@@ -101,7 +102,7 @@ public class StationBoxRenderer implements Painter {
                     g.drawRect(r.x, r.y, r.width, r.height);
 
                     UnmodifiableCargoBatchBundle cargoBatchBundle = station.getCargoBatchBundle();
-                    Map<CargoCategory, List<Integer>> carsLoads = CargoUtils.calculateCarLoads(world, cargoBatchBundle);
+                    Map<CargoCategory, List<Integer>> carsLoads = CargoHandling.calculateCarLoads(world, cargoBatchBundle);
                     int i = 0;
                     for (CargoCategory cargoCategory: CargoCategory.values()) {
                         int alternateWidth = (ClientConstants.MAX_WIDTH - 2 * ClientConstants.SPACING) / (carsLoads.get(cargoCategory).size() + 1);

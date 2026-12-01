@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.train;
+package freerails.model.operations;
 
 import freerails.model.simulation.Time;
 import freerails.model.cargo.Cargo;

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.station;
+package freerails.model.operations;
 
 import freerails.model.cargo.Cargo;
 import freerails.model.cargo.CargoBatch;
@@ -36,6 +36,9 @@ import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
 import freerails.util.geometry.IntRectangle;
+import freerails.model.station.Station;
+import freerails.model.station.StationDemand;
+import freerails.model.station.StationSupply;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;

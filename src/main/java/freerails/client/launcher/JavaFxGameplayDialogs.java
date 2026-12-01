@@ -31,7 +31,7 @@ import freerails.model.economy.transaction.aggregator.NetWorthAggregator;
 import freerails.model.train.Engine;
 import freerails.model.train.Train;
 import freerails.model.train.TrainTemplate;
-import freerails.model.train.TrainUtils;
+import freerails.model.operations.TrainUtils;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.player.Player;

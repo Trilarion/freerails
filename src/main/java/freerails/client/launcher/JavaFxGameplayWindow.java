@@ -928,7 +928,7 @@ public final class JavaFxGameplayWindow {
                 .append(world.getCargo(conversion.productCargoId()).getName()).append('\n'));
         terrainInfo.setText(terrainText.toString());
 
-        int stationId = freerails.model.station.StationUtils.getStationIdAtLocation(
+        int stationId = freerails.model.operations.StationUtils.getStationIdAtLocation(
                 world, modelRoot.getPlayer(), position);
         if (stationId < 0) {
             stationInfo.setText("No station at " + position + '.');

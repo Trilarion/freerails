@@ -18,7 +18,7 @@
 
 package freerails.move.generator;
 
-import freerails.model.station.StationUtils;
+import freerails.model.operations.StationUtils;
 import freerails.model.train.Train;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.UnmodifiableSchedule;

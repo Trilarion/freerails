@@ -22,7 +22,7 @@
 package freerails.move.generator;
 
 import freerails.model.track.*;
-import freerails.model.station.StationUtils;
+import freerails.model.operations.StationUtils;
 import freerails.model.train.motion.*;
 import freerails.move.*;
 
@@ -32,6 +32,7 @@ import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.train.*;
 import freerails.model.map.PositionOnTrack;
+import freerails.model.operations.TrainUtils;
 
 import java.io.Serial;
 import java.util.*;

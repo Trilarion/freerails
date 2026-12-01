@@ -16,13 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.train;
+package freerails.model.operations;
 
 import freerails.model.cargo.CargoBatchBundle;
-import freerails.model.cargo.CargoUtils;
 import freerails.model.cargo.ImmutableCargoBatchBundle;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
-import freerails.model.station.StationUtils;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
@@ -30,6 +28,8 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.train.Train;
+import freerails.model.train.TrainConfiguration;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -75,7 +75,7 @@ public final class TrainStop {
      * @param plan the cargo transfer
      */
     public record CargoTransfer(int stationId, boolean waiting, boolean autoConsist,
-                                UnmodifiableCargoBatchBundle trainCargoBefore, CargoUtils.CargoTransferPlan plan)
+                                UnmodifiableCargoBatchBundle trainCargoBefore, CargoHandling.CargoTransferPlan plan)
             implements Change {
     }
 
@@ -233,7 +233,7 @@ public final class TrainStop {
      */
     private void loadAndUnloadCargo(int stationId, boolean waiting, boolean autoConsist) {
         UnmodifiableCargoBatchBundle cargoBefore = new ImmutableCargoBatchBundle(resultingCargo);
-        CargoUtils.CargoTransferPlan plan = CargoUtils.prepareCargoTransfer(world, player, resultingSchedule,
+        CargoHandling.CargoTransferPlan plan = CargoHandling.prepareCargoTransfer(world, player, resultingSchedule,
                 resultingCargo, resultingConfiguration, world.getStation(player, stationId), autoConsist);
         changes.add(new CargoTransfer(stationId, waiting, autoConsist, cargoBefore, plan));
         resultingCargo = new CargoBatchBundle(plan.trainAfter());

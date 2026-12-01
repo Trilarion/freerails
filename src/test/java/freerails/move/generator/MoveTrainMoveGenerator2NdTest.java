@@ -45,6 +45,7 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.World;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.train.motion.TrainState;
+import freerails.model.operations.TrainUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;

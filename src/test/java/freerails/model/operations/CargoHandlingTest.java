@@ -16,12 +16,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.cargo;
+package freerails.model.operations;
 
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
+import freerails.model.cargo.Cargo;
+import freerails.model.cargo.CargoBatch;
+import freerails.model.cargo.CargoBatchBundle;
+import freerails.model.cargo.CargoCategory;
+import freerails.model.cargo.WagonLoad;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -30,7 +35,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /** Tests cargo utility calculations. */
-public class CargoUtilsTest extends TestCase {
+public class CargoHandlingTest extends TestCase {
 
     /**
      * Tests car loads are grouped by category and partial loads are omitted.
@@ -55,7 +60,7 @@ public class CargoUtilsTest extends TestCase {
         bundle.addCargo(new CargoBatch(90, new IntPoint2D(1, 0), new Time(1), 0),
                 1);
 
-        Map<CargoCategory, List<Integer>> carLoads = CargoUtils.calculateCarLoads(world, bundle);
+        Map<CargoCategory, List<Integer>> carLoads = CargoHandling.calculateCarLoads(world, bundle);
 
         assertEquals(List.of(), carLoads.get(CargoCategory.MAIL));
         assertEquals(List.of(90), carLoads.get(CargoCategory.BULK_FREIGHT));

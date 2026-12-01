@@ -34,6 +34,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.train.*;
 import freerails.model.map.PathOnTiles;
+import freerails.model.operations.TrainUtils;
 
 import java.util.Objects;
 import java.io.Serial;

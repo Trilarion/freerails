@@ -16,13 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.train;
+package freerails.model.operations;
 
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
-import freerails.model.station.StationUtils;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.track.explorer.FlatTrackExplorer;
@@ -40,6 +39,8 @@ import freerails.model.map.MapConstants;
 import freerails.model.cargo.WagonLoad;
 import freerails.model.train.motion.TrainState;
 import freerails.model.train.motion.TrainConstants;
+import freerails.model.train.Train;
+import freerails.model.train.TrainConfiguration;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

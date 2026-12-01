@@ -162,8 +162,10 @@ boundaries.
 Transport model state is in three packages: `freerails.model.train` holds engines and
 train consists, with schedules, activities, and motion in its subpackages;
 `freerails.model.station` holds stations, their cargo supply and demand, and engine
-shops; and `freerails.model.cargo` holds cargo types, batches, and bundles. Moves that
-change this state stay in `freerails.move`; cargo delivery transactions remain in
+shops; and `freerails.model.cargo` holds cargo types, batches, and bundles. These packages
+do not read the world. Logic that does, such as a train stopping at a station and
+cargo handling, is in `freerails.model.operations`. Moves that change this state
+stay in `freerails.move`; cargo delivery transactions remain in
 `freerails.model.economy.transaction` as accounting records.
 
 ### Client/server design

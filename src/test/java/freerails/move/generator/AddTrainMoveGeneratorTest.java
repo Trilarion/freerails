@@ -38,6 +38,7 @@ import freerails.model.train.*;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.PathOnTiles;
+import freerails.model.operations.TrainUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
