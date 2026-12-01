@@ -19,4 +19,4 @@
 /**
  * Generates player-facing financial summaries from economy state.
  */
-package freerails.model.economy.reporting;
+package freerails.model.finance.reporting;

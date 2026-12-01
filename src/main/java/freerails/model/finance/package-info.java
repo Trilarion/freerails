@@ -16,20 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy.transaction.aggregator;
-
-import freerails.model.economy.transaction.Transaction;
-import org.jetbrains.annotations.NotNull;
-
-/** Determines whether a transaction contributes to an aggregation. */
-@FunctionalInterface
-public interface AggregationCondition {
-
-    /**
-     * Tests whether the supplied transaction should be included.
-     *
-     * @param transaction transaction to check
-     * @return {@code true} when the transaction contributes to the aggregate
-     */
-    boolean acceptable(@NotNull Transaction transaction);
-}
+/**
+ * Calculates the finances of players over the game world: the broker's stock and bond
+ * dealings, maintenance costs, asset and equity statistics, and stock prices. Transaction
+ * aggregation is in the {@code aggregator} subpackage, financial report generators are in the
+ * {@code reporting} subpackage.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ */
+package freerails.model.finance;

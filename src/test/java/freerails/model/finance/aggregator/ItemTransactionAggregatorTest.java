@@ -19,14 +19,14 @@
 /*
  *
  */
-package freerails.model.economy;
+package freerails.model.finance.aggregator;
 
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.Money;
 import junit.framework.TestCase;
 
 import java.util.Arrays;

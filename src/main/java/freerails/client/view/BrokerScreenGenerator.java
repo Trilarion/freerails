@@ -23,7 +23,7 @@
 
 package freerails.client.view;
 
-import freerails.model.economy.reporting.BrokerReport;
+import freerails.model.finance.reporting.BrokerReport;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 

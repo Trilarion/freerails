@@ -19,7 +19,7 @@
 /*
  *
  */
-package freerails.model.economy.transaction.aggregator;
+package freerails.model.finance.aggregator;
 
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.*;

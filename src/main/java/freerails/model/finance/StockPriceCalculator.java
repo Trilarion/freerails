@@ -19,16 +19,19 @@
 /*
  *
  */
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.economy.transaction.ItemTransaction;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
-import freerails.model.economy.transaction.aggregator.NetWorthAggregator;
-import freerails.model.economy.transaction.aggregator.TransactionAggregator;
+import freerails.model.finance.aggregator.FinancialDataAggregator;
+import freerails.model.finance.aggregator.NetWorthAggregator;
+import freerails.model.finance.aggregator.TransactionAggregator;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.Money;
+import freerails.model.economy.StockPrice;
 
 /**
  * Calculates the stock price for each of the players.

@@ -32,6 +32,7 @@ import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.transaction.TransactionUtils;
+import freerails.model.finance.StockPriceCalculator;
 import junit.framework.TestCase;
 
 /**

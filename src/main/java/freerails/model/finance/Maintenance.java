@@ -16,14 +16,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
+import freerails.model.finance.aggregator.ItemsTransactionAggregator;
 import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.Money;
 
 /**
  * Calculates the yearly maintenance costs of a player's track, stations, and trains.

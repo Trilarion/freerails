@@ -19,10 +19,9 @@
 /*
  *
  */
-package freerails.model.economy.transaction.aggregator;
+package freerails.model.finance.aggregator;
 
 import freerails.model.economy.transaction.Transaction;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
 import freerails.move.AddPlayerMove;
 import freerails.move.Move;
 import freerails.move.Status;

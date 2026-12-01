@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.TransactionCategory;
@@ -29,6 +29,7 @@ import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.Money;
 import junit.framework.TestCase;
 
 import java.util.Set;

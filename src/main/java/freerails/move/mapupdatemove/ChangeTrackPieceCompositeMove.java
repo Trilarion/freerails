@@ -29,7 +29,7 @@ import freerails.model.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 import freerails.util.geometry.IntRectangle;
-import freerails.model.economy.Statistics;
+import freerails.model.finance.Statistics;
 import java.io.Serial;
 import java.util.Arrays;
 import java.util.Objects;

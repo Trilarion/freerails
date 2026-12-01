@@ -23,8 +23,8 @@ package freerails.server;
 
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.economy.Money;
-import freerails.model.economy.Broker;
-import freerails.model.economy.Maintenance;
+import freerails.model.finance.Broker;
+import freerails.model.finance.Maintenance;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.simulation.Clock;

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy.transaction.aggregator;
+package freerails.model.finance.aggregator;
 
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;

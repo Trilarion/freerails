@@ -16,15 +16,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
-import freerails.model.economy.transaction.aggregator.TransactionAggregator;
+import freerails.model.finance.aggregator.ItemsTransactionAggregator;
+import freerails.model.finance.aggregator.TransactionAggregator;
 import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.track.TrackType;
+import freerails.model.economy.Money;
+import freerails.model.economy.StockPrice;
 
 /** Computes asset, loan, and equity statistics over a supplied time interval. */
 public class Statistics {

@@ -19,8 +19,8 @@
 package freerails.client.launcher;
 
 import freerails.client.ClientConstants;
-import freerails.model.economy.reporting.BalanceSheetGenerator;
-import freerails.model.economy.reporting.IncomeStatementGenerator;
+import freerails.model.finance.reporting.BalanceSheetGenerator;
+import freerails.model.finance.reporting.IncomeStatementGenerator;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.move.AddPlayerMove;

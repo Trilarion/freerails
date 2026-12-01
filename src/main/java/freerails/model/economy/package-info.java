@@ -17,10 +17,10 @@
  */
 
 /**
- * Provides economic types and calculations for player accounts, transactions,
- * assets, and liabilities, the economic sentiment, and the economy's fixed values.
- * Transaction records and aggregators are defined in subpackages; financial
- * report generators are in the reporting subpackage.
+ * Provides the economic value types: money, stock prices, leaderboard details, the economic
+ * sentiment, and the economy's fixed values. Transaction records are in the
+ * {@code transaction} subpackage. Calculations over the game world are in
+ * {@code freerails.model.finance}. This package depends on no other model package.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

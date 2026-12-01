@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.transaction.Transaction;
@@ -30,6 +30,8 @@ import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.model.economy.transaction.TransactionUtils;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.Money;
 import junit.framework.TestCase;
 
 import java.util.List;

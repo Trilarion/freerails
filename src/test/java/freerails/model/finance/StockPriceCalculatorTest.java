@@ -19,14 +19,14 @@
 /*
  *
  */
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
+import freerails.model.finance.aggregator.FinancialDataAggregator;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
@@ -34,6 +34,7 @@ import freerails.model.WorldGenerator;
 import freerails.model.world.World;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.player.Player;
+import freerails.model.economy.Money;
 import junit.framework.TestCase;
 
 /**

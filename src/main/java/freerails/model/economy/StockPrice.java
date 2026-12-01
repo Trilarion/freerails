@@ -50,7 +50,7 @@ public class StockPrice {
      * @param publicShares shares held by the public
      * @param otherRRShares shares held by other railroads
      */
-    StockPrice(Money netWorth, Money profitLastYear, int publicShares, int otherRRShares) {
+    public StockPrice(Money netWorth, Money profitLastYear, int publicShares, int otherRRShares) {
         currentPrice = calculateStockPrice(netWorth, profitLastYear, publicShares, otherRRShares);
         sellPrice = calculateStockPrice(netWorth, profitLastYear, publicShares + EconomyConstants.STOCK_BUNDLE_SIZE, otherRRShares - EconomyConstants.STOCK_BUNDLE_SIZE);
         buyPrice = calculateStockPrice(netWorth, profitLastYear, publicShares - EconomyConstants.STOCK_BUNDLE_SIZE, otherRRShares + EconomyConstants.STOCK_BUNDLE_SIZE);

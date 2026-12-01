@@ -16,13 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy.reporting;
+package freerails.model.finance.reporting;
 
 import freerails.model.economy.Money;
-import freerails.model.economy.StockPriceCalculator;
+import freerails.model.finance.StockPriceCalculator;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
+import freerails.model.finance.aggregator.FinancialDataAggregator;
+import freerails.model.finance.aggregator.ItemsTransactionAggregator;
 import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;

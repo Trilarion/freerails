@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy.reporting;
+package freerails.model.finance.reporting;
 
 import freerails.model.cargo.Cargo;
 import freerails.model.economy.Money;

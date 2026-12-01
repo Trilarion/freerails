@@ -16,9 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy.reporting;
+package freerails.model.finance.reporting;
 
-import freerails.model.economy.Statistics;
+import freerails.model.finance.Statistics;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;

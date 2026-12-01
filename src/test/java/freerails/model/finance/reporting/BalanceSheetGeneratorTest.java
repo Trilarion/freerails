@@ -19,10 +19,9 @@
 /*
  *
  */
-package freerails.model.economy.reporting;
+package freerails.model.finance.reporting;
 
 import freerails.model.player.Player;
-import freerails.model.economy.reporting.BalanceSheetGenerator;
 import freerails.move.AddPlayerMove;
 import freerails.move.Move;
 import freerails.move.Status;

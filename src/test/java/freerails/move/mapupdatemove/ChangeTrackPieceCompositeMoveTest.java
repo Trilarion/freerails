@@ -37,7 +37,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.*;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
-import freerails.model.economy.Statistics;
+import freerails.model.finance.Statistics;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;

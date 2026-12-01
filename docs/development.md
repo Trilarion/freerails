@@ -146,9 +146,11 @@ persistence implementations belong to `freerails.io.savegame`, while the server-
 state remains outside
 scenario configuration and is handled by game setup or save-game persistence.
 
-Economic value types, account and transaction state, and transaction aggregation belong
-under `freerails.model.economy`. Financial report generators belong in its
-`reporting` subpackage.
+Economic value types belong under `freerails.model.economy` and transaction records
+under `freerails.model.economy.transaction`. Calculations over the game world, such as
+the broker, maintenance, statistics, and stock prices, belong under
+`freerails.model.finance`, transaction aggregation in its `aggregator` subpackage, and
+financial report generators in its `reporting` subpackage.
 The stock valuation formula and its share-count weighting are documented in the
 `StockPrice` class Javadoc; keep that as the reference when changing stock-pricing behavior.
 

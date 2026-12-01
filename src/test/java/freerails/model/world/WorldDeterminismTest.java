@@ -21,7 +21,7 @@ package freerails.model.world;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
-import freerails.model.economy.reporting.BalanceSheetGenerator;
+import freerails.model.finance.reporting.BalanceSheetGenerator;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;

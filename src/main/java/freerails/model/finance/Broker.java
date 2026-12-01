@@ -16,15 +16,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy;
+package freerails.model.finance;
 
 import freerails.model.economy.transaction.BondItemTransaction;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
-import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
+import freerails.model.finance.aggregator.FinancialDataAggregator;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.economy.transaction.TransactionUtils;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.Money;
+import freerails.model.economy.StockPrice;
 
 import java.util.ArrayList;
 import java.util.Collections;

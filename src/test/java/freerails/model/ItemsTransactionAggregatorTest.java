@@ -25,7 +25,7 @@ import freerails.model.economy.*;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
+import freerails.model.finance.aggregator.ItemsTransactionAggregator;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
 import freerails.model.world.World;

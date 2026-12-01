@@ -18,7 +18,7 @@
 
 package freerails.move.generator;
 
-import freerails.model.economy.Broker;
+import freerails.model.finance.Broker;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;

@@ -21,7 +21,7 @@ package freerails.server;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.TransactionUtils;
-import freerails.model.economy.Broker;
+import freerails.model.finance.Broker;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.transaction.Transaction;
