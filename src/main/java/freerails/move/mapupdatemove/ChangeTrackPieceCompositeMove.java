@@ -22,7 +22,6 @@
  */
 package freerails.move.mapupdatemove;
 
-import freerails.model.economy.TransactionUtils;
 import freerails.model.world.*;
 import freerails.move.*;
 import freerails.model.game.Rules;
@@ -30,6 +29,7 @@ import freerails.model.player.Player;
 import org.jetbrains.annotations.NotNull;
 
 import freerails.util.geometry.IntRectangle;
+import freerails.model.economy.Statistics;
 import java.io.Serial;
 import java.util.Arrays;
 import java.util.Objects;
@@ -105,7 +105,7 @@ public final class ChangeTrackPieceCompositeMove extends CompositeMove implement
         Rules rules = world.getRules();
 
         if (rules.mustStayConnectedToExistingTrack()) {
-            if (TransactionUtils.hasAnyTrackBeenBuilt(world, player)
+            if (Statistics.hasAnyTrackBeenBuilt(world, player)
                     && getMove(0) instanceof ChangeTrackPieceMove a
                     && getMove(1) instanceof ChangeTrackPieceMove b) {
                 if (a.trackPieceBefore() == null && b.trackPieceBefore() == null) {

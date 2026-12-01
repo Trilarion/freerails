@@ -19,7 +19,6 @@
 package freerails.move.generator;
 
 import freerails.model.MapFixtureFactory2;
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
@@ -113,7 +112,7 @@ public class TrackBookkeepingTest extends TestCase {
         Money before = world.getCurrentBalance(player);
         apply(new UpgradeTrackMoveGenerator(from, expensive.getId(), player).generate(world));
         long difference = expensive.getPurchasingPrice().amount() - standard.getPurchasingPrice().amount();
-        assertEquals(Money.subtract(before, new Money(difference * length / ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE)),
+        assertEquals(Money.subtract(before, new Money(difference * length / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE)),
                 world.getCurrentBalance(player));
         assertBookkeepingMatchesMap();
 
@@ -180,7 +179,7 @@ public class TrackBookkeepingTest extends TestCase {
         int length = world.getTile(first).trackPiece().trackConfiguration().getLength();
         Money beforeStation = world.getCurrentBalance(player);
         apply(new AddStationMoveGenerator(first, station.getId(), player).generate(world));
-        long difference = (1_000_000 - 10_000) * (long) length / ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE;
+        long difference = (1_000_000 - 10_000) * (long) length / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
         assertEquals(Money.subtract(beforeStation, new Money(difference + 2000)), world.getCurrentBalance(player));
         assertBookkeepingMatchesMap();
 

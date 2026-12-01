@@ -19,7 +19,7 @@
 /*
  *
  */
-package freerails.model.game;
+package freerails.model.economy;
 
 import freerails.util.Identifiable;
 import org.jetbrains.annotations.NotNull;

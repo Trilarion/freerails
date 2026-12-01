@@ -19,7 +19,6 @@
 package freerails.model.economy;
 
 import freerails.model.MapFixtureFactory2;
-import freerails.model.ModelConstants;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
@@ -30,6 +29,7 @@ import freerails.move.Status;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
+import freerails.model.economy.transaction.TransactionUtils;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -39,7 +39,7 @@ import java.util.List;
  */
 public class BrokerTest extends TestCase {
 
-    private static final int BUNDLE = ModelConstants.STOCK_BUNDLE_SIZE;
+    private static final int BUNDLE = EconomyConstants.STOCK_BUNDLE_SIZE;
 
     private World world;
     private Player player;
@@ -95,7 +95,7 @@ public class BrokerTest extends TestCase {
         assertTrue(Broker.checkIssueBond(world, player).isEmpty());
         Money before = world.getCurrentBalance(player);
         apply(new IssueBondMoveGenerator(player).generate(world));
-        assertEquals(Money.add(before, ModelConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(player));
+        assertEquals(Money.add(before, EconomyConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(player));
 
         setBalance(Money.ZERO);
         assertEquals("You can't afford that!", Broker.checkRepayBond(world, player).orElseThrow());
@@ -129,7 +129,7 @@ public class BrokerTest extends TestCase {
         apply(new RepayBondMoveGenerator(player).generate(world));
 
         assertEquals(List.of(3.0), Broker.outstandingBondRates(world, player));
-        assertEquals(Money.divide(Money.multiply(ModelConstants.BOND_VALUE_ISSUE, 3), 100),
+        assertEquals(Money.divide(Money.multiply(EconomyConstants.BOND_VALUE_ISSUE, 3), 100),
                 Broker.yearlyBondInterest(world, player));
     }
 

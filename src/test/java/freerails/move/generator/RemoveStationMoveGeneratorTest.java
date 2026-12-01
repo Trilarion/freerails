@@ -19,7 +19,7 @@
 package freerails.move.generator;
 
 import freerails.move.generator.TrackMoveGenerator;
-import freerails.model.economy.TransactionUtils;
+import freerails.model.economy.transaction.TransactionUtils;
 import freerails.model.operations.cargo.CargoBatchBundle;
 import freerails.model.operations.station.Station;
 import freerails.model.operations.train.Train;

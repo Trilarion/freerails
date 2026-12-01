@@ -27,11 +27,11 @@ import freerails.move.AddPlayerMove;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.model.economy.*;
-import freerails.model.ModelConstants;
 import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.transaction.TransactionUtils;
 import junit.framework.TestCase;
 
 /**
@@ -106,7 +106,7 @@ public class FinancialDataAggregatorTest extends TestCase {
         assertEquals(0, aggregator.treasuryStock());
 
         int treasuryStock = 10000;
-        int totalStock = ModelConstants.IPO_SIZE;
+        int totalStock = EconomyConstants.IPO_SIZE;
         int publicStock = totalStock - treasuryStock;
         Transaction transaction = TransactionUtils.buyOrSellStock(0, treasuryStock, new Money(5), world.getClock().getCurrentTime());
         world.addTransaction(player, transaction);
@@ -147,7 +147,7 @@ public class FinancialDataAggregatorTest extends TestCase {
      */
     public void testTotalShares() {
         FinancialDataAggregator fdg = new FinancialDataAggregator(world, player);
-        int expected = ModelConstants.IPO_SIZE;
+        int expected = EconomyConstants.IPO_SIZE;
         assertEquals(expected, fdg.totalShares());
     }
 
@@ -164,12 +164,12 @@ public class FinancialDataAggregatorTest extends TestCase {
 
         FinancialDataAggregator aggregator = new FinancialDataAggregator(world, player);
         aggregator.aggregate();
-        assertEquals(ModelConstants.IPO_SIZE + 25, aggregator.totalShares());
+        assertEquals(EconomyConstants.IPO_SIZE + 25, aggregator.totalShares());
         assertEquals(2, aggregator.getBonds());
         assertEquals(300, aggregator.getStockInRRs()[world.getPlayerIndex(player.getId())]);
 
         aggregator.aggregate();
-        assertEquals(ModelConstants.IPO_SIZE + 25, aggregator.totalShares());
+        assertEquals(EconomyConstants.IPO_SIZE + 25, aggregator.totalShares());
         assertEquals(2, aggregator.getBonds());
         assertEquals(300, aggregator.getStockInRRs()[world.getPlayerIndex(player.getId())]);
 
@@ -178,7 +178,7 @@ public class FinancialDataAggregatorTest extends TestCase {
                 player.getId(), 50, Money.ZERO, currentTime));
         world.addTransaction(player, TransactionUtils.issueBond(5, currentTime));
         aggregator.aggregate();
-        assertEquals(ModelConstants.IPO_SIZE + 30, aggregator.totalShares());
+        assertEquals(EconomyConstants.IPO_SIZE + 30, aggregator.totalShares());
         assertEquals(3, aggregator.getBonds());
         assertEquals(350, aggregator.getStockInRRs()[world.getPlayerIndex(player.getId())]);
     }
@@ -222,13 +222,13 @@ public class FinancialDataAggregatorTest extends TestCase {
                 player.getId(), 30, Money.ZERO, end));
 
         aggregator.aggregate();
-        assertEquals(ModelConstants.IPO_SIZE + 20, aggregator.totalShares());
+        assertEquals(EconomyConstants.IPO_SIZE + 20, aggregator.totalShares());
         assertEquals(1, aggregator.getBonds());
         assertEquals(2, aggregator.getStockInRRs()[world.getPlayerIndex(player.getId())]);
         int[] stockInThisRRs = aggregator.getStockInThisRRs();
         assertEquals(2, stockInThisRRs[world.getPlayerIndex(player.getId())]);
         assertEquals(20, stockInThisRRs[holderIndex]);
-        assertEquals(ModelConstants.IPO_SIZE - 2, aggregator.sharesHeldByPublic());
+        assertEquals(EconomyConstants.IPO_SIZE - 2, aggregator.sharesHeldByPublic());
 
         world.addTransaction(holder, TransactionUtils.buyOrSellStock(
                 player.getId(), 5, Money.ZERO, start));

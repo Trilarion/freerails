@@ -18,7 +18,6 @@
 
 package freerails.model.operations.train;
 
-import freerails.model.ModelConstants;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -85,7 +84,7 @@ public record TrainConfiguration(int engineId, List<Integer> wagonTypes) impleme
      * Returns the train length in map-distance units, including its engine.
      */
     public int getLength() {
-        return (1 + wagonTypes.size()) * ModelConstants.WAGON_LENGTH;
+        return (1 + wagonTypes.size()) * TrainConstants.WAGON_LENGTH;
     }
 
     /**

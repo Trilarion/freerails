@@ -17,7 +17,7 @@
  */
 
 /**
- * Defines gameplay rules and sentiment values.
+ * Defines the gameplay rules of a game.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

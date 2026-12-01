@@ -18,8 +18,9 @@
 
 /**
  * Provides economic types and calculations for player accounts, transactions,
- * assets, and liabilities. Transaction records and aggregators are defined in
- * subpackages; financial report generators are in the reporting subpackage.
+ * assets, and liabilities, the economic sentiment, and the economy's fixed values.
+ * Transaction records and aggregators are defined in subpackages; financial
+ * report generators are in the reporting subpackage.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

@@ -39,7 +39,6 @@ import freerails.network.command.CommandToClient;
 import freerails.network.command.ResyncWorldCommandToClient;
 import freerails.network.command.RequestWorldCommandToServer;
 import freerails.network.command.SetWorldCommandToClient;
-import freerails.model.ModelConstants;
 import freerails.model.simulation.Speed;
 import freerails.util.geometry.IntPoint2D;
 import freerails.server.FreerailsGameServer;
@@ -47,6 +46,7 @@ import freerails.server.persistence.ScenarioSource;
 import freerails.server.ServerGameModel;
 import freerails.server.TestSaveGamesManager;
 import freerails.util.net.Connection;
+import freerails.model.economy.EconomyConstants;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -266,7 +266,7 @@ public class FreerailsGameServerTest extends TestCase {
                 clients[0].sendObject(new IssueBondMoveGenerator(other));
                 assertTrue(awaitStatus(clients[0]).isSuccess());
 
-                assertEquals(Money.add(senderBalance, ModelConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
+                assertEquals(Money.add(senderBalance, EconomyConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
                 assertEquals(otherBalance, world.getCurrentBalance(other));
 
                 // Moves only the server may make are rejected, including hand-made transactions.
@@ -278,7 +278,7 @@ public class FreerailsGameServerTest extends TestCase {
                         TransactionCategory.MISC_INCOME, new Money(1000), world.getClock().getCurrentTime());
                 clients[0].sendObject(new AddTransactionMove(sender, gift));
                 assertFalse(awaitStatus(clients[0]).isSuccess());
-                assertEquals(Money.add(senderBalance, ModelConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
+                assertEquals(Money.add(senderBalance, EconomyConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
 
                 // A generator that fails on the server is refused instead of ending the server update.
                 clients[0].sendObject(new AddStationMoveGenerator(new IntPoint2D(0, 0), 0, sender));

@@ -29,7 +29,7 @@ import freerails.model.operations.cargo.CargoCategory;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.simulation.Speed;
-import freerails.model.game.Sentiment;
+import freerails.model.economy.Sentiment;
 import freerails.model.simulation.Time;
 import freerails.model.operations.station.Station;
 import freerails.model.terrain.Terrain;

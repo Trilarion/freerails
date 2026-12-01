@@ -21,7 +21,6 @@
  */
 package freerails.move.generator;
 
-import freerails.model.ModelConstants;
 import freerails.model.track.*;
 import freerails.model.operations.station.StationUtils;
 import freerails.model.operations.train.motion.*;
@@ -131,7 +130,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
 
                     nextMotion = TrainUtils.stopMotion(world, trainMotion,
                             stopsHandler.getResultingTrainConfiguration().getLength(),
-                            ModelConstants.STATION_STOP_DURATION, stopsHandler.isWaitingForFullLoad());
+                            TrainConstants.STATION_STOP_DURATION, stopsHandler.isWaitingForFullLoad());
 
                     // Stop at the station and apply the stop's cargo and consist changes.
                     List<Move> moves = new LinkedList<>();

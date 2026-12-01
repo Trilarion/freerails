@@ -28,7 +28,7 @@ import freerails.model.operations.cargo.CargoConversion;
 import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.economy.Money;
 import freerails.model.game.Rules;
-import freerails.model.game.Sentiment;
+import freerails.model.economy.Sentiment;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;

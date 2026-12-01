@@ -24,6 +24,7 @@ import freerails.model.economy.transaction.aggregator.TransactionAggregator;
 import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
+import freerails.model.track.TrackType;
 
 /** Computes asset, loan, and equity statistics over a supplied time interval. */
 public class Statistics {
@@ -51,7 +52,7 @@ public class Statistics {
         Time startTime = totalTimeInterval[0];
         Time endTime = totalTimeInterval[1];
         operatingFunds = calculateOperatingFunds(world, player, startTime, endTime);
-        track = TransactionUtils.calculateTrackTotal(world, player, startTime);
+        track = calculateTrackTotal(world, player, startTime);
         stations = Money.opposite(calculateCategoryTotal(
                 world, player, totalTimeInterval, TransactionCategory.STATIONS));
         rollingStock = Money.opposite(calculateCategoryTotal(
@@ -104,6 +105,46 @@ public class Statistics {
                 transaction -> transaction.getCategory() == category);
         aggregator.aggregate();
         return aggregator.getValues()[0];
+    }
+
+    /**
+     * Tests whether the player has any positive recorded track quantity.
+     *
+     * @param world world containing the player's transactions
+     * @param player player to examine
+     * @return {@code true} if the player's net track quantity is positive
+     */
+    public static boolean hasAnyTrackBeenBuilt(UnmodifiableWorld world, Player player) {
+        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(world, player);
+        aggregator.setCategory(TransactionCategory.TRACK);
+
+        return aggregator.calculateQuantity() > 0;
+    }
+
+    /**
+     * Values the player's track holdings from the specified start time through
+     * the current game time, using each track type's purchase price.
+     *
+     * @param world world providing track types, clock, and transactions
+     * @param player player whose track is valued
+     * @param startTime inclusive start of the transaction interval
+     * @return total value of the player's track holdings
+     */
+    static Money calculateTrackTotal(UnmodifiableWorld world, Player player, Time startTime) {
+        Time[] times = new Time[]{startTime, world.getClock().getCurrentTime().advance()};
+        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(world, player, times);
+        aggregator.setCategory(TransactionCategory.TRACK);
+        Money amount = Money.ZERO;
+
+        for (TrackType trackType: world.getTrackTypes()) {
+            aggregator.setType(trackType.getId());
+            int quantity = aggregator.calculateQuantity();
+            Money trackValue = Money.multiply(trackType.getPurchasingPrice(), quantity);
+            trackValue = Money.divide(trackValue, TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE);
+            amount = Money.add(amount, trackValue);
+        }
+
+        return amount;
     }
 
     /**

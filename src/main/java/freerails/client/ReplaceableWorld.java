@@ -22,7 +22,7 @@ import freerails.model.building.EngineShop;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.game.Rules;
-import freerails.model.game.Sentiment;
+import freerails.model.economy.Sentiment;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.operations.station.Station;
 import freerails.model.operations.train.Engine;

@@ -30,6 +30,7 @@ import freerails.model.*;
 import freerails.model.economy.Money;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.EconomyConstants;
 import junit.framework.TestCase;
 
 /**
@@ -45,8 +46,8 @@ public class BalanceSheetGeneratorTest extends TestCase {
      */
     public void testBondsFigure() {
         BalanceSheetGenerator generator = new BalanceSheetGenerator(world, player);
-        assertEquals(ModelConstants.BOND_VALUE_ISSUE, generator.total.getLoans());
-        assertEquals(ModelConstants.BOND_VALUE_ISSUE, generator.ytd.getLoans());
+        assertEquals(EconomyConstants.BOND_VALUE_ISSUE, generator.total.getLoans());
+        assertEquals(EconomyConstants.BOND_VALUE_ISSUE, generator.ytd.getLoans());
     }
 
     /**

@@ -19,9 +19,8 @@
 package freerails.server;
 
 import freerails.util.serialization.SerializationUtils;
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
-import freerails.model.economy.TransactionUtils;
+import freerails.model.economy.transaction.TransactionUtils;
 import freerails.model.economy.Broker;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.MapFixtureFactory2;
@@ -45,6 +44,7 @@ import freerails.move.Move;
 import freerails.move.UpdateStationCargoPolicyMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.EconomyConstants;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -124,7 +124,7 @@ public class FullServerGameModelTest extends TestCase {
         Money before = world.getCurrentBalance(player);
         moves.getFirst().apply(world);
         // 4% and 7% of the bond value; the repaid 6% bond pays nothing.
-        assertEquals(Money.subtract(before, Money.divide(Money.multiply(ModelConstants.BOND_VALUE_ISSUE, 11), 100)),
+        assertEquals(Money.subtract(before, Money.divide(Money.multiply(EconomyConstants.BOND_VALUE_ISSUE, 11), 100)),
                 world.getCurrentBalance(player));
         assertEquals(TransactionCategory.INTEREST_CHARGE,
                 world.getTransaction(player, world.getTransactions(player).size() - 1).getCategory());

@@ -28,6 +28,9 @@ import org.jetbrains.annotations.NotNull;
  */
 public record WagonLoad(int quantity, int cargoType) implements Comparable<WagonLoad> {
 
+    /** Number of cargo units one wagon carries. */
+    public static final int UNITS_OF_CARGO_PER_WAGON = 40;
+
     /**
      * Creates a description of a wagon's cargo quantity and cargo type.
      *

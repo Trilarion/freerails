@@ -368,7 +368,7 @@ Track bookkeeping and prices are calculated by `model.track.TrackCosts` and adde
 track moves by `TrackMoveTransactionsGenerator`. For
 every player and track type, the `TRACK` transaction quantities add up to the
 length of that type on the tiles the player owns; yearly maintenance, the
-balance-sheet track value, and `TransactionUtils.hasAnyTrackBeenBuilt` rely on
+balance-sheet track value, and `Statistics.hasAnyTrackBeenBuilt` rely on
 this. Quantities are booked on the owner of the track, also when another player
 changes it, and a change of track type moves the length from the old type to the
 new one. The acting player pays: the purchasing price and terrain construction cost

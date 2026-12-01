@@ -21,13 +21,13 @@
  */
 package freerails.model.economy.transaction.aggregator;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.*;
-import freerails.model.game.Sentiment;
+import freerails.model.economy.Sentiment;
 import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
+import freerails.model.economy.EconomyConstants;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -39,7 +39,7 @@ public class FinancialDataAggregator extends TransactionAggregator {
 
     // Indexed by world player position, not by player ID.
     private final int[] stockInRRs;
-    private int totalShares = ModelConstants.IPO_SIZE;
+    private int totalShares = EconomyConstants.IPO_SIZE;
     private int bonds;
 
     /**
@@ -94,7 +94,7 @@ public class FinancialDataAggregator extends TransactionAggregator {
     protected void clearState() {
         super.clearState();
         Arrays.fill(stockInRRs, 0);
-        totalShares = ModelConstants.IPO_SIZE;
+        totalShares = EconomyConstants.IPO_SIZE;
         bonds = 0;
     }
 

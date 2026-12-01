@@ -37,6 +37,7 @@ import freerails.util.*;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;
 import freerails.model.map.MapConstants;
+import freerails.model.economy.Sentiment;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;

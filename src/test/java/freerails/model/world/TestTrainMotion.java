@@ -21,9 +21,9 @@ package freerails.model.world;
 import freerails.model.map.TileTransition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.operations.train.TrainState;
-import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainMotion;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.operations.train.TrainConstants;
 
 import java.util.List;
 
@@ -53,7 +53,7 @@ public final class TestTrainMotion {
      */
     public static TrainMotion of(double startTime, double duration) {
         PathOnTiles path = new PathOnTiles(new IntPoint2D((int) duration, 0), List.of(TileTransition.EAST));
-        TrainMotion motion = new TrainMotion(path, ModelConstants.WAGON_LENGTH, duration, TrainState.READY);
+        TrainMotion motion = new TrainMotion(path, TrainConstants.WAGON_LENGTH, duration, TrainState.READY);
         return motion.withStartTime(startTime);
     }
 }

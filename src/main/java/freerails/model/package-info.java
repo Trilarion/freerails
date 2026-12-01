@@ -17,8 +17,8 @@
  */
 
 /**
- * Provides shared game-domain identifiers and constants. Domain objects and game
- * state are organized in this package's subpackages; {@link
+ * Root of the game domain. Domain objects and game state are organized in this
+ * package's subpackages; {@link
  * freerails.model.world.World} is the central mutable state object, with
  * {@link freerails.model.world.UnmodifiableWorld} providing its read-oriented API.
  * Not every model type has identical serialization, equality, or mutability

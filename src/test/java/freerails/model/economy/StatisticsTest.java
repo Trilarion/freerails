@@ -36,7 +36,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /** Tests financial transaction helper methods. */
-public class TransactionUtilsTest extends TestCase {
+public class StatisticsTest extends TestCase {
 
     /**
      * Tests track value uses the purchase price, quantity, and length conversion.
@@ -48,7 +48,7 @@ public class TransactionUtilsTest extends TestCase {
         world.addTransaction(player, new ItemTransaction(
                 TransactionCategory.TRACK, Money.ZERO, Time.ZERO, 250, 0));
 
-        Money trackTotal = TransactionUtils.calculateTrackTotal(world, player, Time.ZERO);
+        Money trackTotal = Statistics.calculateTrackTotal(world, player, Time.ZERO);
 
         assertEquals(new Money(1_542), trackTotal);
     }
@@ -64,7 +64,7 @@ public class TransactionUtilsTest extends TestCase {
                 TransactionCategory.TRACK, Money.ZERO, Time.ZERO, 2, 0));
 
         TestUtils.assertThrows(ArithmeticException.class,
-                () -> TransactionUtils.calculateTrackTotal(world, player, Time.ZERO));
+                () -> Statistics.calculateTrackTotal(world, player, Time.ZERO));
     }
 
     /**

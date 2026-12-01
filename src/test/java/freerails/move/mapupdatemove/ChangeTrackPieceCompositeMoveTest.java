@@ -24,7 +24,6 @@
 package freerails.move.mapupdatemove;
 
 import freerails.move.generator.TrackMoveGenerator;
-import freerails.model.economy.TransactionUtils;
 import freerails.model.world.World;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AbstractMoveTestCase;
@@ -38,6 +37,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.*;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.Statistics;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -105,7 +105,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         int numberOfTransactions = world.getTransactions(WorldGenerator.TEST_PLAYER).size();
         assertEquals(0, numberOfTransactions);
 
-        boolean hasTrackBeenBuilt = TransactionUtils.hasAnyTrackBeenBuilt(world, WorldGenerator.TEST_PLAYER);
+        boolean hasTrackBeenBuilt = Statistics.hasAnyTrackBeenBuilt(world, WorldGenerator.TEST_PLAYER);
         assertFalse("No track has been built yet.", hasTrackBeenBuilt);
         assertBuildTrackSucceeds(new IntPoint2D(0, 5), TileTransition.EAST, trackType);
 
@@ -113,7 +113,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         numberOfTransactions = world.getTransactions(WorldGenerator.TEST_PLAYER).size();
         assertTrue(0 < numberOfTransactions);
 
-        hasTrackBeenBuilt = TransactionUtils.hasAnyTrackBeenBuilt(world, WorldGenerator.TEST_PLAYER);
+        hasTrackBeenBuilt = Statistics.hasAnyTrackBeenBuilt(world, WorldGenerator.TEST_PLAYER);
         assertTrue("One track piece has been built.", hasTrackBeenBuilt);
 
         assertBuildTrackSucceeds(new IntPoint2D(1, 5), TileTransition.EAST, trackType);

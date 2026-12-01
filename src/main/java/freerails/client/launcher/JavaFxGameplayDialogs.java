@@ -21,7 +21,6 @@ package freerails.client.launcher;
 import freerails.client.ModelRootImpl;
 import freerails.client.ModelRootProperty;
 import freerails.client.MoneyFormatter;
-import freerails.model.ModelConstants;
 import freerails.model.building.EngineShop;
 import freerails.model.economy.reporting.BalanceSheetGenerator;
 import freerails.model.economy.reporting.BrokerReport;
@@ -57,6 +56,8 @@ import freerails.client.ClientConstants;
 import freerails.client.view.BrokerScreenGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.text.Templates;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.operations.train.TrainConstants;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
@@ -643,11 +644,11 @@ final class JavaFxGameplayDialogs {
                 brokerView, summary, targetPlayer, buy, sell, issueBond, repayBond);
         targetPlayer.setOnAction(event -> refresh.run());
         buy.setOnAction(event -> {
-            tradeShares(targetPlayer.getValue(), ModelConstants.STOCK_BUNDLE_SIZE);
+            tradeShares(targetPlayer.getValue(), EconomyConstants.STOCK_BUNDLE_SIZE);
             refresh.run();
         });
         sell.setOnAction(event -> {
-            tradeShares(targetPlayer.getValue(), -ModelConstants.STOCK_BUNDLE_SIZE);
+            tradeShares(targetPlayer.getValue(), -EconomyConstants.STOCK_BUNDLE_SIZE);
             refresh.run();
         });
         issueBond.setOnAction(event -> {
@@ -950,9 +951,9 @@ final class JavaFxGameplayDialogs {
                             + BrokerReport.create(world, selected).pricePerShare()
                             + "\nShares held: " + own.stockHeldInRailroads().get(playerIndex);
                     canBuy = Broker.checkShareTrade(world, player, selected.getId(),
-                            ModelConstants.STOCK_BUNDLE_SIZE).isEmpty();
+                            EconomyConstants.STOCK_BUNDLE_SIZE).isEmpty();
                     canSell = Broker.checkShareTrade(world, player, selected.getId(),
-                            -ModelConstants.STOCK_BUNDLE_SIZE).isEmpty();
+                            -EconomyConstants.STOCK_BUNDLE_SIZE).isEmpty();
                 }
             }
         } catch (IllegalStateException exception) {
@@ -1015,7 +1016,7 @@ final class JavaFxGameplayDialogs {
         Dialog<List<Integer>> dialog = new Dialog<>();
         dialog.initOwner(owner);
         dialog.setTitle("Build Train");
-        dialog.setHeaderText("Add up to " + ModelConstants.MAX_NUMBER_OF_WAGONS + " wagons");
+        dialog.setHeaderText("Add up to " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons");
         ButtonType build = new ButtonType("Queue Train", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(build, ButtonType.CANCEL);
 
@@ -1032,7 +1033,7 @@ final class JavaFxGameplayDialogs {
             }
             if (!TrainUtils.canAddWagon(consist.getItems())) {
                 showError.accept("The maximum train length is "
-                        + ModelConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
+                        + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
                 return;
             }
             consist.getItems().add(cargoSelector.getValue());

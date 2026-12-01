@@ -7,6 +7,10 @@ class freerails.model.building.EngineShop extends freerails.util.Identifiable
 record freerails.model.economy.Money
   amount: long
 
+class freerails.model.economy.Sentiment extends freerails.util.Identifiable
+  rate: double
+  name: java.lang.String
+
 class freerails.model.economy.transaction.BondItemTransaction extends freerails.model.economy.transaction.ItemTransaction
   rate: double
 
@@ -45,10 +49,6 @@ record freerails.model.game.Rules
   canConnectToOtherPlayersTracks: boolean
   mustStayConnectedToExistingTrack: boolean
   canRemoveOtherPlayersTracks: boolean
-
-class freerails.model.game.Sentiment extends freerails.util.Identifiable
-  rate: double
-  name: java.lang.String
 
 class freerails.model.map.PathOnTiles
   start: freerails.util.geometry.IntPoint2D
@@ -287,7 +287,7 @@ class freerails.model.world.World hooks readObject
   mapSize: freerails.util.geometry.IntPoint2D
   players: java.util.List<freerails.model.player.Player>
   rules: freerails.model.game.Rules
-  sentiments: java.util.SortedSet<freerails.model.game.Sentiment>
+  sentiments: java.util.SortedSet<freerails.model.economy.Sentiment>
   speed: freerails.model.simulation.Speed
   stations: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.operations.station.Station>>
   terrainTypes: java.util.SortedSet<freerails.model.terrain.Terrain>

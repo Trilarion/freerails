@@ -21,7 +21,7 @@ package freerails.model.scenario;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.simulation.Clock;
 import freerails.model.game.Rules;
-import freerails.model.game.Sentiment;
+import freerails.model.economy.Sentiment;
 import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.TerrainTile;

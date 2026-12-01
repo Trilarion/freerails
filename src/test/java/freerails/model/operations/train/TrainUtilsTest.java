@@ -19,7 +19,6 @@
 package freerails.model.operations.train;
 
 import freerails.model.simulation.Time;
-import freerails.model.ModelConstants;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.operations.cargo.CargoBatch;
 import freerails.model.operations.cargo.CargoBatchBundle;
@@ -27,6 +26,7 @@ import freerails.model.operations.cargo.CargoCategory;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
+import freerails.model.operations.cargo.WagonLoad;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -58,7 +58,7 @@ public class TrainUtilsTest extends TestCase {
         List<Integer> space = TrainUtils.spaceAvailable2(world, cargo, List.of(90));
 
         assertEquals(0, space.get(world.getCargoIndex(7)).intValue());
-        assertEquals(ModelConstants.UNITS_OF_CARGO_PER_WAGON - 10,
+        assertEquals(WagonLoad.UNITS_OF_CARGO_PER_WAGON - 10,
                 space.get(world.getCargoIndex(90)).intValue());
     }
 }

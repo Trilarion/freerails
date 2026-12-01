@@ -23,7 +23,7 @@ import freerails.model.scenario.ScenarioData;
 import freerails.model.operations.cargo.Cargo;
 import freerails.model.simulation.Clock;
 import freerails.model.game.Rules;
-import freerails.model.game.Sentiment;
+import freerails.model.economy.Sentiment;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackType;

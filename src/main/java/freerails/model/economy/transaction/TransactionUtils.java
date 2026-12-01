@@ -16,20 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.economy;
+package freerails.model.economy.transaction;
 
-import freerails.model.ModelConstants;
-import freerails.model.economy.transaction.BondItemTransaction;
-import freerails.model.economy.transaction.ItemTransaction;
-import freerails.model.economy.transaction.Transaction;
-import freerails.model.economy.transaction.TransactionCategory;
-import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.Money;
 import freerails.model.simulation.Time;
-import freerails.model.player.Player;
-import freerails.model.track.TrackType;
-import freerails.model.world.UnmodifiableWorld;
 
-/** Factory and query helpers for financial transactions. */
+/** Factory helpers for financial transactions. */
 public class TransactionUtils {
 
     /** Prevents instantiation of this utility class. */
@@ -44,7 +37,7 @@ public class TransactionUtils {
      * @return bond issuance transaction
      */
     public static BondItemTransaction issueBond(double interestRate, Time time) {
-        return new BondItemTransaction(ModelConstants.BOND_VALUE_ISSUE, time,1, interestRate);
+        return new BondItemTransaction(EconomyConstants.BOND_VALUE_ISSUE, time,1, interestRate);
     }
 
     /**
@@ -55,7 +48,7 @@ public class TransactionUtils {
      * @return bond repayment transaction
      */
     public static BondItemTransaction repayBond(double interestRate, Time time) {
-        return new BondItemTransaction(ModelConstants.BOND_VALUE_REPAY, time,-1, interestRate);
+        return new BondItemTransaction(EconomyConstants.BOND_VALUE_REPAY, time,-1, interestRate);
     }
 
     /**
@@ -86,45 +79,5 @@ public class TransactionUtils {
         // Buys another Players Stock, Uses another Category
         Money value = Money.multiply(stockPrice, -quantity);
         return new ItemTransaction(TransactionCategory.TRANSFER_STOCK, value, time, quantity, playerId);
-    }
-
-    /**
-     * Tests whether the player has any positive recorded track quantity.
-     *
-     * @param world world containing the player's transactions
-     * @param player player to examine
-     * @return {@code true} if the player's net track quantity is positive
-     */
-    public static boolean hasAnyTrackBeenBuilt(UnmodifiableWorld world, Player player) {
-        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(world, player);
-        aggregator.setCategory(TransactionCategory.TRACK);
-
-        return aggregator.calculateQuantity() > 0;
-    }
-
-    /**
-     * Values the player's track holdings from the specified start time through
-     * the current game time, using each track type's purchase price.
-     *
-     * @param world world providing track types, clock, and transactions
-     * @param player player whose track is valued
-     * @param startTime inclusive start of the transaction interval
-     * @return total value of the player's track holdings
-     */
-    public static Money calculateTrackTotal(UnmodifiableWorld world, Player player, Time startTime) {
-        Time[] times = new Time[]{startTime, world.getClock().getCurrentTime().advance()};
-        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(world, player, times);
-        aggregator.setCategory(TransactionCategory.TRACK);
-        Money amount = Money.ZERO;
-
-        for (TrackType trackType: world.getTrackTypes()) {
-            aggregator.setType(trackType.getId());
-            int quantity = aggregator.calculateQuantity();
-            Money trackValue = Money.multiply(trackType.getPurchasingPrice(), quantity);
-            trackValue = Money.divide(trackValue, ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE);
-            amount = Money.add(amount, trackValue);
-        }
-
-        return amount;
     }
 }

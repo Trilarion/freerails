@@ -19,7 +19,6 @@
 package freerails.client.renderer;
 
 import freerails.model.operations.train.*;
-import freerails.model.ModelConstants;
 import freerails.model.operations.train.motion.TrainPositionOnMap;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
@@ -83,7 +82,7 @@ public class TrainRenderer {
      * @param engine the engine
      */
     private void renderWagon(Graphics g, PathWalker pathWalker, int type, boolean engine) {
-        pathWalker.stepForward(ModelConstants.WAGON_LENGTH * 2.0 / 3.0);
+        pathWalker.stepForward(TrainConstants.WAGON_LENGTH * 2.0 / 3.0);
 
         boolean firstIteration = true;
 
@@ -119,7 +118,7 @@ public class TrainRenderer {
                 ClientConstants.TILE_PIXEL_SIZE, ClientConstants.TILE_PIXEL_SIZE, null);
 
         // The gap between wagons
-        pathWalker.stepForward(ModelConstants.WAGON_LENGTH / 3.0);
+        pathWalker.stepForward(TrainConstants.WAGON_LENGTH / 3.0);
 
         while (pathWalker.hasNext()) {
             line = pathWalker.nextSegment();

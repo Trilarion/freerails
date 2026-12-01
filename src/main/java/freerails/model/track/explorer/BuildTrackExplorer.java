@@ -18,7 +18,6 @@
 
 package freerails.model.track.explorer;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.player.Player;
@@ -44,6 +43,8 @@ import java.util.Objects;
  */
 public class BuildTrackExplorer implements Graph {
 
+    /** Preserves existing track pricing when distances are expressed in model units. */
+    private static final double TRACK_COST_PER_MODEL_UNIT = 0.3d;
     /** Cost of each model unit of track length, whether new or existing; the same as standard track. */
     private static final int DISTANCE_COST = 10000;
 
@@ -131,7 +132,7 @@ public class BuildTrackExplorer implements Graph {
         TrackType ruleB = getAppropriateTrackType(tileB);
 
         Money purchaseCost = Money.add(ruleA.getPurchasingPrice(), ruleB.getPurchasingPrice());
-        long purchaseScale = Math.round(length * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
+        long purchaseScale = Math.round(length * TRACK_COST_PER_MODEL_UNIT);
         cost += Money.multiply(purchaseCost, purchaseScale).amount();
 
         Money terrainCost = Money.add(
@@ -144,7 +145,7 @@ public class BuildTrackExplorer implements Graph {
         TrackPiece trackPiece = world.getTile(tileA).trackPiece();
         if (trackPiece == null || !trackPiece.trackType().equals(ruleA)) {
             assert trackPiece == null || !trackPiece.trackType().isStation(); // We shouldn't be upgrading a station.
-            long fixedCostScale = Math.round(MapConstants.MODEL_UNITS_PER_TILE * ModelConstants.TRACK_COST_PER_MODEL_UNIT);
+            long fixedCostScale = Math.round(MapConstants.MODEL_UNITS_PER_TILE * TRACK_COST_PER_MODEL_UNIT);
             cost += Money.multiply(ruleA.getFixedCost(), fixedCostScale).amount();
         }
         return cost;

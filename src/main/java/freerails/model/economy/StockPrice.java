@@ -18,7 +18,6 @@
 
 package freerails.model.economy;
 
-import freerails.model.ModelConstants;
 
 /**
  * Holds the calculated market and treasury prices for a company's shares.
@@ -53,10 +52,10 @@ public class StockPrice {
      */
     StockPrice(Money netWorth, Money profitLastYear, int publicShares, int otherRRShares) {
         currentPrice = calculateStockPrice(netWorth, profitLastYear, publicShares, otherRRShares);
-        sellPrice = calculateStockPrice(netWorth, profitLastYear, publicShares + ModelConstants.STOCK_BUNDLE_SIZE, otherRRShares - ModelConstants.STOCK_BUNDLE_SIZE);
-        buyPrice = calculateStockPrice(netWorth, profitLastYear, publicShares - ModelConstants.STOCK_BUNDLE_SIZE, otherRRShares + ModelConstants.STOCK_BUNDLE_SIZE);
-        treasurySellPrice = calculateStockPrice(netWorth, profitLastYear, publicShares + ModelConstants.STOCK_BUNDLE_SIZE, otherRRShares);
-        treasuryBuyPrice = calculateStockPrice(netWorth, profitLastYear, publicShares - ModelConstants.STOCK_BUNDLE_SIZE, otherRRShares);
+        sellPrice = calculateStockPrice(netWorth, profitLastYear, publicShares + EconomyConstants.STOCK_BUNDLE_SIZE, otherRRShares - EconomyConstants.STOCK_BUNDLE_SIZE);
+        buyPrice = calculateStockPrice(netWorth, profitLastYear, publicShares - EconomyConstants.STOCK_BUNDLE_SIZE, otherRRShares + EconomyConstants.STOCK_BUNDLE_SIZE);
+        treasurySellPrice = calculateStockPrice(netWorth, profitLastYear, publicShares + EconomyConstants.STOCK_BUNDLE_SIZE, otherRRShares);
+        treasuryBuyPrice = calculateStockPrice(netWorth, profitLastYear, publicShares - EconomyConstants.STOCK_BUNDLE_SIZE, otherRRShares);
     }
 
     /**

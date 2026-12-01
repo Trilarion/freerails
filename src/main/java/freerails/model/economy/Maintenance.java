@@ -18,7 +18,6 @@
 
 package freerails.model.economy;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.economy.transaction.aggregator.ItemsTransactionAggregator;
 import freerails.model.player.Player;
@@ -39,7 +38,7 @@ public final class Maintenance {
 
     /**
      * Calculates the yearly maintenance of a player's track or stations: for each track type, its
-     * yearly maintenance per {@link ModelConstants#LENGTH_OF_STRAIGHT_TRACK_PIECE} times the
+     * yearly maintenance per {@link TrackType#LENGTH_OF_STRAIGHT_TRACK_PIECE} times the
      * length the player owns.
      *
      * @param world world containing the player's track
@@ -65,7 +64,7 @@ public final class Maintenance {
             if (rightType) {
                 aggregator.setType(trackType.getId());
                 Money cost = Money.divide(Money.multiply(trackType.getYearlyMaintenance(), aggregator.calculateQuantity()),
-                        ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE);
+                        TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE);
                 amount = Money.add(amount, cost);
             }
         }
@@ -74,13 +73,13 @@ public final class Maintenance {
 
     /**
      * Calculates the yearly maintenance of a player's trains: the number of trains times
-     * {@link ModelConstants#TRAIN_MAINTENANCE_PER_YEAR}.
+     * {@link EconomyConstants#TRAIN_MAINTENANCE_PER_YEAR}.
      *
      * @param world world containing the player's trains
      * @param player the player
      * @return the yearly maintenance cost, as a positive amount
      */
     public static Money yearlyTrainMaintenance(UnmodifiableWorld world, Player player) {
-        return Money.multiply(ModelConstants.TRAIN_MAINTENANCE_PER_YEAR, world.getTrains(player).size());
+        return Money.multiply(EconomyConstants.TRAIN_MAINTENANCE_PER_YEAR, world.getTrains(player).size());
     }
 }

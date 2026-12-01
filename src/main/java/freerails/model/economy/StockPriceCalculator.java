@@ -21,7 +21,6 @@
  */
 package freerails.model.economy;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
 import freerails.model.economy.transaction.aggregator.NetWorthAggregator;
@@ -62,7 +61,7 @@ public class StockPriceCalculator {
             int playerId = world.getPlayer(playerIndex).getId();
             Money profitLastYear;
             if (isFirstYear(playerId)) {
-                profitLastYear = ModelConstants.FIRST_YEAR_PROFIT;
+                profitLastYear = EconomyConstants.FIRST_YEAR_PROFIT;
             } else {
                 profitLastYear = profitsLastYear(playerId);
             }

@@ -21,7 +21,6 @@
  */
 package freerails.model.operations.train.motion;
 
-import freerails.model.ModelConstants;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.operations.train.TrainState;
@@ -31,6 +30,7 @@ import freerails.model.operations.train.activity.Activity;
 import freerails.model.map.TileTransition;
 import freerails.model.map.PathIterator;
 import freerails.model.map.MapConstants;
+import freerails.model.operations.train.TrainConstants;
 
 import java.io.InvalidObjectException;
 import java.io.Serial;
@@ -87,7 +87,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
      */
 
     public TrainMotion(PathOnTiles path, int engineStep, int trainLength, Motion speeds) {
-        if (trainLength < ModelConstants.WAGON_LENGTH || trainLength > ModelConstants.MAX_TRAIN_LENGTH)
+        if (trainLength < TrainConstants.WAGON_LENGTH || trainLength > TrainConstants.MAX_TRAIN_LENGTH)
             throw new IllegalArgumentException();
         this.path = path;
         this.speeds = speeds;

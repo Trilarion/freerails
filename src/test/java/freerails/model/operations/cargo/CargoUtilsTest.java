@@ -18,7 +18,6 @@
 
 package freerails.model.operations.cargo;
 
-import freerails.model.ModelConstants;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
@@ -50,9 +49,9 @@ public class CargoUtilsTest extends TestCase {
 
         CargoBatchBundle bundle = new CargoBatchBundle();
         bundle.addCargo(new CargoBatch(7, IntPoint2D.ZERO, new Time(0), 0),
-                ModelConstants.UNITS_OF_CARGO_PER_WAGON - 1);
+                WagonLoad.UNITS_OF_CARGO_PER_WAGON - 1);
         bundle.addCargo(new CargoBatch(90, IntPoint2D.ZERO, new Time(0), 0),
-                ModelConstants.UNITS_OF_CARGO_PER_WAGON - 1);
+                WagonLoad.UNITS_OF_CARGO_PER_WAGON - 1);
         bundle.addCargo(new CargoBatch(90, new IntPoint2D(1, 0), new Time(1), 0),
                 1);
 

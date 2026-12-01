@@ -18,13 +18,13 @@
 
 package freerails.model.economy;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.transaction.BondItemTransaction;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.aggregator.FinancialDataAggregator;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.model.economy.transaction.TransactionUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -43,7 +43,7 @@ public final class Broker {
     /**
      * Checks whether a player may buy (positive quantity) or sell (negative
      * quantity) shares of a railroad. Shares are traded in bundles of
-     * {@link ModelConstants#STOCK_BUNDLE_SIZE}.
+     * {@link EconomyConstants#STOCK_BUNDLE_SIZE}.
      *
      * @param world the world
      * @param player the trading player
@@ -58,29 +58,29 @@ public final class Broker {
         if (railroad.isEmpty()) {
             return Optional.of("Unknown railroad.");
         }
-        if (Math.abs(quantity) != ModelConstants.STOCK_BUNDLE_SIZE) {
-            return Optional.of("Shares are traded in bundles of " + ModelConstants.STOCK_BUNDLE_SIZE + ".");
+        if (Math.abs(quantity) != EconomyConstants.STOCK_BUNDLE_SIZE) {
+            return Optional.of("Shares are traded in bundles of " + EconomyConstants.STOCK_BUNDLE_SIZE + ".");
         }
         int railroadIndex = world.getPlayerIndex(railroadId);
         FinancialDataAggregator own = aggregate(world, player);
 
         if (quantity < 0) {
-            if (own.getStockInRRs()[railroadIndex] < ModelConstants.STOCK_BUNDLE_SIZE) {
+            if (own.getStockInRRs()[railroadIndex] < EconomyConstants.STOCK_BUNDLE_SIZE) {
                 return Optional.of("You don't hold enough of these shares.");
             }
             return Optional.empty();
         }
 
         FinancialDataAggregator railroadData = aggregate(world, railroad.get());
-        if (railroadData.sharesHeldByPublic() < ModelConstants.STOCK_BUNDLE_SIZE) {
+        if (railroadData.sharesHeldByPublic() < EconomyConstants.STOCK_BUNDLE_SIZE) {
             return Optional.of("Not enough shares are available.");
         }
         if (railroadId == player.getId()
-                && ModelConstants.STOCK_BUNDLE_SIZE + railroadData.treasuryStock() >= railroadData.totalShares()) {
+                && EconomyConstants.STOCK_BUNDLE_SIZE + railroadData.treasuryStock() >= railroadData.totalShares()) {
             return Optional.of("Not enough shares are available.");
         }
         if (sharePrice(world, player, railroadId, quantity).amount()
-                > world.getCurrentBalance(player).amount() / ModelConstants.STOCK_BUNDLE_SIZE) {
+                > world.getCurrentBalance(player).amount() / EconomyConstants.STOCK_BUNDLE_SIZE) {
             return Optional.of("You can't afford that!");
         }
         return Optional.empty();
@@ -157,7 +157,7 @@ public final class Broker {
         if (aggregate(world, player).getBonds() <= 0) {
             return Optional.of("There are no bonds to repay.");
         }
-        if (!Money.add(world.getCurrentBalance(player), ModelConstants.BOND_VALUE_REPAY).isNonNegative()) {
+        if (!Money.add(world.getCurrentBalance(player), EconomyConstants.BOND_VALUE_REPAY).isNonNegative()) {
             return Optional.of("You can't afford that!");
         }
         return Optional.empty();
@@ -206,7 +206,7 @@ public final class Broker {
 
     /**
      * Returns the yearly interest due on the player's outstanding bonds: each
-     * bond pays its interest rate on {@link ModelConstants#BOND_VALUE_ISSUE}.
+     * bond pays its interest rate on {@link EconomyConstants#BOND_VALUE_ISSUE}.
      *
      * @param world the world
      * @param player the player
@@ -215,7 +215,7 @@ public final class Broker {
     public static Money yearlyBondInterest(UnmodifiableWorld world, Player player) {
         long interest = 0;
         for (double rate : outstandingBondRates(world, player)) {
-            interest = Math.addExact(interest, Math.round(ModelConstants.BOND_VALUE_ISSUE.amount() * rate / 100.0));
+            interest = Math.addExact(interest, Math.round(EconomyConstants.BOND_VALUE_ISSUE.amount() * rate / 100.0));
         }
         return new Money(interest);
     }

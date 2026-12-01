@@ -24,6 +24,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.world.WorldUtils;
+import freerails.model.economy.transaction.TransactionUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

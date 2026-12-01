@@ -31,6 +31,7 @@ import freerails.model.*;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.transaction.TransactionUtils;
 import junit.framework.TestCase;
 
 /**
@@ -72,7 +73,7 @@ public class BrokerScreenGeneratorTest extends TestCase {
         for (int i = 0; i < 9; i++) {
             StockPrice stockPrice = new StockPriceCalculator(world).calculate()[playerID];
             Money sharePrice = stockPrice.treasuryBuyPrice;
-            ItemTransaction stockItemTransaction = TransactionUtils.buyOrSellStock(playerID, ModelConstants.STOCK_BUNDLE_SIZE, sharePrice, world.getClock().getCurrentTime());
+            ItemTransaction stockItemTransaction = TransactionUtils.buyOrSellStock(playerID, EconomyConstants.STOCK_BUNDLE_SIZE, sharePrice, world.getClock().getCurrentTime());
             Move move = new AddTransactionMove(player, stockItemTransaction);
             Status status = move.applicable(world);
             assertTrue(status.isSuccess());

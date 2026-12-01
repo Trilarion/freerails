@@ -18,7 +18,6 @@
 
 package freerails.model.operations.cargo;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
@@ -31,6 +30,7 @@ import freerails.model.operations.train.schedule.TrainOrder;
 import freerails.model.operations.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.economy.EconomyConstants;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -65,7 +65,7 @@ public class CargoUtils {
         for (Cargo cargo : world.getCargos()) {
             int cargoId = cargo.getId();
             int carLoads = cargoBatchBundle.getAmountOfType(cargoId)
-                    / ModelConstants.UNITS_OF_CARGO_PER_WAGON;
+                    / WagonLoad.UNITS_OF_CARGO_PER_WAGON;
             List<Integer> categoryCarLoads = carLoadsByCategory.get(cargo.getCategory());
             for (int i = 0; i < carLoads; i++) {
                 categoryCarLoads.add(cargoId);
@@ -167,10 +167,10 @@ public class CargoUtils {
                         int amount = stationAfter.getAmountOfType(cargoId);
 
                         while (amount > 0) {
-                            int amount2remove = Math.min(amount, ModelConstants.UNITS_OF_CARGO_PER_WAGON);
+                            int amount2remove = Math.min(amount, WagonLoad.UNITS_OF_CARGO_PER_WAGON);
                             amount -= amount2remove;
 
-                            if (amount2remove * 2 > ModelConstants.UNITS_OF_CARGO_PER_WAGON) {
+                            if (amount2remove * 2 > WagonLoad.UNITS_OF_CARGO_PER_WAGON) {
                                 wagonsAvailable.add(new WagonLoad(amount2remove, cargoId));
                             }
                         }
@@ -241,7 +241,7 @@ public class CargoUtils {
     /**
      * Calculates what delivering cargo earns: the amount, times the logarithm of the distance
      * from the cargo's source to the delivering station, times
-     * {@link ModelConstants#CARGO_DELIVERY_EARNINGS_FACTOR}.
+     * {@link EconomyConstants#CARGO_DELIVERY_EARNINGS_FACTOR}.
      *
      * @param cargoBatch the delivered cargo batch, which knows where the cargo came from
      * @param stationLocation location of the station where the cargo is delivered
@@ -250,7 +250,7 @@ public class CargoUtils {
      */
     public static Money deliveryEarnings(CargoBatch cargoBatch, IntPoint2D stationLocation, int amount) {
         double distance = IntPoint2D.subtract(cargoBatch.sourceP(), stationLocation).norm();
-        return new Money((long) (amount * Math.log(distance) * ModelConstants.CARGO_DELIVERY_EARNINGS_FACTOR));
+        return new Money((long) (amount * Math.log(distance) * EconomyConstants.CARGO_DELIVERY_EARNINGS_FACTOR));
     }
 
     /**
@@ -260,7 +260,7 @@ public class CargoUtils {
      * @return the number of full car loads
      */
     public static int toCarLoads(int units) {
-        return units / ModelConstants.UNITS_OF_CARGO_PER_WAGON;
+        return units / WagonLoad.UNITS_OF_CARGO_PER_WAGON;
     }
 
     /**
@@ -270,6 +270,6 @@ public class CargoUtils {
      * @return the rate in car loads, including fractions
      */
     public static double toCarLoads(double units) {
-        return units / ModelConstants.UNITS_OF_CARGO_PER_WAGON;
+        return units / WagonLoad.UNITS_OF_CARGO_PER_WAGON;
     }
 }

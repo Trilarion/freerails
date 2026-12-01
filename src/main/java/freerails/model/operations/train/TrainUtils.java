@@ -18,7 +18,6 @@
 
 package freerails.model.operations.train;
 
-import freerails.model.ModelConstants;
 import freerails.model.operations.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
@@ -38,6 +37,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.MapConstants;
+import freerails.model.operations.cargo.WagonLoad;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -71,7 +71,7 @@ public final class TrainUtils {
         // First calculate the train's total capacity.
         for (Integer aConsist : consist) {
             int cargoIndex = world.getCargoIndex(aConsist);
-            spaceAvailable[cargoIndex] += ModelConstants.UNITS_OF_CARGO_PER_WAGON;
+            spaceAvailable[cargoIndex] += WagonLoad.UNITS_OF_CARGO_PER_WAGON;
         }
 
         for (int cargoIndex = 0; cargoIndex < NUM_CARGO_TYPES; cargoIndex++) {
@@ -359,24 +359,24 @@ public final class TrainUtils {
     }
 
     /**
-     * Tests whether a train has at most {@link ModelConstants#MAX_NUMBER_OF_WAGONS} wagons.
+     * Tests whether a train has at most {@link TrainConstants#MAX_NUMBER_OF_WAGONS} wagons.
      *
      * @param wagonTypes the train's wagons, one element per wagon
      * @return {@code true} if the number of wagons is allowed
      */
     public static boolean hasAllowedNumberOfWagons(Collection<?> wagonTypes) {
-        return wagonTypes.size() <= ModelConstants.MAX_NUMBER_OF_WAGONS;
+        return wagonTypes.size() <= TrainConstants.MAX_NUMBER_OF_WAGONS;
     }
 
     /**
      * Tests whether another wagon can be added to a train without exceeding
-     * {@link ModelConstants#MAX_NUMBER_OF_WAGONS}.
+     * {@link TrainConstants#MAX_NUMBER_OF_WAGONS}.
      *
      * @param wagonTypes the train's wagons, one element per wagon
      * @return {@code true} if one more wagon is allowed
      */
     public static boolean canAddWagon(Collection<?> wagonTypes) {
-        return wagonTypes.size() < ModelConstants.MAX_NUMBER_OF_WAGONS;
+        return wagonTypes.size() < TrainConstants.MAX_NUMBER_OF_WAGONS;
     }
 
     /**

@@ -33,6 +33,12 @@ import java.util.Set;
  */
 public final class TrackType extends Identifiable {
 
+    /**
+     * Length of a straight track piece, in the units of booked track quantities. A track type's
+     * purchasing price and yearly maintenance are given per this length.
+     */
+    public static final int LENGTH_OF_STRAIGHT_TRACK_PIECE = 200;
+
     private final String name;
     private final TrackCategory category;
     private final Set<TrackProperty> properties;

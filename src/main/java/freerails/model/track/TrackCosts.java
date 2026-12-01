@@ -18,7 +18,6 @@
 
 package freerails.model.track;
 
-import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
@@ -40,7 +39,7 @@ import java.util.TreeMap;
  * <p><b>Track bookkeeping.</b> For every player and track type, the {@code TRACK}
  * item-transaction quantities add up to the length of that track type on the tiles the player
  * owns. Yearly maintenance, the balance-sheet track value, and
- * {@link freerails.model.economy.TransactionUtils#hasAnyTrackBeenBuilt} rely on this. Quantity
+ * {@link freerails.model.economy.Statistics#hasAnyTrackBeenBuilt} rely on this. Quantity
  * changes are therefore booked on the owner of each tile's track, as zero-amount transactions,
  * also when another player makes the change; a change of track type moves the length from the
  * old type to the new one.
@@ -48,7 +47,7 @@ import java.util.TreeMap;
  * <p><b>Prices</b>, all charged to or refunded to the acting player:
  * <ul>
  *     <li>Added length: the track type's purchasing price per
- *     {@link ModelConstants#LENGTH_OF_STRAIGHT_TRACK_PIECE}, plus the terrain's track
+ *     {@link TrackType#LENGTH_OF_STRAIGHT_TRACK_PIECE}, plus the terrain's track
  *     construction cost.</li>
  *     <li>Removed length: half the track type's purchasing price.</li>
  *     <li>A change of track type (upgrade, station, bridge): the difference in purchasing price
@@ -169,22 +168,22 @@ public final class TrackCosts {
             Money price = world.getTrackType(added.getKey()).getPurchasingPrice();
             Money total = Money.opposite(
                     Money.divide(new Money(Math.multiplyExact(price.amount(), added.getValue())),
-                            ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE));
+                            TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE));
             charges.add(new ItemTransaction(TransactionCategory.TRACK, total, time, 0, added.getKey()));
         }
         for (Map.Entry<Integer, Integer> removed : lengthRemoved.entrySet()) {
             Money price = world.getTrackType(removed.getKey()).getPurchasingPrice();
             Money total = Money.divide(new Money(Math.multiplyExact(price.amount(), removed.getValue())),
-                    ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE);
+                    TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE);
             // You only get half the money back.
             total = Money.divide(total, 2);
             charges.add(new ItemTransaction(TransactionCategory.TRACK, total, time, 0, removed.getKey()));
         }
-        long typeChangeCost = typeChangeCostByLength / ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE;
+        long typeChangeCost = typeChangeCostByLength / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
         if (typeChangeCost != 0) {
             charges.add(new Transaction(TransactionCategory.TRACK, new Money(-typeChangeCost), time));
         }
-        long trackConstructionCost = trackConstructionCostByLength / ModelConstants.LENGTH_OF_STRAIGHT_TRACK_PIECE;
+        long trackConstructionCost = trackConstructionCostByLength / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
         if (trackConstructionCost != 0) {
             charges.add(new Transaction(TransactionCategory.TRACK, new Money(-trackConstructionCost), time));
         }

@@ -32,6 +32,7 @@ import freerails.model.operations.train.Train;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;
+import freerails.model.economy.Sentiment;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serializable;

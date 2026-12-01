@@ -16,39 +16,30 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model;
-
-import freerails.model.economy.Money;
+package freerails.model.economy;
 
 /**
- * Shared model dimensions, economic values, and gameplay limits.
+ * Fixed values of the game economy: share bundles, bonds, the first-year profit used by stock
+ * pricing, train maintenance, and the cargo delivery earnings factor.
  */
-public final class ModelConstants {
+public final class EconomyConstants {
 
+    /** Number of shares bought or sold in one stock transaction. */
     public static final int STOCK_BUNDLE_SIZE = 10000;
+    /** Number of shares a company issues when it is founded. */
+    public static final int IPO_SIZE = STOCK_BUNDLE_SIZE * 10;
     /** Default profit for a company during its first year when no prior-year history exists. */
     public static final Money FIRST_YEAR_PROFIT = new Money(100000);
-    public static final int LENGTH_OF_STRAIGHT_TRACK_PIECE = 200;
+    /** Amount a player receives when issuing one bond. */
     public static final Money BOND_VALUE_ISSUE = new Money(500000);
+    /** Amount a player pays when repaying one bond. */
     public static final Money BOND_VALUE_REPAY = new Money(-500000);
     /** Yearly maintenance cost charged per train. */
     public static final Money TRAIN_MAINTENANCE_PER_YEAR = new Money(5000);
-    /** Preserves existing track pricing when distances are expressed in the new model units. */
-    public static final double TRACK_COST_PER_MODEL_UNIT = 0.3d;
-    public static final int WAGON_LENGTH = 80;
-    public static final int MAX_NUMBER_OF_WAGONS = 6;
-    public static final int MAX_TRAIN_LENGTH = (1 + MAX_NUMBER_OF_WAGONS) * WAGON_LENGTH;
-    public static final int UNITS_OF_CARGO_PER_WAGON = 40;
-    /** How long a train stops at a station to load and unload, in the time units of train motions. */
-    public static final double STATION_STOP_DURATION = 10;
-    private static final int SHARE_BUNDLE_SIZE = 10000;
-    public static final int IPO_SIZE = SHARE_BUNDLE_SIZE * 10;
-    /**
-     * Determines how much the player gets for delivering cargo.
-     */
+    /** Determines how much the player gets for delivering cargo. */
     public static final int CARGO_DELIVERY_EARNINGS_FACTOR = 75;
 
     /** Prevents instantiation of this constants class. */
-    private ModelConstants() {
+    private EconomyConstants() {
     }
 }

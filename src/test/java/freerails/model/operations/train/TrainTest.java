@@ -18,7 +18,6 @@
 
 package freerails.model.operations.train;
 
-import freerails.model.ModelConstants;
 import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.map.TileTransition;
 import freerails.util.geometry.IntPoint2D;
@@ -187,7 +186,7 @@ public class TrainTest extends TestCase {
      */
     private static TrainMotion stationary(TrainState state, double duration) {
         PathOnTiles path = new PathOnTiles(new IntPoint2D(0, 0), List.of(TileTransition.EAST));
-        return new TrainMotion(path, ModelConstants.WAGON_LENGTH, duration, state);
+        return new TrainMotion(path, TrainConstants.WAGON_LENGTH, duration, state);
     }
 
     /**
