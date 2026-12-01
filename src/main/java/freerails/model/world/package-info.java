@@ -21,6 +21,7 @@
  * {@link UnmodifiableWorld} is the query-oriented interface used by operations such
  * as move applicability checks. Despite its name, {@code UnmodifiableWorld}
  * includes a speed-setting method and is not a strictly read-only view.
+ * {@link TerrainTile} is one cell of the map: its terrain type and optional track piece.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

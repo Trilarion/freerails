@@ -23,7 +23,7 @@ import freerails.client.TestModelRoots;
 import freerails.client.ModelRootProperty;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.world.World;

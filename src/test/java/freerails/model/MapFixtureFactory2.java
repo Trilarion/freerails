@@ -25,7 +25,7 @@ import freerails.model.terrain.Terrain;
 import freerails.move.AddPlayerMove;
 import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 

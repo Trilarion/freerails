@@ -31,7 +31,7 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Speed;
 import freerails.model.terrain.Terrain;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;

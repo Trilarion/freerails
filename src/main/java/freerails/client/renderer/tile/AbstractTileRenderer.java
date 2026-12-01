@@ -22,7 +22,7 @@
  */
 package freerails.client.renderer.tile;
 
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.terrain.Terrain;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;

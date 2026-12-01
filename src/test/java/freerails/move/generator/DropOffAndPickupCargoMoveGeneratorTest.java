@@ -40,7 +40,7 @@ import freerails.model.operations.cargo.*;
 import freerails.model.operations.station.StationDemand;
 import freerails.model.operations.station.Station;
 import freerails.model.terrain.Terrain;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;

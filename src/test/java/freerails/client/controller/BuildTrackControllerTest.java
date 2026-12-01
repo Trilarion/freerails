@@ -34,7 +34,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.game.Rules;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.move.Status;

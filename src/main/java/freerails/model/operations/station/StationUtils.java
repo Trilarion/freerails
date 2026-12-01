@@ -26,7 +26,7 @@ import freerails.model.operations.cargo.CargoConversion;
 import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.terrain.city.CityUtils;
 import freerails.model.track.TrackPiece;

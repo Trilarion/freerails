@@ -18,7 +18,7 @@
 
 package freerails.server;
 
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.terrain.city.City;
 import freerails.model.terrain.city.CityGrowth;
 import freerails.model.terrain.city.CityInitializer;

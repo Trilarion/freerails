@@ -28,7 +28,7 @@ import freerails.move.Status;
 import freerails.model.MapFixtureFactory2;
 import freerails.move.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.model.player.Player;

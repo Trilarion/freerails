@@ -32,7 +32,6 @@ import freerails.model.simulation.Speed;
 import freerails.model.game.Sentiment;
 import freerails.model.simulation.Time;
 import freerails.model.operations.station.Station;
-import freerails.model.terrain.TerrainTile;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.city.City;
 import freerails.model.track.TrackConfiguration;

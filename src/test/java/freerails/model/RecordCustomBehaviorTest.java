@@ -22,7 +22,7 @@ import freerails.model.operations.cargo.CargoConversion;
 import freerails.model.operations.cargo.CargoProduction;
 import freerails.model.game.Rules;
 import freerails.model.simulation.Time;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.operations.train.TrainTemplate;
 import junit.framework.TestCase;
 

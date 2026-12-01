@@ -22,7 +22,7 @@ import freerails.model.ModelConstants;
 import freerails.model.economy.Money;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackConfiguration;

@@ -26,7 +26,7 @@ import freerails.model.operations.train.Train;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.world.World;

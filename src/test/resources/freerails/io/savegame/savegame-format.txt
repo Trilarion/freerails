@@ -233,10 +233,6 @@ enum freerails.model.terrain.TerrainCategory
   INDUSTRY
   RESOURCE
 
-record freerails.model.terrain.TerrainTile
-  trackPiece: freerails.model.track.TrackPiece
-  terrainTypeId: int
-
 class freerails.model.terrain.city.City extends freerails.util.Identifiable
   location: freerails.util.geometry.IntPoint2D
   name: java.lang.String
@@ -274,6 +270,10 @@ class freerails.model.track.TrackType extends freerails.util.Identifiable
   validTrackConfigurations: java.util.Set<java.lang.String>
   yearlyMaintenance: freerails.model.economy.Money
 
+record freerails.model.world.TerrainTile
+  trackPiece: freerails.model.track.TrackPiece
+  terrainTypeId: int
+
 class freerails.model.world.World hooks readObject
   cityGrowthEnabled: boolean
   currentSentimentId: int
@@ -283,7 +283,7 @@ class freerails.model.world.World hooks readObject
   currentBalance: java.util.Map<java.lang.Integer, freerails.model.economy.Money>
   engineShops: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.building.EngineShop>>
   engines: java.util.SortedSet<freerails.model.operations.train.Engine>
-  map: freerails.model.terrain.TerrainTile[]
+  map: freerails.model.world.TerrainTile[]
   mapSize: freerails.util.geometry.IntPoint2D
   players: java.util.List<freerails.model.player.Player>
   rules: freerails.model.game.Rules

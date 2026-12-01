@@ -21,7 +21,7 @@ package freerails.model.track;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
 import freerails.model.terrain.Terrain;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.util.graph.PathFinderStatus;

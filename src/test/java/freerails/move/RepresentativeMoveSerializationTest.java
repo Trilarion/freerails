@@ -27,7 +27,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
 import freerails.model.operations.station.Station;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.operations.train.Train;

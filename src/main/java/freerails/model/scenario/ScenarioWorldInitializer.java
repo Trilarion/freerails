@@ -21,7 +21,7 @@ package freerails.model.scenario;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainAtLocation;
 import freerails.model.terrain.TerrainCategory;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.terrain.TerrainUtils;
 import freerails.model.terrain.city.CityInitializer;
 import freerails.model.world.World;

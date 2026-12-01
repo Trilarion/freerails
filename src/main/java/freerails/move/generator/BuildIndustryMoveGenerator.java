@@ -23,7 +23,7 @@ import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.terrain.TerrainUtils;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
 import freerails.move.CompostMove;

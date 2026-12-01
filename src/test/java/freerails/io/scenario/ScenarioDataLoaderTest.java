@@ -24,7 +24,7 @@ import freerails.model.scenario.ScenarioData;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.scenario.ScenarioWorldInitializer;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;

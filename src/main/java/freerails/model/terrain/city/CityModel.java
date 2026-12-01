@@ -20,7 +20,7 @@ package freerails.model.terrain.city;
 
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;

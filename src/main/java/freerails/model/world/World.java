@@ -36,7 +36,6 @@ import freerails.model.operations.train.TrainConfiguration;
 import freerails.util.*;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainTile;
 import freerails.model.map.MapConstants;
 import org.jetbrains.annotations.NotNull;
 

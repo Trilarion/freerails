@@ -20,7 +20,7 @@ package freerails.move.mapupdatemove;
 
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;

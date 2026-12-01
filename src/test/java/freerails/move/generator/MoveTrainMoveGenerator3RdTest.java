@@ -33,7 +33,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import junit.framework.TestCase;
 
 /**

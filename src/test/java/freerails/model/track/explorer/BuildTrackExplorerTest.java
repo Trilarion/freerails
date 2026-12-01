@@ -36,6 +36,7 @@ import freerails.model.map.PositionOnTrack;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import freerails.model.map.TileTransition;
+import freerails.model.world.TerrainTile;
 import junit.framework.TestCase;
 
 import java.io.File;

@@ -27,7 +27,7 @@ import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackPiece;
 import org.jetbrains.annotations.NotNull;
 

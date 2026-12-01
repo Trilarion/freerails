@@ -27,7 +27,7 @@ import freerails.model.operations.train.schedule.ScheduleState;
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.simulation.Time;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;

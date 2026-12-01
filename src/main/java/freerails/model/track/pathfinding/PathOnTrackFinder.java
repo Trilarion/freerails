@@ -28,7 +28,7 @@ import freerails.util.graph.AStarPathFinder;
 import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.map.PositionOnTrack;
 import org.tinylog.Logger;

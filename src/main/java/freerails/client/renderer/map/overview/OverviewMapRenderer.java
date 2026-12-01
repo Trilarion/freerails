@@ -37,7 +37,7 @@ import freerails.client.renderer.map.MapRenderer;
 import freerails.util.color.ARGBColor;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.model.terrain.TerrainTile;
+import freerails.model.world.TerrainTile;
 
 import java.awt.*;
 import java.awt.geom.AffineTransform;
