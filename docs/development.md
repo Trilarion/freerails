@@ -103,6 +103,37 @@ Within `util`, each package may depend only on the packages listed for it:
 - `util.net`: socket `Connection` and `ServerSocketAcceptor`; `util.serialization`.
 - `util.json`: JSON files and Gson adapters; the `util` root and `util.color`.
 
+Within `model`, the packages form three layers: game elements, which do not read the
+world; the world, which holds all game elements; and activities, which read and change
+the world. Each package may depend only on the packages listed for it:
+
+- `model` (root): package documentation only; nothing.
+- Game elements:
+  - `simulation` (`Clock`, `Time`, and `Speed`), `player`, `map` (tile grid geometry
+    and paths over tiles), `economy` (money, stock prices, and economic constants), and
+    `train.schedule`: nothing.
+  - `cargo`: `economy`, `simulation`.
+  - `economy.transaction` (transaction records): `cargo`, `economy`, `simulation`.
+  - `terrain` (terrain types and cities): `cargo`, `economy`.
+  - `track` (track pieces, configurations, and types): `economy`, `map`, `terrain`.
+  - `train.activity`: `simulation`.
+  - `train.motion`: `map`, `simulation`, `train.activity`.
+  - `train` (engines, trains, and consists): `cargo`, `economy`, `map`, `simulation`,
+    `track`, and its subpackages.
+  - `station` (stations and engine shops): `cargo`, `map`, `train`.
+  - `game` (the game rules): `track`.
+- `world` (`World`, its views, and the map cells): all game-element packages.
+- Activities, each of which may use `world` and all game-element packages, and also:
+  - `routing` (paths along existing track): nothing else.
+  - `construction` (where new track, stations, and industries may be built, and what
+    they cost): `routing`.
+  - `city` (city development): nothing else.
+  - `operations` (train stops, cargo handling, and station logic): `routing`, `city`.
+  - `finance.aggregator` (transaction aggregation): nothing else.
+  - `finance` (broker, maintenance, statistics, and stock prices): `finance.aggregator`.
+  - `finance.reporting` (financial reports): `finance`, `finance.aggregator`.
+  - `scenario` (scenario data and the initial world): all other activities.
+
 JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
 `freerails.client`. No other package may use them, not even for simple value types such
 as `Rectangle`, `Point`, or `Color`: use `IntPoint2D` and `IntRectangle` from
@@ -110,9 +141,12 @@ as `Rectangle`, `Point`, or `Color`: use `IntPoint2D` and `IntRectangle` from
 types inside the client.
 
 There are no cycles between these packages. Code in `src/test` and `src/tools` may use
-any package. No test checks these rules automatically; review the imports between
-top-level packages from time to time and fix new violations rather than extending this
-list.
+any package. `freerails.PackageDependencyTest` checks the rules of this section on the
+sources in `src/main/java`: the dependencies between top-level packages and within `util`
+and `model`, the use of JavaFX and AWT, and the libraries `util` uses. A reference counts
+when code names a class fully qualified, including imports, or a Javadoc `@link`, `@see`,
+or `@throws` does. The test holds its own copy of these lists, so change both together,
+and fix new violations rather than extending the lists.
 
 Further notes:
 
