@@ -41,7 +41,7 @@ import java.util.TreeMap;
  * <p><b>Track bookkeeping.</b> For every player and track type, the {@code TRACK}
  * item-transaction quantities add up to the length of that track type on the tiles the player
  * owns. Yearly maintenance, the balance-sheet track value, and
- * {@link freerails.model.finance.Statistics#hasAnyTrackBeenBuilt} rely on this. Quantity
+ * {@code Statistics.hasAnyTrackBeenBuilt} rely on this. Quantity
  * changes are therefore booked on the owner of each tile's track, as zero-amount transactions,
  * also when another player makes the change; a change of track type moves the length from the
  * old type to the new one.
