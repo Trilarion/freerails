@@ -35,7 +35,7 @@ import freerails.model.train.schedule.TrainOrder;
 import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.map.TileTransition;
-import freerails.model.track.OccupiedTracks;
+import freerails.model.operations.OccupiedTracks;
 import freerails.model.world.World;
 import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;

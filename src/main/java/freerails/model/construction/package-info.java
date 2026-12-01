@@ -17,9 +17,10 @@
  */
 
 /**
- * Implements path finding over the track network on top of the A* search in
- * {@code freerails.util.graph}.
+ * Plans and prices new track, stations, and industries on the game world: where they may be
+ * built, which track type to use on each terrain, the search for a path of new track, and the
+ * bookkeeping and charges for track changes.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-package freerails.model.track.pathfinding;
+package freerails.model.construction;

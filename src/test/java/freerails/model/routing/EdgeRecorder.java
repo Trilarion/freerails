@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.model.routing;
 
 import freerails.util.graph.Graph;
 
@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * Records the edges that a track explorer reports, in order, so tests can compare them.
  */
-final class EdgeRecorder {
+public final class EdgeRecorder {
 
     /**
      * Prevents instantiation of this helper class.
@@ -41,7 +41,7 @@ final class EdgeRecorder {
      * @param positions encoded positions whose edges are listed
      * @return one line per edge
      */
-    static List<String> edges(Graph explorer, Iterable<Integer> positions) {
+    public static List<String> edges(Graph explorer, Iterable<Integer> positions) {
         List<String> lines = new ArrayList<>();
         for (int position : positions) {
             explorer.forEachEdge(position, (to, cost) -> lines.add(position + " -> " + to + " : " + cost));
@@ -55,7 +55,7 @@ final class EdgeRecorder {
      * @param lines the edge lines
      * @return the number of lines and a hash of their text
      */
-    static String fingerprint(List<String> lines) {
+    public static String fingerprint(List<String> lines) {
         return lines.size() + "/" + String.join("\n", lines).hashCode();
     }
 }

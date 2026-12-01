@@ -23,7 +23,7 @@ import java.util.Objects;
 import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
 import freerails.model.map.TileTransition;
-import freerails.model.track.BuildTrackStrategy;
+import freerails.model.construction.BuildTrackStrategy;
 import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
 

@@ -33,7 +33,7 @@ import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.operations.StationUtils;
 import freerails.model.track.NoTrackException;
-import freerails.model.track.OccupiedTracks;
+import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.Train;
 import freerails.model.train.TrainTemplate;
 import freerails.model.station.EngineShop;

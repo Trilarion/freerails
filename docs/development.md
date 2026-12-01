@@ -367,7 +367,7 @@ pieces if `canRemoveOtherPlayersTracks` is set; changing its track type
 may remove a station. The track-piece calculations behind track moves live in
 `TrackPiece`; `TrackMoveGenerator` builds the moves from them.
 
-Track bookkeeping and prices are calculated by `model.track.TrackCosts` and added to
+Track bookkeeping and prices are calculated by `model.construction.TrackCosts` and added to
 track moves by `TrackMoveTransactionsGenerator`. For
 every player and track type, the `TRACK` transaction quantities add up to the
 length of that type on the tiles the player owns; yearly maintenance, the

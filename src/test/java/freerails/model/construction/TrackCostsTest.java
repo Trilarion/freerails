@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track;
+package freerails.model.construction;
 
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
@@ -28,6 +28,11 @@ import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.track.TrackCategory;
+import freerails.model.track.TrackConfiguration;
+import freerails.model.track.TrackPiece;
+import freerails.model.track.TrackProperty;
+import freerails.model.track.TrackType;
 import junit.framework.TestCase;
 
 import java.util.EnumSet;

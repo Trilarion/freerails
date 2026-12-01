@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.model.routing;
 
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.TileTransition;

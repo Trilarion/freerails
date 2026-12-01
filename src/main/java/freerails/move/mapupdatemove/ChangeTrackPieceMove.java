@@ -32,6 +32,7 @@ import freerails.model.track.TrackPiece;
 import org.jetbrains.annotations.NotNull;
 
 import freerails.util.geometry.IntRectangle;
+import freerails.model.construction.PlacementRules;
 import java.io.Serial;
 import java.util.Objects;
 import java.util.Optional;
@@ -185,7 +186,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
 
             // Check for overlapping stations.
             if (trackPieceAfter.trackType().isStation()) {
-                TrackOverlapResult overlapResult = TrackUtils.checkForOverlap(world, location, trackPieceAfter);
+                TrackOverlapResult overlapResult = PlacementRules.checkForOverlap(world, location, trackPieceAfter);
                 if (!overlapResult.isSuccess()) {
                     return Status.fail(overlapResult.message());
                 }
@@ -193,7 +194,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
 
         }
 
-        if (!TrackUtils.noDiagonalTrackConflictsForChange(location, trackPieceBefore, trackPieceAfter, world)) {
+        if (!PlacementRules.noDiagonalTrackConflictsForChange(location, trackPieceBefore, trackPieceAfter, world)) {
             return Status.fail("Illegal track configuration - diagonal conflict");
         }
 

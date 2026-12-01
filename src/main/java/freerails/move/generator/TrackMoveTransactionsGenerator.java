@@ -21,7 +21,7 @@ package freerails.move.generator;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.player.Player;
 import freerails.model.simulation.Time;
-import freerails.model.track.TrackCosts;
+import freerails.model.construction.TrackCosts;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
 import freerails.move.CompositeMove;

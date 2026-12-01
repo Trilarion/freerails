@@ -16,14 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.model.construction;
 
 import freerails.model.economy.Money;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
-import freerails.model.track.BuildTrackStrategy;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
@@ -32,6 +31,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.graph.EdgeConsumer;
 import freerails.util.graph.Graph;
 import freerails.model.map.MapConstants;
+import freerails.model.routing.GridDistance;
 
 import java.util.Objects;
 

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.model.routing;
 
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.TileTransition;
@@ -26,7 +26,7 @@ import freerails.util.geometry.IntPoint2D;
  * Estimates path costs between tiles of the eight-direction track grid, for the explorers'
  * {@link freerails.util.graph.Graph#estimateCost estimates}.
  */
-final class GridDistance {
+public final class GridDistance {
 
     /**
      * Prevents instantiation of this utility class.
@@ -46,7 +46,7 @@ final class GridDistance {
      * @param diagonalCost least cost of a diagonal step
      * @return the estimate
      */
-    static long estimate(int from, int to, long straightCost, long diagonalCost) {
+    public static long estimate(int from, int to, long straightCost, long diagonalCost) {
         IntPoint2D a = new PositionOnTrack(from).getLocation();
         IntPoint2D b = new PositionOnTrack(to).getLocation();
         long dx = Math.abs(a.x() - b.x());
@@ -61,7 +61,7 @@ final class GridDistance {
      *
      * @return straight step length
      */
-    static double straightLength() {
+    public static double straightLength() {
         return TileTransition.NORTH.getLength();
     }
 
@@ -70,7 +70,7 @@ final class GridDistance {
      *
      * @return diagonal step length
      */
-    static double diagonalLength() {
+    public static double diagonalLength() {
         return TileTransition.NORTH_EAST.getLength();
     }
 }

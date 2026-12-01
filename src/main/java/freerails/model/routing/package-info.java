@@ -17,9 +17,9 @@
  */
 
 /**
- * Provides {@link freerails.util.graph.Graph} implementations over track positions: existing
- * track, and the track a player could build.
+ * Finds the way along existing track: a {@link freerails.util.graph.Graph} over positions on the
+ * track network, path finding on it, and the next step a train takes towards its target.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-package freerails.model.track.explorer;
+package freerails.model.routing;

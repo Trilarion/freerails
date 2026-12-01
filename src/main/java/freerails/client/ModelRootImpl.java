@@ -21,7 +21,7 @@ package freerails.client;
 import freerails.client.receiver.MoveChainFork;
 import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.player.Player;
-import freerails.model.track.BuildTrackStrategy;
+import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.WorldMapListener;
 import freerails.move.Move;

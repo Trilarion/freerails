@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track;
+package freerails.model.construction;
 
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.ItemTransaction;
@@ -26,6 +26,8 @@ import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.track.TrackPiece;
+import freerails.model.track.TrackType;
 
 import java.util.ArrayList;
 import java.util.List;

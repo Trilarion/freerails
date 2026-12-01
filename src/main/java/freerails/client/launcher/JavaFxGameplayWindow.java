@@ -29,7 +29,7 @@ import freerails.client.view.FreerailsCursor;
 import freerails.client.controller.BuildMode;
 import freerails.client.controller.BuildTrackController;
 import freerails.model.cargo.CargoUtils;
-import freerails.model.track.BuildTrackStrategy;
+import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackType;
 import freerails.model.train.Train;

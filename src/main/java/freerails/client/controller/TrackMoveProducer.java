@@ -34,6 +34,8 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
+import freerails.model.construction.BuildTrackStrategy;
+import freerails.model.construction.PlacementRules;
 
 import java.util.Objects;
 import java.util.Collection;
@@ -141,14 +143,14 @@ public class TrackMoveProducer {
         switch (getBuildMode()) {
             case UPGRADE_TRACK: {
                 // Upgrade the tiles if necessary; stations and other players' track are never upgraded.
-                if (TrackUtils.shouldUpgradeTrack(world, player, from, ruleIDs[0])) {
+                if (PlacementRules.shouldUpgradeTrack(world, player, from, ruleIDs[0])) {
                     Status status = upgradeTrack(from, ruleIDs[0]);
                     if (!status.isSuccess()) {
                         return status;
                     }
                 }
                 IntPoint2D point = IntPoint2D.add(from, trackVector.getD());
-                if (TrackUtils.shouldUpgradeTrack(world, player, point, ruleIDs[1])) {
+                if (PlacementRules.shouldUpgradeTrack(world, player, point, ruleIDs[1])) {
                     Status status = upgradeTrack(point, ruleIDs[1]);
                     if (!status.isSuccess()) {
                         return status;

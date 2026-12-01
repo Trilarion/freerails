@@ -19,13 +19,12 @@
 /*
  *
  */
-package freerails.model.track.explorer;
+package freerails.model.construction;
 
 import freerails.io.GsonManager;
 import freerails.model.terrain.*;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.model.track.explorer.BuildTrackExplorer;
 import freerails.move.generator.TrackMoveGenerator;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.Status;
@@ -37,6 +36,9 @@ import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import freerails.model.map.TileTransition;
 import freerails.model.world.TerrainTile;
+import freerails.model.routing.EdgeCursor;
+import freerails.model.routing.EdgeRecorder;
+import freerails.model.routing.EstimateAssertions;
 import junit.framework.TestCase;
 
 import java.io.File;

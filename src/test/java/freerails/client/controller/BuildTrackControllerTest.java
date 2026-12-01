@@ -26,7 +26,7 @@ import freerails.client.TestModelRoots;
 import freerails.client.controller.*;
 import freerails.client.ModelRootProperty;
 import freerails.model.MapFixtureFactory2;
-import freerails.model.track.BuildTrackStrategy;
+import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.track.TrackType;
 import freerails.move.MoveExecutor;
 import freerails.move.SimpleMoveExecutor;

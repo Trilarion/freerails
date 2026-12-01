@@ -31,6 +31,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.track.TrackPiece;
+import freerails.model.construction.PlacementRules;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -124,7 +125,7 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
-        Optional<String> refusal = StationUtils.checkStationPlacement(world, location);
+        Optional<String> refusal = PlacementRules.checkStationPlacement(world, location);
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
         }

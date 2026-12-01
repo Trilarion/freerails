@@ -19,7 +19,7 @@
 /*
  *
  */
-package freerails.model.track.pathfinding;
+package freerails.model.routing;
 
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;

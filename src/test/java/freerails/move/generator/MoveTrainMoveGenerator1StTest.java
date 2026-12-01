@@ -24,8 +24,7 @@ package freerails.move.generator;
 import freerails.client.controller.TrackMoveProducer;
 import freerails.client.controller.StationBuilder;
 import freerails.client.ClientProperties;
-import freerails.model.track.OccupiedTracks;
-import freerails.model.track.TrackUtils;
+import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
@@ -41,6 +40,7 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.MapConstants;
+import freerails.model.routing.TrackRouting;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -301,18 +301,18 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
 
         IntPoint2D target = new IntPoint2D();
         TileTransition expected = TileTransition.NORTH_EAST;
-        assertEquals(expected, TrackUtils.findNextStep(world, positionOnTrack, target));
+        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
         positionOnTrack.move(expected);
         expected = TileTransition.EAST;
-        assertEquals(expected, TrackUtils.findNextStep(world, positionOnTrack, target));
+        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
         positionOnTrack.move(expected);
 
         expected = TileTransition.SOUTH_EAST;
-        assertEquals(expected, TrackUtils.findNextStep(world, positionOnTrack, target));
+        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
         positionOnTrack.move(expected);
 
         expected = TileTransition.SOUTH;
-        assertEquals(expected, TrackUtils.findNextStep(world, positionOnTrack, target));
+        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
         positionOnTrack.move(expected);
     }
 

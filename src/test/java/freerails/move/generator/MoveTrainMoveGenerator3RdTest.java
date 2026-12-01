@@ -24,7 +24,6 @@ package freerails.move.generator;
 import freerails.client.controller.TrackMoveProducer;
 import freerails.client.controller.StationBuilder;
 import freerails.client.ClientProperties;
-import freerails.model.track.TrackUtils;
 import freerails.move.MoveExecutor;
 import freerails.move.Status;
 import freerails.move.SimpleMoveExecutor;
@@ -34,6 +33,7 @@ import freerails.model.map.PositionOnTrack;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.model.world.TerrainTile;
+import freerails.model.routing.TrackRouting;
 import junit.framework.TestCase;
 
 /**
@@ -91,7 +91,7 @@ public class MoveTrainMoveGenerator3RdTest extends TestCase {
         PositionOnTrack positionOnTrack = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST.getOpposite());
         for (int i = 0; i < expectedPath.length; i++) {
             TileTransition expected = expectedPath[i];
-            TileTransition actual = TrackUtils.findNextStep(world, positionOnTrack, target1);
+            TileTransition actual = TrackRouting.findNextStep(world, positionOnTrack, target1);
             assertEquals(String.valueOf(i), expected, actual);
             positionOnTrack.move(expected);
         }

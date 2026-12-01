@@ -30,8 +30,8 @@ import freerails.move.generator.TrackMoveGenerator;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.RemoveStationCompositeMove;
 import freerails.client.util.SoundManager;
-import freerails.model.track.pathfinding.*;
-import freerails.model.track.BuildTrackStrategy;
+import freerails.model.routing.*;
+import freerails.model.construction.BuildTrackStrategy;
 import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.Move;
 import freerails.move.Status;
@@ -41,6 +41,7 @@ import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
+import freerails.model.construction.TrackPathFinder;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

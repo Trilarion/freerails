@@ -24,7 +24,7 @@ import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
-import freerails.model.track.explorer.FlatTrackExplorer;
+import freerails.model.routing.FlatTrackExplorer;
 import freerails.model.train.motion.CompositeMotion;
 import freerails.model.train.motion.ConstantAccelerationMotion;
 import freerails.model.train.motion.Motion;

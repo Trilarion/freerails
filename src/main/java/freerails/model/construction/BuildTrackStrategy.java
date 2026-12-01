@@ -21,10 +21,12 @@
  *
  */
 
-package freerails.model.track;
+package freerails.model.construction;
 
 import freerails.model.terrain.Terrain;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.model.track.TrackCategory;
+import freerails.model.track.TrackType;
 
 import java.util.Objects;
 import java.util.ArrayList;
@@ -76,7 +78,7 @@ public class BuildTrackStrategy {
      * @return the generated terrain-to-track strategy
      */
     public static BuildTrackStrategy getMultipleRuleInstance(Iterable<Integer> ruleIDs, UnmodifiableWorld world) {
-        Map<Integer, Integer> rules = TrackUtils.generateRules(ruleIDs, world);
+        Map<Integer, Integer> rules = generateRules(ruleIDs, world);
         return new BuildTrackStrategy(rules);
     }
 
@@ -89,10 +91,10 @@ public class BuildTrackStrategy {
      */
     public static BuildTrackStrategy getDefault(UnmodifiableWorld world) {
         Collection<Integer> allowable = new ArrayList<>();
-        allowable.add(TrackUtils.getCheapest(TrackCategory.TRACK, world));
-        allowable.add(TrackUtils.getCheapest(TrackCategory.BRIDGE, world));
-        allowable.add(TrackUtils.getCheapest(TrackCategory.TUNNEL, world));
-        return new BuildTrackStrategy(TrackUtils.generateRules(allowable, world));
+        allowable.add(getCheapest(TrackCategory.TRACK, world));
+        allowable.add(getCheapest(TrackCategory.BRIDGE, world));
+        allowable.add(getCheapest(TrackCategory.TUNNEL, world));
+        return new BuildTrackStrategy(generateRules(allowable, world));
     }
 
     /**
@@ -105,4 +107,49 @@ public class BuildTrackStrategy {
         return rules.getOrDefault(terrainId, -1);
     }
 
+
+    /**
+     * Finds the ID of the least expensive track type in a category.
+     *
+     * @param category category to search
+     * @param world world supplying track types
+     * @return ID of the cheapest matching type, or {@code null} if none exists
+     */
+    private static Integer getCheapest(TrackCategory category, UnmodifiableWorld world) {
+        TrackType cheapest = null;
+        Integer cheapestID = null;
+        for (TrackType trackType: world.getTrackTypes()) {
+            if (trackType.getCategory() == category) {
+                if (null == cheapest || cheapest.getPurchasingPrice().compareTo(trackType.getPurchasingPrice()) > 0) {
+                    cheapest = trackType;
+                    cheapestID = trackType.getId();
+                }
+            }
+        }
+        return cheapestID;
+    }
+
+    /**
+     * Selects the first buildable candidate type for each terrain.
+     *
+     * @param allowable candidate type IDs in preference order
+     * @param world world supplying terrains and track types
+     * @return map from terrain ID to selected track type ID
+     */
+    private static Map<Integer, Integer> generateRules(Iterable<Integer> allowable, UnmodifiableWorld world) {
+
+        Map<Integer, Integer> newRules = new HashMap<>();
+        for (Terrain terrainType: world.getTerrains()) {
+            for (Integer rule : allowable) {
+                if (null != rule) {
+                    TrackType trackType = world.getTrackType(rule);
+                    if (trackType.canBuildOnThisTerrainType(terrainType.getCategory())) {
+                        newRules.put(terrainType.getId(), rule);
+                        break;
+                    }
+                }
+            }
+        }
+        return newRules;
+    }
 }

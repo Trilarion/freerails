@@ -33,6 +33,8 @@ import freerails.model.map.TileTransition;
 import freerails.model.train.*;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.operations.TrainUtils;
+import freerails.model.routing.TrackRouting;
+import freerails.model.operations.OccupiedTracks;
 
 import java.io.Serial;
 import java.util.*;
@@ -235,7 +237,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         PositionOnTrack currentPosition = currentMotion.getFinalPosition();
         // Find targets
         IntPoint2D targetPoint = TrainUtils.getTargetLocation(world, player, trainId);
-        return TrackUtils.findNextStep(world, currentPosition, targetPoint);
+        return TrackRouting.findNextStep(world, currentPosition, targetPoint);
     }
 
 }

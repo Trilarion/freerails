@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.model.routing;
 
 import freerails.util.graph.Graph;
 
@@ -27,7 +27,7 @@ import java.util.NoSuchElementException;
 /**
  * Steps through the edges of one vertex of a graph at a time, so tests can check them in order.
  */
-final class EdgeCursor {
+public final class EdgeCursor {
 
     private final Graph graph;
     private final List<int[]> edges = new ArrayList<>();
@@ -38,7 +38,7 @@ final class EdgeCursor {
      *
      * @param graph the graph
      */
-    EdgeCursor(Graph graph) {
+    public EdgeCursor(Graph graph) {
         this.graph = graph;
     }
 
@@ -47,7 +47,7 @@ final class EdgeCursor {
      *
      * @param vertex the vertex
      */
-    void setPosition(int vertex) {
+    public void setPosition(int vertex) {
         edges.clear();
         index = -1;
         graph.forEachEdge(vertex, (to, cost) -> edges.add(new int[]{to, cost}));
@@ -58,7 +58,7 @@ final class EdgeCursor {
      *
      * @return {@code true} if one does
      */
-    boolean hasNextEdge() {
+    public boolean hasNextEdge() {
         return index + 1 < edges.size();
     }
 
@@ -67,7 +67,7 @@ final class EdgeCursor {
      *
      * @throws NoSuchElementException if no edge remains
      */
-    void nextEdge() {
+    public void nextEdge() {
         if (!hasNextEdge()) {
             throw new NoSuchElementException();
         }
@@ -79,7 +79,7 @@ final class EdgeCursor {
      *
      * @return encoded vertex
      */
-    int getVertexConnectedByEdge() {
+    public int getVertexConnectedByEdge() {
         return edges.get(index)[0];
     }
 
@@ -88,7 +88,7 @@ final class EdgeCursor {
      *
      * @return the cost
      */
-    int getEdgeCost() {
+    public int getEdgeCost() {
         return edges.get(index)[1];
     }
 }

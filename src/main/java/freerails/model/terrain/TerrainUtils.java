@@ -18,12 +18,8 @@
 
 package freerails.model.terrain;
 
-import freerails.util.IdentifiableUtils;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.util.geometry.IntPoint2D;
 
 import java.util.List;
-import java.util.Optional;
 
 /** Utility methods for selecting terrain types. */
 public class TerrainUtils {
@@ -77,25 +73,5 @@ public class TerrainUtils {
         }
 
         return type;
-    }
-
-    /**
-     * Checks whether an industry of a terrain type can be built at a location: the location must
-     * be on the map and the terrain type must exist and have an industry build cost.
-     *
-     * @param world world to check in
-     * @param location where the industry would be built, or {@code null}
-     * @param terrainId terrain type of the industry
-     * @return the reason why the industry cannot be built, or empty if it can
-     */
-    public static Optional<String> checkIndustryBuild(UnmodifiableWorld world, IntPoint2D location, int terrainId) {
-        if (location == null || !world.boundsContain(location)) {
-            return Optional.of("Select a valid map tile before building an industry.");
-        }
-        if (!IdentifiableUtils.containsId(terrainId, world.getTerrains())
-                || world.getTerrain(terrainId).getIndustryBuildCost() == null) {
-            return Optional.of("This industry cannot be built.");
-        }
-        return Optional.empty();
     }
 }

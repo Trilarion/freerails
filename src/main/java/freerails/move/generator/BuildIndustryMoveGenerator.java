@@ -22,7 +22,6 @@ import freerails.model.economy.Money;
 import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
-import freerails.model.terrain.TerrainUtils;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
@@ -31,6 +30,7 @@ import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.move.mapupdatemove.ChangeTileMove;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.construction.PlacementRules;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -65,7 +65,7 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
-        Optional<String> refusal = TerrainUtils.checkIndustryBuild(world, location, terrainId);
+        Optional<String> refusal = PlacementRules.checkIndustryBuild(world, location, terrainId);
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
         }

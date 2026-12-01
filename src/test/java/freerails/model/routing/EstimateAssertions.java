@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track.explorer;
+package freerails.model.routing;
 
 import freerails.util.graph.Graph;
 import junit.framework.Assert;
@@ -24,7 +24,7 @@ import junit.framework.Assert;
 /**
  * Checks the estimates of track explorers.
  */
-final class EstimateAssertions {
+public final class EstimateAssertions {
 
     /**
      * Prevents instantiation of this helper class.
@@ -42,7 +42,7 @@ final class EstimateAssertions {
      * @param target encoded target position
      * @return the number of edges checked
      */
-    static int assertConsistent(Graph explorer, Iterable<Integer> positions, int target) {
+    public static int assertConsistent(Graph explorer, Iterable<Integer> positions, int target) {
         Assert.assertEquals(0, explorer.estimateCost(target, target));
         int[] edges = {0};
         for (int position : positions) {

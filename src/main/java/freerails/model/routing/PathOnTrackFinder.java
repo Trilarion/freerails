@@ -19,13 +19,12 @@
 /*
  *
  */
-package freerails.model.track.pathfinding;
+package freerails.model.routing;
 
 import freerails.util.graph.IncrementalPathFinder;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
 import freerails.util.graph.AStarPathFinder;
-import freerails.model.track.explorer.FlatTrackExplorer;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.TerrainTile;

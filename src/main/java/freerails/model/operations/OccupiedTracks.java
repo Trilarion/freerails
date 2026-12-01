@@ -16,12 +16,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.track;
+package freerails.model.operations;
 
 import freerails.model.simulation.Time;
 import freerails.model.train.Train;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
+import freerails.model.track.TrackPiece;
+import freerails.model.track.TrackSection;
 
 import java.util.*;
 
@@ -94,6 +96,20 @@ public class OccupiedTracks {
      */
     public boolean isFull(UnmodifiableWorld world, TrackSection trackSection) {
         Integer trains = occupiedTrackSections.get(trackSection);
-        return trains != null && trains >= TrackUtils.trackCapacity(world, trackSection);
+        return trains != null && trains >= trackCapacity(world, trackSection);
+    }
+
+    /**
+     * Returns how many trains can use a track section at once: two if the track on both of its
+     * tiles is double track, otherwise one.
+     *
+     * @param world world containing the track
+     * @param trackSection the track section
+     * @return the number of trains that fit on the section
+     */
+    private static int trackCapacity(UnmodifiableWorld world, TrackSection trackSection) {
+        TrackPiece trackPieceA = world.getTile(trackSection.tileA()).trackPiece();
+        TrackPiece trackPieceB = world.getTile(trackSection.tileB()).trackPiece();
+        return trackPieceA.trackType().isDouble() && trackPieceB.trackType().isDouble() ? 2 : 1;
     }
 }

@@ -28,7 +28,7 @@ import freerails.client.ClientProperties;
 import freerails.model.train.motion.TrainMotion;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
-import freerails.model.track.OccupiedTracks;
+import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.move.*;
 
