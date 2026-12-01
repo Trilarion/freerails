@@ -17,8 +17,10 @@
  */
 
 /**
- * Defines cities, their map representation, and city-related map utilities.
+ * Develops the cities on the game world: filling each city with its initial urban, industry,
+ * and resource tiles when a world is created, growing the cities that have stations, and
+ * finding the city nearest to a location.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-package freerails.model.terrain.city;
+package freerails.model.city;

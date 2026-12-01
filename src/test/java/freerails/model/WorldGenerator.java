@@ -32,7 +32,7 @@ import freerails.model.economy.Sentiment;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
-import freerails.model.terrain.city.City;
+import freerails.model.terrain.City;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;

@@ -23,7 +23,7 @@
  */
 package freerails.client.renderer.map;
 
-import freerails.model.terrain.city.City;
+import freerails.model.terrain.City;
 import freerails.client.ClientConstants;
 import freerails.client.renderer.map.MapCoordinateAdapter;
 import freerails.client.util.Painter;

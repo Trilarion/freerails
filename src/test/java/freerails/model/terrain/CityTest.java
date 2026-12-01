@@ -18,7 +18,6 @@
 
 package freerails.model.terrain;
 
-import freerails.model.terrain.city.City;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;

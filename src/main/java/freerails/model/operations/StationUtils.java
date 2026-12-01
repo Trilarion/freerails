@@ -28,7 +28,7 @@ import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
-import freerails.model.terrain.city.CityUtils;
+import freerails.model.city.CityUtils;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;

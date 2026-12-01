@@ -18,7 +18,8 @@
 
 /**
  * Provides classes that represent terrain types and terrain properties
- * such as right-of-way cost and cargo supply or demand.
+ * such as right-of-way cost and cargo supply or demand, and cities with their
+ * names and locations.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
