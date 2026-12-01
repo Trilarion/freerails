@@ -16,10 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.routing;
+package freerails.model.map;
 
-import freerails.model.map.PositionOnTrack;
-import freerails.model.map.TileTransition;
 import freerails.util.geometry.IntPoint2D;
 
 /**

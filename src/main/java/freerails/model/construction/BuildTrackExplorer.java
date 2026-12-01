@@ -31,7 +31,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.graph.EdgeConsumer;
 import freerails.util.graph.Graph;
 import freerails.model.map.MapConstants;
-import freerails.model.routing.GridDistance;
+import freerails.model.map.GridDistance;
 
 import java.util.Objects;
 

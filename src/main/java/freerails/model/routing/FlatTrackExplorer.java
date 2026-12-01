@@ -27,6 +27,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.graph.EdgeConsumer;
 import freerails.util.graph.Graph;
+import freerails.model.map.GridDistance;
 
 import java.util.ArrayList;
 import java.util.List;

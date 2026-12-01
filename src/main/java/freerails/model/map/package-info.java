@@ -19,8 +19,8 @@
 /**
  * Provides the geometry of the tile grid: the eight transitions between neighboring tiles,
  * sets of transitions, positions on a tile with a facing direction, paths over tiles and
- * iteration along them, and the grid's distance units and size limits. Depends on no other
- * model package.
+ * iteration along them, distance estimates on the grid, and the grid's distance units and
+ * size limits. Depends on no other model package.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
