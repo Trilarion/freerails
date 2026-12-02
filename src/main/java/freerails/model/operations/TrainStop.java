@@ -43,6 +43,9 @@ import java.util.List;
  */
 public final class TrainStop {
 
+    /** How long a train stops at a station to load and unload, in the time units of train motions. */
+    public static final double STOP_DURATION = 10;
+
     private static final TaggedLogger logger = Logger.tag("TrainStop");
 
     /** A change that a train stop makes. */

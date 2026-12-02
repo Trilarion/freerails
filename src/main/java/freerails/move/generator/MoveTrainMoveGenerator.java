@@ -35,6 +35,7 @@ import freerails.model.map.PositionOnTrack;
 import freerails.model.operations.TrainUtils;
 import freerails.model.routing.TrackRouting;
 import freerails.model.operations.OccupiedTracks;
+import freerails.model.operations.TrainStop;
 
 import java.io.Serial;
 import java.util.*;
@@ -133,7 +134,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
 
                     nextMotion = TrainUtils.stopMotion(world, trainMotion,
                             stopsHandler.getResultingTrainConfiguration().getLength(),
-                            TrainConstants.STATION_STOP_DURATION, stopsHandler.isWaitingForFullLoad());
+                            TrainStop.STOP_DURATION, stopsHandler.isWaitingForFullLoad());
 
                     // Stop at the station and apply the stop's cargo and consist changes.
                     List<Move> moves = new LinkedList<>();

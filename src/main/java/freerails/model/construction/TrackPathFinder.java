@@ -139,7 +139,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
 
         List<Integer> path = pathFinder.retrievePath();
 
-        return TrackUtils.convertPathToPoints(path);
+        return PositionOnTrack.toLocations(path);
     }
 
     /**
@@ -160,7 +160,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
     public List<IntPoint2D> pathAsPoints() {
         List<Integer> path = pathFinder.retrievePath();
 
-        return TrackUtils.convertPathToPoints(path);
+        return PositionOnTrack.toLocations(path);
     }
 
     /**

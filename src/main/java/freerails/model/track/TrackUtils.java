@@ -18,15 +18,9 @@
 
 package freerails.model.track;
 
-import freerails.model.map.PositionOnTrack;
-import freerails.util.geometry.IntPoint2D;
-
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * Utility operations on track pieces: their connections and station upgrades, and converting
- * encoded track positions to tiles.
+ * Utility operations on track pieces: the connections a change adds or removes, and station
+ * upgrades.
  */
 public final class TrackUtils {
 
@@ -82,23 +76,4 @@ public final class TrackUtils {
                 && existingTrack.trackConfiguration().get8bitTemplate() != 0;
     }
 
-    /**
-     * Converts encoded positions on track to their tile coordinates.
-     *
-     * @param path encoded path positions
-     * @return tile coordinates in path order
-     */
-    public static List<IntPoint2D> convertPathToPoints(List<Integer> path) {
-        PositionOnTrack positionOnTrack = new PositionOnTrack();
-        List<IntPoint2D> proposedTrack = new ArrayList<>();
-
-        for (Integer aPath : path) {
-            positionOnTrack.setValuesFromInt(aPath);
-            IntPoint2D p = positionOnTrack.getLocation();
-            proposedTrack.add(p);
-            // TrackPathFinder.logger.debug("Adding point " + p);
-        }
-
-        return proposedTrack;
-    }
 }

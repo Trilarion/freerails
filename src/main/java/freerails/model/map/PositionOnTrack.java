@@ -20,6 +20,9 @@ package freerails.model.map;
 
 import freerails.util.geometry.IntPoint2D;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A <b>mutable</b> class that stores the coordinates of the tile an entity is
  * standing on and the direction in which the entity is facing (usually the
@@ -50,6 +53,22 @@ public class PositionOnTrack {
      */
     public PositionOnTrack(int i) {
         setValuesFromInt(i);
+    }
+
+    /**
+     * Decodes positions previously encoded by {@link #toInt()} to their tile coordinates.
+     *
+     * @param encodedPositions encoded positions
+     * @return the tile coordinates, in the same order
+     */
+    public static List<IntPoint2D> toLocations(List<Integer> encodedPositions) {
+        PositionOnTrack position = new PositionOnTrack();
+        List<IntPoint2D> locations = new ArrayList<>();
+        for (int encodedPosition : encodedPositions) {
+            position.setValuesFromInt(encodedPosition);
+            locations.add(position.getLocation());
+        }
+        return locations;
     }
 
     /**
