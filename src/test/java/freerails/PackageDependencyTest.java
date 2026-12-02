@@ -103,11 +103,10 @@ public class PackageDependencyTest extends TestCase {
         model.put("economy.transaction", List.of("cargo", "economy", "simulation"));
         model.put("terrain", List.of("cargo", "economy"));
         model.put("track", List.of("economy", "map", "terrain"));
-        model.put("train.activity", List.of("simulation"));
-        model.put("train.motion", List.of("map", "simulation", "train.activity"));
+        model.put("train.motion", List.of("map", "simulation"));
         model.put("train.schedule", List.of());
         model.put("train", List.of("cargo", "economy", "map", "simulation", "track",
-                "train.activity", "train.motion", "train.schedule"));
+                "train.motion", "train.schedule"));
         model.put("station", List.of("cargo", "map", "train"));
         model.put("game", List.of("track"));
         List<String> elements = List.copyOf(model.keySet()).subList(1, model.size());

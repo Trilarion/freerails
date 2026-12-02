@@ -19,9 +19,8 @@
 /*
  *
  */
-package freerails.model.train.activity;
+package freerails.model.simulation;
 
-import freerails.model.simulation.Time;
 
 import java.io.Serial;
 import java.io.Serializable;

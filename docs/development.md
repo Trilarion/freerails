@@ -109,15 +109,15 @@ the world. Each package may depend only on the packages listed for it:
 
 - `model` (root): package documentation only; nothing.
 - Game elements:
-  - `simulation` (`Clock`, `Time`, and `Speed`), `player`, `city` (cities with their names
-    and locations), `map` (tile grid geometry and paths over tiles), `economy` (money,
-    stock prices, and economic constants), and `train.schedule`: nothing.
+  - `simulation` (`Clock`, `Time`, `Speed`, and time-bounded `Activity`), `player`,
+    `city` (cities with their names and locations), `map` (tile grid geometry and paths
+    over tiles), `economy` (money, stock prices, and economic constants), and
+    `train.schedule`: nothing.
   - `cargo`: `economy`, `simulation`.
   - `economy.transaction` (transaction records): `cargo`, `economy`, `simulation`.
   - `terrain` (terrain types): `cargo`, `economy`.
   - `track` (track pieces, configurations, and types): `economy`, `map`, `terrain`.
-  - `train.activity`: `simulation`.
-  - `train.motion`: `map`, `simulation`, `train.activity`.
+  - `train.motion`: `map`, `simulation`.
   - `train` (engines, trains, and consists): `cargo`, `economy`, `map`, `simulation`,
     `track`, and its subpackages.
   - `station` (stations and engine shops): `cargo`, `map`, `train`.

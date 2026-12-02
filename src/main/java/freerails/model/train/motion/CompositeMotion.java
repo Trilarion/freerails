@@ -23,7 +23,7 @@ package freerails.model.train.motion;
 
 
 import freerails.util.collections.CollectionUtils;
-import freerails.model.train.activity.Activity;
+import freerails.model.simulation.Activity;
 
 import java.io.Serial;
 import java.util.ArrayList;

@@ -108,6 +108,9 @@ enum freerails.model.map.TileTransition$TileDirection
 class freerails.model.player.Player extends freerails.util.Identifiable
   name: java.lang.String
 
+class freerails.model.simulation.Activity
+  startTime: double
+
 class freerails.model.simulation.Clock
   startYear: int
   ticksPerYear: int
@@ -215,10 +218,7 @@ record freerails.model.train.TrainTemplate
   engineId: int
   wagonTypes: java.util.List<java.lang.Integer>
 
-class freerails.model.train.activity.Activity
-  startTime: double
-
-class freerails.model.train.motion.CompositeMotion extends freerails.model.train.activity.Activity
+class freerails.model.train.motion.CompositeMotion extends freerails.model.simulation.Activity
   totalDistance: double
   totalTime: double
   motions: java.util.List<freerails.model.train.motion.Motion>
@@ -229,7 +229,7 @@ class freerails.model.train.motion.ConstantAccelerationMotion
   totalDistance: double
   totalTime: double
 
-class freerails.model.train.motion.TrainMotion extends freerails.model.train.activity.Activity hooks readResolve
+class freerails.model.train.motion.TrainMotion extends freerails.model.simulation.Activity hooks readResolve
   distanceEngineWillTravel: double
   duration: double
   initialPosition: double

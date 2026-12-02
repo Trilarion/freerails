@@ -25,7 +25,7 @@ import freerails.model.map.PathOnTiles;
 import freerails.model.map.TilePosition;
 import freerails.util.collections.Pair;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.train.activity.Activity;
+import freerails.model.simulation.Activity;
 import freerails.model.map.TileTransition;
 import freerails.model.map.PathIterator;
 import freerails.model.map.MapConstants;
