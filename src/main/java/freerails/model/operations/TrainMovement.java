@@ -173,7 +173,7 @@ public final class TrainMovement {
             // Check whether there is any cargo that can be added to the train.
             // determine the space available on the train measured in cargo units.
             List<Integer> spaceAvailable = TrainLoading.spaceAvailable(world, train.getCargoBatchBundle(), train.getConsist());
-            Integer stationId = StationUtils.getStationId(world, player, train.getLocation(currentTime));
+            Integer stationId = StationLookup.getStationId(world, player, train.getLocation(currentTime));
             if (stationId == null) throw new IllegalStateException();
 
             Station station = world.getStation(player, stationId);
@@ -211,7 +211,7 @@ public final class TrainMovement {
     private static boolean keepWaiting(UnmodifiableWorld world, Player player, int trainId) {
         Train train = world.getTrain(player, trainId);
         TrainMotion trainMotion = train.getLastMotion();
-        Integer stationId = StationUtils.getStationId(world, player, trainMotion.getFinalPosition().getLocation());
+        Integer stationId = StationLookup.getStationId(world, player, trainMotion.getFinalPosition().getLocation());
         if (stationId == null) return false;
         TrainState trainState = trainMotion.getTrainState();
         if (trainState != TrainState.WAITING_FOR_FULL_LOAD) return false;

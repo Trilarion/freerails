@@ -31,7 +31,6 @@ import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
-import freerails.model.operations.StationUtils;
 import freerails.model.track.NoTrackException;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.Train;
@@ -44,6 +43,7 @@ import freerails.move.generator.AddTrainMoveGenerator;
 import freerails.move.generator.MoveGenerator;
 import freerails.move.generator.MoveTrainMoveGenerator;
 import freerails.model.operations.TrainMovement;
+import freerails.model.operations.StationCargoSupply;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -69,7 +69,7 @@ public class FullServerGameModel implements ServerGameModel {
      * Call this method once a month.
      * <p>
      * Loops over the list of stations and sends a move that updates the cargo waiting at each station, as
-     * calculated by {@link StationUtils#calculateCargoAtStationAfterMonth}.
+     * calculated by {@link StationCargoSupply#calculateCargoAtStationAfterMonth}.
      *
      * @param world the world containing the stations and cargo
      * @param moveReceiver the receiver used to apply each generated move
@@ -77,7 +77,7 @@ public class FullServerGameModel implements ServerGameModel {
     public static void cargoAtStationsUpdate(UnmodifiableWorld world, MoveReceiver moveReceiver) {
         for (Player player: world.getPlayers()) {
             for (Station station: world.getStations(player)) {
-                CargoBatchBundle after = StationUtils.calculateCargoAtStationAfterMonth(world, station);
+                CargoBatchBundle after = StationCargoSupply.calculateCargoAtStationAfterMonth(world, station);
                 Move move = new ChangeCargoAtStationMove(player, station.getId(), after);
                 moveReceiver.process(move);
             }
@@ -314,7 +314,7 @@ public class FullServerGameModel implements ServerGameModel {
     public static void supplyAtStationsUpdate(UnmodifiableWorld world, MoveReceiver moveReceiver) {
         for (Player player: world.getPlayers()) {
             for (Station station: world.getStations(player)) {
-                Station stationAfter = StationUtils.calculateCargoSupplyRateAtStation(world, station);
+                Station stationAfter = StationCargoSupply.calculateCargoSupplyRateAtStation(world, station);
 
                 boolean policyChanged = !stationAfter.hasSameCargoPolicy(station);
 

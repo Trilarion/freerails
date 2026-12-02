@@ -29,15 +29,15 @@ import freerails.model.station.Station;
 import junit.framework.TestCase;
 
 /**
- * Tests the monthly cargo calculations in {@link StationUtils}.
+ * Tests the monthly cargo calculations in {@link StationCargoSupply}.
  */
-public class StationUtilsTest extends TestCase {
+public class StationCargoSupplyTest extends TestCase {
 
     /**
      * Tests calculate amount to add behavior.
      */
     public void testCalculateAmountToAdd() {
-        int amount = StationUtils.calculateAmountToAddPerMonth(12, 1);
+        int amount = StationCargoSupply.calculateAmountToAddPerMonth(12, 1);
         assertEquals(1, amount);
 
         assertCorrectTotalAddedOverYear(0);
@@ -59,7 +59,7 @@ public class StationUtilsTest extends TestCase {
         before.setAmount(batch, 48);
         Station station = new Station(1, location, "Station", before);
 
-        CargoBatchBundle after = StationUtils.calculateCargoAtStationAfterMonth(world, station);
+        CargoBatchBundle after = StationCargoSupply.calculateCargoAtStationAfterMonth(world, station);
 
         assertEquals(46, after.getAmount(batch));
         assertEquals(48, station.getCargoBatchBundle().getAmount(batch));
@@ -134,7 +134,7 @@ public class StationUtilsTest extends TestCase {
         int depot = world.getTrackTypes().stream().filter(type -> type.getName().equals("depot"))
                 .findFirst().orElseThrow().getId();
         Station station = new Station(1, new IntPoint2D(10, 10), "Station", new CargoBatchBundle());
-        return StationUtils.calculateCargoSupplyRateAtStation(world, depot, station);
+        return StationCargoSupply.calculateCargoSupplyRateAtStation(world, depot, station);
     }
 
     private static int terrainId(World world, String name) {
@@ -156,7 +156,7 @@ public class StationUtilsTest extends TestCase {
         int amountAddedThisSoFar = 0;
 
         for (int i = 0; i < 12; i++) {
-            amountAddedThisSoFar += StationUtils.calculateAmountToAddPerMonth(unitPerYear, i);
+            amountAddedThisSoFar += StationCargoSupply.calculateAmountToAddPerMonth(unitPerYear, i);
         }
 
         assertEquals(unitPerYear, amountAddedThisSoFar);

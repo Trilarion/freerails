@@ -139,7 +139,7 @@ public final class TrainStop {
             loadAndUnloadCargo(stationId, true, order.isAutoConsist());
         } else {
             // not a scheduled stop but still a station
-            Integer stationId = StationUtils.getStationId(world, player, location);
+            Integer stationId = StationLookup.getStationId(world, player, location);
             if (stationId != null) {
                 loadAndUnloadCargo(stationId, false, false);
             }
@@ -156,7 +156,7 @@ public final class TrainStop {
      */
     public boolean refreshWaitingForFullLoad() {
         Train train = world.getTrain(player, trainId);
-        Integer stationId = StationUtils.getStationId(world, player, train.getLocation(Time.INFINITY));
+        Integer stationId = StationLookup.getStationId(world, player, train.getLocation(Time.INFINITY));
         if (stationId == null) {
             throw new IllegalStateException();
         }

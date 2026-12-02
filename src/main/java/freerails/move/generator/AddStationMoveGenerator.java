@@ -22,7 +22,6 @@
 package freerails.move.generator;
 
 import freerails.model.cargo.CargoBatchBundle;
-import freerails.model.operations.StationUtils;
 import freerails.model.track.TrackType;
 import freerails.move.*;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
@@ -32,6 +31,8 @@ import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.track.TrackPiece;
 import freerails.model.construction.PlacementRules;
+import freerails.model.operations.StationNames;
+import freerails.model.operations.StationCargoSupply;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -136,10 +137,10 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
         Move upgradeTrackMove = new ChangeTrackPieceMove(player, oldTrackPiece, newTrackPiece, location);
 
         int stationId = world.allocateStationId(player);
-        String stationName = StationUtils.newStationName(world, location, stationId);
+        String stationName = StationNames.newStationName(world, location, stationId);
 
         Station station = new Station(stationId, location, stationName, CargoBatchBundle.EMPTY);
-        StationUtils.calculateCargoSupplyRateAtStation(world, ruleNumber, station);
+        StationCargoSupply.calculateCargoSupplyRateAtStation(world, ruleNumber, station);
 
         Move addStationMove = new AddStationMove(player, station);
 

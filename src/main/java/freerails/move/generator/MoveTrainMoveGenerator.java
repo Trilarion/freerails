@@ -22,7 +22,6 @@
 package freerails.move.generator;
 
 import freerails.model.track.*;
-import freerails.model.operations.StationUtils;
 import freerails.model.train.motion.*;
 import freerails.move.*;
 
@@ -36,6 +35,7 @@ import freerails.model.routing.TrackRouting;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.operations.TrainStop;
 import freerails.model.operations.TrainMovement;
+import freerails.model.operations.StationLookup;
 
 import java.io.Serial;
 import java.util.*;
@@ -125,7 +125,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                 TrainStopsHandler stopsHandler = new TrainStopsHandler(trainId, player, world);
                 PositionOnTrack positionOnTrack = trainMotion.getFinalPosition();
                 IntPoint2D location = positionOnTrack.getLocation();
-                boolean atStation = StationUtils.getStationId(world, player, location) != null;
+                boolean atStation = StationLookup.getStationId(world, player, location) != null;
 
                 TrainMotion nextMotion;
                 if (atStation) {

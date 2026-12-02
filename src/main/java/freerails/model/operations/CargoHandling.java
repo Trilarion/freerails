@@ -136,7 +136,7 @@ public final class CargoHandling {
                 int amount = trainAfter.getAmount(cargoBatch);
                 cargoDroppedOff.addCargo(cargoBatch, amount);
 
-                OptionalInt productCargoId = StationUtils.cargoConversionAtStation(world, station, cargoTypeId);
+                OptionalInt productCargoId = StationCargoSupply.cargoConversionAtStation(world, station, cargoTypeId);
                 if (productCargoId.isPresent()) {
                     int newCargoType = productCargoId.getAsInt();
                     CargoBatch newCargoBatch = new CargoBatch(
