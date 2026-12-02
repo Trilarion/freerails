@@ -19,14 +19,10 @@
 /*
  *
  */
-package freerails.model.train;
+package freerails.model.train.motion;
 
-import freerails.model.train.motion.TrainMotion;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
-import freerails.model.train.motion.CompositeMotion;
-import freerails.model.train.motion.ConstantAccelerationMotion;
-import freerails.model.train.motion.Motion;
 import freerails.util.TestUtils;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.MapConstants;

@@ -16,12 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.client.view;
+package freerails.model.finance.reporting;
 
 import freerails.model.simulation.Time;
 import freerails.model.cargo.CargoCategory;
 import freerails.model.cargo.Cargo;
-import freerails.model.finance.reporting.IncomeStatementGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.cargo.CargoBatch;

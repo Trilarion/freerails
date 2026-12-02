@@ -16,9 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.train;
+package freerails.model.train.motion;
 
-import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.util.geometry.Segment;
 import freerails.util.TestUtils;
 import freerails.model.map.PathIterator;

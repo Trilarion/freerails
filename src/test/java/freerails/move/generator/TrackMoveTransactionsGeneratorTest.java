@@ -19,9 +19,8 @@
 /*
  *
  */
-package freerails.move;
+package freerails.move.generator;
 
-import freerails.move.generator.TrackMoveGenerator;
 import freerails.io.GsonManager;
 import freerails.model.economy.Money;
 import freerails.model.game.Rules;
@@ -33,13 +32,13 @@ import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackType;
 import freerails.model.world.*;
-import freerails.move.generator.TrackMoveTransactionsGenerator;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.TrackMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.WorldGenerator;
+import freerails.move.Move;
 import junit.framework.TestCase;
 
 import java.io.File;

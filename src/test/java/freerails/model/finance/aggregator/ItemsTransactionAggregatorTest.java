@@ -22,7 +22,9 @@
 package freerails.model.finance.aggregator;
 
 import freerails.model.economy.transaction.ItemTransaction;
+import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
+import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
@@ -32,9 +34,9 @@ import junit.framework.TestCase;
 import java.util.Arrays;
 
 /**
- * Test for ItemTransactionAggregator.
+ * Tests {@link ItemsTransactionAggregator}.
  */
-public class ItemTransactionAggregatorTest extends TestCase {
+public class ItemsTransactionAggregatorTest extends TestCase {
 
     private World world;
 
@@ -150,6 +152,28 @@ public class ItemTransactionAggregatorTest extends TestCase {
         aggregator.aggregate();
         assertTrue(Arrays.equals(new Money[]{new Money(20), new Money(70), new Money(10)},
                 aggregator.getValues()));
+    }
+
+    /**
+     * Tests that without a type the quantity counts all items of the category.
+     */
+    public void testQuantityWithoutTypeCountsWholeCategory() {
+        World emptyWorld = WorldGenerator.minimalWorld();
+        Player player = new Player(0, "name");
+        emptyWorld.addPlayer(player);
+        player = emptyWorld.getPlayer(0);
+        Time[] times = {Time.ZERO, emptyWorld.getClock().getCurrentTime().advance()};
+        ItemsTransactionAggregator aggregator = new ItemsTransactionAggregator(emptyWorld, player, times);
+        aggregator.setCategory(TransactionCategory.TRACK);
+        assertEquals(0, aggregator.calculateQuantity());
+
+        Transaction transaction = new ItemTransaction(TransactionCategory.TRACK, new Money(100), emptyWorld.getClock().getCurrentTime(), 5, 10);
+        emptyWorld.addTransaction(player, transaction);
+        assertEquals(5, aggregator.calculateQuantity());
+
+        transaction = new ItemTransaction(TransactionCategory.TRACK, new Money(200), emptyWorld.getClock().getCurrentTime(), 11, 10);
+        emptyWorld.addTransaction(player, transaction);
+        assertEquals(16, aggregator.calculateQuantity());
     }
 
     /**

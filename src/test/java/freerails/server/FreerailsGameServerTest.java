@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network;
+package freerails.server;
 
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.economy.Money;
@@ -41,12 +41,12 @@ import freerails.network.command.RequestWorldCommandToServer;
 import freerails.network.command.SetWorldCommandToClient;
 import freerails.model.simulation.Speed;
 import freerails.util.geometry.IntPoint2D;
-import freerails.server.FreerailsGameServer;
 import freerails.server.persistence.ScenarioSource;
-import freerails.server.ServerGameModel;
-import freerails.server.TestSaveGamesManager;
 import freerails.util.net.Connection;
 import freerails.model.economy.EconomyConstants;
+import freerails.network.LogOnCredentials;
+import freerails.network.LogOnResponse;
+import freerails.network.NetworkLimits;
 import junit.framework.TestCase;
 
 import java.io.IOException;

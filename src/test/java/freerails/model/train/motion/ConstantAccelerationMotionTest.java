@@ -19,10 +19,8 @@
 /*
  *
  */
-package freerails.model.train;
+package freerails.model.train.motion;
 
-import freerails.model.train.motion.ConstantAccelerationMotion;
-import freerails.model.train.motion.Motion;
 import junit.framework.TestCase;
 
 import java.util.Random;

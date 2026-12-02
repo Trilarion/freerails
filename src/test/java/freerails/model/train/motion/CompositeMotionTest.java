@@ -19,11 +19,8 @@
 /*
  *
  */
-package freerails.model.train;
+package freerails.model.train.motion;
 
-import freerails.model.train.motion.CompositeMotion;
-import freerails.model.train.motion.ConstantAccelerationMotion;
-import freerails.model.train.motion.Motion;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
