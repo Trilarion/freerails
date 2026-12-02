@@ -23,8 +23,8 @@ import freerails.model.economy.transaction.Transaction;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.model.player.Player;
-import freerails.model.world.WorldUtils;
-import freerails.model.economy.transaction.TransactionUtils;
+import freerails.model.economy.transaction.BondItemTransaction;
+import freerails.model.economy.transaction.ItemTransaction;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -82,7 +82,7 @@ public class AddPlayerMove implements Move {
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        if (WorldUtils.isAlreadyASimilarPlayer(world, player))
+        if (isAlreadyASimilarPlayer(world, player))
             return Status.fail("There is already a player with the same name.");
 
         return Status.OK;
@@ -99,10 +99,27 @@ public class AddPlayerMove implements Move {
         if (!status.isSuccess()) throw new RuntimeException(status.getMessage());
         int playerId = world.addPlayer(player);
         // Sell the player 2 $500,000 bonds at 5% interest.
-        world.addTransaction(player, TransactionUtils.issueBond(5, world.getClock().getCurrentTime()));
+        world.addTransaction(player, BondItemTransaction.issueBond(5, world.getClock().getCurrentTime()));
         // Issue stock
         Money initialStockPrice = new Money(5);
-        Transaction transaction = TransactionUtils.issueStock(playerId, 100000, initialStockPrice, world.getClock().getCurrentTime());
+        Transaction transaction = ItemTransaction.issueStock(playerId, 100000, initialStockPrice, world.getClock().getCurrentTime());
         world.addTransaction(player, transaction);
+    }
+
+    /**
+     * Checks whether a player with a case-insensitively matching name is
+     * already present in the world.
+     *
+     * @param world world to search
+     * @param playerToAdd player whose name is checked
+     * @return {@code true} if a player with the same name exists
+     */
+    private static boolean isAlreadyASimilarPlayer(UnmodifiableWorld world, Player playerToAdd) {
+        for (Player player: world.getPlayers()) {
+            if (player.getName().equalsIgnoreCase(playerToAdd.getName())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

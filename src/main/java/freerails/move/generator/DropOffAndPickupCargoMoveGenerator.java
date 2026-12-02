@@ -22,7 +22,6 @@ import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
-import freerails.model.cargo.CargoUtils;
 import freerails.model.cargo.ImmutableCargoBatchBundle;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.station.Station;
@@ -131,7 +130,7 @@ public class DropOffAndPickupCargoMoveGenerator {
         for (CargoBatch cargoBatch : cargoTransferPlan.cargoDroppedOff().getCargoBatches()) {
             int amount = cargoTransferPlan.cargoDroppedOff().getAmount(cargoBatch);
 
-            Money money = CargoUtils.deliveryEarnings(cargoBatch, station.getLocation(), amount);
+            Money money = cargoBatch.deliveryEarnings(station.getLocation(), amount);
             CargoDeliveryTransaction transaction = new CargoDeliveryTransaction(money, world.getClock().getCurrentTime(), amount, stationId, trainId, cargoBatch);
             moves.add(new AddTransactionMove(player, transaction));
         }

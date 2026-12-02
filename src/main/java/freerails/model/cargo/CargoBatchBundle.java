@@ -195,4 +195,42 @@ public class CargoBatchBundle implements UnmodifiableCargoBatchBundle {
 
         return sb.toString();
     }
+
+    /**
+     * Moves up to the requested amount of a cargo type between mutable bundles,
+     * preserving the source batches.
+     *
+     * @param cargoTypeToTransfer cargo type identifier to move
+     * @param amountToTransfer maximum quantity to move
+     * @param from source bundle to remove cargo from
+     * @param to destination bundle to receive cargo
+     */
+    public static void transferCargo(int cargoTypeToTransfer, int amountToTransfer, CargoBatchBundle from, CargoBatchBundle to) {
+        if (0 == amountToTransfer) {
+            return;
+        }
+        int amountTransferredSoFar = 0;
+
+        for (CargoBatch cb: from.getCargoBatches()) {
+            if (amountTransferredSoFar > amountToTransfer) {
+                break;
+            }
+
+            if (cb.cargoTypeId() == cargoTypeToTransfer) {
+                int amount = from.getAmount(cb);
+                int amountOfThisBatchToTransfer;
+
+                if (amount < amountToTransfer - amountTransferredSoFar) {
+                    amountOfThisBatchToTransfer = amount;
+                    from.setAmount(cb, 0);
+                } else {
+                    amountOfThisBatchToTransfer = amountToTransfer - amountTransferredSoFar;
+                    from.addCargo(cb, -amountOfThisBatchToTransfer);
+                }
+
+                to.addCargo(cb, amountOfThisBatchToTransfer);
+                amountTransferredSoFar += amountOfThisBatchToTransfer;
+            }
+        }
+    }
 }

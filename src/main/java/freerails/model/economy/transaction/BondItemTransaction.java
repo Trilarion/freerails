@@ -20,6 +20,7 @@ package freerails.model.economy.transaction;
 
 import freerails.model.economy.Money;
 import freerails.model.simulation.Time;
+import freerails.model.economy.EconomyConstants;
 
 import java.io.Serial;
 import java.util.Objects;
@@ -64,5 +65,27 @@ public class BondItemTransaction extends ItemTransaction {
     @Override
     public int hashCode() {
         return Objects.hash(super.hashCode(), rate);
+    }
+
+    /**
+     * Creates a transaction that issues one bond.
+     *
+     * @param interestRate annual interest rate stored with the bond
+     * @param time time at which the bond is issued
+     * @return bond issuance transaction
+     */
+    public static BondItemTransaction issueBond(double interestRate, Time time) {
+        return new BondItemTransaction(EconomyConstants.BOND_VALUE_ISSUE, time,1, interestRate);
+    }
+
+    /**
+     * Creates a transaction that repays one bond.
+     *
+     * @param interestRate annual interest rate of the repaid bond
+     * @param time time at which the bond is repaid
+     * @return bond repayment transaction
+     */
+    public static BondItemTransaction repayBond(double interestRate, Time time) {
+        return new BondItemTransaction(EconomyConstants.BOND_VALUE_REPAY, time,-1, interestRate);
     }
 }

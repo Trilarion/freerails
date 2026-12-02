@@ -20,6 +20,8 @@ package freerails.model.cargo;
 
 import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.economy.Money;
+import freerails.model.economy.EconomyConstants;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -130,5 +132,19 @@ public record CargoBatch(int cargoTypeId, IntPoint2D sourceP, int originalStatio
             return sourceP.compareTo(o.sourceP);
         }
         return 0;
+    }
+
+    /**
+     * Calculates what delivering this cargo earns: the amount, times the logarithm of the distance
+     * from the cargo's source to the delivering station, times
+     * {@link EconomyConstants#CARGO_DELIVERY_EARNINGS_FACTOR}.
+     *
+     * @param stationLocation location of the station where the cargo is delivered
+     * @param amount delivered amount of cargo
+     * @return the earnings
+     */
+    public Money deliveryEarnings(IntPoint2D stationLocation, int amount) {
+        double distance = IntPoint2D.subtract(sourceP, stationLocation).norm();
+        return new Money((long) (amount * Math.log(distance) * EconomyConstants.CARGO_DELIVERY_EARNINGS_FACTOR));
     }
 }

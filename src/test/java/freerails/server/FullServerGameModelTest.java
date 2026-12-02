@@ -20,7 +20,6 @@ package freerails.server;
 
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.economy.Money;
-import freerails.model.economy.transaction.TransactionUtils;
 import freerails.model.finance.Broker;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.MapFixtureFactory2;
@@ -45,6 +44,7 @@ import freerails.move.UpdateStationCargoPolicyMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.transaction.BondItemTransaction;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -110,12 +110,12 @@ public class FullServerGameModelTest extends TestCase {
         world.addPlayer(player);
         Time now = world.getClock().getCurrentTime();
         for (double rate : Broker.outstandingBondRates(world, player)) {
-            world.addTransaction(player, TransactionUtils.repayBond(rate, now));
+            world.addTransaction(player, BondItemTransaction.repayBond(rate, now));
         }
-        world.addTransaction(player, TransactionUtils.issueBond(4, now));
-        world.addTransaction(player, TransactionUtils.issueBond(6, now));
-        world.addTransaction(player, TransactionUtils.repayBond(6, now));
-        world.addTransaction(player, TransactionUtils.issueBond(7, now));
+        world.addTransaction(player, BondItemTransaction.issueBond(4, now));
+        world.addTransaction(player, BondItemTransaction.issueBond(6, now));
+        world.addTransaction(player, BondItemTransaction.repayBond(6, now));
+        world.addTransaction(player, BondItemTransaction.issueBond(7, now));
 
         List<Move> moves = new ArrayList<>();
         FullServerGameModel.applyBondInterestMoves(world, moves::add);

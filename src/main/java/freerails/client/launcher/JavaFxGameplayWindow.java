@@ -28,7 +28,6 @@ import freerails.client.renderer.map.MapRenderer;
 import freerails.client.view.FreerailsCursor;
 import freerails.client.controller.BuildMode;
 import freerails.client.controller.BuildTrackController;
-import freerails.model.cargo.CargoUtils;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackType;
@@ -36,6 +35,7 @@ import freerails.model.train.Train;
 import freerails.model.simulation.Speed;
 import freerails.move.ChangeGameSpeedMove;
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.cargo.WagonLoad;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -918,7 +918,7 @@ public final class JavaFxGameplayWindow {
         }
         terrain.getProductions().forEach(production -> terrainText.append("Supplies ")
                 .append(world.getCargo(production.cargoId()).getName())
-                .append(": ").append(CargoUtils.toCarLoads(production.rate())).append(" cars/year\n"));
+                .append(": ").append(WagonLoad.toCarLoads(production.rate())).append(" cars/year\n"));
         terrain.getConsumptions().forEach(consumption -> terrainText.append("Demands ")
                 .append(world.getCargo(consumption.cargoId()).getName())
                 .append(" (").append(consumption.prerequisite())
@@ -945,8 +945,8 @@ public final class JavaFxGameplayWindow {
                 stationText.append(cargo.getName())
                         .append(" — demand: ")
                         .append(station.getDemandForCargo().isCargoDemanded(cargo.getId()) ? "yes" : "no")
-                        .append(", supply: ").append(CargoUtils.toCarLoads(amount))
-                        .append(" cars/year, waiting: ").append(CargoUtils.toCarLoads(waiting))
+                        .append(", supply: ").append(WagonLoad.toCarLoads(amount))
+                        .append(" cars/year, waiting: ").append(WagonLoad.toCarLoads(waiting))
                         .append(" loads\n");
             }
         });

@@ -22,7 +22,6 @@ import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainAtLocation;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.TerrainTile;
-import freerails.model.terrain.TerrainUtils;
 import freerails.model.world.World;
 import freerails.util.geometry.IntArray2D;
 import freerails.util.geometry.IntPoint2D;
@@ -66,7 +65,7 @@ public final class ScenarioWorldInitializer {
             for (int y = 0; y < map.getHeight(); y++) {
                 int type = map.get(x, y);
                 TerrainTile tile = new TerrainTile(
-                        TerrainUtils.randomizeTerrain(type, countryTypes, nonCountryTypes));
+                        randomizeTerrain(type, countryTypes, nonCountryTypes));
                 IntPoint2D location = new IntPoint2D(x, y);
                 if (countryTypes.contains(tile.terrainTypeId())) {
                     locations.add(new TerrainAtLocation(location, tile.terrainTypeId()));
@@ -97,5 +96,52 @@ public final class ScenarioWorldInitializer {
 
         new CityInitializer(world).initializeCities();
         return world;
+    }
+
+    /**
+     * Randomly select a terrain type for a terrain tile.
+     * <p>
+     * Terrain Types are: 0) City (Urban) 1) Refinery (Industry) 2) Village
+     * (Urban) 3) Factory (Industry) 4) Clear (Country) 5) Farm (Country) 6)
+     * Desert (Country) 7) Ocean (Ocean) 8) Harbour (Ocean) 9) Stock-Yard
+     * (Industry) 10) Food_Proc._Plant (Industry) 11) Cattle_Ranch
+     * (Resource) 12) Grain_Elevator (Resource) 13) Oil_Well (Resource) 14)
+     * Lumber_Mill (Resource) 15) Sugar_Plant. (Resource) 16) River (River)
+     * 17) Landing (River) 18) Terminal (Special) 19) Jungle (Country) 20)
+     * Hills (Hill) 21) Foothills (Hill) 22) Mountain (Hill)
+     *
+     * @param type current terrain type identifier
+     * @param terrainTypes candidate terrain identifiers to choose from
+     * @param non_terrainTypes identifiers that must not be overwritten
+     * @return the original type when protected; otherwise usually clear terrain
+     *         (identifier {@code 4}), or a randomly selected candidate
+     */
+    static int randomizeTerrain(int type, List<Integer> terrainTypes, List<Integer> non_terrainTypes) {
+        double value;
+        double divide = 1.0 / terrainTypes.size();
+
+        // allow any terrain type to be drawn over except those listed in non_terrainTypes
+        if (!non_terrainTypes.contains(type)) {
+            double CLEAR_PERCENTAGE = 0.98;
+            if (Math.random() < CLEAR_PERCENTAGE) {
+                // make the tile Clear
+                return 4;
+            }
+            value = Math.random();
+
+            /*
+             * at the moment, this logic produces a balanced and even
+             * distribution of the different country tiles (currently 3).
+             * somehow it would be better to have the actual proportions of
+             * Farms, Jungle and Desert etc vary. dunno how.
+             */
+            for (int i = 0; i < terrainTypes.size(); i++) {
+                if (value > i * divide && value <= (i + 1) * divide) {
+                    return terrainTypes.get(i);
+                }
+            }
+        }
+
+        return type;
     }
 }

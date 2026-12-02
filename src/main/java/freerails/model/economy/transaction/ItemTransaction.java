@@ -99,4 +99,34 @@ public class ItemTransaction extends Transaction {
     public String toString() {
         return "ItemTransaction " + getQuantity() + ", type " + id + ", quantity " + quantity + ", money " + getAmount();
     }
+
+    /**
+     * Creates a transaction recording the issue or withdrawal of shares.
+     *
+     * @param playerId identifier associated with the stock item
+     * @param quantity number of shares
+     * @param pricePerShare price per share
+     * @param time time of the transaction
+     * @return stock issuance transaction
+     */
+    public static ItemTransaction issueStock(int playerId, int quantity, Money pricePerShare, Time time) {
+        // Issue Stock of the Player
+        Money amount = Money.multiply(pricePerShare, quantity);
+        return new ItemTransaction(TransactionCategory.ISSUE_STOCK, amount, time, quantity, playerId);
+    }
+
+    /**
+     * Creates a share-transfer transaction at the supplied price.
+     *
+     * @param playerId identifier of the company whose shares are transferred
+     * @param quantity number of shares transferred
+     * @param stockPrice price per share
+     * @param time time of the transaction
+     * @return stock transfer transaction
+     */
+    public static ItemTransaction buyOrSellStock(int playerId, int quantity, Money stockPrice, Time time) {
+        // Buys another Players Stock, Uses another Category
+        Money value = Money.multiply(stockPrice, -quantity);
+        return new ItemTransaction(TransactionCategory.TRANSFER_STOCK, value, time, quantity, playerId);
+    }
 }

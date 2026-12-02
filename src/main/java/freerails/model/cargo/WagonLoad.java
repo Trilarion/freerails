@@ -51,4 +51,23 @@ public record WagonLoad(int quantity, int cargoType) implements Comparable<Wagon
         return quantity - o.quantity;
     }
 
+    /**
+     * Converts an amount of cargo units to whole car loads.
+     *
+     * @param units amount of cargo units
+     * @return the number of full car loads
+     */
+    public static int toCarLoads(int units) {
+        return units / WagonLoad.UNITS_OF_CARGO_PER_WAGON;
+    }
+
+    /**
+     * Converts a rate of cargo units to car loads.
+     *
+     * @param units rate of cargo units
+     * @return the rate in car loads, including fractions
+     */
+    public static double toCarLoads(double units) {
+        return units / WagonLoad.UNITS_OF_CARGO_PER_WAGON;
+    }
 }

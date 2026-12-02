@@ -19,7 +19,6 @@
 package freerails.move.mapupdatemove;
 
 import freerails.move.generator.TrackMoveGenerator;
-import freerails.model.economy.transaction.TransactionUtils;
 import freerails.model.game.Rules;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.station.Station;
@@ -41,6 +40,7 @@ import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.RemoveStationMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
+import freerails.model.economy.transaction.BondItemTransaction;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -81,7 +81,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
         world = WorldGenerator.defaultWorld(rules);
         world.addPlayer(owner);
         world.addPlayer(other);
-        world.addTransaction(owner, TransactionUtils.issueBond(5, world.getClock().getCurrentTime()));
+        world.addTransaction(owner, BondItemTransaction.issueBond(5, world.getClock().getCurrentTime()));
 
         TrackType trackType = world.getTrackTypes().stream()
                 .filter(type -> !type.isStation())

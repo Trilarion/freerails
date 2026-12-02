@@ -29,9 +29,9 @@ import freerails.move.Status;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
-import freerails.model.economy.transaction.TransactionUtils;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
+import freerails.model.economy.transaction.BondItemTransaction;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -119,12 +119,12 @@ public class BrokerTest extends TestCase {
     public void testRepayingRepaysTheMostExpensiveBond() {
         Time now = world.getClock().getCurrentTime();
         for (double rate : Broker.outstandingBondRates(world, player)) {
-            world.addTransaction(player, TransactionUtils.repayBond(rate, now));
+            world.addTransaction(player, BondItemTransaction.repayBond(rate, now));
         }
         assertEquals(Money.ZERO, Broker.yearlyBondInterest(world, player));
 
-        world.addTransaction(player, TransactionUtils.issueBond(3, now));
-        world.addTransaction(player, TransactionUtils.issueBond(6, now));
+        world.addTransaction(player, BondItemTransaction.issueBond(3, now));
+        world.addTransaction(player, BondItemTransaction.issueBond(6, now));
         assertEquals(List.of(3.0, 6.0), Broker.outstandingBondRates(world, player));
 
         setBalance(new Money(1_000_000_000L));

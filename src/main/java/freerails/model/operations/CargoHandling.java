@@ -22,7 +22,6 @@ import freerails.model.cargo.Cargo;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.cargo.CargoCategory;
-import freerails.model.cargo.CargoUtils;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.cargo.WagonLoad;
 import freerails.model.player.Player;
@@ -154,7 +153,7 @@ public final class CargoHandling {
             if (quantity1 < 0) {
                 int amountToTransfer1 = -quantity1;
                 int cargoId = world.getCargoAtIndex(cargoType1).getId();
-                CargoUtils.transferCargo(cargoId, amountToTransfer1, trainAfter, stationAfter);
+                CargoBatchBundle.transferCargo(cargoId, amountToTransfer1, trainAfter, stationAfter);
             }
         }
 
@@ -199,7 +198,7 @@ public final class CargoHandling {
             int quantity = spaceAvailable.get(cargoType);
             int cargoId = world.getCargoAtIndex(cargoType).getId();
             int amountToTransfer = Math.min(quantity, stationAfter.getAmountOfType(cargoId));
-            CargoUtils.transferCargo(cargoId, amountToTransfer, stationAfter, trainAfter);
+            CargoBatchBundle.transferCargo(cargoId, amountToTransfer, stationAfter, trainAfter);
         }
 
         return new CargoTransferPlan(stationAfter, trainAfter, consist, cargoDroppedOff);

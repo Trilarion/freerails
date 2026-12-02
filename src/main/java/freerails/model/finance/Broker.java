@@ -24,7 +24,6 @@ import freerails.model.economy.transaction.Transaction;
 import freerails.model.finance.aggregator.FinancialDataAggregator;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.model.economy.transaction.TransactionUtils;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.StockPrice;
@@ -118,7 +117,7 @@ public final class Broker {
      * @return the share transfer transaction
      */
     public static ItemTransaction shareTrade(UnmodifiableWorld world, Player player, int railroadId, int quantity) {
-        return TransactionUtils.buyOrSellStock(railroadId, quantity,
+        return ItemTransaction.buyOrSellStock(railroadId, quantity,
                 sharePrice(world, player, railroadId, quantity), world.getClock().getCurrentTime());
     }
 
@@ -144,7 +143,7 @@ public final class Broker {
      * @return the bond transaction
      */
     public static BondItemTransaction issueBond(UnmodifiableWorld world, Player player) {
-        return TransactionUtils.issueBond(aggregate(world, player).nextBondInterestRate(),
+        return BondItemTransaction.issueBond(aggregate(world, player).nextBondInterestRate(),
                 world.getClock().getCurrentTime());
     }
 
@@ -176,7 +175,7 @@ public final class Broker {
      */
     public static BondItemTransaction repayBond(UnmodifiableWorld world, Player player) {
         List<Double> rates = outstandingBondRates(world, player);
-        return TransactionUtils.repayBond(rates.getLast(), world.getClock().getCurrentTime());
+        return BondItemTransaction.repayBond(rates.getLast(), world.getClock().getCurrentTime());
     }
 
     /**

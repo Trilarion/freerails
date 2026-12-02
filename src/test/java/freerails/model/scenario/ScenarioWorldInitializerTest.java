@@ -16,22 +16,22 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.terrain;
+package freerails.model.scenario;
 
 import junit.framework.TestCase;
 
 import java.util.List;
 
 /**
- * Tests terrain utils behavior.
+ * Tests the terrain randomization of {@link ScenarioWorldInitializer}.
  */
-public class TerrainUtilsTest extends TestCase {
+public class ScenarioWorldInitializerTest extends TestCase {
 
     /**
      * Tests protected terrain is never replaced behavior.
      */
     public void testProtectedTerrainIsNeverReplaced() {
-        assertEquals(8, TerrainUtils.randomizeTerrain(8, List.of(4, 7), List.of(8, 9)));
+        assertEquals(8, ScenarioWorldInitializer.randomizeTerrain(8, List.of(4, 7), List.of(8, 9)));
     }
 
     /**
@@ -41,7 +41,7 @@ public class TerrainUtilsTest extends TestCase {
         List<Integer> candidates = List.of(7, 8, 9);
 
         for (int i = 0; i < 100; i++) {
-            int result = TerrainUtils.randomizeTerrain(6, candidates, List.of(10));
+            int result = ScenarioWorldInitializer.randomizeTerrain(6, candidates, List.of(10));
             assertTrue(result == 4 || candidates.contains(result));
         }
     }
