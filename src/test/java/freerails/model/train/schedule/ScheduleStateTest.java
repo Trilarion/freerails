@@ -16,11 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.train;
+package freerails.model.train.schedule;
 
-import freerails.model.train.schedule.ScheduleState;
-import freerails.model.train.schedule.TrainOrder;
-import freerails.model.train.schedule.UnmodifiableSchedule;
 import junit.framework.TestCase;
 
 import java.io.ByteArrayInputStream;
@@ -30,9 +27,9 @@ import java.io.ObjectOutputStream;
 import java.util.List;
 
 /**
- * Tests schedule behavior.
+ * Tests {@link ScheduleState}.
  */
-public class ScheduleTest extends TestCase {
+public class ScheduleStateTest extends TestCase {
 
     /**
      * Tests empty and cyclic schedule behavior.
