@@ -19,7 +19,7 @@
 
 package freerails.model.operations;
 
-import freerails.model.city.CityUtils;
+import freerails.model.citygrowth.CityUtils;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.world.UnmodifiableWorld;

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.city;
+package freerails.model.citygrowth;
 
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
@@ -26,7 +26,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 
 import freerails.util.geometry.IntRectangle;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import java.util.*;
 import java.util.function.BiConsumer;
 

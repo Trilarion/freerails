@@ -16,10 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.city;
+package freerails.model.citygrowth;
 
 import freerails.model.world.TerrainTile;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import freerails.model.economy.Money;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.track.TrackCategory;

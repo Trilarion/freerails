@@ -96,6 +96,7 @@ public class PackageDependencyTest extends TestCase {
         // Game elements; they do not read the world.
         model.put("simulation", List.of());
         model.put("player", List.of());
+        model.put("city", List.of());
         model.put("map", List.of());
         model.put("economy", List.of());
         model.put("cargo", List.of("economy", "simulation"));
@@ -116,12 +117,12 @@ public class PackageDependencyTest extends TestCase {
         // Activities that read and change the world.
         model.put("routing", worldAndBelow);
         model.put("construction", concat(worldAndBelow, List.of("routing")));
-        model.put("city", worldAndBelow);
-        model.put("operations", concat(worldAndBelow, List.of("routing", "city")));
+        model.put("citygrowth", worldAndBelow);
+        model.put("operations", concat(worldAndBelow, List.of("routing", "citygrowth")));
         model.put("finance.aggregator", worldAndBelow);
         model.put("finance", concat(worldAndBelow, List.of("finance.aggregator")));
         model.put("finance.reporting", concat(worldAndBelow, List.of("finance", "finance.aggregator")));
-        model.put("scenario", concat(worldAndBelow, List.of("routing", "construction", "city", "operations",
+        model.put("scenario", concat(worldAndBelow, List.of("routing", "construction", "citygrowth", "operations",
                 "finance.aggregator", "finance", "finance.reporting")));
         INNER_RULES.put("model", model);
     }

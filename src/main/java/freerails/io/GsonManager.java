@@ -30,7 +30,7 @@ import freerails.util.Identifiable;
 import freerails.model.cargo.Cargo;
 import freerails.model.economy.Money;
 import freerails.model.economy.Sentiment;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
 import freerails.model.train.Engine;

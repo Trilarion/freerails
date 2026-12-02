@@ -34,6 +34,10 @@ record freerails.model.cargo.CargoProduction
 class freerails.model.cargo.ImmutableCargoBatchBundle
   cargoMap: java.util.SortedMap<freerails.model.cargo.CargoBatch, java.lang.Integer>
 
+class freerails.model.city.City extends freerails.util.Identifiable
+  location: freerails.util.geometry.IntPoint2D
+  name: java.lang.String
+
 record freerails.model.economy.Money
   amount: long
 
@@ -134,10 +138,6 @@ record freerails.model.station.StationDemand
 
 record freerails.model.station.StationSupply
   supplyByCargoId: java.util.Map<java.lang.Integer, java.lang.Integer>
-
-class freerails.model.terrain.City extends freerails.util.Identifiable
-  location: freerails.util.geometry.IntPoint2D
-  name: java.lang.String
 
 class freerails.model.terrain.Terrain extends freerails.util.Identifiable
   buildCost: freerails.model.economy.Money
@@ -278,7 +278,7 @@ class freerails.model.world.World hooks readObject
   cityGrowthEnabled: boolean
   currentSentimentId: int
   cargos: java.util.SortedSet<freerails.model.cargo.Cargo>
-  cities: java.util.SortedSet<freerails.model.terrain.City>
+  cities: java.util.SortedSet<freerails.model.city.City>
   clock: freerails.model.simulation.Clock
   currentBalance: java.util.Map<java.lang.Integer, freerails.model.economy.Money>
   engineShops: java.util.Map<java.lang.Integer, java.util.SortedSet<freerails.model.station.EngineShop>>

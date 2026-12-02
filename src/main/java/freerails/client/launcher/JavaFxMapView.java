@@ -32,7 +32,7 @@ import freerails.client.controller.CursorController;
 import freerails.client.controller.TrackMoveProducer;
 import freerails.model.station.Station;
 import freerails.model.player.Player;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import freerails.model.world.WorldMapListener;
 import freerails.util.geometry.IntRectangle;
 import freerails.util.geometry.IntPoint2D;

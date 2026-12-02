@@ -16,10 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 /**
- * Develops the cities on the game world: filling each city with its initial urban, industry,
- * and resource tiles when a world is created, growing the cities that have stations, and
- * finding the city nearest to a location.
+ * Provides the city element: a city's identifier, name, and location. How cities are filled
+ * with tiles and grow is in {@code freerails.model.citygrowth}. This package depends on no
+ * other model package.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

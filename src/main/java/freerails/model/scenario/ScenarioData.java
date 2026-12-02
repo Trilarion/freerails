@@ -25,7 +25,7 @@ import freerails.model.economy.Sentiment;
 import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.TerrainTile;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import freerails.model.track.TrackType;
 import freerails.model.train.Engine;
 import freerails.model.world.UnmodifiableWorld;

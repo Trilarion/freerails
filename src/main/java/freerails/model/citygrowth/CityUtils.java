@@ -16,11 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.city;
+package freerails.model.citygrowth;
 
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.NoSuchElementException;

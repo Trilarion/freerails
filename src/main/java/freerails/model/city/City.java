@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.model.terrain;
+package freerails.model.city;
 
 import freerails.util.Identifiable;
 import freerails.util.geometry.IntPoint2D;

@@ -18,7 +18,7 @@
 
 package freerails.move;
 
-import freerails.model.city.CityGrowth;
+import freerails.model.citygrowth.CityGrowth;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import org.jetbrains.annotations.NotNull;

@@ -27,7 +27,7 @@ import freerails.model.economy.transaction.Transaction;
 import freerails.model.game.*;
 import freerails.model.simulation.*;
 import freerails.model.station.Station;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
 import freerails.model.train.Engine;

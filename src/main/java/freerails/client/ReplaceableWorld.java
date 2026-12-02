@@ -32,7 +32,7 @@ import freerails.model.simulation.Clock;
 import freerails.model.simulation.Speed;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.TerrainTile;
-import freerails.model.terrain.City;
+import freerails.model.city.City;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;

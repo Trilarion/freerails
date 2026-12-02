@@ -26,7 +26,7 @@ import freerails.model.terrain.TerrainUtils;
 import freerails.model.world.World;
 import freerails.util.geometry.IntArray2D;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.city.CityInitializer;
+import freerails.model.citygrowth.CityInitializer;
 
 import java.util.ArrayList;
 import java.util.List;
