@@ -32,10 +32,10 @@ import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.train.*;
 import freerails.model.map.PositionOnTrack;
-import freerails.model.operations.TrainUtils;
 import freerails.model.routing.TrackRouting;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.operations.TrainStop;
+import freerails.model.operations.TrainMovement;
 
 import java.io.Serial;
 import java.util.*;
@@ -108,7 +108,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
     public Move generate(UnmodifiableWorld world) {
 
         // Check that we can generate a move.
-        if (!TrainUtils.isUpdateDue(world, player, trainId)) {
+        if (!TrainMovement.isUpdateDue(world, player, trainId)) {
             throw new IllegalStateException();
         }
 
@@ -132,7 +132,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                     // We have just arrived at a station.
                     stopsHandler.arrivesAtPoint(location);
 
-                    nextMotion = TrainUtils.stopMotion(world, trainMotion,
+                    nextMotion = TrainMovement.stopMotion(world, trainMotion,
                             stopsHandler.getResultingTrainConfiguration().getLength(),
                             TrainStop.STOP_DURATION, stopsHandler.isWaitingForFullLoad());
 
@@ -155,7 +155,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                     moves.addAll(cargoMoves);
                     return new CompositeMove(moves);
                 }
-                // No timed wait needed: TrainUtils.isUpdateDue wakes a waiting train only when cargo or orders change.
+                // No timed wait needed: TrainMovement.isUpdateDue wakes a waiting train only when cargo or orders change.
                 return new CompositeMove(cargoMoves);
             }
             default:
@@ -212,7 +212,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
 
         int wagons = world.getTrain(player, trainId).getNumberOfWagons();
         boolean detailedAcceleration = getMotionFidelity() == MotionFidelity.DETAILED_ACCELERATION;
-        return TrainUtils.calculateMotionForNextSegment(tileTransition.getLength(), lastMotion.getSpeedAtEnd(), wagons,
+        return TrainMotion.calculateMotionForNextSegment(tileTransition.getLength(), lastMotion.getSpeedAtEnd(), wagons,
                 detailedAcceleration);
     }
 
@@ -237,7 +237,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         TrainMotion currentMotion = world.getTrain(player, trainId).getLastMotion();
         PositionOnTrack currentPosition = currentMotion.getFinalPosition();
         // Find targets
-        IntPoint2D targetPoint = TrainUtils.getTargetLocation(world, player, trainId);
+        IntPoint2D targetPoint = TrainMovement.getTargetLocation(world, player, trainId);
         return TrackRouting.findNextStep(world, currentPosition, targetPoint);
     }
 

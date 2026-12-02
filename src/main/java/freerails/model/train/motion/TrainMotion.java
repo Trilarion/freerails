@@ -72,6 +72,39 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
     private static final int LEGACY_MODEL_UNITS_PER_TILE = 30;
 
     /**
+     * Calculates the motion profile for a train advancing one track segment.
+     *
+     * @param segmentLength distance of the next track segment in model units
+     * @param currentSpeed train speed at the start of the segment
+     * @param wagonCount number of wagons in the consist
+     * @param detailedAcceleration whether to model acceleration and cruise for the segment
+     * @return the motion profile for the next segment
+     */
+    public static Motion calculateMotionForNextSegment(double segmentLength, double currentSpeed, int wagonCount,
+            boolean detailedAcceleration) {
+        double topSpeed = MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagonCount + 1);
+
+        if (!detailedAcceleration) {
+            return ConstantAccelerationMotion.fromSpeedAccelerationDistance(topSpeed, 0, segmentLength);
+        }
+
+        double acceleration = MapConstants.MODEL_UNITS_PER_TILE / 60.0d / (wagonCount + 1);
+        Motion newSpeeds;
+        if (currentSpeed < topSpeed) {
+            double t = (topSpeed - currentSpeed) / acceleration;
+            Motion accelerate = ConstantAccelerationMotion.fromSpeedAccelerationTime(currentSpeed, acceleration, t);
+            t = segmentLength / topSpeed + 1;
+            Motion cruise = ConstantAccelerationMotion.fromSpeedAccelerationTime(topSpeed, 0, t);
+            newSpeeds = new CompositeMotion(accelerate, cruise);
+        } else {
+            double t = segmentLength / topSpeed + 1;
+            newSpeeds = ConstantAccelerationMotion.fromSpeedAccelerationTime(topSpeed, 0, t);
+        }
+
+        return newSpeeds;
+    }
+
+    /**
      * Creates a moving train activity along a tile path.
      *
      * @param path complete route available to the train

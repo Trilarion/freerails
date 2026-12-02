@@ -23,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -86,6 +87,27 @@ public record TrainConfiguration(int engineId, List<Integer> wagonTypes) impleme
      */
     public int getLength() {
         return (1 + wagonTypes.size()) * TrainConstants.WAGON_LENGTH;
+    }
+
+    /**
+     * Tests whether a train has at most {@link TrainConstants#MAX_NUMBER_OF_WAGONS} wagons.
+     *
+     * @param wagonTypes the train's wagons, one element per wagon
+     * @return {@code true} if the number of wagons is allowed
+     */
+    public static boolean hasAllowedNumberOfWagons(Collection<?> wagonTypes) {
+        return wagonTypes.size() <= TrainConstants.MAX_NUMBER_OF_WAGONS;
+    }
+
+    /**
+     * Tests whether another wagon can be added to a train without exceeding
+     * {@link TrainConstants#MAX_NUMBER_OF_WAGONS}.
+     *
+     * @param wagonTypes the train's wagons, one element per wagon
+     * @return {@code true} if one more wagon is allowed
+     */
+    public static boolean canAddWagon(Collection<?> wagonTypes) {
+        return wagonTypes.size() < TrainConstants.MAX_NUMBER_OF_WAGONS;
     }
 
     /**

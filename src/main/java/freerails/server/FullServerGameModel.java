@@ -37,13 +37,13 @@ import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.Train;
 import freerails.model.train.TrainTemplate;
 import freerails.model.station.EngineShop;
-import freerails.model.operations.TrainUtils;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.*;
 import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;
 import freerails.move.generator.MoveGenerator;
 import freerails.move.generator.MoveTrainMoveGenerator;
+import freerails.model.operations.TrainMovement;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -191,7 +191,7 @@ public class FullServerGameModel implements ServerGameModel {
             Collection<MoveTrainMoveGenerator> stoppedTrains = new ArrayList<>();
             for (Train train: world.getTrains(player)) {
                 MoveTrainMoveGenerator moveTrain = new MoveTrainMoveGenerator(train.getId(), player, occupiedTracks);
-                if (TrainUtils.isUpdateDue(world, player, train.getId())) {
+                if (TrainMovement.isUpdateDue(world, player, train.getId())) {
                     if (train.isMoving(currentTime)) {
                         movingTrains.add(moveTrain);
                     } else {

@@ -28,8 +28,8 @@ import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.station.EngineShop;
 import freerails.model.train.TrainTemplate;
-import freerails.model.operations.TrainUtils;
 import freerails.model.train.motion.TrainConstants;
+import freerails.model.train.TrainConfiguration;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -119,7 +119,7 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
             if (!IdentifiableUtils.containsId(template.engineId(), world.getEngines())) {
                 return Status.fail("Unknown engine type ID " + template.engineId());
             }
-            if (!TrainUtils.hasAllowedNumberOfWagons(template.wagonTypes())) {
+            if (!TrainConfiguration.hasAllowedNumberOfWagons(template.wagonTypes())) {
                 return Status.fail("A train has at most " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
             }
             for (int wagonType : template.wagonTypes()) {

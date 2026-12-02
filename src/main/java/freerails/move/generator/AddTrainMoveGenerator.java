@@ -34,7 +34,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.train.*;
 import freerails.model.map.PathOnTiles;
-import freerails.model.operations.TrainUtils;
+import freerails.model.operations.TrainMovement;
 
 import java.util.Objects;
 import java.io.Serial;
@@ -121,8 +121,8 @@ public class AddTrainMoveGenerator implements MoveGenerator {
         Train train = new Train(id, new TrainConfiguration(engineId, wagons));
         train.getRuntimeState().setSchedule(schedule);
         // add train position.
-        PathOnTiles path = TrainUtils.initPositionTrainGetPath(world, point, engineId, wagons);
-        TrainMotion motion = TrainUtils.initPositionTrainGetMotion(path, engineId, wagons);
+        PathOnTiles path = TrainMovement.initPositionTrainGetPath(world, point, engineId, wagons);
+        TrainMotion motion = TrainMovement.initPositionTrainGetMotion(path, engineId, wagons);
         train.getRuntimeState().addActivity(motion);
         AddTrainMove addTrain = new AddTrainMove(player, train);
 

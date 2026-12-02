@@ -31,7 +31,6 @@ import freerails.model.finance.aggregator.NetWorthAggregator;
 import freerails.model.train.Engine;
 import freerails.model.train.Train;
 import freerails.model.train.TrainTemplate;
-import freerails.model.operations.TrainUtils;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.player.Player;
@@ -58,6 +57,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.text.Templates;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.train.motion.TrainConstants;
+import freerails.model.train.TrainConfiguration;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.collections.FXCollections;
@@ -778,7 +778,7 @@ final class JavaFxGameplayDialogs {
                 TrainOrder order = selectedOrder(schedule, orders);
                 List<Integer> consist = new ArrayList<>(
                         order.hasSpecifiedConsist() ? order.getConsist() : List.of());
-                if (!TrainUtils.canAddWagon(consist)) {
+                if (!TrainConfiguration.canAddWagon(consist)) {
                     throw new IllegalStateException("The selected stop already has the maximum number of wagons.");
                 }
                 consist.add(wagonType);
@@ -1031,7 +1031,7 @@ final class JavaFxGameplayDialogs {
             if (cargoSelector.getValue() == null) {
                 return;
             }
-            if (!TrainUtils.canAddWagon(consist.getItems())) {
+            if (!TrainConfiguration.canAddWagon(consist.getItems())) {
                 showError.accept("The maximum train length is "
                         + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
                 return;

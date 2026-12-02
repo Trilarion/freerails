@@ -148,7 +148,7 @@ public final class CargoHandling {
             }
         }
 
-        List<Integer> spaceAvailable1 = TrainUtils.spaceAvailable2(world, trainCargo, configuration.wagonTypes());
+        List<Integer> spaceAvailable1 = TrainLoading.spaceAvailable(world, trainCargo, configuration.wagonTypes());
         for (int cargoType1 = 0; cargoType1 < spaceAvailable1.size(); cargoType1++) {
             int quantity1 = spaceAvailable1.get(cargoType1);
             if (quantity1 < 0) {
@@ -194,7 +194,7 @@ public final class CargoHandling {
             }
         }
 
-        List<Integer> spaceAvailable = TrainUtils.spaceAvailable2(world, trainAfter, consist);
+        List<Integer> spaceAvailable = TrainLoading.spaceAvailable(world, trainAfter, consist);
         for (int cargoType = 0; cargoType < spaceAvailable.size(); cargoType++) {
             int quantity = spaceAvailable.get(cargoType);
             int cargoId = world.getCargoAtIndex(cargoType).getId();

@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 package freerails.model.operations;
 
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
@@ -25,9 +26,7 @@ import freerails.model.station.Station;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.routing.FlatTrackExplorer;
-import freerails.model.train.motion.CompositeMotion;
 import freerails.model.train.motion.ConstantAccelerationMotion;
-import freerails.model.train.motion.Motion;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.train.schedule.UnmodifiableSchedule;
@@ -35,53 +34,22 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.PathOnTiles;
-import freerails.model.map.MapConstants;
-import freerails.model.cargo.WagonLoad;
 import freerails.model.train.motion.TrainState;
-import freerails.model.train.motion.TrainConstants;
 import freerails.model.train.Train;
 import freerails.model.train.TrainConfiguration;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 
-/** Utility operations for train capacity, placement, routing, and updates. */
-public final class TrainUtils {
+/** Movement planning for trains: target station, initial placement, stopping, and when a train needs its next update. */
+public final class TrainMovement {
 
-    private static final TaggedLogger logger = Logger.tag("TrainUtils");
-
+    private static final TaggedLogger logger = Logger.tag("TrainMovement");
 
     /** Prevents construction of this utility class. */
-    private TrainUtils() {
-    }
-
-    /**
-     * @param world world providing cargo definitions and wagon capacities
-     * @param cargoBatchBundle cargo already carried
-     * @param consist wagon type identifiers
-     * @return available capacity for each cargo type, indexed by world cargo index
-     */
-    public static List<Integer> spaceAvailable2(UnmodifiableWorld world, UnmodifiableCargoBatchBundle cargoBatchBundle, List<Integer> consist) {
-        // This array will store the amount of space available on the train for each cargo type.
-        final int NUM_CARGO_TYPES = world.getCargos().size();
-        Integer[] spaceAvailable = new Integer[NUM_CARGO_TYPES];
-        Arrays.fill(spaceAvailable, 0);
-
-        // First calculate the train's total capacity.
-        for (Integer aConsist : consist) {
-            int cargoIndex = world.getCargoIndex(aConsist);
-            spaceAvailable[cargoIndex] += WagonLoad.UNITS_OF_CARGO_PER_WAGON;
-        }
-
-        for (int cargoIndex = 0; cargoIndex < NUM_CARGO_TYPES; cargoIndex++) {
-            int cargoId = world.getCargoAtIndex(cargoIndex).getId();
-            spaceAvailable[cargoIndex] -= cargoBatchBundle.getAmountOfType(cargoId);
-        }
-        return new ArrayList<>(Arrays.asList(spaceAvailable));
+    private TrainMovement() {
     }
 
     /**
@@ -105,50 +73,6 @@ public final class TrainUtils {
     }
 
     /**
-     * Calculates the length of an engine and its wagons.
-     *
-     * @param engineId engine type identifier
-     * @param wagons wagon type identifiers
-     * @return train length in map-distance units
-     */
-    public static int calculateTrainLength(int engineId, List<Integer> wagons) {
-        return new TrainConfiguration(engineId, wagons).getLength();
-    }
-
-    /**
-     * Calculates the motion profile for a train advancing one track segment.
-     *
-     * @param segmentLength distance of the next track segment in model units
-     * @param currentSpeed train speed at the start of the segment
-     * @param wagonCount number of wagons in the consist
-     * @param detailedAcceleration whether to model acceleration and cruise for the segment
-     * @return the motion profile for the next segment
-     */
-    public static Motion calculateMotionForNextSegment(double segmentLength, double currentSpeed, int wagonCount,
-            boolean detailedAcceleration) {
-        double topSpeed = MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagonCount + 1);
-
-        if (!detailedAcceleration) {
-            return ConstantAccelerationMotion.fromSpeedAccelerationDistance(topSpeed, 0, segmentLength);
-        }
-
-        double acceleration = MapConstants.MODEL_UNITS_PER_TILE / 60.0d / (wagonCount + 1);
-        Motion newSpeeds;
-        if (currentSpeed < topSpeed) {
-            double t = (topSpeed - currentSpeed) / acceleration;
-            Motion accelerate = ConstantAccelerationMotion.fromSpeedAccelerationTime(currentSpeed, acceleration, t);
-            t = segmentLength / topSpeed + 1;
-            Motion cruise = ConstantAccelerationMotion.fromSpeedAccelerationTime(topSpeed, 0, t);
-            newSpeeds = new CompositeMotion(accelerate, cruise);
-        } else {
-            double t = segmentLength / topSpeed + 1;
-            newSpeeds = ConstantAccelerationMotion.fromSpeedAccelerationTime(topSpeed, 0, t);
-        }
-
-        return newSpeeds;
-    }
-
-    /**
      * After creation.
      *
      * @param world world used to inspect track
@@ -162,7 +86,7 @@ public final class TrainUtils {
         PositionOnTrack p = FlatTrackExplorer.getPossiblePositions(world, point)[0];
 
         List<TileTransition> tileTransitions = new ArrayList<>();
-        int length = calculateTrainLength(engineId, wagons);
+        int length = new TrainConfiguration(engineId, wagons).getLength();
         double distanceTravelled = 0;
         while (distanceTravelled < length) {
             try {
@@ -186,7 +110,7 @@ public final class TrainUtils {
      * @return initial stopped train motion
      */
     public static TrainMotion initPositionTrainGetMotion(PathOnTiles path, int engineId, List<Integer> wagons) {
-        return new TrainMotion(path, path.steps(), calculateTrainLength(engineId, wagons), ConstantAccelerationMotion.STOPPED);
+        return new TrainMotion(path, path.steps(), new TrainConfiguration(engineId, wagons).getLength(), ConstantAccelerationMotion.STOPPED);
     }
 
     /**
@@ -198,7 +122,7 @@ public final class TrainUtils {
      * @return path extended at its start to provide the required length
      * @throws IllegalArgumentException if no connected track is available to extend the path
      */
-    public static PathOnTiles lengthenPath(UnmodifiableWorld world, PathOnTiles path, int currentTrainLength) {
+    private static PathOnTiles lengthenPath(UnmodifiableWorld world, PathOnTiles path, int currentTrainLength) {
         double pathDistance = path.getTotalDistance();
         double extraDistanceNeeded = currentTrainLength - pathDistance;
 
@@ -230,68 +154,6 @@ public final class TrainUtils {
     }
 
     /**
-     * Returns whether all wagon capacity is occupied.
-     *
-     * @param world world containing cargo and train data
-     * @param player train owner
-     * @param trainId train identifier
-     * @return {@code true} if no cargo type has remaining capacity
-     */
-    public static boolean isTrainFull(UnmodifiableWorld world, Player player, int trainId) {
-        Train train = world.getTrain(player, trainId);
-        return isTrainFull(world, train.getCargoBatchBundle(), train.getConsist());
-    }
-
-    /**
-     * Returns whether the supplied train state has no remaining cargo capacity.
-     *
-     * @param world world providing cargo definitions
-     * @param cargoBatchBundle cargo already carried
-     * @param consist wagon type identifiers in the prospective consist
-     * @return {@code true} if no cargo type has remaining capacity
-     */
-    public static boolean isTrainFull(UnmodifiableWorld world,
-                                      UnmodifiableCargoBatchBundle cargoBatchBundle,
-                                      List<Integer> consist) {
-        List<Integer> spaceAvailable = spaceAvailable2(world, cargoBatchBundle, consist);
-        return spaceAvailable.stream().noneMatch(space -> space > 0);
-    }
-
-    /**
-     * Returns whether the train is not full and its current order requests waiting for a full load.
-     *
-     * @param world world containing the train
-     * @param player train owner
-     * @param trainId train identifier
-     * @return {@code true} when the train is waiting for full loading
-     */
-    public static boolean isWaitingForFullLoad(UnmodifiableWorld world, Player player, int trainId) {
-        Train train = world.getTrain(player, trainId);
-        return isWaitingForFullLoad(world, train.getSchedule(), train.getCargoBatchBundle(), train.getConsist());
-    }
-
-    /**
-     * Returns whether the supplied prospective train state requests a full load
-     * and still has unused capacity.
-     *
-     * @param world world providing cargo definitions
-     * @param schedule train schedule
-     * @param cargoBatchBundle cargo already carried
-     * @param consist wagon type identifiers in the prospective consist
-     * @return {@code true} when the current order requests waiting for full loading
-     */
-    public static boolean isWaitingForFullLoad(UnmodifiableWorld world, UnmodifiableSchedule schedule,
-                                               UnmodifiableCargoBatchBundle cargoBatchBundle,
-                                               List<Integer> consist) {
-        int orderToGoto = schedule.getCurrentOrderIndex();
-        if (orderToGoto < 0) {
-            return false;
-        }
-        TrainOrder order = schedule.getOrder(orderToGoto);
-        return !isTrainFull(world, cargoBatchBundle, consist) && order.isWaitUntilFull();
-    }
-
-    /**
      * Determines whether the train should receive another activity update.
      *
      * @param world current world state
@@ -310,7 +172,7 @@ public final class TrainUtils {
         if (trainState == TrainState.WAITING_FOR_FULL_LOAD) {
             // Check whether there is any cargo that can be added to the train.
             // determine the space available on the train measured in cargo units.
-            List<Integer> spaceAvailable = spaceAvailable2(world, train.getCargoBatchBundle(), train.getConsist());
+            List<Integer> spaceAvailable = TrainLoading.spaceAvailable(world, train.getCargoBatchBundle(), train.getConsist());
             Integer stationId = StationUtils.getStationId(world, player, train.getLocation(currentTime));
             if (stationId == null) throw new IllegalStateException();
 
@@ -346,7 +208,7 @@ public final class TrainUtils {
      * @param trainId train identifier
      * @return {@code true} while the current full-load order remains applicable
      */
-    public static boolean keepWaiting(UnmodifiableWorld world, Player player, int trainId) {
+    private static boolean keepWaiting(UnmodifiableWorld world, Player player, int trainId) {
         Train train = world.getTrain(player, trainId);
         TrainMotion trainMotion = train.getLastMotion();
         Integer stationId = StationUtils.getStationId(world, player, trainMotion.getFinalPosition().getLocation());
@@ -359,27 +221,6 @@ public final class TrainUtils {
         if (!order.isWaitUntilFull()) return false;
         return order.hasSpecifiedConsist()
                 && order.getConsist().equals(train.getConsist());
-    }
-
-    /**
-     * Tests whether a train has at most {@link TrainConstants#MAX_NUMBER_OF_WAGONS} wagons.
-     *
-     * @param wagonTypes the train's wagons, one element per wagon
-     * @return {@code true} if the number of wagons is allowed
-     */
-    public static boolean hasAllowedNumberOfWagons(Collection<?> wagonTypes) {
-        return wagonTypes.size() <= TrainConstants.MAX_NUMBER_OF_WAGONS;
-    }
-
-    /**
-     * Tests whether another wagon can be added to a train without exceeding
-     * {@link TrainConstants#MAX_NUMBER_OF_WAGONS}.
-     *
-     * @param wagonTypes the train's wagons, one element per wagon
-     * @return {@code true} if one more wagon is allowed
-     */
-    public static boolean canAddWagon(Collection<?> wagonTypes) {
-        return wagonTypes.size() < TrainConstants.MAX_NUMBER_OF_WAGONS;
     }
 
     /**

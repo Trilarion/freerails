@@ -34,9 +34,9 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /**
- * Tests train utils behavior.
+ * Tests train loading rules.
  */
-public class TrainUtilsTest extends TestCase {
+public class TrainLoadingTest extends TestCase {
 
     /**
      * Tests space available uses cargo indices not stable ids behavior.
@@ -55,7 +55,7 @@ public class TrainUtilsTest extends TestCase {
 
         CargoBatchBundle cargo = new CargoBatchBundle();
         cargo.addCargo(new CargoBatch(90, IntPoint2D.ZERO, new Time(0), 0), 10);
-        List<Integer> space = TrainUtils.spaceAvailable2(world, cargo, List.of(90));
+        List<Integer> space = TrainLoading.spaceAvailable(world, cargo, List.of(90));
 
         assertEquals(0, space.get(world.getCargoIndex(7)).intValue());
         assertEquals(WagonLoad.UNITS_OF_CARGO_PER_WAGON - 10,

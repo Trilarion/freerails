@@ -45,7 +45,7 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.World;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.train.motion.TrainState;
-import freerails.model.operations.TrainUtils;
+import freerails.model.operations.TrainMovement;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -301,7 +301,7 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         UnmodifiableSchedule schedule1 = train2.getSchedule();
         assertEquals(0, schedule1.getCurrentOrderIndex());
         assertEquals(2, schedule1.getNextStationId());
-        assertEquals(station2Location, TrainUtils.getTargetLocation(world, player, 0));
+        assertEquals(station2Location, TrainMovement.getTargetLocation(world, player, 0));
 
         // The next train motion should represent the stop at the station.
         trainMotion = moveTrain();
@@ -388,7 +388,7 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         assertEquals(TrainState.WAITING_FOR_FULL_LOAD, trainMotion.getTrainState());
 
         assertFalse("The train isn't full and there is no cargo to add, so we should be able to generate a move.",
-                TrainUtils.isUpdateDue(world, player, 0));
+                TrainMovement.isUpdateDue(world, player, 0));
     }
 
     /**
@@ -509,12 +509,12 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
      */
     public void testCanGenerateMove() {
         MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        assertTrue(TrainUtils.isUpdateDue(world, player, 0));
+        assertTrue(TrainMovement.isUpdateDue(world, player, 0));
         Move move = preMove.generate(world);
         Status status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
-        assertFalse(TrainUtils.isUpdateDue(world, player, 0));
+        assertFalse(TrainMovement.isUpdateDue(world, player, 0));
     }
 
     /**

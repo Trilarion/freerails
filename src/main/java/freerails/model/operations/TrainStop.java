@@ -124,7 +124,7 @@ public final class TrainStop {
      * @param location the location the train arrives at
      */
     public void arrivesAtPoint(IntPoint2D location) {
-        IntPoint2D targetPoint = TrainUtils.getTargetLocation(world, player, trainId);
+        IntPoint2D targetPoint = TrainMovement.getTargetLocation(world, player, trainId);
 
         if (location.equals(targetPoint)) {
             TrainOrder order = resultingSchedule.getOrder(resultingSchedule.getCurrentOrderIndex());
@@ -176,9 +176,9 @@ public final class TrainStop {
             changes.add(new ConsistChange(order.getConsist()));
             // Has the train become longer? Then its motion must hold the longer train.
             if (resultingConfiguration.getLength() > oldLength) {
-                waitingForFullLoad = TrainUtils.isWaitingForFullLoad(
+                waitingForFullLoad = TrainLoading.isWaitingForFullLoad(
                         world, resultingSchedule, resultingCargo, resultingConfiguration.wagonTypes());
-                changes.add(new MotionChange(TrainUtils.stopMotion(world, train.getLastMotion(),
+                changes.add(new MotionChange(TrainMovement.stopMotion(world, train.getLastMotion(),
                         resultingConfiguration.getLength(), 0, waitingForFullLoad)));
             }
         }
@@ -188,7 +188,7 @@ public final class TrainStop {
 
         // Should we stop waiting?
         if (!order.isWaitUntilFull()
-                || TrainUtils.isTrainFull(world, resultingCargo, resultingConfiguration.wagonTypes())) {
+                || TrainLoading.isTrainFull(world, resultingCargo, resultingConfiguration.wagonTypes())) {
             updateSchedule();
             waitingForFullLoad = false;
             return false;
@@ -247,7 +247,7 @@ public final class TrainStop {
      * Moves the train on to its next stop unless it waits for a full load.
      */
     private void updateSchedule() {
-        waitingForFullLoad = TrainUtils.isWaitingForFullLoad(
+        waitingForFullLoad = TrainLoading.isWaitingForFullLoad(
                 world, resultingSchedule, resultingCargo, resultingConfiguration.wagonTypes());
 
         if (!waitingForFullLoad) {

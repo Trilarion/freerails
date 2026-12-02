@@ -38,7 +38,7 @@ import freerails.model.train.*;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.map.PositionOnTrack;
 import freerails.model.map.PathOnTiles;
-import freerails.model.operations.TrainUtils;
+import freerails.model.operations.TrainMovement;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,6 +162,6 @@ public class AddTrainMoveGeneratorTest extends AbstractMoveTestCase {
             throw new IllegalStateException(status.getMessage());
         move.apply(world);
 
-        assertNotNull(TrainUtils.getTargetLocation(world, player, 0));
+        assertNotNull(TrainMovement.getTargetLocation(world, player, 0));
     }
 }
