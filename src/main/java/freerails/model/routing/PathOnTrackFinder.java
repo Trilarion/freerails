@@ -29,7 +29,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -62,7 +62,7 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
      * @param pos positions to encode
      * @return encoded positions in the same order
      */
-    private static int[] toInts(PositionOnTrack[] pos) {
+    private static int[] toInts(TilePosition[] pos) {
         int[] returnValue = new int[pos.length];
         for (int i = 0; i < pos.length; i++) {
             returnValue[i] = pos[i].toInt();
@@ -99,7 +99,7 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
         TileTransition[] vectors = new TileTransition[path.size()];
         IntPoint2D p = startPoint;
         for (int i = 0; i < path.size(); i++) {
-            PositionOnTrack p2 = new PositionOnTrack(path.get(i));
+            TilePosition p2 = new TilePosition(path.get(i));
             vectors[i] = TileTransition.getInstance(IntPoint2D.subtract(p2.getLocation(), p));
             p = p2.getLocation();
         }
@@ -148,8 +148,8 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
             throw new PathNotFoundException("No track at " + target.x() + ", " + target.y() + '.');
         }
 
-        PositionOnTrack[] startPoints = FlatTrackExplorer.getPossiblePositions(world, from);
-        PositionOnTrack[] targetPoints = FlatTrackExplorer.getPossiblePositions(world, target);
+        TilePosition[] startPoints = FlatTrackExplorer.getPossiblePositions(world, from);
+        TilePosition[] targetPoints = FlatTrackExplorer.getPossiblePositions(world, target);
         pathFinder.setupSearch(toInts(startPoints), toInts(targetPoints), new FlatTrackExplorer(world));
     }
 

@@ -27,7 +27,7 @@ import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.PathOnTiles;
 import org.jetbrains.annotations.NotNull;
 
@@ -254,8 +254,8 @@ public class Train extends Identifiable {
      */
     public @NotNull IntPoint2D getLocation(@NotNull Time time) {
         TrainMotion trainMotion = findCurrentMotion(time.ticks());
-        PositionOnTrack positionOnTrack = trainMotion.getFinalPosition();
-        return positionOnTrack.getLocation();
+        TilePosition tilePosition = trainMotion.getFinalPosition();
+        return tilePosition.getLocation();
     }
 
     /** Compares train identity, configuration, and runtime state. */

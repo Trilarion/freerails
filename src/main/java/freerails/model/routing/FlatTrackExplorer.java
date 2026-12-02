@@ -18,7 +18,7 @@
 
 package freerails.model.routing;
 
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.track.TrackConfiguration;
@@ -33,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The graph of existing track: from an encoded {@link PositionOnTrack}, an edge leads along each
+ * The graph of existing track: from an encoded {@link TilePosition}, an edge leads along each
  * connection of the tile's track to the neighboring tile. The edges are reported clockwise,
  * starting 45 degrees clockwise from the way back and ending with the way back. An edge costs its
  * length.
@@ -59,15 +59,15 @@ public class FlatTrackExplorer implements Graph {
      * @param location the tile
      * @return the positions, in direction order
      */
-    public static PositionOnTrack[] getPossiblePositions(UnmodifiableWorld world, IntPoint2D location) {
+    public static TilePosition[] getPossiblePositions(UnmodifiableWorld world, IntPoint2D location) {
         TrackConfiguration conf = world.getTile(location).trackPiece().trackConfiguration();
-        List<PositionOnTrack> positions = new ArrayList<>();
+        List<TilePosition> positions = new ArrayList<>();
         for (TileTransition vector : TileTransition.getTransitions()) {
             if (conf.contains(vector.get8bitTemplate())) {
-                positions.add(new PositionOnTrack(location, vector.getOpposite()));
+                positions.add(new TilePosition(location, vector.getOpposite()));
             }
         }
-        return positions.toArray(new PositionOnTrack[0]);
+        return positions.toArray(new TilePosition[0]);
     }
 
     /**
@@ -80,7 +80,7 @@ public class FlatTrackExplorer implements Graph {
      * @throws NoTrackException if there is no track at the position
      * @throws IllegalStateException if the track at the position has no connection
      */
-    public static PositionOnTrack firstStep(UnmodifiableWorld world, PositionOnTrack position) throws NoTrackException {
+    public static TilePosition firstStep(UnmodifiableWorld world, TilePosition position) throws NoTrackException {
         TrackPiece trackPiece = world.getTile(position.getLocation()).trackPiece();
         if (trackPiece == null) {
             throw new NoTrackException(position.toString());
@@ -101,7 +101,7 @@ public class FlatTrackExplorer implements Graph {
      */
     @Override
     public void forEachEdge(int vertex, EdgeConsumer consumer) {
-        PositionOnTrack position = new PositionOnTrack(vertex);
+        TilePosition position = new TilePosition(vertex);
         TrackPiece trackPiece = world.getTile(position.getLocation()).trackPiece();
         if (trackPiece == null) {
             return;
@@ -133,7 +133,7 @@ public class FlatTrackExplorer implements Graph {
      * @param position the position
      * @return the directions to move in
      */
-    private static List<TileTransition> directions(TrackConfiguration conf, PositionOnTrack position) {
+    private static List<TileTransition> directions(TrackConfiguration conf, TilePosition position) {
         TileTransition[] vectors = TileTransition.getTransitions();
         int wayBack = position.getComingFrom().getOpposite().getID();
         List<TileTransition> directions = new ArrayList<>();
@@ -153,7 +153,7 @@ public class FlatTrackExplorer implements Graph {
      * @param direction the direction
      * @return the next position
      */
-    private static PositionOnTrack step(PositionOnTrack position, TileTransition direction) {
-        return new PositionOnTrack(IntPoint2D.add(position.getLocation(), direction.getD()), direction);
+    private static TilePosition step(TilePosition position, TileTransition direction) {
+        return new TilePosition(IntPoint2D.add(position.getLocation(), direction.getD()), direction);
     }
 }

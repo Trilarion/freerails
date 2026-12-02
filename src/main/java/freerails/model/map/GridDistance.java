@@ -45,8 +45,8 @@ public final class GridDistance {
      * @return the estimate
      */
     public static long estimate(int from, int to, long straightCost, long diagonalCost) {
-        IntPoint2D a = new PositionOnTrack(from).getLocation();
-        IntPoint2D b = new PositionOnTrack(to).getLocation();
+        IntPoint2D a = new TilePosition(from).getLocation();
+        IntPoint2D b = new TilePosition(to).getLocation();
         long dx = Math.abs(a.x() - b.x());
         long dy = Math.abs(a.y() - b.y());
         long diagonalSteps = Math.min(dx, dy);

@@ -18,7 +18,7 @@
 
 package freerails.model.track;
 
-import freerails.model.map.TrackConfigurations;
+import freerails.model.map.TransitionMask;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Optional;
@@ -51,7 +51,7 @@ public record TrackPiece(TrackConfiguration trackConfiguration, TrackType trackT
      * @param owner the identifier of the owning player
      * @return the new track piece
      */
-    public static TrackPiece create(TrackConfigurations direction, TrackType trackType, int owner) {
+    public static TrackPiece create(TransitionMask direction, TrackType trackType, int owner) {
         return new TrackPiece(TrackConfiguration.getFlatInstance(direction), trackType, owner);
     }
 
@@ -62,7 +62,7 @@ public record TrackPiece(TrackConfiguration trackConfiguration, TrackType trackT
      * @param direction the connection to add
      * @return the changed track piece
      */
-    public TrackPiece withConnection(TrackConfigurations direction) {
+    public TrackPiece withConnection(TransitionMask direction) {
         return new TrackPiece(TrackConfiguration.add(trackConfiguration, direction), trackType, playerId);
     }
 
@@ -73,7 +73,7 @@ public record TrackPiece(TrackConfiguration trackConfiguration, TrackType trackT
      * @param direction the connection to remove
      * @return the changed track piece, or empty if no connection remains
      */
-    public Optional<TrackPiece> withoutConnection(TrackConfigurations direction) {
+    public Optional<TrackPiece> withoutConnection(TransitionMask direction) {
         TrackConfiguration remaining = TrackConfiguration.subtract(trackConfiguration, direction);
         if (remaining.get8bitTemplate() == 0) {
             return Optional.empty();

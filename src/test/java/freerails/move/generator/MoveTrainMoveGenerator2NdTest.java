@@ -43,7 +43,7 @@ import freerails.model.train.*;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.World;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.train.motion.TrainState;
 import freerails.model.operations.TrainMovement;
 
@@ -171,8 +171,8 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
 
         for (int i = 0; i < 5; i++) {
             TrainMotion tm = moveTrain();
-            PositionOnTrack positionOnTrack = tm.getFinalPosition();
-            assertEquals(14 + i, positionOnTrack.getLocation().x());
+            TilePosition tilePosition = tm.getFinalPosition();
+            assertEquals(14 + i, tilePosition.getLocation().x());
             assertEquals(TrainState.READY, tm.getTrainState());
             assertTrue(tm.getSpeedAtEnd() > 0);
         }
@@ -232,21 +232,21 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         addCargoAtStation(1, 800);
 
         // Move the train to just before station 1.
-        PositionOnTrack positionOnTrack;
+        TilePosition tilePosition;
         TrainMotion trainMotion;
         do {
             trainMotion = moveTrain();
-            positionOnTrack = trainMotion.getFinalPosition();
-        } while (positionOnTrack.getLocation().x() < station1Location.x());
-        assertEquals(station1Location.x(), positionOnTrack.getLocation().x());
-        assertEquals(station1Location.y(), positionOnTrack.getLocation().y());
+            tilePosition = trainMotion.getFinalPosition();
+        } while (tilePosition.getLocation().x() < station1Location.x());
+        assertEquals(station1Location.x(), tilePosition.getLocation().x());
+        assertEquals(station1Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
 
         // The next train motion should represent the stop at the station.
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
-        assertEquals(station1Location.x(), positionOnTrack.getLocation().x());
-        assertEquals(station1Location.y(), positionOnTrack.getLocation().y());
+        tilePosition = trainMotion.getFinalPosition();
+        assertEquals(station1Location.x(), tilePosition.getLocation().x());
+        assertEquals(station1Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.STOPPED_AT_STATION, trainMotion.getTrainState());
 
         // 80 Units of cargo should have been transferred to the train!
@@ -256,9 +256,9 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
 
         // Then the train should continue.
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
-        assertEquals(station1Location.x() + 1, positionOnTrack.getLocation().x());
-        assertEquals(station1Location.y(), positionOnTrack.getLocation().y());
+        tilePosition = trainMotion.getFinalPosition();
+        assertEquals(station1Location.x() + 1, tilePosition.getLocation().x());
+        assertEquals(station1Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
     }
 
@@ -284,16 +284,16 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         addCargoAtStation(2, 800);
 
         // Keep moving train until it reaches station 2
-        PositionOnTrack positionOnTrack;
+        TilePosition tilePosition;
         TrainMotion trainMotion;
         int x;
         do {
             trainMotion = moveTrain();
-            positionOnTrack = trainMotion.getFinalPosition();
-            x = positionOnTrack.getLocation().x();
+            tilePosition = trainMotion.getFinalPosition();
+            x = tilePosition.getLocation().x();
         } while (x < station2Location.x());
         assertEquals(station2Location.x(), x);
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
 
         // The train should be heading for station 1.
@@ -305,9 +305,9 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
 
         // The next train motion should represent the stop at the station.
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
-        assertEquals(station2Location.x(), positionOnTrack.getLocation().x());
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+        tilePosition = trainMotion.getFinalPosition();
+        assertEquals(station2Location.x(), tilePosition.getLocation().x());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.STOPPED_AT_STATION, trainMotion.getTrainState());
 
         // The train should be heading for station 0.
@@ -326,9 +326,9 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
 
         // Then the train should continue.
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
-        assertEquals(station2Location.x() - 1, positionOnTrack.getLocation().x());
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+        tilePosition = trainMotion.getFinalPosition();
+        assertEquals(station2Location.x() - 1, tilePosition.getLocation().x());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
     }
 
@@ -343,10 +343,10 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         addCargoAtStation(2, 70);
 
         TrainMotion trainMotion = moveTrain();
-        PositionOnTrack positionOnTrack = trainMotion.getFinalPosition();
+        TilePosition tilePosition = trainMotion.getFinalPosition();
 
-        assertEquals(station2Location.x() - 1, positionOnTrack.getLocation().x());
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+        assertEquals(station2Location.x() - 1, tilePosition.getLocation().x());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
     }
 
@@ -368,23 +368,23 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         addCargoAtStation(2, 20);
 
         // Move the train to just before station 2.
-        PositionOnTrack positionOnTrack;
+        TilePosition tilePosition;
         TrainMotion trainMotion;
         do {
             trainMotion = moveTrain();
-            positionOnTrack = trainMotion.getFinalPosition();
-        } while (positionOnTrack.getLocation().x() < station2Location.x());
-        assertEquals(station2Location.x(), positionOnTrack.getLocation().x());
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+            tilePosition = trainMotion.getFinalPosition();
+        } while (tilePosition.getLocation().x() < station2Location.x());
+        assertEquals(station2Location.x(), tilePosition.getLocation().x());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
 
         // The train should now stop at the station
         // and wait for a full load.
 
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
+        tilePosition = trainMotion.getFinalPosition();
 
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.WAITING_FOR_FULL_LOAD, trainMotion.getTrainState());
 
         assertFalse("The train isn't full and there is no cargo to add, so we should be able to generate a move.",
@@ -395,7 +395,7 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
      * Test that a waiting train whose orders change behaves correctly.
      */
     public void testStops6() {
-        PositionOnTrack positionOnTrack;
+        TilePosition tilePosition;
         TrainMotion trainMotion;
         putTrainAtStationWaiting4FullLoad();
 
@@ -411,9 +411,9 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
 
         // Then the train should continue.
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
-        assertEquals(station2Location.x() - 1, positionOnTrack.getLocation().x());
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+        tilePosition = trainMotion.getFinalPosition();
+        assertEquals(station2Location.x() - 1, tilePosition.getLocation().x());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
     }
 
@@ -481,17 +481,17 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         assertEquals(2, train3.getSchedule().getNextStationId());
 
         // Make train call at station 1.
-        PositionOnTrack positionOnTrack;
+        TilePosition tilePosition;
         TrainMotion trainMotion;
         do {
             trainMotion = moveTrain();
-            positionOnTrack = trainMotion.getFinalPosition();
-        } while (positionOnTrack.getLocation().x() < station1Location.x());
-        assertEquals(station1Location.x(), positionOnTrack.getLocation().x());
-        assertEquals(station1Location.y(), positionOnTrack.getLocation().y());
+            tilePosition = trainMotion.getFinalPosition();
+        } while (tilePosition.getLocation().x() < station1Location.x());
+        assertEquals(station1Location.x(), tilePosition.getLocation().x());
+        assertEquals(station1Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
         trainMotion = moveTrain();
-        positionOnTrack = trainMotion.getFinalPosition();
+        tilePosition = trainMotion.getFinalPosition();
 
         // The train should be bound for station 2.
         Train train2 = world.getTrain(player, 0);
@@ -532,14 +532,14 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         assertEquals(0, train.getSchedule().getCurrentOrderIndex());
 
         // Move the train to the station.
-        PositionOnTrack positionOnTrack;
+        TilePosition tilePosition;
         TrainMotion trainMotion;
         do {
             trainMotion = moveTrain();
-            positionOnTrack = trainMotion.getFinalPosition();
-        } while (positionOnTrack.getLocation().x() < station2Location.x());
-        assertEquals(station2Location.x(), positionOnTrack.getLocation().x());
-        assertEquals(station2Location.y(), positionOnTrack.getLocation().y());
+            tilePosition = trainMotion.getFinalPosition();
+        } while (tilePosition.getLocation().x() < station2Location.x());
+        assertEquals(station2Location.x(), tilePosition.getLocation().x());
+        assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.READY, trainMotion.getTrainState());
 
         assertEquals(2, train.getNumberOfWagons());

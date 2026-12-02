@@ -23,33 +23,33 @@ import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
 /**
- * Test for PositionOnTrack.
+ * Test for TilePosition.
  */
-public class PositionOnTrackTest extends TestCase {
+public class TilePositionTest extends TestCase {
 
     /**
      * Tests validation behavior.
      */
     public void testValidation() {
-        assertTrue(PositionOnTrack.MAX_COORDINATE < 70000);
-        assertTrue(PositionOnTrack.MAX_COORDINATE > 10000);
-        assertEquals(PositionOnTrack.MAX_DIRECTION, 7);
+        assertTrue(TilePosition.MAX_COORDINATE < 70000);
+        assertTrue(TilePosition.MAX_COORDINATE > 10000);
+        assertEquals(TilePosition.MAX_DIRECTION, 7);
 
-        new PositionOnTrack(new IntPoint2D(0, 0), TileTransition.EAST);
-        new PositionOnTrack(new IntPoint2D(PositionOnTrack.MAX_COORDINATE, PositionOnTrack.MAX_COORDINATE),
+        new TilePosition(new IntPoint2D(0, 0), TileTransition.EAST);
+        new TilePosition(new IntPoint2D(TilePosition.MAX_COORDINATE, TilePosition.MAX_COORDINATE),
                 TileTransition.NORTH_WEST);
 
         TestUtils.assertThrows(IllegalArgumentException.class,
-                () -> new PositionOnTrack(new IntPoint2D(-1, 0), TileTransition.EAST));
+                () -> new TilePosition(new IntPoint2D(-1, 0), TileTransition.EAST));
         TestUtils.assertThrows(IllegalArgumentException.class,
-                () -> new PositionOnTrack(new IntPoint2D(0, -1), TileTransition.EAST));
+                () -> new TilePosition(new IntPoint2D(0, -1), TileTransition.EAST));
         TestUtils.assertThrows(IllegalArgumentException.class,
-                () -> new PositionOnTrack(
-                        new IntPoint2D(PositionOnTrack.MAX_COORDINATE + 1, PositionOnTrack.MAX_COORDINATE),
+                () -> new TilePosition(
+                        new IntPoint2D(TilePosition.MAX_COORDINATE + 1, TilePosition.MAX_COORDINATE),
                         TileTransition.NORTH_WEST));
         TestUtils.assertThrows(IllegalArgumentException.class,
-                () -> new PositionOnTrack(
-                        new IntPoint2D(PositionOnTrack.MAX_COORDINATE, PositionOnTrack.MAX_COORDINATE + 1),
+                () -> new TilePosition(
+                        new IntPoint2D(TilePosition.MAX_COORDINATE, TilePosition.MAX_COORDINATE + 1),
                         TileTransition.NORTH_WEST));
     }
 
@@ -57,8 +57,8 @@ public class PositionOnTrackTest extends TestCase {
      * Tests to int behavior.
      */
     public void testToInt() {
-        PositionOnTrack p1 = new PositionOnTrack(new IntPoint2D(10, 20), TileTransition.NORTH);
-        PositionOnTrack p2 = new PositionOnTrack(new IntPoint2D(10, 30), TileTransition.NORTH);
+        TilePosition p1 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
+        TilePosition p2 = new TilePosition(new IntPoint2D(10, 30), TileTransition.NORTH);
         assertTrue(p1.toInt() != p2.toInt());
     }
 
@@ -66,10 +66,10 @@ public class PositionOnTrackTest extends TestCase {
      * Tests set values from int behavior.
      */
     public void testSetValuesFromInt() {
-        PositionOnTrack p1 = new PositionOnTrack(new IntPoint2D(10, 20), TileTransition.NORTH);
+        TilePosition p1 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
 
         int i = p1.toInt();
-        PositionOnTrack p2 = new PositionOnTrack(new IntPoint2D(60, 70), TileTransition.EAST);
+        TilePosition p2 = new TilePosition(new IntPoint2D(60, 70), TileTransition.EAST);
         assertTrue(!p1.equals(p2));
         p2.setValuesFromInt(i);
 
@@ -77,19 +77,19 @@ public class PositionOnTrackTest extends TestCase {
 
         TileTransition v = TileTransition.getInstance(7); // 7 is the maximum vector number.
 
-        p1 = new PositionOnTrack(new IntPoint2D(PositionOnTrack.MAX_COORDINATE, PositionOnTrack.MAX_COORDINATE), v);
+        p1 = new TilePosition(new IntPoint2D(TilePosition.MAX_COORDINATE, TilePosition.MAX_COORDINATE), v);
     }
 
     /**
      * Tests equals object behavior.
      */
     public void testEqualsObject() {
-        PositionOnTrack p1 = new PositionOnTrack(new IntPoint2D(10, 20), TileTransition.NORTH);
-        PositionOnTrack p2 = new PositionOnTrack(new IntPoint2D(10, 20), TileTransition.NORTH);
+        TilePosition p1 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
+        TilePosition p2 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
         assertEquals(p1, p2);
 
-        p1 = new PositionOnTrack(new IntPoint2D(10, 50), TileTransition.NORTH);
-        p2 = new PositionOnTrack(new IntPoint2D(10, 20), TileTransition.NORTH);
+        p1 = new TilePosition(new IntPoint2D(10, 50), TileTransition.NORTH);
+        p2 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
 
         assertTrue(!p1.equals(p2));
     }

@@ -31,7 +31,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -105,7 +105,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
 
             for (int i = 0; i < targetInts.length; i++) {
                 TileTransition direction = possibleDirections.get(i);
-                PositionOnTrack targetPot = new PositionOnTrack(targetPoint, direction.getOpposite());
+                TilePosition targetPot = new TilePosition(targetPoint, direction.getOpposite());
                 targetInts[i] = targetPot.toInt();
             }
         } else {
@@ -113,7 +113,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
             targetInts = new int[8];
 
             for (int i = 0; i < 8; i++) {
-                PositionOnTrack targetPot = new PositionOnTrack(targetPoint, TileTransition.getInstance(i));
+                TilePosition targetPot = new TilePosition(targetPoint, TileTransition.getInstance(i));
                 targetInts[i] = targetPot.toInt();
             }
         }
@@ -139,7 +139,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
 
         List<Integer> path = pathFinder.retrievePath();
 
-        return PositionOnTrack.toLocations(path);
+        return TilePosition.toLocations(path);
     }
 
     /**
@@ -160,7 +160,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
     public List<IntPoint2D> pathAsPoints() {
         List<Integer> path = pathFinder.retrievePath();
 
-        return PositionOnTrack.toLocations(path);
+        return TilePosition.toLocations(path);
     }
 
     /**
@@ -172,7 +172,7 @@ public class TrackPathFinder implements IncrementalPathFinder {
         List<Integer> path = pathFinder.retrievePath();
         int size = path.size();
         TileTransition[] vectors = new TileTransition[size];
-        PositionOnTrack progress = new PositionOnTrack();
+        TilePosition progress = new TilePosition();
 
         IntPoint2D p = startPoint;
         for (int i = 0; i < size; i++) {

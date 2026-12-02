@@ -29,7 +29,7 @@ import java.io.Serial;
 /**
  * Represents one of the eight unit transitions between adjacent map tiles.
  */
-public class TileTransition implements TrackConfigurations {
+public class TileTransition implements TransitionMask {
 
     /**
      * Represents the eight compass directions with their canonical displacement and
@@ -447,7 +447,7 @@ public class TileTransition implements TrackConfigurations {
      * @param configuration track configuration to inspect
      * @return {@code true} if its directional mask matches this transition
      */
-    public boolean contains(TrackConfigurations configuration) {
+    public boolean contains(TransitionMask configuration) {
         return configuration.get8bitTemplate() == configurationBit;
     }
 }

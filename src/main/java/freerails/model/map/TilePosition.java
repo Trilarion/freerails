@@ -30,7 +30,7 @@ import java.util.List;
  * came from), it provides methods to encode and decode its field values to and
  * from a single int.
  */
-public class PositionOnTrack {
+public class TilePosition {
 
     public static final int BITS_FOR_COORDINATE = 14;
     private static final int BITS_FOR_DIRECTION = 3;
@@ -44,14 +44,14 @@ public class PositionOnTrack {
     private IntPoint2D location = IntPoint2D.ZERO;
 
     /** Creates a position at the origin facing north. */
-    public PositionOnTrack() {}
+    public TilePosition() {}
 
     /**
      * Decodes a position previously encoded by {@link #toInt()}.
      *
      * @param i packed location and direction
      */
-    public PositionOnTrack(int i) {
+    public TilePosition(int i) {
         setValuesFromInt(i);
     }
 
@@ -62,7 +62,7 @@ public class PositionOnTrack {
      * @return the tile coordinates, in the same order
      */
     public static List<IntPoint2D> toLocations(List<Integer> encodedPositions) {
-        PositionOnTrack position = new PositionOnTrack();
+        TilePosition position = new TilePosition();
         List<IntPoint2D> locations = new ArrayList<>();
         for (int encodedPosition : encodedPositions) {
             position.setValuesFromInt(encodedPosition);
@@ -78,7 +78,7 @@ public class PositionOnTrack {
      * @param comingFrom direction of entry
      * @throws IllegalArgumentException if either coordinate is outside the encodable range
      */
-    public PositionOnTrack(IntPoint2D location, TileTransition comingFrom) {
+    public TilePosition(IntPoint2D location, TileTransition comingFrom) {
         if (location.x() > MAX_COORDINATE || location.x() < 0) {
             throw new IllegalArgumentException("x=" + location.x());
         }
@@ -105,7 +105,7 @@ public class PositionOnTrack {
             return false;
         }
 
-        if (obj instanceof PositionOnTrack other) {
+        if (obj instanceof TilePosition other) {
 
             return other.getComingFrom() == getComingFrom() && location.equals(other.location);
         }
@@ -172,7 +172,7 @@ public class PositionOnTrack {
     }
 
     /**
-     * @return an integer representing this PositionOnTrack object
+     * @return an integer representing this TilePosition object
      */
     public int toInt() {
         int i = location.x() | location.y() << BITS_FOR_COORDINATE;
@@ -187,6 +187,6 @@ public class PositionOnTrack {
     /** Returns a readable representation of the tile and facing direction. */
     @Override
     public String toString() {
-        return "PositionOnTrack: " + location + " facing " + comingFrom.getOpposite().toString();
+        return "TilePosition: " + location + " facing " + comingFrom.getOpposite().toString();
     }
 }

@@ -209,7 +209,7 @@ public class PathOnTiles implements Serializable {
      * @return final tile and direction of entry
      * @throws IndexOutOfBoundsException if this path has no transitions
      */
-    public PositionOnTrack getFinalPosition() {
+    public TilePosition getFinalPosition() {
         int x = start.x();
         int y = start.y();
         for (TileTransition v : vectors) {
@@ -218,7 +218,7 @@ public class PathOnTiles implements Serializable {
         }
         int i = vectors.size() - 1;
         TileTransition finalTileTransition = vectors.get(i);
-        return new PositionOnTrack(new IntPoint2D(x, y), finalTileTransition.getOpposite());
+        return new TilePosition(new IntPoint2D(x, y), finalTileTransition.getOpposite());
     }
 
     /**

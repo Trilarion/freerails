@@ -32,7 +32,7 @@ import freerails.model.train.schedule.TrainOrder;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.train.motion.TrainState;
 import freerails.model.train.Train;
@@ -83,7 +83,7 @@ public final class TrainMovement {
      * @throws IllegalArgumentException if no track is available at the selected position
      */
     public static PathOnTiles initPositionTrainGetPath(UnmodifiableWorld world, IntPoint2D point, int engineId, List<Integer> wagons) {
-        PositionOnTrack p = FlatTrackExplorer.getPossiblePositions(world, point)[0];
+        TilePosition p = FlatTrackExplorer.getPossiblePositions(world, point)[0];
 
         List<TileTransition> tileTransitions = new ArrayList<>();
         int length = new TrainConfiguration(engineId, wagons).getLength();
@@ -129,16 +129,16 @@ public final class TrainMovement {
         List<TileTransition> tileTransitions = new ArrayList<>();
         IntPoint2D start = path.getStart();
         TileTransition firstTileTransition = path.getStep(0);
-        PositionOnTrack nextPositionOnTrack = new PositionOnTrack(start, firstTileTransition);
+        TilePosition nextTilePosition = new TilePosition(start, firstTileTransition);
 
         while (extraDistanceNeeded > 0) {
 
             try {
-                nextPositionOnTrack = FlatTrackExplorer.firstStep(world, nextPositionOnTrack);
+                nextTilePosition = FlatTrackExplorer.firstStep(world, nextTilePosition);
             } catch (NoTrackException e) {
                 throw new IllegalArgumentException(e.getMessage(), e);
             }
-            TileTransition cameFrom = nextPositionOnTrack.getFacingTo();
+            TileTransition cameFrom = nextTilePosition.getFacingTo();
             tileTransitions.addFirst(cameFrom);
             extraDistanceNeeded -= cameFrom.getLength();
         }
@@ -149,7 +149,7 @@ public final class TrainMovement {
             tileTransitions.add(tileTransition);
         }
 
-        path = new PathOnTiles(nextPositionOnTrack.getLocation(), tileTransitions);
+        path = new PathOnTiles(nextTilePosition.getLocation(), tileTransitions);
         return path;
     }
 

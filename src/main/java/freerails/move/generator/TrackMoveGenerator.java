@@ -20,7 +20,7 @@ package freerails.move.generator;
 
 import freerails.model.player.Player;
 import freerails.model.track.NoTrackException;
-import freerails.model.map.TrackConfigurations;
+import freerails.model.map.TransitionMask;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.map.TileTransition;
@@ -104,7 +104,7 @@ public final class TrackMoveGenerator {
     /**
      * Returns the change that adds a connection on one tile.
      */
-    private static ChangeTrackPieceMove buildTrackOnTile(IntPoint2D location, TrackConfigurations direction, TrackType trackType, UnmodifiableWorld world, Player player) {
+    private static ChangeTrackPieceMove buildTrackOnTile(IntPoint2D location, TransitionMask direction, TrackType trackType, UnmodifiableWorld world, Player player) {
         TrackPiece before = world.boundsContain(location) ? world.getTile(location).trackPiece() : null;
         // Existing track keeps its owner; only new track belongs to the builder.
         TrackPiece after = before != null
@@ -118,7 +118,7 @@ public final class TrackMoveGenerator {
      * Returns the change that removes a connection on one tile; for station track
      * this is the complete station removal.
      */
-    private static TrackMove removeTrackOnTile(IntPoint2D location, TrackConfigurations direction, UnmodifiableWorld world, Player player) {
+    private static TrackMove removeTrackOnTile(IntPoint2D location, TransitionMask direction, UnmodifiableWorld world, Player player) {
         TrackPiece before = world.boundsContain(location) ? world.getTile(location).trackPiece() : null;
         if (before == null) {
             // Fix for bug [ 948670 ] Removing non-existent track

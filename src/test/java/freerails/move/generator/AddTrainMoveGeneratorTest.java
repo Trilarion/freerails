@@ -36,7 +36,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.player.Player;
 import freerails.model.train.*;
 import freerails.model.train.schedule.ScheduleState;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.operations.TrainMovement;
 
@@ -130,11 +130,11 @@ public class AddTrainMoveGeneratorTest extends AbstractMoveTestCase {
         assertEquals(0.0d, tm.getDuration());
         assertEquals(0.0d, tm.getSpeedAtEnd());
         assertEquals(0.0d, tm.getDistance(0));
-        PositionOnTrack positionOnTrack = tm.getFinalPosition();
-        assertNotNull(positionOnTrack);
-        assertEquals(TileTransition.EAST, positionOnTrack.getFacingTo());
-        assertEquals(13, positionOnTrack.getLocation().x());
-        assertEquals(10, positionOnTrack.getLocation().y());
+        TilePosition tilePosition = tm.getFinalPosition();
+        assertNotNull(tilePosition);
+        assertEquals(TileTransition.EAST, tilePosition.getFacingTo());
+        assertEquals(13, tilePosition.getLocation().x());
+        assertEquals(10, tilePosition.getLocation().y());
     }
 
     /**

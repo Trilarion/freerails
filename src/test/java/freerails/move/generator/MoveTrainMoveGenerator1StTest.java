@@ -37,7 +37,7 @@ import freerails.model.player.Player;
 import freerails.model.train.*;
 import freerails.model.train.motion.Motion;
 import freerails.model.train.schedule.ScheduleState;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.MapConstants;
 import freerails.model.routing.TrackRouting;
@@ -161,12 +161,12 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
 
         PathOnTiles expected = new PathOnTiles(new IntPoint2D(5, 5), List.of(TileTransition.SOUTH_WEST));
         assertEquals(expected, trainMotion.getPath());
-        PositionOnTrack positionOnTrack = trainMotion.getFinalPosition();
-        int x = positionOnTrack.getLocation().x();
+        TilePosition tilePosition = trainMotion.getFinalPosition();
+        int x = tilePosition.getLocation().x();
         assertEquals(4, x);
-        int y = positionOnTrack.getLocation().y();
+        int y = tilePosition.getLocation().y();
         assertEquals(6, y);
-        assertEquals(TileTransition.SOUTH_WEST, positionOnTrack.getFacingTo());
+        assertEquals(TileTransition.SOUTH_WEST, tilePosition.getFacingTo());
 
         MoveTrainMoveGenerator moveTrain = new MoveTrainMoveGenerator(0, player,  new OccupiedTracks(player, world));
 
@@ -188,7 +188,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
         // stepping thu code in debugger.
         assertTrackHere(tm2.getTiles(tm2.getDuration()));
 
-        positionOnTrack = tm2.getFinalPosition();
+        tilePosition = tm2.getFinalPosition();
         assertEquals(4, x);
         assertEquals(6, y);
         // assertEquals(SOUTH, pot.facing());
@@ -297,23 +297,23 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
      */
     public void testFindNextVector() {
         setupLoopOfTrack();
-        PositionOnTrack positionOnTrack = new PositionOnTrack(new IntPoint2D(4, 6), TileTransition.SOUTH_WEST.getOpposite());
+        TilePosition tilePosition = new TilePosition(new IntPoint2D(4, 6), TileTransition.SOUTH_WEST.getOpposite());
 
         IntPoint2D target = new IntPoint2D();
         TileTransition expected = TileTransition.NORTH_EAST;
-        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
-        positionOnTrack.move(expected);
+        assertEquals(expected, TrackRouting.findNextStep(world, tilePosition, target));
+        tilePosition.move(expected);
         expected = TileTransition.EAST;
-        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
-        positionOnTrack.move(expected);
+        assertEquals(expected, TrackRouting.findNextStep(world, tilePosition, target));
+        tilePosition.move(expected);
 
         expected = TileTransition.SOUTH_EAST;
-        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
-        positionOnTrack.move(expected);
+        assertEquals(expected, TrackRouting.findNextStep(world, tilePosition, target));
+        tilePosition.move(expected);
 
         expected = TileTransition.SOUTH;
-        assertEquals(expected, TrackRouting.findNextStep(world, positionOnTrack, target));
-        positionOnTrack.move(expected);
+        assertEquals(expected, TrackRouting.findNextStep(world, tilePosition, target));
+        tilePosition.move(expected);
     }
 
 }

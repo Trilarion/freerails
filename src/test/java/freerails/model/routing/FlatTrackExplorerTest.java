@@ -29,7 +29,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
@@ -90,7 +90,7 @@ public class FlatTrackExplorerTest extends TestCase {
      * connection clockwise from there.
      */
     public void testFirstStep() {
-        PositionOnTrack p = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
+        TilePosition p = new TilePosition(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
         assertEquals(TileTransition.EAST, FlatTrackExplorer.firstStep(world, p).getComingFrom());
     }
 
@@ -99,7 +99,7 @@ public class FlatTrackExplorerTest extends TestCase {
      */
     public void testEdgesInClockwiseOrder() {
         EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
-        PositionOnTrack p = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
+        TilePosition p = new TilePosition(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
         edges.setPosition(p.toInt());
 
         // There should be 3 branches.
@@ -124,9 +124,9 @@ public class FlatTrackExplorerTest extends TestCase {
      * Tests moving along the track and back.
      */
     public void testMoveAlongTrack() {
-        PositionOnTrack start = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST);
+        TilePosition start = new TilePosition(new IntPoint2D(10, 10), TileTransition.EAST);
 
-        PositionOnTrack next = FlatTrackExplorer.firstStep(world, start);
+        TilePosition next = FlatTrackExplorer.firstStep(world, start);
         assertEquals(TileTransition.NORTH_EAST, next.getComingFrom());
         assertEquals(new IntPoint2D(11, 9), next.getLocation());
 
@@ -135,7 +135,7 @@ public class FlatTrackExplorerTest extends TestCase {
         edges.setPosition(next.toInt());
         assertTrue(edges.hasNextEdge());
         edges.nextEdge();
-        PositionOnTrack back = new PositionOnTrack(edges.getVertexConnectedByEdge());
+        TilePosition back = new TilePosition(edges.getVertexConnectedByEdge());
         assertEquals(TileTransition.SOUTH_WEST, back.getComingFrom());
         assertEquals(new IntPoint2D(10, 10), back.getLocation());
         assertFalse(edges.hasNextEdge());
@@ -146,9 +146,9 @@ public class FlatTrackExplorerTest extends TestCase {
      */
     public void testEdgesWithAndWithoutTrack() {
         EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
-        edges.setPosition(new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST).toInt());
+        edges.setPosition(new TilePosition(new IntPoint2D(10, 10), TileTransition.EAST).toInt());
         assertTrue(edges.hasNextEdge());
-        edges.setPosition(new PositionOnTrack(new IntPoint2D(4, 7), TileTransition.EAST).toInt());
+        edges.setPosition(new TilePosition(new IntPoint2D(4, 7), TileTransition.EAST).toInt());
         assertFalse(edges.hasNextEdge());
     }
 
@@ -157,7 +157,7 @@ public class FlatTrackExplorerTest extends TestCase {
      */
     public void testNoTrack() {
         try {
-            FlatTrackExplorer.firstStep(world, new PositionOnTrack(new IntPoint2D(4, 7), TileTransition.EAST));
+            FlatTrackExplorer.firstStep(world, new TilePosition(new IntPoint2D(4, 7), TileTransition.EAST));
             fail("Expected an Exception");
         } catch (NoTrackException e) {
             // ignore
@@ -168,7 +168,7 @@ public class FlatTrackExplorerTest extends TestCase {
      * Tests get possible positions behavior.
      */
     public void testGetPossiblePositions() {
-        PositionOnTrack[] positions = FlatTrackExplorer.getPossiblePositions(world, new IntPoint2D(10, 10));
+        TilePosition[] positions = FlatTrackExplorer.getPossiblePositions(world, new IntPoint2D(10, 10));
         assertNotNull(positions);
         assertEquals(3, positions.length);
 
@@ -179,7 +179,7 @@ public class FlatTrackExplorerTest extends TestCase {
 
         HashSet<TileTransition> directions2 = new HashSet<>();
 
-        for (PositionOnTrack position : positions) {
+        for (TilePosition position : positions) {
             directions2.add(position.getComingFrom());
         }
 
@@ -194,7 +194,7 @@ public class FlatTrackExplorerTest extends TestCase {
         java.util.List<Integer> positions = new java.util.ArrayList<>();
         for (IntPoint2D tile : new IntPoint2D[]{new IntPoint2D(9, 10), new IntPoint2D(10, 10),
                 new IntPoint2D(11, 10), new IntPoint2D(11, 9)}) {
-            for (PositionOnTrack position : FlatTrackExplorer.getPossiblePositions(world, tile)) {
+            for (TilePosition position : FlatTrackExplorer.getPossiblePositions(world, tile)) {
                 positions.add(position.toInt());
             }
         }
@@ -214,7 +214,7 @@ public class FlatTrackExplorerTest extends TestCase {
         for (int x = 0; x < 20; x++) {
             for (int y = 0; y < 20; y++) {
                 if (world.getTile(new IntPoint2D(x, y)).hasTrack()) {
-                    for (PositionOnTrack position : FlatTrackExplorer.getPossiblePositions(world, new IntPoint2D(x, y))) {
+                    for (TilePosition position : FlatTrackExplorer.getPossiblePositions(world, new IntPoint2D(x, y))) {
                         positions.add(position.toInt());
                     }
                 }

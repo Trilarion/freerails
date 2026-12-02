@@ -19,7 +19,7 @@
 package freerails.model.construction;
 
 import freerails.model.economy.Money;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
@@ -36,7 +36,7 @@ import freerails.model.map.GridDistance;
 import java.util.Objects;
 
 /**
- * The graph of track that a player could build: from an encoded {@link PositionOnTrack}, an edge
+ * The graph of track that a player could build: from an encoded {@link TilePosition}, an edge
  * leads to each neighboring tile that track can legally be built or followed to. Edges are
  * reported in direction order, from north clockwise. An edge costs its length, plus, unless it
  * follows existing track, the track's purchase, terrain, and fixed costs.
@@ -82,12 +82,12 @@ public class BuildTrackExplorer implements Graph {
      */
     @Override
     public void forEachEdge(int vertex, EdgeConsumer consumer) {
-        PositionOnTrack position = new PositionOnTrack(vertex);
+        TilePosition position = new TilePosition(vertex);
         for (int direction = 0; direction < 8; direction++) {
             long cost = edgeCost(position, direction);
             if (cost >= 0) {
                 TileTransition step = TileTransition.getInstance(direction);
-                PositionOnTrack next = new PositionOnTrack(IntPoint2D.add(position.getLocation(), step.getD()), step);
+                TilePosition next = new TilePosition(IntPoint2D.add(position.getLocation(), step.getD()), step);
                 consumer.accept(next.toInt(), (int) Math.min(cost, Integer.MAX_VALUE));
             }
         }
@@ -114,7 +114,7 @@ public class BuildTrackExplorer implements Graph {
      * @param directionId the direction's ID
      * @return the cost, or {@code -1} if no track can be built or followed that way
      */
-    private long edgeCost(PositionOnTrack position, int directionId) {
+    private long edgeCost(TilePosition position, int directionId) {
         Boolean existingTrack = followsExistingTrack(position, directionId);
         if (existingTrack == null) {
             return -1;
@@ -159,7 +159,7 @@ public class BuildTrackExplorer implements Graph {
      * @return {@code null} if not, {@code true} if the edge follows existing track, and
      *         {@code false} if track has to be built
      */
-    private Boolean followsExistingTrack(PositionOnTrack position, int directionId) {
+    private Boolean followsExistingTrack(TilePosition position, int directionId) {
         // Check that we are not doubling back on ourselves.
         TileTransition opposite2current = position.getComingFrom().getOpposite();
         IntPoint2D currentP = position.getLocation();

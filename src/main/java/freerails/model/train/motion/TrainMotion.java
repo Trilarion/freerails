@@ -22,7 +22,7 @@
 package freerails.model.train.motion;
 
 import freerails.model.map.PathOnTiles;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.util.collections.Pair;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.train.activity.Activity;
@@ -307,7 +307,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
     }
 
     /** Returns the final track position encoded by the route. */
-    public PositionOnTrack getFinalPosition() {
+    public TilePosition getFinalPosition() {
         return path.getFinalPosition();
     }
 

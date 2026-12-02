@@ -30,7 +30,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.train.*;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.routing.TrackRouting;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.operations.TrainStop;
@@ -123,8 +123,8 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
             case READY: {
                 // Are we at a station?
                 TrainStopsHandler stopsHandler = new TrainStopsHandler(trainId, player, world);
-                PositionOnTrack positionOnTrack = trainMotion.getFinalPosition();
-                IntPoint2D location = positionOnTrack.getLocation();
+                TilePosition tilePosition = trainMotion.getFinalPosition();
+                IntPoint2D location = tilePosition.getLocation();
                 boolean atStation = StationLookup.getStationId(world, player, location) != null;
 
                 TrainMotion nextMotion;
@@ -189,8 +189,8 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         TileTransition nextVector = nextStep(world);
 
         TrainMotion motion = world.getTrain(player, trainId).getLastMotion();
-        PositionOnTrack positionOnTrack = motion.getFinalPosition();
-        TrackSection desiredTrackSection = new TrackSection(nextVector, positionOnTrack.getLocation());
+        TilePosition tilePosition = motion.getFinalPosition();
+        TrackSection desiredTrackSection = new TrackSection(nextVector, tilePosition.getLocation());
 
         if (occupiedTracks.isFull(world, desiredTrackSection)) {
             // We need to wait for the track ahead to clear.
@@ -235,7 +235,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
     public TileTransition nextStep(UnmodifiableWorld world) {
         // Find current position.
         TrainMotion currentMotion = world.getTrain(player, trainId).getLastMotion();
-        PositionOnTrack currentPosition = currentMotion.getFinalPosition();
+        TilePosition currentPosition = currentMotion.getFinalPosition();
         // Find targets
         IntPoint2D targetPoint = TrainMovement.getTargetLocation(world, player, trainId);
         return TrackRouting.findNextStep(world, currentPosition, targetPoint);

@@ -19,7 +19,7 @@
 package freerails.model.track;
 
 import freerails.model.map.TileTransition;
-import freerails.model.map.TrackConfigurations;
+import freerails.model.map.TransitionMask;
 
 import java.io.Serial;
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ import java.util.List;
  * Represents an 8-bit set of track directions on one map tile. Bit zero is
  * north, with bits increasing clockwise. Instances are canonical.
  */
-public class TrackConfiguration implements TrackConfigurations {
+public class TrackConfiguration implements TransitionMask {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -73,7 +73,7 @@ public class TrackConfiguration implements TrackConfigurations {
      * @param v second configuration
      * @return canonical configuration containing bits from both inputs
      */
-    public static TrackConfiguration add(TrackConfigurations c, TrackConfigurations v) {
+    public static TrackConfiguration add(TransitionMask c, TransitionMask v) {
         int newTemplate = c.get8bitTemplate() | v.get8bitTemplate();
         return from8bitTemplate(newTemplate);
     }
@@ -95,7 +95,7 @@ public class TrackConfiguration implements TrackConfigurations {
      * @param configuration configuration whose directional mask is used
      * @return the canonical configuration for its mask
      */
-    public static TrackConfiguration getFlatInstance(TrackConfigurations configuration) {
+    public static TrackConfiguration getFlatInstance(TransitionMask configuration) {
         return from8bitTemplate(configuration.get8bitTemplate());
     }
 
@@ -125,7 +125,7 @@ public class TrackConfiguration implements TrackConfigurations {
      * @param v configuration bits to remove
      * @return canonical configuration representing {@code c} minus {@code v}
      */
-    public static TrackConfiguration subtract(TrackConfigurations c, TrackConfigurations v) {
+    public static TrackConfiguration subtract(TransitionMask c, TransitionMask v) {
         int newTemplate = c.get8bitTemplate() & ~v.get8bitTemplate();
         return from8bitTemplate(newTemplate);
     }
@@ -136,7 +136,7 @@ public class TrackConfiguration implements TrackConfigurations {
      * @param configuration configuration that may be a subset of this one
      * @return {@code true} if this configuration contains all its direction bits
      */
-    public boolean contains(TrackConfigurations configuration) {
+    public boolean contains(TransitionMask configuration) {
         return contains(configuration.get8bitTemplate());
     }
 

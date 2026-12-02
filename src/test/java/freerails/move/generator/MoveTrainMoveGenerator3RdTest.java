@@ -29,7 +29,7 @@ import freerails.move.Status;
 import freerails.move.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.model.world.TerrainTile;
@@ -88,12 +88,12 @@ public class MoveTrainMoveGenerator3RdTest extends TestCase {
     private void findPath2Target(IntPoint2D target1, TileTransition[] expectedPath) {
         TerrainTile tile = world.getTile(target1);
         assertTrue(tile.hasTrack());
-        PositionOnTrack positionOnTrack = new PositionOnTrack(new IntPoint2D(10, 10), TileTransition.EAST.getOpposite());
+        TilePosition tilePosition = new TilePosition(new IntPoint2D(10, 10), TileTransition.EAST.getOpposite());
         for (int i = 0; i < expectedPath.length; i++) {
             TileTransition expected = expectedPath[i];
-            TileTransition actual = TrackRouting.findNextStep(world, positionOnTrack, target1);
+            TileTransition actual = TrackRouting.findNextStep(world, tilePosition, target1);
             assertEquals(String.valueOf(i), expected, actual);
-            positionOnTrack.move(expected);
+            tilePosition.move(expected);
         }
     }
 

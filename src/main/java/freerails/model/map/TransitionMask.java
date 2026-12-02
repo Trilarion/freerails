@@ -21,9 +21,10 @@ package freerails.model.map;
 import java.io.Serializable;
 
 /**
- * Provides the 8-bit directional representation shared by track configurations.
+ * An 8-bit mask of the directions a tile is left by, clockwise from north. Implemented by a single
+ * {@link TileTransition} and by the track configurations built from several transitions.
  */
-public interface TrackConfigurations extends Serializable {
+public interface TransitionMask extends Serializable {
 
     /**
      * Returns the directional bit mask, clockwise from north.

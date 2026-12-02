@@ -18,7 +18,7 @@
 
 package freerails.model.routing;
 
-import freerails.model.map.PositionOnTrack;
+import freerails.model.map.TilePosition;
 import freerails.model.map.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
@@ -45,7 +45,7 @@ public final class TrackRouting {
      * @return transition to follow from the current position
      * @throws NoTrackException if the current position has no usable track
      */
-    public static TileTransition findNextStep(UnmodifiableWorld world, PositionOnTrack currentPosition, IntPoint2D target) {
+    public static TileTransition findNextStep(UnmodifiableWorld world, TilePosition currentPosition, IntPoint2D target) {
         PathOnTrackFinder pathFinder = new PathOnTrackFinder(world);
         try {
             pathFinder.setupSearch(currentPosition.getLocation(), target);
