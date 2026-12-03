@@ -22,10 +22,10 @@
 package freerails.client.controller;
 
 import freerails.client.ClientProperties;
-import freerails.move.MoveExecutor;
+import freerails.client.MoveExecutor;
 import freerails.move.Status;
 import freerails.model.MapFixtureFactory2;
-import freerails.move.SimpleMoveExecutor;
+import freerails.client.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;

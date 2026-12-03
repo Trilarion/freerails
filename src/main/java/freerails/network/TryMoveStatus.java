@@ -16,7 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.move;
+package freerails.network;
+
+import freerails.move.Status;
 
 import java.io.Serial;
 import java.io.Serializable;

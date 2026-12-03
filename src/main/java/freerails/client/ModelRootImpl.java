@@ -27,7 +27,7 @@ import freerails.model.world.WorldMapListener;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
 import freerails.move.Status;
-import freerails.move.generator.MoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.network.command.CommandToServer;
 import freerails.network.command.ServerCommandReceiver;
 

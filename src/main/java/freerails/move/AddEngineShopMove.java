@@ -31,8 +31,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Adds an engine shop at one of a player's stations. It does not charge for it; see
- * {@link freerails.move.generator.BuildEngineShopMoveGenerator}.
+ * Adds an engine shop at one of a player's stations. It does not charge for it; the
+ * engine shop move generator in {@code freerails.move.generator} adds the charge.
  *
  * @param player the owner of the engine shop
  * @param engineShopId the identifier of the new engine shop, unique among the owner's engine shops

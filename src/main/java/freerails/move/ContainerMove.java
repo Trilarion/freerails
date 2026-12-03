@@ -36,7 +36,7 @@ public interface ContainerMove extends Move {
      * @return an unmodifiable list of the component moves
      */
     @NotNull
-    List<Move> getMoves();
+    List<Move> moves();
 
     /**
      * Returns the moves that are not containers, found by descending into every nested container
@@ -59,7 +59,7 @@ public interface ContainerMove extends Move {
      */
     private static void collectLeaves(Move move, List<Move> leaves) {
         if (move instanceof ContainerMove container) {
-            for (Move component : container.getMoves()) {
+            for (Move component : container.moves()) {
                 collectLeaves(component, leaves);
             }
         } else {

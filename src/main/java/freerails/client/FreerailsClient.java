@@ -19,10 +19,9 @@
 package freerails.client;
 
 import freerails.move.Move;
-import freerails.move.MovePrecommitter;
 import freerails.move.Status;
-import freerails.move.TryMoveStatus;
-import freerails.move.generator.MoveGenerator;
+import freerails.network.TryMoveStatus;
+import freerails.move.MoveGenerator;
 import freerails.network.*;
 import freerails.network.command.*;
 import freerails.client.receiver.MoveChainFork;

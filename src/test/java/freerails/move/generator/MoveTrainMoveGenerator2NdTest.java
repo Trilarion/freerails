@@ -30,6 +30,8 @@ import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.schedule.TrainOrder;
+import freerails.client.MoveExecutor;
+import freerails.client.SimpleMoveExecutor;
 import freerails.move.*;
 
 import freerails.util.geometry.IntPoint2D;

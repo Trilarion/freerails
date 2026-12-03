@@ -97,8 +97,8 @@ public class UserMessageGenerator implements MoveReceiver {
         Map<DeliveryStop, List<CargoDeliveryTransaction>> deliveries = new LinkedHashMap<>();
         for (Move leaf : leaves) {
             // Moves are broadcast to all clients; other players' income is not reported.
-            if (leaf instanceof AddTransactionMove transactionMove && transactionMove.getPlayer().equals(player)
-                    && transactionMove.getTransaction() instanceof CargoDeliveryTransaction delivery) {
+            if (leaf instanceof AddTransactionMove transactionMove && transactionMove.player().equals(player)
+                    && transactionMove.transaction() instanceof CargoDeliveryTransaction delivery) {
                 DeliveryStop stop = new DeliveryStop(delivery.getTrainId(), delivery.getStationId());
                 deliveries.computeIfAbsent(stop, key -> new ArrayList<>()).add(delivery);
             }

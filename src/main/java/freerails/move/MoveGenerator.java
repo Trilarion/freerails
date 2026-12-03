@@ -19,9 +19,8 @@
 /*
  *
  */
-package freerails.move.generator;
+package freerails.move;
 
-import freerails.move.Move;
 import freerails.model.world.UnmodifiableWorld;
 
 import java.io.Serializable;

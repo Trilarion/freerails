@@ -19,9 +19,12 @@
 /*
  *
  */
-package freerails.move;
+package freerails.client;
 
-import freerails.move.generator.MoveGenerator;
+import freerails.move.Move;
+import freerails.move.MoveGenerator;
+import freerails.move.Status;
+import freerails.network.TryMoveStatus;
 import freerails.model.world.World;
 import freerails.util.collections.Pair;
 import org.tinylog.Logger;

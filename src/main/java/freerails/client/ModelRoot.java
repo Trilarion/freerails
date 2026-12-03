@@ -21,7 +21,6 @@
  */
 package freerails.client;
 
-import freerails.move.MoveExecutor;
 import freerails.network.command.CommandToServer;
 
 /**

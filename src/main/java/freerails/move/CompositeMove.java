@@ -42,11 +42,10 @@ import java.util.stream.Collectors;
  * least one of them is not a check. Use {@link #of(List)} to combine moves that may be
  * fewer than two or composite moves themselves.
  */
-public final class CompositeMove implements ContainerMove {
+public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final List<Move> moves;
 
     /**
      * Creates a composite move that applies the supplied moves in order.
@@ -55,20 +54,19 @@ public final class CompositeMove implements ContainerMove {
      * @throws IllegalArgumentException if there are fewer than two moves, a move is a composite
      *                                  move, or all moves are checks
      */
-    public CompositeMove(@NotNull List<? extends Move> moves) {
-        List<Move> components = List.copyOf(moves);
-        if (components.size() < 2) {
+    public CompositeMove {
+        moves = List.copyOf(moves);
+        if (moves.size() < 2) {
             throw new IllegalArgumentException("A composite move needs at least two moves.");
         }
-        for (Move move : components) {
+        for (Move move : moves) {
             if (move instanceof CompositeMove) {
                 throw new IllegalArgumentException("A composite move cannot contain a composite move.");
             }
         }
-        if (components.stream().allMatch(CheckMove.class::isInstance)) {
+        if (moves.stream().allMatch(CheckMove.class::isInstance)) {
             throw new IllegalArgumentException("A composite move needs a move that is not a check.");
         }
-        this.moves = components;
     }
 
     /**
@@ -111,20 +109,6 @@ public final class CompositeMove implements ContainerMove {
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
-
-        return moves.equals(((CompositeMove) obj).moves);
-    }
-
-    /**
      * Returns the move at the specified position in this composite move.
      *
      * @param i the zero-based position of the move
@@ -132,27 +116,6 @@ public final class CompositeMove implements ContainerMove {
      */
     public Move getMove(int i) {
         return moves.get(i);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return moves.hashCode();
-    }
-
-    /**
-     * Returns the component moves in their application order.
-     *
-     * @return the immutable list of component moves
-     */
-    @NotNull
-    @Override
-    public List<Move> getMoves() {
-        return moves;
     }
 
     /**

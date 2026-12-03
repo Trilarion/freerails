@@ -16,10 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.move.generator;
+package freerails.move;
 
 import freerails.model.player.Player;
-import freerails.move.ClientMove;
 import org.jetbrains.annotations.NotNull;
 
 /**

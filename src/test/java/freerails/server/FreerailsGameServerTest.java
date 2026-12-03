@@ -30,7 +30,7 @@ import freerails.move.AddTransactionMove;
 import freerails.move.MoveReceiver;
 import freerails.move.Status;
 import freerails.move.ChangeGameSpeedMove;
-import freerails.move.TryMoveStatus;
+import freerails.network.TryMoveStatus;
 import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.network.command.ClientControlInterface;

@@ -21,6 +21,7 @@ package freerails.move.generator;
 import freerails.model.player.Player;
 import freerails.model.track.NoTrackException;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.move.ClientMoveGenerator;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.util.geometry.IntPoint2D;

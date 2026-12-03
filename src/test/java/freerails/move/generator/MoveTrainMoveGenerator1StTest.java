@@ -29,6 +29,8 @@ import freerails.model.operations.TrainMovement;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
+import freerails.client.MoveExecutor;
+import freerails.client.SimpleMoveExecutor;
 import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
 

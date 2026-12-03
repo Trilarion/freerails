@@ -27,7 +27,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.world.World;
-import freerails.move.SimpleMoveExecutor;
+import freerails.client.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 

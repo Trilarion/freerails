@@ -20,7 +20,7 @@ package freerails.client.controller;
 
 import freerails.model.track.TrackType;
 import freerails.move.Move;
-import freerails.move.MoveExecutor;
+import freerails.client.MoveExecutor;
 import freerails.move.Status;
 import freerails.move.generator.AddStationMoveGenerator;
 import freerails.util.geometry.IntPoint2D;

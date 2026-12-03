@@ -45,7 +45,7 @@ public class CompositeMoveTest extends TestCase {
     public void testNeedsTwoMoves() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of()));
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of(slow)));
-        assertEquals(List.of(slow, fast), new CompositeMove(List.of(slow, fast)).getMoves());
+        assertEquals(List.of(slow, fast), new CompositeMove(List.of(slow, fast)).moves());
     }
 
     /**
@@ -61,7 +61,7 @@ public class CompositeMoveTest extends TestCase {
      */
     public void testRejectsOnlyChecks() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of(check, check)));
-        assertEquals(List.of(slow, check), new CompositeMove(List.of(slow, check)).getMoves());
+        assertEquals(List.of(slow, check), new CompositeMove(List.of(slow, check)).moves());
     }
 
     /**

@@ -18,7 +18,7 @@
 
 package freerails.client.receiver;
 
-import freerails.move.generator.MoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
 import freerails.move.Status;

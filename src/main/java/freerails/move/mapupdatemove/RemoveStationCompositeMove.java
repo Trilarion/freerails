@@ -104,7 +104,7 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
      */
     @NotNull
     @Override
-    public List<Move> getMoves() {
+    public List<Move> moves() {
         return moves;
     }
 

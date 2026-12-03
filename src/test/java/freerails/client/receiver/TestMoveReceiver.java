@@ -23,7 +23,7 @@ package freerails.client.receiver;
 
 import java.util.Objects;
 
-import freerails.move.generator.MoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.model.world.World;

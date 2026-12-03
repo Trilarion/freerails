@@ -16,9 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.move;
+package freerails.client;
 
-import freerails.move.generator.MoveGenerator;
+import freerails.move.Move;
+import freerails.move.MoveGenerator;
+import freerails.move.Status;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 

@@ -18,8 +18,11 @@
 
 /**
  * Provides serializable actions that encapsulate changes to the game world.
- * Implementations follow the contract documented by {@link Move}; composite,
- * generated, and map-update moves are organized in this package's subpackages.
+ * Implementations follow the contract documented by {@link Move}. This package
+ * defines what a move is, how moves are combined, and the {@link MoveGenerator}
+ * interface; map-update moves and the move generators are in subpackages, which
+ * may depend on this package but not the other way round. How client and server
+ * exchange moves is not part of this package.
  * <p>
  * Simple moves are the building blocks; complex effects combine them in a
  * {@link CompositeMove}, usually built by a move generator with
@@ -39,7 +42,7 @@
  * The combination of an {@link AddTrainMove} and an
  * {@link AddTransactionMove} is an example of moves that affect independent
  * state. The track change, station removal, and schedule updates in
- * {@link freerails.move.mapupdatemove.RemoveStationCompositeMove} form one
+ * {@code RemoveStationCompositeMove} form one
  * coordinated station-removal action; that grouping should not be taken as
  * evidence that those moves are generally interchangeable or independently
  * reusable.

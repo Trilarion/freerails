@@ -124,6 +124,13 @@ public class PackageDependencyTest extends TestCase {
         model.put("scenario", concat(worldAndBelow, List.of("routing", "construction", "citygrowth", "operations",
                 "finance.aggregator", "finance", "finance.reporting")));
         INNER_RULES.put("model", model);
+
+        Map<String, List<String>> move = new LinkedHashMap<>();
+        // Root package: what a move and a move generator are, and how moves are combined.
+        move.put("", List.of());
+        move.put("mapupdatemove", List.of(""));
+        move.put("generator", List.of("", "mapupdatemove"));
+        INNER_RULES.put("move", move);
     }
 
     /** A fully qualified FreeRails class name or wildcard; group 1 is the package name. */

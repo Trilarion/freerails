@@ -32,7 +32,6 @@ import freerails.move.generator.AddStationMoveGenerator;
 import freerails.move.generator.BuildEngineShopMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;
 import freerails.move.generator.BuildTrackMoveGenerator;
-import freerails.move.generator.ClientMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RemoveTrackMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;

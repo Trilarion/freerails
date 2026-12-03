@@ -19,13 +19,16 @@
 /*
  *
  */
-package freerails.move;
+package freerails.move.generator;
 
 import freerails.model.train.TrainConfiguration;
 import freerails.model.operations.TrainStop;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.generator.DropOffAndPickupCargoMoveGenerator;
+import freerails.move.AddTrainMotionMove;
+import freerails.move.Move;
+import freerails.move.Status;
+import freerails.move.UpdateTrainMove;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.ArrayList;

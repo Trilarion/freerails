@@ -63,8 +63,8 @@ public class ContainerMoveTest extends TestCase {
     public void testComponentsAreReadOnly() {
         CompositeMove composite = new CompositeMove(List.of(slow, fast));
 
-        assertEquals(List.of(slow, fast), composite.getMoves());
-        TestUtils.assertThrows(UnsupportedOperationException.class, () -> composite.getMoves().add(moderate));
+        assertEquals(List.of(slow, fast), composite.moves());
+        TestUtils.assertThrows(UnsupportedOperationException.class, () -> composite.moves().add(moderate));
         TestUtils.assertThrows(UnsupportedOperationException.class,
                 () -> ContainerMove.leaves(composite).add(moderate));
     }
@@ -74,7 +74,7 @@ public class ContainerMoveTest extends TestCase {
      *
      * @param getMoves the components
      */
-    private record TestContainer(@NotNull List<Move> getMoves) implements ContainerMove {
+    private record TestContainer(@NotNull List<Move> moves) implements ContainerMove {
 
         @Override
         public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {

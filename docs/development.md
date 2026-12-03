@@ -134,6 +134,20 @@ the world. Each package may depend only on the packages listed for it:
   - `finance.reporting` (financial reports): `finance`, `finance.aggregator`.
   - `scenario` (scenario data and the initial world): all other activities.
 
+Within `move`, each package may depend only on the packages listed for it:
+
+- `move` (root): what a move and a move generator are (`Move`, `MoveGenerator`, and
+  their client-sendable variants `ClientMove` and `ClientMoveGenerator`), how moves are
+  combined and checked (`CompositeMove`, `CheckMove`, `ContainerMove`), the move status,
+  the move sink (`MoveReceiver`), and the simple moves; nothing.
+- `move.mapupdatemove` (moves that change map tiles): the `move` root.
+- `move.generator` (move generators and their helpers): the `move` root and
+  `move.mapupdatemove`.
+
+How client and server exchange moves is not part of `move`: the client's pre-commitment
+(`MovePrecommitter`) and `MoveExecutor` are in `client`, and the server's answer to a move
+generator (`TryMoveStatus`) is in `network`.
+
 JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
 `freerails.client`. No other package may use them, not even for simple value types such
 as `Rectangle`, `Point`, or `Color`: use `IntPoint2D` and `IntRectangle` from

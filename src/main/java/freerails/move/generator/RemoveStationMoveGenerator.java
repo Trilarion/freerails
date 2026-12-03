@@ -22,6 +22,7 @@ import freerails.model.operations.StationRemoval;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.move.MoveGenerator;
 import freerails.move.RemoveStationMove;
 import freerails.move.UpdateTrainMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;

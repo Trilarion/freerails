@@ -26,6 +26,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.station.EngineShop;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.move.ClientMoveGenerator;
 import freerails.move.AddEngineShopMove;
 import freerails.move.AddTransactionMove;
 import freerails.move.CompositeMove;

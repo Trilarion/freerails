@@ -131,9 +131,9 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
 
         List<Money> charges = ContainerMove.leaves(poorMove).stream()
                 .filter(move -> move instanceof AddTransactionMove transaction
-                        && transaction.getPlayer().equals(WorldGenerator.TEST_PLAYER)
-                        && !transaction.getTransaction().getAmount().isNonNegative())
-                .map(move -> ((AddTransactionMove) move).getTransaction().getAmount())
+                        && transaction.player().equals(WorldGenerator.TEST_PLAYER)
+                        && !transaction.transaction().getAmount().isNonNegative())
+                .map(move -> ((AddTransactionMove) move).transaction().getAmount())
                 .toList();
         assertTrue("The test needs several charges.", charges.size() > 1);
         assertEquals(total, Money.opposite(charges.stream().reduce(Money.ZERO, Money::add)));

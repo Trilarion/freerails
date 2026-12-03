@@ -24,6 +24,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.move.ClientMoveGenerator;
 import freerails.move.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;

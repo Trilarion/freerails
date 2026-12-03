@@ -40,7 +40,7 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.*;
 import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;
-import freerails.move.generator.MoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.generator.MoveTrainMoveGenerator;
 import freerails.model.operations.TrainMovement;
 import freerails.model.operations.StationCargoSupply;
