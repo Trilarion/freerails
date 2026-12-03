@@ -24,7 +24,7 @@ import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
 import freerails.model.map.TileTransition;
 import freerails.model.construction.BuildTrackStrategy;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 
 /**
@@ -72,7 +72,7 @@ public class CursorController {
         if (mayBuildTrack && producer != null && producer.getTrackBuilderMode() == BuildMode.BUILD_TRACK) {
             producer.setBuildTrackStrategy(
                     (BuildTrackStrategy) modelRoot.getProperties().getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY));
-            Status status = producer.buildTrack(current, direction);
+            MoveStatus status = producer.buildTrack(current, direction);
             modelRoot.getProperties().setProperty(ModelRootProperty.CURSOR_MESSAGE, status.isSuccess() ? null : status.getMessage());
         }
         return true;

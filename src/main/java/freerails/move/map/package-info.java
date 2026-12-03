@@ -19,7 +19,7 @@
 /**
  * Moves that change map tiles: terrain and track pieces. Every move here reports the
  * tiles it updates, so that the client can redraw them. Moves of other packages are
- * combined only by move generators; {@link RemoveStationCompositeMove}, which removes
+ * combined only by move generators; {@link DemolishStationMove}, which removes
  * station track together with its station and the schedule stops at it, is the one
  * dedicated move that combines moves of other packages.
  *

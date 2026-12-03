@@ -20,7 +20,7 @@ package freerails.client;
 
 import freerails.move.Move;
 import freerails.move.MoveGenerator;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 
@@ -33,19 +33,19 @@ public interface MoveExecutor {
      * @param move the move to apply or process
      * @return a status describing whether the move was applied
      */
-    Status applyMove(Move move);
+    MoveStatus applyMove(Move move);
 
     /**
      * @param moveGenerator the generator associated with or used to create the move
      * @return the status returned by pre-move processing
      */
-    Status doPreMove(MoveGenerator moveGenerator);
+    MoveStatus applyMoveGenerator(MoveGenerator moveGenerator);
 
     /**
      * @param move the move to apply or process
      * @return the result of validating the move before application
      */
-    Status tryMove(Move move);
+    MoveStatus tryMove(Move move);
 
     /**
      * @return the read-only game world managed by this executor

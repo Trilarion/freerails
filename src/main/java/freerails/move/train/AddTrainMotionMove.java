@@ -25,7 +25,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -41,19 +41,19 @@ import java.util.Objects;
  * such as cargo transfer and consist changes, are separate moves that are
  * combined with this one in a {@link CompositeMove}.
  */
-public record AddTrainMotionMove(Player player, int trainId, TrainMotion activity) implements Move {
+public record AddTrainMotionMove(Player player, int trainId, TrainMotion motion) implements Move {
 
     /**
      * Creates a move that appends the supplied motion to a train.
      *
      * @param player   owner of the train
      * @param trainId  identifier of the train
-     * @param activity motion to append
+     * @param motion   motion to append
      */
-    public AddTrainMotionMove(@NotNull Player player, int trainId, @NotNull TrainMotion activity) {
+    public AddTrainMotionMove(@NotNull Player player, int trainId, @NotNull TrainMotion motion) {
         this.player = player;
         this.trainId = trainId;
-        this.activity = activity;
+        this.motion = motion;
     }
 
     /**
@@ -82,8 +82,8 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion activit
      * @return the motion
      */
     @Override
-    public @NotNull TrainMotion activity() {
-        return activity;
+    public @NotNull TrainMotion motion() {
+        return motion;
     }
 
     /**
@@ -95,11 +95,11 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion activit
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
-            return Status.fail("Unknown train");
+            return MoveStatus.fail("Unknown train");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -109,7 +109,7 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion activit
      */
     @Override
     public void apply(@NotNull World world) {
-        world.addActivity(player, trainId, activity);
+        world.addActivity(player, trainId, motion);
     }
 
     /**
@@ -123,10 +123,10 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion activit
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof AddTrainMotionMove(Player player1, int id, TrainMotion activity1))) {
+        if (!(obj instanceof AddTrainMotionMove(Player player1, int id, TrainMotion motion1))) {
             return false;
         }
-        return Objects.equals(player, player1) && trainId == id && Objects.equals(activity, activity1);
+        return Objects.equals(player, player1) && trainId == id && Objects.equals(motion, motion1);
     }
 
 }

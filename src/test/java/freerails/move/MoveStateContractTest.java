@@ -42,7 +42,7 @@ import freerails.move.map.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.station.AddStationMove;
 import freerails.move.finance.AddTransactionMove;
-import freerails.move.station.ChangeCargoAtStationMove;
+import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.train.UpdateTrainMove;
 import junit.framework.TestCase;
 
@@ -101,8 +101,8 @@ public class MoveStateContractTest extends TestCase {
         ChangeTrackPieceMove disallowedTrack = new ChangeTrackPieceMove(player, before, after, TILE_TO_CHANGE);
 
         assertApplicableWithoutMutation(new AddTransactionMove(player, transaction(20)), true);
-        assertApplicableWithoutMutation(new ChangeCargoAtStationMove(player, 10, cargo), true);
-        assertApplicableWithoutMutation(new ChangeCargoAtStationMove(player, 999, cargo), false);
+        assertApplicableWithoutMutation(new ChangeStationCargoMove(player, 10, cargo), true);
+        assertApplicableWithoutMutation(new ChangeStationCargoMove(player, 999, cargo), false);
         assertApplicableWithoutMutation(new UpdateTrainMove(player, 999, null, java.util.List.of(), null), false);
         assertApplicableWithoutMutation(
                 AddTransactionMove.affordable(player, transaction(-1_000_000_000_000L)), false);
@@ -165,7 +165,7 @@ public class MoveStateContractTest extends TestCase {
         TerrainTile unrelatedTile = world.getTile(UNRELATED_TILE);
         Train otherTrain = world.getTrain(otherPlayer, 8);
 
-        ChangeCargoAtStationMove move = new ChangeCargoAtStationMove(player, 10, replacement);
+        ChangeStationCargoMove move = new ChangeStationCargoMove(player, 10, replacement);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
 
@@ -183,10 +183,10 @@ public class MoveStateContractTest extends TestCase {
      */
     public void testCargoMovePayloadsSnapshotCallerBundles() {
         CargoBatchBundle stationCargo = cargo(7);
-        ChangeCargoAtStationMove stationMove = new ChangeCargoAtStationMove(player, 10, stationCargo);
+        ChangeStationCargoMove stationMove = new ChangeStationCargoMove(player, 10, stationCargo);
         stationCargo.addCargo(new CargoBatch(2, IntPoint2D.ZERO, new Time(42), 9), 3);
 
-        assertEquals(new ChangeCargoAtStationMove(player, 10, cargo(7)), stationMove);
+        assertEquals(new ChangeStationCargoMove(player, 10, cargo(7)), stationMove);
         stationMove.apply(world);
         assertEquals(cargo(7), world.getStation(player, 10).getCargoBatchBundle());
 
@@ -270,7 +270,7 @@ public class MoveStateContractTest extends TestCase {
         TerrainTile tile = world.getTile(TILE_TO_CHANGE);
         world.setTile(TILE_TO_CHANGE, new TerrainTile(tile.terrainTypeId(), before));
 
-        assertRejectedWithoutMutation(new ChangeCargoAtStationMove(player, 999, cargo(1)));
+        assertRejectedWithoutMutation(new ChangeStationCargoMove(player, 999, cargo(1)));
         assertRejectedWithoutMutation(new UpdateTrainMove(player, 999, null, java.util.List.of(), null));
         assertRejectedWithoutMutation(AddTransactionMove.affordable(player, transaction(-1_000_000_000_000L)));
         assertRejectedWithoutMutation(new ChangeTrackPieceMove(player, null, null, new IntPoint2D(-1, 0)));

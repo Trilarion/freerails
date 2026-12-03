@@ -41,7 +41,7 @@ import freerails.model.train.schedule.TrainOrder;
 import freerails.model.world.TestTrainMotion;
 import freerails.move.map.ChangeTileMove;
 import freerails.move.map.ChangeTrackPieceMove;
-import freerails.move.map.RemoveStationCompositeMove;
+import freerails.move.map.DemolishStationMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.move.game.AddPlayerMove;
@@ -50,9 +50,9 @@ import freerails.move.train.AddTrainMotionMove;
 import freerails.move.train.AddTrainMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.game.AdvanceClockMove;
-import freerails.move.station.ChangeCargoAtStationMove;
+import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.game.ChangeGameSpeedMove;
-import freerails.move.station.ChangeProductionAtEngineShopMove;
+import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.game.GrowCitiesMove;
 import freerails.move.station.RemoveStationMove;
 import freerails.move.finance.RequireFundsMove;
@@ -184,24 +184,24 @@ public class MoveEqualityContractTest extends TestCase {
         assertDifferentMoves(new RemoveStationMove(PLAYER, 10), new RemoveStationMove(PLAYER, 11));
 
         CargoBatchBundle waiting = cargo(4);
-        ChangeCargoAtStationMove changeCargo = new ChangeCargoAtStationMove(PLAYER, 10, waiting);
-        assertEqualMoves(changeCargo, new ChangeCargoAtStationMove(new Player(1, "One"), 10, cargo(4)));
+        ChangeStationCargoMove changeCargo = new ChangeStationCargoMove(PLAYER, 10, waiting);
+        assertEqualMoves(changeCargo, new ChangeStationCargoMove(new Player(1, "One"), 10, cargo(4)));
         assertDifferentMoves(changeCargo,
-                new ChangeCargoAtStationMove(new Player(2, "One"), 10, waiting));
-        assertDifferentMoves(changeCargo, new ChangeCargoAtStationMove(PLAYER, 11, waiting));
-        assertDifferentMoves(changeCargo, new ChangeCargoAtStationMove(PLAYER, 10, cargo(5)));
+                new ChangeStationCargoMove(new Player(2, "One"), 10, waiting));
+        assertDifferentMoves(changeCargo, new ChangeStationCargoMove(PLAYER, 11, waiting));
+        assertDifferentMoves(changeCargo, new ChangeStationCargoMove(PLAYER, 10, cargo(5)));
 
         List<TrainTemplate> production = List.of(new TrainTemplate(3, List.of(5)));
-        ChangeProductionAtEngineShopMove productionMove =
-                new ChangeProductionAtEngineShopMove(production, 10, PLAYER);
-        assertEqualMoves(productionMove, new ChangeProductionAtEngineShopMove(
+        ChangeEngineShopProductionMove productionMove =
+                new ChangeEngineShopProductionMove(production, 10, PLAYER);
+        assertEqualMoves(productionMove, new ChangeEngineShopProductionMove(
                 List.of(new TrainTemplate(3, List.of(5))), 10, new Player(1, "One")));
         assertDifferentMoves(productionMove,
-                new ChangeProductionAtEngineShopMove(production, 10, new Player(2, "One")));
-        assertDifferentMoves(productionMove, new ChangeProductionAtEngineShopMove(production, 11, PLAYER));
-        assertDifferentMoves(productionMove, new ChangeProductionAtEngineShopMove(
+                new ChangeEngineShopProductionMove(production, 10, new Player(2, "One")));
+        assertDifferentMoves(productionMove, new ChangeEngineShopProductionMove(production, 11, PLAYER));
+        assertDifferentMoves(productionMove, new ChangeEngineShopProductionMove(
                 List.of(new TrainTemplate(4, List.of(5))), 10, PLAYER));
-        assertDifferentMoves(productionMove, new ChangeProductionAtEngineShopMove(
+        assertDifferentMoves(productionMove, new ChangeEngineShopProductionMove(
                 List.of(new TrainTemplate(3, List.of(6))), 10, PLAYER));
 
         Station cargoSettings = station(10, IntPoint2D.ZERO, "Settings");
@@ -268,12 +268,12 @@ public class MoveEqualityContractTest extends TestCase {
         assertDifferentMoves(new RequireTrackConnectionMove(PLAYER, from, to),
                 new RequireTrackConnectionMove(PLAYER, from, new IntPoint2D(3, 4)));
 
-        RemoveStationCompositeMove removeComposite =
-                new RemoveStationCompositeMove(trackMove, new RemoveStationMove(PLAYER, 10), List.of());
-        RemoveStationCompositeMove differentRemoveComposite =
-                new RemoveStationCompositeMove(trackMove, new RemoveStationMove(PLAYER, 11), List.of());
+        DemolishStationMove removeComposite =
+                new DemolishStationMove(trackMove, new RemoveStationMove(PLAYER, 10), List.of());
+        DemolishStationMove differentRemoveComposite =
+                new DemolishStationMove(trackMove, new RemoveStationMove(PLAYER, 11), List.of());
         assertDifferentMoves(removeComposite, differentRemoveComposite);
-        assertEqualMoves(removeComposite, new RemoveStationCompositeMove(
+        assertEqualMoves(removeComposite, new DemolishStationMove(
                 new ChangeTrackPieceMove(PLAYER, null, TRACK_A, new IntPoint2D(2, 3)), new RemoveStationMove(PLAYER, 10),
                 List.of()));
 

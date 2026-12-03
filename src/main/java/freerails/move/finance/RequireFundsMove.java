@@ -23,7 +23,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.CheckMove;
 import freerails.move.CompositeMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -64,10 +64,10 @@ public record RequireFundsMove(@NotNull Player player, @NotNull Money amount) im
      * @return a status indicating whether the player can afford the amount
      */
     @Override
-    public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (world.getCurrentBalance(player).compareTo(amount) < 0) {
-            return Status.fail("You can't afford that!");
+            return MoveStatus.fail("You can't afford that!");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 }

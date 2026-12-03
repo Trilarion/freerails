@@ -36,8 +36,8 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.station.ChangeProductionAtEngineShopMove;
-import freerails.move.Status;
+import freerails.move.station.ChangeEngineShopProductionMove;
+import freerails.move.MoveStatus;
 import freerails.move.train.ChangeTrainScheduleMove;
 import freerails.move.generator.BuildEngineShopMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;
@@ -241,9 +241,9 @@ final class JavaFxGameplayDialogs {
                 return;
             }
             Station station = availableStations.get(selectedIndex);
-            Status status;
+            MoveStatus status;
             synchronized (updateLock) {
-                status = modelRoot.doPreMove(
+                status = modelRoot.applyMoveGenerator(
                         new BuildEngineShopMoveGenerator(station.getLocation(), modelRoot.getPlayer()));
             }
             if (!status.isSuccess()) {
@@ -278,11 +278,11 @@ final class JavaFxGameplayDialogs {
                 showError.accept("The selected industry is no longer available.");
                 return;
             }
-            Status status;
+            MoveStatus status;
             synchronized (updateLock) {
                 // The server checks the tile and charges the industry's cost.
                 IntPoint2D location = (IntPoint2D) modelRoot.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
-                status = modelRoot.doPreMove(new BuildIndustryMoveGenerator(
+                status = modelRoot.applyMoveGenerator(new BuildIndustryMoveGenerator(
                         location, options.get(index).getId(), modelRoot.getPlayer()));
             }
             if (!status.isSuccess()) {
@@ -349,9 +349,9 @@ final class JavaFxGameplayDialogs {
         if (wagonTypes == null) {
             return;
         }
-        Status status;
+        MoveStatus status;
         synchronized (updateLock) {
-            status = modelRoot.applyMove(new ChangeProductionAtEngineShopMove(
+            status = modelRoot.applyMove(new ChangeEngineShopProductionMove(
                     List.of(new TrainTemplate(engines.get(engineIndex).getId(), wagonTypes)),
                     shops.get(shopIndex).getId(), modelRoot.getPlayer()));
         }
@@ -702,7 +702,7 @@ final class JavaFxGameplayDialogs {
                     }
                 }
                 if (updated != null) {
-                    Status status = applySchedule(trainId, updated);
+                    MoveStatus status = applySchedule(trainId, updated);
                     if (!status.isSuccess()) {
                         error = status.getMessage();
                     }
@@ -811,7 +811,7 @@ final class JavaFxGameplayDialogs {
                 if (selectedIndex >= current.getNumberOfOrders()) {
                     error = "The selected train stop no longer exists.";
                 } else {
-                    Status status = applySchedule(trainId, update.apply(current));
+                    MoveStatus status = applySchedule(trainId, update.apply(current));
                     if (!status.isSuccess()) {
                         error = status.getMessage();
                     }
@@ -859,7 +859,7 @@ final class JavaFxGameplayDialogs {
      * @param trainId stable train identifier
      * @param schedule updated schedule
      */
-    private Status applySchedule(int trainId, ScheduleState schedule) {
+    private MoveStatus applySchedule(int trainId, ScheduleState schedule) {
         return modelRoot.applyMove(
                 new ChangeTrainScheduleMove(modelRoot.getPlayer(), trainId, schedule));
     }
@@ -976,10 +976,10 @@ final class JavaFxGameplayDialogs {
             showError.accept("Select a railroad before trading shares.");
             return;
         }
-        Status status;
+        MoveStatus status;
         synchronized (updateLock) {
             // The server sets the price.
-            status = modelRoot.doPreMove(new TradeSharesMoveGenerator(target.getId(), quantity, modelRoot.getPlayer()));
+            status = modelRoot.applyMoveGenerator(new TradeSharesMoveGenerator(target.getId(), quantity, modelRoot.getPlayer()));
         }
         if (!status.isSuccess()) {
             showError.accept(status.getMessage());
@@ -992,11 +992,11 @@ final class JavaFxGameplayDialogs {
      * @param issue true to issue, false to repay
      */
     private void changeBond(boolean issue) {
-        Status status;
+        MoveStatus status;
         synchronized (updateLock) {
             // The server checks the bond rules and sets the interest rate.
             Player player = modelRoot.getPlayer();
-            status = modelRoot.doPreMove(issue ? new IssueBondMoveGenerator(player) : new RepayBondMoveGenerator(player));
+            status = modelRoot.applyMoveGenerator(issue ? new IssueBondMoveGenerator(player) : new RepayBondMoveGenerator(player));
         }
         if (!status.isSuccess()) {
             showError.accept(status.getMessage());

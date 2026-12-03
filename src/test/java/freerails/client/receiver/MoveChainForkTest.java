@@ -31,7 +31,7 @@ import freerails.move.game.ChangeGameSpeedMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -135,11 +135,11 @@ public class MoveChainForkTest extends TestCase {
          * Reports that the move can always be applied.
          *
          * @param world the world to check against
-         * @return {@link Status#OK}
+         * @return {@link MoveStatus#OK}
          */
         @Override
-        public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
-            return Status.OK;
+        public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+            return MoveStatus.OK;
         }
 
         /**

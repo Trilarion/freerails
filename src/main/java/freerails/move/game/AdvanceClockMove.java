@@ -22,7 +22,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -75,11 +75,11 @@ public class AdvanceClockMove implements Move {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!player.equals(Player.AUTHORITATIVE)) {
-            return Status.fail("Only authoritative player shall advance the clock.");
+            return MoveStatus.fail("Only authoritative player shall advance the clock.");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**

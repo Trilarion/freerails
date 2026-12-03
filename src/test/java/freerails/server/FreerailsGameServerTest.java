@@ -28,10 +28,10 @@ import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.MoveReceiver;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.game.ChangeGameSpeedMove;
-import freerails.network.TryMoveStatus;
-import freerails.move.generator.AddStationMoveGenerator;
+import freerails.network.MoveGeneratorReply;
+import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.network.command.ClientControlInterface;
 import freerails.network.command.ClientProperty;
@@ -281,7 +281,7 @@ public class FreerailsGameServerTest extends TestCase {
                 assertEquals(Money.add(senderBalance, EconomyConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
 
                 // A generator that fails on the server is refused instead of ending the server update.
-                clients[0].sendObject(new AddStationMoveGenerator(new IntPoint2D(0, 0), 0, sender));
+                clients[0].sendObject(new BuildStationMoveGenerator(new IntPoint2D(0, 0), 0, sender));
                 assertFalse(awaitStatus(clients[0]).isSuccess());
 
                 // Only the host may change the game speed.
@@ -391,16 +391,16 @@ public class FreerailsGameServerTest extends TestCase {
      * @return the received status
      * @throws InterruptedException if interrupted while waiting
      */
-    private Status awaitStatus(Connection client) throws InterruptedException {
+    private MoveStatus awaitStatus(Connection client) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 5_000;
         while (System.currentTimeMillis() < deadline) {
             server.update();
             for (Serializable message : client.getReceivedObjects()) {
-                if (message instanceof Status status) {
+                if (message instanceof MoveStatus status) {
                     return status;
                 }
-                if (message instanceof TryMoveStatus tryMoveStatus) {
-                    return tryMoveStatus.status;
+                if (message instanceof MoveGeneratorReply reply) {
+                    return reply.status;
                 }
             }
             Thread.sleep(10);

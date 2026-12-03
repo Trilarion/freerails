@@ -19,8 +19,8 @@
 package freerails.client;
 
 import freerails.move.Move;
-import freerails.move.Status;
-import freerails.network.TryMoveStatus;
+import freerails.move.MoveStatus;
+import freerails.network.MoveGeneratorReply;
 import freerails.move.MoveGenerator;
 import freerails.network.*;
 import freerails.network.command.*;
@@ -267,12 +267,12 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
                 movePrecommitter.fromServer(move);
                 moveChainFork.process(move);
             }
-            case Status status -> movePrecommitter.fromServer(status);
+            case MoveStatus status -> movePrecommitter.fromServer(status);
             case MoveGenerator moveGenerator -> {
                 Move move = movePrecommitter.fromServer(moveGenerator);
                 moveChainFork.process(move);
             }
-            case TryMoveStatus tryMoveStatus -> movePrecommitter.fromServer(tryMoveStatus);
+            case MoveGeneratorReply reply -> movePrecommitter.fromServer(reply);
             default -> logger.debug(message.toString());
         }
     }
@@ -300,7 +300,7 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
      * Tests a move before sending it to the server.
      */
     @Override
-    public final Status applicable(Move move) {
+    public final MoveStatus applicable(Move move) {
         return move.applicable(world);
     }
 
@@ -318,9 +318,9 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
      * Pre-commits the generated move and sends the generator to the server.
      */
     @Override
-    public Status processMoveGenerator(MoveGenerator moveGenerator) {
+    public MoveStatus processMoveGenerator(MoveGenerator moveGenerator) {
         Move move = moveGenerator.generate(world);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         movePrecommitter.toServer(moveGenerator);
         moveChainFork.process(move);
         write(moveGenerator);

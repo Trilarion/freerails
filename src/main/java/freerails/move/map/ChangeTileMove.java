@@ -37,7 +37,7 @@
 package freerails.move.map;
 
 import freerails.model.construction.PlacementRules;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
@@ -110,16 +110,16 @@ public class ChangeTileMove implements MapUpdateMove {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         Optional<String> refusal = PlacementRules.checkTerrainChange(world, location, after.terrainTypeId());
         if (refusal.isPresent()) {
-            return Status.fail(refusal.get());
+            return MoveStatus.fail(refusal.get());
         }
         // Track, including its owner, only changes through track moves and their rules.
         if (!Objects.equals(world.getTile(location).trackPiece(), after.trackPiece())) {
-            return Status.fail("Changing a tile must not change its track.");
+            return MoveStatus.fail("Changing a tile must not change its track.");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -129,7 +129,7 @@ public class ChangeTileMove implements MapUpdateMove {
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());
         }

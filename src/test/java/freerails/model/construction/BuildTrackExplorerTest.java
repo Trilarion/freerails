@@ -25,9 +25,9 @@ import freerails.io.GsonManager;
 import freerails.model.terrain.*;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.move.generator.TrackMoveGenerator;
+import freerails.move.generator.TrackMoves;
 import freerails.move.CompositeMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
@@ -309,8 +309,8 @@ public class BuildTrackExplorerTest extends TestCase {
      */
     private void buildTrack(int x, int y, TileTransition direction) {
         TrackType trackType = world.getTrackType(0);
-        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(new IntPoint2D(x, y), direction, trackType, trackType, world, WorldGenerator.TEST_PLAYER);
-        Status status = move.applicable(world);
+        CompositeMove move = TrackMoves.buildTrack(new IntPoint2D(x, y), direction, trackType, trackType, world, WorldGenerator.TEST_PLAYER);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
     }
@@ -338,7 +338,7 @@ public class BuildTrackExplorerTest extends TestCase {
      */
     public void testNewTrackEdgeAfterExistingTrackEdgeIncludesBuildCosts() {
         TrackType trackType = world.getTrackType(0);
-        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(new IntPoint2D(10, 10),
+        CompositeMove move = TrackMoves.buildTrack(new IntPoint2D(10, 10),
                 TileTransition.EAST, trackType, trackType, world, player);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
@@ -367,7 +367,7 @@ public class BuildTrackExplorerTest extends TestCase {
         IntPoint2D[] from = {new IntPoint2D(5, 5), new IntPoint2D(6, 5), new IntPoint2D(7, 5), new IntPoint2D(7, 6)};
         TileTransition[] directions = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH, TileTransition.SOUTH_EAST};
         for (int i = 0; i < from.length; i++) {
-            CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(from[i], directions[i],
+            CompositeMove move = TrackMoves.buildTrack(from[i], directions[i],
                     trackType, trackType, world, player);
             assertTrue(move.applicable(world).isSuccess());
             move.apply(world);

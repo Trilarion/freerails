@@ -30,7 +30,7 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -133,18 +133,18 @@ public class UpdateTrainMove implements Move {
      * @return a status indicating whether the move can be applied
      */
     @Override
-    public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
-            return Status.fail("Unknown train");
+            return MoveStatus.fail("Unknown train");
         }
         if (consist != null) {
             for (int wagonTypeId : consist) {
                 if (world.getCargos().stream().noneMatch(cargo -> cargo.getId() == wagonTypeId)) {
-                    return Status.fail("Unknown wagon type ID " + wagonTypeId);
+                    return MoveStatus.fail("Unknown wagon type ID " + wagonTypeId);
                 }
             }
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**

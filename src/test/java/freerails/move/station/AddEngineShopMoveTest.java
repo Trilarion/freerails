@@ -24,7 +24,7 @@ import freerails.model.economy.Money;
 import freerails.model.station.Station;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.AbstractMoveTestCase;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 
 /**
  * Tests adding an engine shop at a station.
@@ -50,7 +50,7 @@ public class AddEngineShopMoveTest extends AbstractMoveTestCase {
     public void testAddsEngineShopWithoutCharge() {
         Money balance = getWorld().getCurrentBalance(WorldGenerator.TEST_PLAYER);
         AddEngineShopMove move = new AddEngineShopMove(WorldGenerator.TEST_PLAYER, 0, location);
-        assertEquals(Status.OK, move.applicable(getWorld()));
+        assertEquals(MoveStatus.OK, move.applicable(getWorld()));
         move.apply(getWorld());
 
         assertEquals(1, getWorld().getEngineShops(WorldGenerator.TEST_PLAYER).size());

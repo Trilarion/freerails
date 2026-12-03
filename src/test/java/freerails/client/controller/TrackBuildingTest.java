@@ -24,7 +24,7 @@ import freerails.util.graph.PathNotFoundException;
 import freerails.model.construction.TrackPathFinder;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.client.MoveExecutor;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
 import freerails.client.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
@@ -85,7 +85,7 @@ public class TrackBuildingTest extends TestCase {
         for (int i = 0; i < 5; i++) {
             assertEquals(TileTransition.EAST, path[i]);
         }
-        Status status = producer.buildTrack(from, path);
+        MoveStatus status = producer.buildTrack(from, path);
         assertTrue(status.getMessage(), status.isSuccess());
         // Check track has been built.
         for (int x = 5; x <= 10; x++) {
@@ -117,7 +117,7 @@ public class TrackBuildingTest extends TestCase {
 
         assertEquals(TileTransition.EAST, path[0]);
 
-        Status status = producer.buildTrack(from, path);
+        MoveStatus status = producer.buildTrack(from, path);
         assertTrue(status.getMessage(), status.isSuccess());
         // Check track has been built.
         tp1 = world.getTile(new IntPoint2D(5, 5)).trackPiece();
@@ -135,7 +135,7 @@ public class TrackBuildingTest extends TestCase {
         IntPoint2D own = new IntPoint2D(5, 5);
         IntPoint2D others = new IntPoint2D(6, 5);
         producer.setTrackBuilderMode(BuildMode.BUILD_TRACK);
-        Status status = producer.buildTrack(own, TileTransition.EAST);
+        MoveStatus status = producer.buildTrack(own, TileTransition.EAST);
         assertTrue(status.getMessage(), status.isSuccess());
         TrackPiece othersPiece = world.getTile(others).trackPiece();
         world.setTile(others, new TerrainTile(world.getTile(others).terrainTypeId(),
@@ -159,7 +159,7 @@ public class TrackBuildingTest extends TestCase {
     public void testTerminalProblem() {
         IntPoint2D from = new IntPoint2D(5, 5);
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
-        Status status = producer.buildTrack(from, path);
+        MoveStatus status = producer.buildTrack(from, path);
         assertTrue(status.isSuccess());
         int terminalStationType = stationBuilder.getTrackTypeID("terminal");
         stationBuilder.setStationType(terminalStationType);
@@ -193,7 +193,7 @@ public class TrackBuildingTest extends TestCase {
         TileTransition[] path = pathFinder.pathAsVectors();
         TileTransition[] expectedPath = {TileTransition.EAST};
         assertTrue(Arrays.equals(expectedPath, path));
-        Status status = producer.buildTrack(a, path);
+        MoveStatus status = producer.buildTrack(a, path);
         assertTrue(status.isSuccess());
 
         TrackPiece tp = world.getTile(b).trackPiece();
@@ -215,7 +215,7 @@ public class TrackBuildingTest extends TestCase {
     public void testStartSearchOnSharpCurve() {
         IntPoint2D from = new IntPoint2D(5, 5);
         TileTransition[] path = {TileTransition.EAST, TileTransition.SOUTH};
-        Status status = producer.buildTrack(from, path);
+        MoveStatus status = producer.buildTrack(from, path);
         assertTrue(status.isSuccess());
         pathFinder.setupSearch(new IntPoint2D(6, 5), new IntPoint2D(6, 7), bts);
         pathFinder.search(-1);

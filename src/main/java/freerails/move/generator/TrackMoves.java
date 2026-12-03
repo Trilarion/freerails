@@ -18,33 +18,41 @@
 
 package freerails.move.generator;
 
+import freerails.model.map.TileTransition;
+import freerails.model.map.TransitionMask;
+import freerails.model.operations.StationLookup;
+import freerails.model.operations.StationRemoval;
 import freerails.model.player.Player;
 import freerails.model.track.NoTrackException;
-import freerails.model.map.TransitionMask;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
-import freerails.model.map.TileTransition;
+import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.CompositeMove;
-import freerails.move.map.RequireTrackConnectionMove;
 import freerails.move.map.ChangeTrackPieceMove;
-import freerails.move.map.TrackMove;
+import freerails.move.map.DemolishStationMove;
+import freerails.move.map.MapUpdateMove;
+import freerails.move.map.RequireTrackConnectionMove;
+import freerails.move.station.RemoveStationMove;
+import freerails.move.train.UpdateTrainMove;
 import freerails.util.geometry.IntPoint2D;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Generates the moves that build, remove, and upgrade track. The track piece
- * calculations themselves are done by {@link TrackPiece}; transactions are not
- * included (see {@link TrackMoveTransactionsGenerator}).
+ * Creates the moves that build, remove, and upgrade track, and the move that demolishes a
+ * station together with its track. The track piece calculations themselves are done by
+ * {@link TrackPiece}; charges are not included (see {@link TrackCharges}).
  */
-public final class TrackMoveGenerator {
+public final class TrackMoves {
 
-    private TrackMoveGenerator() {
+    private TrackMoves() {
     }
 
     /**
-     * Generates the move that builds one track section between two neighboring tiles.
+     * Creates the move that builds one track section between two neighboring tiles.
      *
      * @param from the tile the section starts on
      * @param direction the direction from {@code from} to the neighboring tile
@@ -55,7 +63,7 @@ public final class TrackMoveGenerator {
      * @return the build track move: the track changes on both tiles and the check that the
      *         section connects to existing track
      */
-    public static CompositeMove generateBuildTrackMove(IntPoint2D from, TileTransition direction, TrackType typeA, TrackType typeB, UnmodifiableWorld world, Player player) {
+    public static CompositeMove buildTrack(IntPoint2D from, TileTransition direction, TrackType typeA, TrackType typeB, UnmodifiableWorld world, Player player) {
         IntPoint2D to = direction.createRelocatedPoint(from);
         ChangeTrackPieceMove a = buildTrackOnTile(from, direction, typeA, world, player);
         ChangeTrackPieceMove b = buildTrackOnTile(to, direction.getOpposite(), typeB, world, player);
@@ -64,7 +72,7 @@ public final class TrackMoveGenerator {
     }
 
     /**
-     * Generates the move that removes one track section between two neighboring
+     * Creates the move that removes one track section between two neighboring
      * tiles. Removing the player's station track also removes the station and the
      * schedule stops at it.
      *
@@ -76,15 +84,15 @@ public final class TrackMoveGenerator {
      * @throws NoTrackException if there is no track to remove
      * @throws IllegalStateException if the removal would remove another player's station
      */
-    public static CompositeMove generateRemoveTrackMove(IntPoint2D from, TileTransition direction, UnmodifiableWorld world, Player player) {
-        TrackMove a = removeTrackOnTile(from, direction, world, player);
-        TrackMove b = removeTrackOnTile(direction.createRelocatedPoint(from), direction.getOpposite(), world, player);
+    public static CompositeMove removeTrack(IntPoint2D from, TileTransition direction, UnmodifiableWorld world, Player player) {
+        MapUpdateMove a = removeTrackOnTile(from, direction, world, player);
+        MapUpdateMove b = removeTrackOnTile(direction.createRelocatedPoint(from), direction.getOpposite(), world, player);
 
         return new CompositeMove(List.of(a, b));
     }
 
     /**
-     * Generates the move that changes the track type on a tile, keeping its configuration.
+     * Creates the move that changes the track type on a tile, keeping its configuration.
      *
      * @param location the tile to upgrade
      * @param trackType the new track type
@@ -94,7 +102,7 @@ public final class TrackMoveGenerator {
      * @throws NoTrackException if there is no track to upgrade
      * @throws IllegalStateException if the tile has station track, which is never upgraded
      */
-    public static ChangeTrackPieceMove generateUpgradeTrackMove(IntPoint2D location, TrackType trackType, UnmodifiableWorld world, Player player) {
+    public static ChangeTrackPieceMove upgradeTrack(IntPoint2D location, TrackType trackType, UnmodifiableWorld world, Player player) {
         TrackPiece before = world.boundsContain(location) ? world.getTile(location).trackPiece() : null;
         if (before == null) {
             throw new NoTrackException("No track to upgrade.");
@@ -104,6 +112,38 @@ public final class TrackMoveGenerator {
             throw new IllegalStateException("No need to upgrade track at station.");
         }
         return new ChangeTrackPieceMove(player, before, before.withTrackType(trackType), location);
+    }
+
+    /**
+     * Creates the move that demolishes a station together with its station track.
+     *
+     * <p>The move applies, in order, the supplied track change, the removal of the
+     * player's station at that location, and a schedule update for each of the
+     * player's trains that stops at the station. Station and train identifiers are
+     * per player, so only the station owner's trains are affected. This is the
+     * counterpart of {@link BuildStationMoveGenerator}. Unlike that generator it adds
+     * no charges; the caller charges for the complete track removal.
+     *
+     * @param trackChange the change that replaces the station track piece with non-station track or no track
+     * @param world the game world being queried
+     * @param player the player owning the station
+     * @return the move that removes the station track, the station, and the schedule stops at it
+     * @throws IllegalArgumentException if the player has no station at the track change location
+     */
+    public static DemolishStationMove demolishStation(ChangeTrackPieceMove trackChange, UnmodifiableWorld world, Player player) {
+        Integer stationId = StationLookup.getStationId(world, player, trackChange.location());
+        if (stationId == null) {
+            throw new IllegalArgumentException("Could not find a station at " + trackChange.location());
+        }
+
+        List<UpdateTrainMove> scheduleUpdates = new ArrayList<>();
+
+        // Station IDs are per player, so only the owner's trains can stop at this station.
+        for (Map.Entry<Integer, ScheduleState> entry : StationRemoval.updatedSchedules(world, player, stationId).entrySet()) {
+            scheduleUpdates.add(new UpdateTrainMove(player, entry.getKey(), null, null, entry.getValue()));
+        }
+
+        return new DemolishStationMove(trackChange, new RemoveStationMove(player, stationId), scheduleUpdates);
     }
 
     /**
@@ -121,9 +161,9 @@ public final class TrackMoveGenerator {
 
     /**
      * Returns the change that removes a connection on one tile; for station track
-     * this is the complete station removal.
+     * this is the complete station demolition.
      */
-    private static TrackMove removeTrackOnTile(IntPoint2D location, TransitionMask direction, UnmodifiableWorld world, Player player) {
+    private static MapUpdateMove removeTrackOnTile(IntPoint2D location, TransitionMask direction, UnmodifiableWorld world, Player player) {
         TrackPiece before = world.boundsContain(location) ? world.getTile(location).trackPiece() : null;
         if (before == null) {
             // Fix for bug [ 948670 ] Removing non-existent track
@@ -138,7 +178,7 @@ public final class TrackMoveGenerator {
             if (before.playerId() != player.getId()) {
                 throw new IllegalStateException("Not allowed to remove another player's station.");
             }
-            return new RemoveStationMoveGenerator(trackChange, player).generate(world);
+            return demolishStation(trackChange, world, player);
         }
         return trackChange;
     }

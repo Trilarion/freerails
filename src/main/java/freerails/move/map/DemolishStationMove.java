@@ -28,7 +28,7 @@ import freerails.model.world.World;
 import freerails.move.ContainerMove;
 import freerails.move.Move;
 import freerails.move.station.RemoveStationMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.train.UpdateTrainMove;
 import org.jetbrains.annotations.NotNull;
 
@@ -52,7 +52,7 @@ import java.util.Optional;
  * location, and every train of the owner that stops at the station gets exactly the
  * schedule without those stops, with no other change.
  */
-public final class RemoveStationCompositeMove implements ContainerMove, TrackMove {
+public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -70,7 +70,7 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
      * @param stationRemoval the removal of the station at the track change location
      * @param scheduleUpdates the schedule updates of the trains that stop at the station
      */
-    public RemoveStationCompositeMove(@NotNull ChangeTrackPieceMove trackChange,
+    public DemolishStationMove(@NotNull ChangeTrackPieceMove trackChange,
                                       @NotNull RemoveStationMove stationRemoval,
                                       @NotNull List<UpdateTrainMove> scheduleUpdates) {
         moves = components(trackChange, stationRemoval, scheduleUpdates);
@@ -131,23 +131,23 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!trackChange.removesStationTrack()) {
-            return Status.fail("A station removal must remove station track.");
+            return MoveStatus.fail("A station removal must remove station track.");
         }
         // Only the owner may remove a station, whatever the rules for other players' track.
         int stationOwnerId = trackChange.trackPieceBefore().playerId();
         if (trackChange.player().getId() != stationOwnerId) {
-            return Status.fail("Only the owner may remove a station.");
+            return MoveStatus.fail("Only the owner may remove a station.");
         }
-        Status status = trackChange.checkTrackChange(world);
+        MoveStatus status = trackChange.checkTrackChange(world);
         if (!status.isSuccess()) {
             return status;
         }
 
         Player owner = stationRemoval.player();
         if (owner.getId() != stationOwnerId) {
-            return Status.fail("The removed station must belong to the owner of the station track.");
+            return MoveStatus.fail("The removed station must belong to the owner of the station track.");
         }
         status = stationRemoval.applicable(world);
         if (!status.isSuccess()) {
@@ -158,7 +158,7 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
                 .filter(candidate -> candidate.getId() == stationId)
                 .findFirst();
         if (station.isEmpty() || !station.get().getLocation().equals(trackChange.location())) {
-            return Status.fail("The removed station must be at the removed station track.");
+            return MoveStatus.fail("The removed station must be at the removed station track.");
         }
 
         return checkScheduleUpdates(world, owner, stationId);
@@ -173,14 +173,14 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
      * @param stationId the removed station
      * @return a status indicating whether the schedule updates are consistent
      */
-    private Status checkScheduleUpdates(UnmodifiableWorld world, Player owner, int stationId) {
+    private MoveStatus checkScheduleUpdates(UnmodifiableWorld world, Player owner, int stationId) {
         Map<Integer, UpdateTrainMove> updatesByTrainId = new HashMap<>();
         for (UpdateTrainMove update : scheduleUpdates) {
             if (!update.getPlayer().equals(owner) || !update.changesOnlySchedule()
                     || updatesByTrainId.put(update.getTrainId(), update) != null) {
-                return Status.fail("A station removal may only update the schedules of the owner's trains.");
+                return MoveStatus.fail("A station removal may only update the schedules of the owner's trains.");
             }
-            Status status = update.applicable(world);
+            MoveStatus status = update.applicable(world);
             if (!status.isSuccess()) {
                 return status;
             }
@@ -192,15 +192,15 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
             ScheduleState expected = expectedSchedules.get(train.getId());
             if (expected == null) {
                 if (update != null) {
-                    return Status.fail("A station removal may only update trains that stop at the station.");
+                    return MoveStatus.fail("A station removal may only update trains that stop at the station.");
                 }
                 continue;
             }
             if (update == null || !expected.equals(update.getSchedule())) {
-                return Status.fail("A station removal must remove the station from every schedule that stops at it.");
+                return MoveStatus.fail("A station removal must remove the station from every schedule that stops at it.");
             }
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -210,7 +210,7 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());
         }
@@ -232,7 +232,7 @@ public final class RemoveStationCompositeMove implements ContainerMove, TrackMov
         if (this == obj) {
             return true;
         }
-        return obj instanceof RemoveStationCompositeMove other && moves.equals(other.moves);
+        return obj instanceof DemolishStationMove other && moves.equals(other.moves);
     }
 
     /**

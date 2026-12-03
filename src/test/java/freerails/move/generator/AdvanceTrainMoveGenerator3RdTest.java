@@ -25,7 +25,7 @@ import freerails.client.controller.TrackMoveProducer;
 import freerails.client.controller.StationBuilder;
 import freerails.client.ClientProperties;
 import freerails.client.MoveExecutor;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.client.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
 import freerails.util.geometry.IntPoint2D;
@@ -37,9 +37,9 @@ import freerails.model.routing.TrackRouting;
 import junit.framework.TestCase;
 
 /**
- * Unit test for MoveTrainPreMove, tests path finding.
+ * Unit test for AdvanceTrainMoveGenerator, tests path finding.
  */
-public class MoveTrainMoveGenerator3RdTest extends TestCase {
+public class AdvanceTrainMoveGenerator3RdTest extends TestCase {
 
     private final TileTransition[] line1 = {TileTransition.EAST, TileTransition.NORTH_EAST, TileTransition.EAST, TileTransition.NORTH_EAST, TileTransition.NORTH};
     private final TileTransition[] line2 = {TileTransition.WEST, TileTransition.WEST, TileTransition.SOUTH_WEST, TileTransition.SOUTH, TileTransition.SOUTH_EAST, TileTransition.EAST};
@@ -63,7 +63,7 @@ public class MoveTrainMoveGenerator3RdTest extends TestCase {
         stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
 
         IntPoint2D stationA = new IntPoint2D(10, 10);
-        Status status = trackBuilder.buildTrack(stationA, line1);
+        MoveStatus status = trackBuilder.buildTrack(stationA, line1);
         assertTrue(status.isSuccess());
         status = trackBuilder.buildTrack(stationA, line2);
         assertTrue(status.isSuccess());

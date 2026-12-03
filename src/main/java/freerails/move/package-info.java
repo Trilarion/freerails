@@ -43,7 +43,7 @@
  * The combination of an {@code AddTrainMove} and an
  * {@code AddTransactionMove} is an example of moves that affect independent
  * state. The track change, station removal, and schedule updates in
- * {@code RemoveStationCompositeMove} form one
+ * {@code DemolishStationMove} form one
  * coordinated station-removal action; that grouping should not be taken as
  * evidence that those moves are generally interchangeable or independently
  * reusable.

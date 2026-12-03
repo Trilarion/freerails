@@ -28,7 +28,7 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.finance.AddTransactionMove;
-import freerails.move.station.ChangeCargoAtStationMove;
+import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.train.UpdateTrainMove;
@@ -37,11 +37,11 @@ import freerails.model.operations.CargoHandling;
 import java.util.ArrayList;
 import java.util.List;
 /**
- * Generates moves that transfer cargo between train and the stations
+ * Creates the moves that transfer cargo between a train and the stations
  * it stops at - it also handles cargo conversions that occur when cargo is
  * dropped off.
  */
-public class DropOffAndPickupCargoMoveGenerator {
+class CargoTransferMoves {
 
     private final int trainId;
     private final int stationId;
@@ -64,7 +64,7 @@ public class DropOffAndPickupCargoMoveGenerator {
      * @param waiting   whether the train waits until its requested load is full
      * @param autoConsist whether the train consist may be updated automatically
      */
-    public DropOffAndPickupCargoMoveGenerator(int trainId, int stationId, UnmodifiableWorld world, Player player, boolean waiting, boolean autoConsist) {
+    public CargoTransferMoves(int trainId, int stationId, UnmodifiableWorld world, Player player, boolean waiting, boolean autoConsist) {
         this(trainId, stationId, world, player, waiting, autoConsist,
                 world.getTrain(player, trainId).getSchedule(),
                 world.getTrain(player, trainId).getCargoBatchBundle(),
@@ -84,7 +84,7 @@ public class DropOffAndPickupCargoMoveGenerator {
      * @param trainCargo cargo currently carried by the train
      * @param configuration prospective engine and consist
      */
-    public DropOffAndPickupCargoMoveGenerator(int trainId, int stationId, UnmodifiableWorld world, Player player,
+    public CargoTransferMoves(int trainId, int stationId, UnmodifiableWorld world, Player player,
                                              boolean waiting, boolean autoConsist, UnmodifiableSchedule schedule,
                                              UnmodifiableCargoBatchBundle trainCargo,
                                              TrainConfiguration configuration) {
@@ -105,7 +105,7 @@ public class DropOffAndPickupCargoMoveGenerator {
      * @param trainCargo cargo carried by the train before the transfer
      * @param cargoTransferPlan the planned transfer
      */
-    public DropOffAndPickupCargoMoveGenerator(int trainId, int stationId, UnmodifiableWorld world, Player player,
+    public CargoTransferMoves(int trainId, int stationId, UnmodifiableWorld world, Player player,
                                              boolean waiting, boolean autoConsist,
                                              UnmodifiableCargoBatchBundle trainCargo,
                                              CargoHandling.CargoTransferPlan cargoTransferPlan) {
@@ -131,11 +131,11 @@ public class DropOffAndPickupCargoMoveGenerator {
     }
 
     /**
-     * Generates the moves needed to transfer cargo between the train and station.
+     * Creates the move that transfers cargo between the train and the station.
      *
      * @return the cargo transfer move, or {@code null} if no transfer should occur
      */
-    public Move generate() {
+    public Move createMove() {
 
         // Only generate a move if there is some cargo to add...
         if (!autoConsist && waitingForFullLoad && trainAfter.equals(trainBefore)) {
@@ -143,7 +143,7 @@ public class DropOffAndPickupCargoMoveGenerator {
         }
 
         // The methods that calculate the before and after bundles could be called from here.
-        moves.add(new ChangeCargoAtStationMove(player, stationId, stationAfter));
+        moves.add(new ChangeStationCargoMove(player, stationId, stationAfter));
 
         if (autoConsist) {
             moves.add(new UpdateTrainMove(player, trainId, trainAfter, consist, null));

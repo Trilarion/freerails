@@ -126,14 +126,14 @@ public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove 
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         for (Move move : moves) {
-            Status status = move.applicable(world);
+            MoveStatus status = move.applicable(world);
             if (!status.isSuccess()) {
                 return status;
             }
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -145,7 +145,7 @@ public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove 
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
 
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());

@@ -36,7 +36,7 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.TestTrainMotion;
 import freerails.move.map.ChangeTileMove;
 import freerails.move.map.ChangeTrackPieceMove;
-import freerails.move.map.RemoveStationCompositeMove;
+import freerails.move.map.DemolishStationMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.move.game.AddPlayerMove;
@@ -44,7 +44,7 @@ import freerails.move.station.AddStationMove;
 import freerails.move.train.AddTrainMotionMove;
 import freerails.move.train.AddTrainMove;
 import freerails.move.finance.AddTransactionMove;
-import freerails.move.station.ChangeCargoAtStationMove;
+import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.station.RemoveStationMove;
 import freerails.move.finance.RequireFundsMove;
 import freerails.move.train.UpdateTrainMove;
@@ -70,7 +70,7 @@ public class RepresentativeMoveSerializationTest extends TestCase {
                 player.getId());
         CargoBatchBundle cargo = new CargoBatchBundle();
         cargo.addCargo(new CargoBatch(1, new IntPoint2D(8, 9), new Time(42), 9), 4);
-        ChangeCargoAtStationMove cargoMove = new ChangeCargoAtStationMove(player, 9, cargo);
+        ChangeStationCargoMove cargoMove = new ChangeStationCargoMove(player, 9, cargo);
 
         Train configuredTrain = new Train(7, new TrainConfiguration(2, List.of(4, 5)));
         configuredTrain.setSchedule(new ScheduleState());
@@ -86,7 +86,7 @@ public class RepresentativeMoveSerializationTest extends TestCase {
                 new AddStationMove(player,
                         new Station(9, new IntPoint2D(4, 5), "Station", CargoBatchBundle.EMPTY)),
                 cargoMove,
-                new RemoveStationCompositeMove(
+                new DemolishStationMove(
                         new ChangeTrackPieceMove(player, trackPiece, null, new IntPoint2D(2, 3)),
                         new RemoveStationMove(player, 9),
                         List.of(new UpdateTrainMove(player, 7, null, null, new ScheduleState()))),
@@ -99,11 +99,11 @@ public class RepresentativeMoveSerializationTest extends TestCase {
             assertSurvivesSerialization(move);
         }
 
-        assertFalse(cargoMove.equals(new ChangeCargoAtStationMove(player, 10, cargo)));
+        assertFalse(cargoMove.equals(new ChangeStationCargoMove(player, 10, cargo)));
 
         CargoBatchBundle differentCargo = new CargoBatchBundle();
         differentCargo.addCargo(new CargoBatch(1, new IntPoint2D(8, 9), new Time(42), 9), 5);
-        assertFalse(cargoMove.equals(new ChangeCargoAtStationMove(player, 9, differentCargo)));
+        assertFalse(cargoMove.equals(new ChangeStationCargoMove(player, 9, differentCargo)));
     }
 
     /**

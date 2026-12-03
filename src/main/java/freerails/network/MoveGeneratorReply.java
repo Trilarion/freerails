@@ -18,7 +18,7 @@
 
 package freerails.network;
 
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -26,19 +26,19 @@ import java.io.Serializable;
 /**
  * Records the success or failure of an attempt to execute a move.
  */
-public class TryMoveStatus implements Serializable {
+public class MoveGeneratorReply implements Serializable {
 
-    public static final TryMoveStatus TRY_MOVE_OK = new TryMoveStatus(Status.OK);
+    public static final MoveGeneratorReply OK = new MoveGeneratorReply(MoveStatus.OK);
     @Serial
     private static final long serialVersionUID = 1L;
-    public final Status status;
+    public final MoveStatus status;
 
     /**
      * Creates a try move status from the supplied values.
      *
      * @param status the status
      */
-    private TryMoveStatus(Status status) {
+    private MoveGeneratorReply(MoveStatus status) {
         this.status = status;
     }
 
@@ -46,19 +46,19 @@ public class TryMoveStatus implements Serializable {
      * @param reason the explanation for the failed move attempt
      * @return a failed move status containing the supplied reason
      */
-    public static TryMoveStatus failed(String reason) {
-        return new TryMoveStatus(Status.fail(reason));
+    public static MoveGeneratorReply failed(String reason) {
+        return new MoveGeneratorReply(MoveStatus.fail(reason));
     }
 
     /**
      * @param status the move status to convert to a serializable result
      * @return a serializable representation of the supplied move status
      */
-    public static Serializable fromMoveStatus(Status status) {
+    public static Serializable of(MoveStatus status) {
         if (status.isSuccess()) {
-            return TRY_MOVE_OK;
+            return OK;
         }
-        return new TryMoveStatus(status);
+        return new MoveGeneratorReply(status);
     }
 
     /**
@@ -70,9 +70,9 @@ public class TryMoveStatus implements Serializable {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof TryMoveStatus tryMoveStatus)) return false;
+        if (!(obj instanceof MoveGeneratorReply reply)) return false;
 
-        return status.equals(tryMoveStatus.status);
+        return status.equals(reply.status);
     }
 
     /**
@@ -91,7 +91,7 @@ public class TryMoveStatus implements Serializable {
     @Serial
     private Object readResolve() {
         if (status.isSuccess()) {
-            return TRY_MOVE_OK;
+            return OK;
         }
         return this;
     }

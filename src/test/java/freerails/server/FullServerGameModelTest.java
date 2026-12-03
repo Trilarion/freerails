@@ -32,7 +32,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.map.TileTransition;
-import freerails.move.generator.AddStationMoveGenerator;
+import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.generator.RemoveTrackMoveGenerator;
 import freerails.model.cargo.CargoBatch;
@@ -82,7 +82,7 @@ public class FullServerGameModelTest extends TestCase {
         }
         Money trackOnly = yearlyMaintenance(world, player);
 
-        applyAll(world, new AddStationMoveGenerator(start, terminal.getId(), player).generate(world));
+        applyAll(world, new BuildStationMoveGenerator(start, terminal.getId(), player).generate(world));
         assertTrue(yearlyMaintenance(world, player).amount() < 0);
 
         applyAll(world, new RemoveTrackMoveGenerator(start, TileTransition.EAST, player).generate(world));

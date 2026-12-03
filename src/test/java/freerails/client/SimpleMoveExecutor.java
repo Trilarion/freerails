@@ -20,7 +20,7 @@ package freerails.client;
 
 import freerails.move.Move;
 import freerails.move.MoveGenerator;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.model.player.Player;
@@ -50,8 +50,8 @@ public class SimpleMoveExecutor implements MoveExecutor {
      * @return the result of apply move.
      */
     @Override
-    public Status applyMove(Move move) {
-        Status status = move.applicable(world);
+    public MoveStatus applyMove(Move move) {
+        MoveStatus status = move.applicable(world);
         if (status.isSuccess()) {
             move.apply(world);
         }
@@ -64,9 +64,9 @@ public class SimpleMoveExecutor implements MoveExecutor {
      * @return the result of do pre move.
      */
     @Override
-    public Status doPreMove(MoveGenerator moveGenerator) {
+    public MoveStatus applyMoveGenerator(MoveGenerator moveGenerator) {
         Move move = moveGenerator.generate(world);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         if (status.isSuccess()) {
             move.apply(world);
         }
@@ -79,7 +79,7 @@ public class SimpleMoveExecutor implements MoveExecutor {
      * @return the result of try move.
      */
     @Override
-    public Status tryMove(Move move) {
+    public MoveStatus tryMove(Move move) {
         return move.applicable(world);
     }
 

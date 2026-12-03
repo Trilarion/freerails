@@ -26,16 +26,16 @@ import freerails.client.ModelRootProperty;
 import freerails.model.track.TrackType;
 import freerails.model.world.ProposedTrackWorld;
 import freerails.model.track.NoTrackException;
-import freerails.move.generator.TrackMoveGenerator;
+import freerails.move.generator.TrackMoves;
 import freerails.move.map.ChangeTrackPieceMove;
-import freerails.move.map.RemoveStationCompositeMove;
+import freerails.move.map.DemolishStationMove;
 import freerails.client.util.SoundManager;
 import freerails.model.routing.*;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.move.CheckMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
@@ -155,14 +155,14 @@ public class BuildTrackController {
      * @param track        List
      * @param trackBuilder TrackMoveProducer
      */
-    private Status moveCursorMoreTiles(List<IntPoint2D> track, TrackMoveProducer trackBuilder) {
+    private MoveStatus moveCursorMoreTiles(List<IntPoint2D> track, TrackMoveProducer trackBuilder) {
         IntPoint2D oldPosition = getCursorPosition();
 
         if (!TileTransition.checkValidity(oldPosition, track.getFirst())) {
             throw new IllegalStateException(oldPosition + " and " + track.getFirst().toString());
         }
 
-        Status status = null;
+        MoveStatus status = null;
         int piecesOfNewTrack = 0;
 
         if (null != trackBuilder) {
@@ -210,7 +210,7 @@ public class BuildTrackController {
 
         // Check whether there is already track at every point.
         if (piecesOfNewTrack == 0) {
-            Status moveFailed = Status.fail("Track already here");
+            MoveStatus moveFailed = MoveStatus.fail("Track already here");
             setCursorMessage(moveFailed.getMessage());
 
             return moveFailed;
@@ -233,7 +233,7 @@ public class BuildTrackController {
      * direction: the section is checked against the preview and, if allowed,
      * proposed there.
      */
-    private Status planBuildingTrack(IntPoint2D point, TileTransition tileTransition) {
+    private MoveStatus planBuildingTrack(IntPoint2D point, TileTransition tileTransition) {
         TerrainTile tileA = preview.getTile(point);
         BuildTrackStrategy buildTrackStrategy = getBuildTrackStrategy();
         int trackTypeAID = buildTrackStrategy.getRule(tileA.terrainTypeId());
@@ -243,9 +243,9 @@ public class BuildTrackController {
         int trackTypeBID = buildTrackStrategy.getRule(tileB.terrainTypeId());
         TrackType trackTypeB = unmodifiableWorld.getTrackType(trackTypeBID);
 
-        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(point, tileTransition, trackTypeA, trackTypeB, preview, player);
+        CompositeMove move = TrackMoves.buildTrack(point, tileTransition, trackTypeA, trackTypeB, preview, player);
 
-        Status status = move.applicable(preview);
+        MoveStatus status = move.applicable(preview);
         if (status.isSuccess()) {
             propose(move);
         }
@@ -442,7 +442,7 @@ public class BuildTrackController {
                             case REMOVE_TRACK:
 
                                 try {
-                                    move = TrackMoveGenerator.generateRemoveTrackMove(location, v, preview, fp);
+                                    move = TrackMoves.removeTrack(location, v, preview, fp);
                                 } catch (NoTrackException | IllegalStateException e1) {
                                     logger.error(e1, "Could not generate track removal move.");
                                     break attemptMove;
@@ -467,7 +467,7 @@ public class BuildTrackController {
 
                                 ChangeTrackPieceMove m;
                                 try {
-                                    m = TrackMoveGenerator.generateUpgradeTrackMove(
+                                    m = TrackMoves.upgradeTrack(
                                             location, unmodifiableWorld.getTrackType(trackRuleID), preview, fp);
                                 } catch (NoTrackException | IllegalStateException e1) {
                                     // Stations are never upgraded. See bug 874416.
@@ -481,7 +481,7 @@ public class BuildTrackController {
                         }
 
                         // Only show and plan changes that the track rules allow.
-                        Status status = move.applicable(preview);
+                        MoveStatus status = move.applicable(preview);
                         if (status.isSuccess()) {
                             propose(move);
                         } else {
@@ -509,7 +509,7 @@ public class BuildTrackController {
      * @return the track change
      */
     private static ChangeTrackPieceMove trackChangeOf(Move move) {
-        if (move instanceof RemoveStationCompositeMove stationRemoval) {
+        if (move instanceof DemolishStationMove stationRemoval) {
             return stationRemoval.trackChange();
         }
         return (ChangeTrackPieceMove) move;
@@ -533,7 +533,7 @@ public class BuildTrackController {
 
         if (buildNewTrack) {
             if (!builtTrack.isEmpty()) {
-                Status status = moveCursorMoreTiles(builtTrack, trackBuilder);
+                MoveStatus status = moveCursorMoreTiles(builtTrack, trackBuilder);
 
                 // Note, reset() will have been called if moveStatus.success == false
                 if (status.isSuccess()) {
@@ -543,7 +543,7 @@ public class BuildTrackController {
             }
         } else {
             trackBuilder.setBuildTrackStrategy(getBuildTrackStrategy());
-            Status status = trackBuilder.buildTrack(actPoint, path);
+            MoveStatus status = trackBuilder.buildTrack(actPoint, path);
 
             if (status.isSuccess()) {
                 actPoint = targetPoint;

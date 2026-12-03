@@ -25,7 +25,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -65,15 +65,15 @@ public record AddEngineShopMove(@NotNull Player player, int engineShopId, @NotNu
      * @return a status indicating whether the move can be applied
      */
     @Override
-    public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         Optional<String> refusal = PlacementRules.checkEngineShopPlacement(world, player, location);
         if (refusal.isPresent()) {
-            return Status.fail(refusal.get());
+            return MoveStatus.fail(refusal.get());
         }
         if (world.getEngineShops(player).stream().anyMatch(shop -> shop.getId() == engineShopId)) {
-            return Status.fail("Engine shop with id already existing.");
+            return MoveStatus.fail("Engine shop with id already existing.");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -83,7 +83,7 @@ public record AddEngineShopMove(@NotNull Player player, int engineShopId, @NotNu
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new IllegalStateException(status.getMessage());
         }

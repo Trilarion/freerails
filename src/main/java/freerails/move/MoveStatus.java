@@ -26,9 +26,9 @@ import java.util.Objects;
 /**
  * Records the status or failure of, among other things, an attempt to execute a move.
  */
-public class Status implements Serializable {
+public class MoveStatus implements Serializable {
 
-    public static final Status OK = new Status(true, null);
+    public static final MoveStatus OK = new MoveStatus(true, null);
     private final boolean success;
     private final String message;
 
@@ -38,7 +38,7 @@ public class Status implements Serializable {
      * @param success the success
      * @param message the message
      */
-    private Status(boolean success, String message) {
+    private MoveStatus(boolean success, String message) {
         if (!success && message == null) {
             throw new IllegalArgumentException();
         }
@@ -52,8 +52,8 @@ public class Status implements Serializable {
      * @param message the message
      * @return the fail
      */
-    public static Status fail(@NotNull String message) {
-        return new Status(false, message);
+    public static MoveStatus fail(@NotNull String message) {
+        return new MoveStatus(false, message);
     }
 
     /**
@@ -83,7 +83,7 @@ public class Status implements Serializable {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof Status other)) return false;
+        if (!(obj instanceof MoveStatus other)) return false;
 
         if (success != other.success) return false;
         return Objects.equals(message, other.message);

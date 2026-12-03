@@ -21,8 +21,8 @@ package freerails.client.controller;
 import freerails.model.track.TrackType;
 import freerails.move.Move;
 import freerails.client.MoveExecutor;
-import freerails.move.Status;
-import freerails.move.generator.AddStationMoveGenerator;
+import freerails.move.MoveStatus;
+import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
@@ -65,14 +65,14 @@ public class StationBuilder {
      * @param location the map coordinate
      * @return the try building station produced by this method
      */
-    public Status tryBuildingStation(IntPoint2D location) {
+    public MoveStatus tryBuildingStation(IntPoint2D location) {
         // The generated move checks every reason a station cannot be built: off the map, no
         // connected track, a station already there, overlap with another station, terrain,
         // another player's track, and not enough money. The server checks it again.
         UnmodifiableWorld world = executor.getWorld();
 
         Player player = executor.getPlayer();
-        AddStationMoveGenerator generator = new AddStationMoveGenerator(location, ruleNumber, player);
+        BuildStationMoveGenerator generator = new BuildStationMoveGenerator(location, ruleNumber, player);
         Move move = generator.generate(world);
 
         return executor.tryMove(move);
@@ -84,13 +84,13 @@ public class StationBuilder {
      * @param location the map coordinate
      * @return the station produced by this method
      */
-    public Status buildStation(IntPoint2D location) {
+    public MoveStatus buildStation(IntPoint2D location) {
         // Only build a station if there is track at the specified point.
-        Status status = tryBuildingStation(location);
+        MoveStatus status = tryBuildingStation(location);
         if (status.isSuccess()) {
             Player player = executor.getPlayer();
-            AddStationMoveGenerator preMove = new AddStationMoveGenerator(location, ruleNumber, player);
-            return executor.doPreMove(preMove);
+            BuildStationMoveGenerator generator = new BuildStationMoveGenerator(location, ruleNumber, player);
+            return executor.applyMoveGenerator(generator);
         }
 
         logger.debug(status.getMessage());

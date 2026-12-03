@@ -47,7 +47,7 @@ import java.util.List;
 /**
  * Creates a move that adds a train with the selected engine, wagons, and schedule.
  */
-public class AddTrainMoveGenerator implements MoveGenerator {
+public class BuildTrainMoveGenerator implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -66,7 +66,7 @@ public class AddTrainMoveGenerator implements MoveGenerator {
      * @param player the player who owns or performs the operation
      * @param schedule the stop schedule for the new train
      */
-    public AddTrainMoveGenerator(int engineId, List<Integer> wagons, IntPoint2D p, Player player, UnmodifiableSchedule schedule) {
+    public BuildTrainMoveGenerator(int engineId, List<Integer> wagons, IntPoint2D p, Player player, UnmodifiableSchedule schedule) {
         this.engineId = engineId;
         this.wagons = Objects.requireNonNull(wagons);
         point = Objects.requireNonNull(p);
@@ -83,13 +83,13 @@ public class AddTrainMoveGenerator implements MoveGenerator {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof AddTrainMoveGenerator addTrainPreMove)) return false;
+        if (!(obj instanceof BuildTrainMoveGenerator other)) return false;
 
-        if (engineId != addTrainPreMove.engineId) return false;
-        if (!point.equals(addTrainPreMove.point)) return false;
-        if (!player.equals(addTrainPreMove.player)) return false;
-        if (!schedule.equals(addTrainPreMove.schedule)) return false;
-        return wagons.equals(addTrainPreMove.wagons);
+        if (engineId != other.engineId) return false;
+        if (!point.equals(other.point)) return false;
+        if (!player.equals(other.player)) return false;
+        if (!schedule.equals(other.schedule)) return false;
+        return wagons.equals(other.wagons);
     }
 
     /**

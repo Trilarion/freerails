@@ -25,7 +25,7 @@ import java.util.Objects;
 
 import freerails.move.MoveGenerator;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.world.World;
 
 /**
@@ -49,7 +49,7 @@ public class TestMoveReceiver implements ServerBoundMoveReceiver {
      * @return the result of applicable.
      */
     @Override
-    public Status applicable(Move move) {
+    public MoveStatus applicable(Move move) {
         return move.applicable(world);
     }
 
@@ -68,9 +68,9 @@ public class TestMoveReceiver implements ServerBoundMoveReceiver {
      * @return whether the generated move was applicable.
      */
     @Override
-    public Status processMoveGenerator(MoveGenerator moveGenerator) {
+    public MoveStatus processMoveGenerator(MoveGenerator moveGenerator) {
         Move move = moveGenerator.generate(world);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         process(move);
         return status;
     }

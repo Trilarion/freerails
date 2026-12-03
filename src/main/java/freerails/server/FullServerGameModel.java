@@ -38,19 +38,19 @@ import freerails.model.train.TrainTemplate;
 import freerails.model.station.EngineShop;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.*;
-import freerails.move.generator.AddTrainMoveGenerator;
+import freerails.move.generator.BuildTrainMoveGenerator;
 import freerails.move.MoveGenerator;
-import freerails.move.generator.MoveTrainMoveGenerator;
+import freerails.move.generator.AdvanceTrainMoveGenerator;
 import freerails.model.operations.TrainMovement;
 import freerails.model.operations.StationCargoSupply;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.game.AdvanceClockMove;
-import freerails.move.station.ChangeCargoAtStationMove;
-import freerails.move.station.ChangeProductionAtEngineShopMove;
+import freerails.move.station.ChangeStationCargoMove;
+import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.game.GrowCitiesMove;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.station.UpdateStationCargoPolicyMove;
 
 import java.util.ArrayList;
@@ -86,7 +86,7 @@ public class FullServerGameModel implements ServerGameModel {
         for (Player player: world.getPlayers()) {
             for (Station station: world.getStations(player)) {
                 CargoBatchBundle after = StationCargoSupply.calculateCargoAtStationAfterMonth(world, station);
-                Move move = new ChangeCargoAtStationMove(player, station.getId(), after);
+                Move move = new ChangeStationCargoMove(player, station.getId(), after);
                 moveReceiver.process(move);
             }
         }
@@ -180,11 +180,11 @@ public class FullServerGameModel implements ServerGameModel {
                     List<Integer> stationIds = world.getStations(player).stream().map(Station::getId).toList();
                     ScheduleState schedule = ScheduleState.initialSchedule(stationIds, wagonTypes.isEmpty());
 
-                    MoveGenerator addTrain = new AddTrainMoveGenerator(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
+                    MoveGenerator addTrain = new BuildTrainMoveGenerator(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
                     Move move = addTrain.generate(world);
 
                     // Each train is checked against the world after the trains before it were bought.
-                    Status status = move.applicable(world);
+                    MoveStatus status = move.applicable(world);
                     if (status.isSuccess()) {
                         moveReceiver.process(move);
                     } else {
@@ -195,7 +195,7 @@ public class FullServerGameModel implements ServerGameModel {
                     }
                 }
                 // Removes all orders, built or not.
-                moveReceiver.process(new ChangeProductionAtEngineShopMove(new ArrayList<>(), engineShop.getId(), player));
+                moveReceiver.process(new ChangeEngineShopProductionMove(new ArrayList<>(), engineShop.getId(), player));
 
                 if (notBuilt > 0) {
                     messageReceiver.send(player, notBuiltMessage(world, player, engineShop, notBuilt,
@@ -241,10 +241,10 @@ public class FullServerGameModel implements ServerGameModel {
             // If a train is moving, we want it to keep moving rather than stop
             // to allow an already stationary train to start moving. To achieve
             // this we process moving trains first.
-            Collection<MoveTrainMoveGenerator> movingTrains = new ArrayList<>();
-            Collection<MoveTrainMoveGenerator> stoppedTrains = new ArrayList<>();
+            Collection<AdvanceTrainMoveGenerator> movingTrains = new ArrayList<>();
+            Collection<AdvanceTrainMoveGenerator> stoppedTrains = new ArrayList<>();
             for (Train train: world.getTrains(player)) {
-                MoveTrainMoveGenerator moveTrain = new MoveTrainMoveGenerator(train.getId(), player, occupiedTracks);
+                AdvanceTrainMoveGenerator moveTrain = new AdvanceTrainMoveGenerator(train.getId(), player, occupiedTracks);
                 if (TrainMovement.isUpdateDue(world, player, train.getId())) {
                     if (train.isMoving(currentTime)) {
                         movingTrains.add(moveTrain);
@@ -253,7 +253,7 @@ public class FullServerGameModel implements ServerGameModel {
                     }
                 }
             }
-            for (MoveTrainMoveGenerator generator : movingTrains) {
+            for (AdvanceTrainMoveGenerator generator : movingTrains) {
                 Move move;
                 try {
                     move = generator.generate(world);
@@ -262,7 +262,7 @@ public class FullServerGameModel implements ServerGameModel {
                 }
                 moveReceiver.process(move);
             }
-            for (MoveTrainMoveGenerator generator : stoppedTrains) {
+            for (AdvanceTrainMoveGenerator generator : stoppedTrains) {
                 Move move = generator.generate(world);
                 moveReceiver.process(move);
             }

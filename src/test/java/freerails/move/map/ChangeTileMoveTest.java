@@ -25,7 +25,7 @@ import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.move.AbstractMoveTestCase;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
 import freerails.util.geometry.IntPoint2D;
 
@@ -43,7 +43,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         assertTrue(tile.terrainTypeId() != 5);
 
         ChangeTileMove move = new ChangeTileMove(new TerrainTile(5, world.getTile(p).trackPiece()), p);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
         tile = world.getTile(p);
@@ -68,7 +68,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         int industry = terrainOf(TerrainCategory.INDUSTRY);
 
         ChangeTileMove move = new ChangeTileMove(new TerrainTile(industry, track), p);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
 
@@ -85,7 +85,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         TerrainTile before = world.getTile(p);
 
         ChangeTileMove move = new ChangeTileMove(new TerrainTile(terrainOf(TerrainCategory.OCEAN), track), p);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
 
         assertFalse(status.isSuccess());
         assertEquals("Can't keep " + track.trackType().getName() + " on ocean", status.getMessage());

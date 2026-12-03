@@ -140,8 +140,9 @@ packages listed for it:
 
 - `move` (root): what a move and a move generator are (`Move`, `MoveGenerator`, and
   their client-sendable variants `ClientMove` and `ClientMoveGenerator`), how moves are
-  combined and checked (`CompositeMove`, `CheckMove`, `ContainerMove`), the move status,
-  refused actions (`RefusedMove`), and the move sink (`MoveReceiver`); nothing.
+  combined and checked (`CompositeMove`, `CheckMove`, `ContainerMove`), the result of a
+  check (`MoveStatus`), refused actions (`RefusedMove`), and the move sink
+  (`MoveReceiver`); nothing.
 - Simple moves, each of which may use the `move` root:
   - `move.finance` (transactions and the funds check): nothing else.
   - `move.game` (players, clock, game speed, and city growth): nothing else.
@@ -149,7 +150,7 @@ packages listed for it:
     nothing else.
   - `move.station` (stations and engine shops): nothing else.
   - `move.map` (terrain and track on map tiles, and the track connection check):
-    `move.station` and `move.train`, because `RemoveStationCompositeMove` removes station
+    `move.station` and `move.train`, because `DemolishStationMove` removes station
     track together with its station and the schedule stops at it. It is the one dedicated
     move that combines moves of other packages.
 - `move.generator` (move generators and their helpers): the `move` root and all simple
@@ -158,7 +159,7 @@ packages listed for it:
 
 How client and server exchange moves is not part of `move`: the client's pre-commitment
 (`MovePrecommitter`) and `MoveExecutor` are in `client`, and the server's answer to a move
-generator (`TryMoveStatus`) is in `network`.
+generator (`MoveGeneratorReply`) is in `network`.
 
 JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
 `freerails.client`. No other package may use them, not even for simple value types such
@@ -269,13 +270,13 @@ costs money is a move generator that runs on the server (track building,
 removal and upgrades, stations, engine shops, industries, share trades, and
 bonds), and every cost a player starts fails if the player cannot pay for it.
 Trains ordered at an engine shop are paid when the server builds them
-(`AddTrainMoveGenerator`). The server builds a shop's ordered trains in order
+(`BuildTrainMoveGenerator`). The server builds a shop's ordered trains in order
 while the money lasts and then clears all the shop's orders; a train the player
 cannot afford is not built and not kept for later. The player gets one message
 per shop about the trains that were not built (`FullServerGameModel.buildTrains`).
 The share and bond rules live in `Broker`, which the broker dialog also uses.
 The few moves clients send directly check their own content:
-`ChangeProductionAtEngineShopMove` checks the train templates,
+`ChangeEngineShopProductionMove` checks the train templates,
 `ChangeTrainScheduleMove` only changes a schedule and only with the player's own
 stations, and `ChangeGameSpeedMove` is only allowed for the host (player 0).
 `ClientMoveTest` lists the complete set of types clients may send; anything a
@@ -416,7 +417,7 @@ not apply it again after the other components. `RequireFundsMove` checks that
 a player can afford the total of an action's charges, which the charges cannot
 check one by one because each is checked against the balance before any of them
 is applied. `RequireTrackConnectionMove` checks that a new track section
-connects to existing track, if the rules require it; `TrackMoveGenerator`
+connects to existing track, if the rules require it; `TrackMoves`
 builds a section as the track changes on both tiles plus this check.
 
 Prefer a `CheckMove` among the components over a flag or an extra condition
@@ -430,7 +431,7 @@ in its type, and can cover several components at once. For example,
 generators instead. If clients ever need to send composite moves, the server
 must check them component by component on a copy of its world, which is not
 implemented. Write a dedicated move class only when the parts would be invalid
-on their own, such as `RemoveStationCompositeMove`, which checks that its track
+on their own, such as `DemolishStationMove`, which checks that its track
 change, station removal, and the owner's train-schedule updates form one
 consistent station removal, or when a client sends the move and it has a rule
 to enforce, such as `ChangeTrainScheduleMove`.
@@ -452,7 +453,7 @@ Preserve game-state invariants when applying moves. For example, a track connect
 represented on both neighboring tiles, so track changes must use the appropriate paired
 track operations rather than changing one side alone. Likewise, station track and
 its station are removed together: a `ChangeTrackPieceMove` on its own refuses to
-remove station track, and `RemoveStationCompositeMove` checks that the track change,
+remove station track, and `DemolishStationMove` checks that the track change,
 station removal, and schedule updates belong together. Consider scenario loading and saving when
 changing persisted data, and serialization compatibility for data transmitted between
 clients and servers.
@@ -466,10 +467,10 @@ player's track, a player may only add connections if
 pieces if `canRemoveOtherPlayersTracks` is set; changing its track type
 (upgrading it or building a station on it) is never allowed, and only the owner
 may remove a station. The track-piece calculations behind track moves live in
-`TrackPiece`; `TrackMoveGenerator` builds the moves from them.
+`TrackPiece`; `TrackMoves` builds the moves from them.
 
 Track bookkeeping and prices are calculated by `model.construction.TrackCosts` and added to
-track moves by `TrackMoveTransactionsGenerator`. For
+track moves by `TrackCharges`. For
 every player and track type, the `TRACK` transaction quantities add up to the
 length of that type on the tiles the player owns; yearly maintenance, the
 balance-sheet track value, and `Statistics.hasAnyTrackBeenBuilt` rely on

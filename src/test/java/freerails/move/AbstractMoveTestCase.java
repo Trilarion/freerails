@@ -65,7 +65,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
     protected void assertMoveApplyFails(Move move) {
         assertSetupHasBeenCalled();
 
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue("Move was unexpectedly applicable", !status.isSuccess());
         TestUtils.assertThrows(RuntimeException.class, () -> move.apply(world));
     }
@@ -77,8 +77,8 @@ public abstract class AbstractMoveTestCase extends TestCase {
     protected void assertMoveApplyIsOk(Move move) {
         assertSetupHasBeenCalled();
 
-        Status status = move.applicable(world);
-        assertEquals(Status.OK, status);
+        MoveStatus status = move.applicable(world);
+        assertEquals(MoveStatus.OK, status);
         move.apply(world);
     }
 
@@ -147,7 +147,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
     public void assertMoveNotApplicable(Move move) {
         assertSetupHasBeenCalled();
 
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertNotNull(status);
         assertTrue("Move went through when it should have failed", !status.isSuccess());
     }
@@ -159,13 +159,13 @@ public abstract class AbstractMoveTestCase extends TestCase {
     public void assertMoveApplicable(Move move) {
         assertSetupHasBeenCalled();
 
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertNotNull(status);
-        assertEquals("First try failed", Status.OK, status);
+        assertEquals("First try failed", MoveStatus.OK, status);
 
         status = move.applicable(world);
         assertNotNull(status);
-        assertEquals("Second try failed, this suggests that the tryDoMove method failed to leave the world unchanged!", Status.OK, status);
+        assertEquals("Second try failed, this suggests that the tryDoMove method failed to leave the world unchanged!", MoveStatus.OK, status);
     }
 
     /**

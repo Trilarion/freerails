@@ -28,7 +28,6 @@ import freerails.model.track.TrackPiece;
 import freerails.model.train.TrainTemplate;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.util.HashSet;

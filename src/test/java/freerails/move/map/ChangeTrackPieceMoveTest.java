@@ -28,7 +28,7 @@ import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
@@ -77,8 +77,8 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
         TrackPiece oldTrackPiece;
         TrackPiece newTrackPiece;
         TrackConfiguration newConfig;
-        TrackMove move;
-        Status status;
+        MapUpdateMove move;
+        MoveStatus status;
 
         // Try building the simplest piece of track.
         newConfig = TrackConfiguration.getFlatInstance("00010000");
@@ -145,8 +145,8 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
      * @param newTrackPiece the new track piece to use in the test.
      */
     private void assertMoveDoMoveIsOk(TrackPiece oldTrackPiece, TrackPiece newTrackPiece) {
-        TrackMove move;
-        Status status;
+        MapUpdateMove move;
+        MoveStatus status;
 
         move = new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, oldTrackPiece, newTrackPiece, IntPoint2D.ZERO);
         status = move.applicable(getWorld());

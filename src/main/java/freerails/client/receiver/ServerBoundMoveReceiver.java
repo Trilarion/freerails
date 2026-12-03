@@ -21,7 +21,7 @@ package freerails.client.receiver;
 import freerails.move.MoveGenerator;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 
 /**
  * Takes the moves and move generators a client proposes and passes them on to
@@ -38,7 +38,7 @@ public interface ServerBoundMoveReceiver extends MoveReceiver {
      * @param move the move to check
      * @return whether the move is applicable
      */
-    Status applicable(Move move);
+    MoveStatus applicable(Move move);
 
     /**
      * Pre-commits the move that the generator produces from the client's world
@@ -49,5 +49,5 @@ public interface ServerBoundMoveReceiver extends MoveReceiver {
      * @param moveGenerator the generator of the proposed move
      * @return whether the generated move was applicable to the client's world
      */
-    Status processMoveGenerator(MoveGenerator moveGenerator);
+    MoveStatus processMoveGenerator(MoveGenerator moveGenerator);
 }

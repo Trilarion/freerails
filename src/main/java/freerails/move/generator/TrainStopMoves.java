@@ -27,7 +27,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.train.AddTrainMotionMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.train.UpdateTrainMove;
 import freerails.util.geometry.IntPoint2D;
 
@@ -39,7 +39,7 @@ import java.util.List;
  * made by {@link TrainStop}; this class turns its changes into moves and checks that each move
  * can be applied.
  */
-public class TrainStopsHandler {
+class TrainStopMoves {
 
     private final Player player;
     private final int trainId;
@@ -51,7 +51,7 @@ public class TrainStopsHandler {
      * @param player the player who owns or performs the operation
      * @param unmodifiableWorld the read-only game world used to inspect the train and its stops
      */
-    public TrainStopsHandler(int id, Player player, UnmodifiableWorld unmodifiableWorld) {
+    public TrainStopMoves(int id, Player player, UnmodifiableWorld unmodifiableWorld) {
         trainId = id;
         this.player = player;
         world = unmodifiableWorld;
@@ -78,7 +78,7 @@ public class TrainStopsHandler {
         for (TrainStop.Change change : trainStop.takeChanges()) {
             Move move = toMove(change);
             if (move != null) {
-                Status status = move.applicable(world);
+                MoveStatus status = move.applicable(world);
                 if (!status.isSuccess()) {
                     throw new IllegalStateException(status.getMessage());
                 }
@@ -129,9 +129,9 @@ public class TrainStopsHandler {
             case TrainStop.ScheduleChange schedule ->
                     new UpdateTrainMove(player, trainId, null, null, schedule.schedule());
             case TrainStop.MotionChange motion -> new AddTrainMotionMove(player, trainId, motion.motion());
-            case TrainStop.CargoTransfer transfer -> new DropOffAndPickupCargoMoveGenerator(trainId,
+            case TrainStop.CargoTransfer transfer -> new CargoTransferMoves(trainId,
                     transfer.stationId(), world, player, transfer.waiting(), transfer.autoConsist(),
-                    transfer.trainCargoBefore(), transfer.plan()).generate();
+                    transfer.trainCargoBefore(), transfer.plan()).createMove();
         };
     }
 }

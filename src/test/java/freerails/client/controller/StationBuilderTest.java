@@ -23,7 +23,7 @@ package freerails.client.controller;
 
 import freerails.client.ClientProperties;
 import freerails.client.MoveExecutor;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
 import freerails.client.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
@@ -60,7 +60,7 @@ public class StationBuilderTest extends TestCase {
         stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
         TileTransition[] track = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
 
-        Status status = trackBuilder.buildTrack(new IntPoint2D(10, 10), track);
+        MoveStatus status = trackBuilder.buildTrack(new IntPoint2D(10, 10), track);
         assertTrue(status.isSuccess());
         assertTrue(stationBuilder.tryBuildingStation(new IntPoint2D(10, 10)).isSuccess());
         assertTrue(stationBuilder.tryBuildingStation(new IntPoint2D(13, 10)).isSuccess());

@@ -24,7 +24,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -81,11 +81,11 @@ public class AddPlayerMove implements Move {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (isAlreadyASimilarPlayer(world, player))
-            return Status.fail("There is already a player with the same name.");
+            return MoveStatus.fail("There is already a player with the same name.");
 
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -95,7 +95,7 @@ public class AddPlayerMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) throw new RuntimeException(status.getMessage());
         int playerId = world.addPlayer(player);
         for (Transaction transaction : Broker.startingTransactions(playerId, world.getClock().getCurrentTime())) {

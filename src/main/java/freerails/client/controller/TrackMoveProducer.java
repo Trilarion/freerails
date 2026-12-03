@@ -34,7 +34,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.construction.PlacementRules;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 
 import java.util.Objects;
 
@@ -74,8 +74,8 @@ public class TrackMoveProducer {
      * @param path the path parameter
      * @return the track produced by this method
      */
-    public Status buildTrack(IntPoint2D from, TileTransition[] path) {
-        Status returnValue = Status.OK;
+    public MoveStatus buildTrack(IntPoint2D from, TileTransition[] path) {
+        MoveStatus returnValue = MoveStatus.OK;
         int x = from.x();
         int y = from.y();
         for (TileTransition aPath : path) {
@@ -97,13 +97,13 @@ public class TrackMoveProducer {
      * @param trackVector the track vector parameter
      * @return the track produced by this method
      */
-    public Status buildTrack(IntPoint2D from, TileTransition trackVector) {
+    public MoveStatus buildTrack(IntPoint2D from, TileTransition trackVector) {
 
         UnmodifiableWorld world = executor.getWorld();
         Player player = executor.getPlayer();
         switch (getBuildMode()) {
             case INSPECT: {
-                return Status.OK;
+                return MoveStatus.OK;
             }
             case REMOVE_TRACK: {
                 return send(new RemoveTrackMoveGenerator(from, trackVector, player));
@@ -131,7 +131,7 @@ public class TrackMoveProducer {
             if (ruleIDs[i] == -1) {
                 Terrain terrainType = world.getTerrain(terrainTypeId);
                 String message = "Non of the selected track types can be built on " + terrainType.getName();
-                return Status.fail(message);
+                return MoveStatus.fail(message);
             }
         }
 
@@ -139,19 +139,19 @@ public class TrackMoveProducer {
             case UPGRADE_TRACK: {
                 // Upgrade the tiles if necessary; stations and other players' track are never upgraded.
                 if (PlacementRules.shouldUpgradeTrack(world, player, from, ruleIDs[0])) {
-                    Status status = upgradeTrack(from, ruleIDs[0]);
+                    MoveStatus status = upgradeTrack(from, ruleIDs[0]);
                     if (!status.isSuccess()) {
                         return status;
                     }
                 }
                 IntPoint2D point = IntPoint2D.add(from, trackVector.getD());
                 if (PlacementRules.shouldUpgradeTrack(world, player, point, ruleIDs[1])) {
-                    Status status = upgradeTrack(point, ruleIDs[1]);
+                    MoveStatus status = upgradeTrack(point, ruleIDs[1]);
                     if (!status.isSuccess()) {
                         return status;
                     }
                 }
-                return Status.OK;
+                return MoveStatus.OK;
             }
             case BUILD_TRACK: {
                 return send(new BuildTrackMoveGenerator(from, trackVector, ruleIDs[0], ruleIDs[1], player));
@@ -167,7 +167,7 @@ public class TrackMoveProducer {
      * @param trackRuleID the track rule id
      * @return the status of the submitted upgrade move
      */
-    private Status upgradeTrack(IntPoint2D point, int trackRuleID) {
+    private MoveStatus upgradeTrack(IntPoint2D point, int trackRuleID) {
         return send(new UpgradeTrackMoveGenerator(point, trackRuleID, executor.getPlayer()));
     }
 
@@ -194,8 +194,8 @@ public class TrackMoveProducer {
      * @param generator the generator of the track change
      * @return the status of the change in the local world
      */
-    private Status send(MoveGenerator generator) {
-        return executor.doPreMove(generator);
+    private MoveStatus send(MoveGenerator generator) {
+        return executor.applyMoveGenerator(generator);
     }
 
     /**

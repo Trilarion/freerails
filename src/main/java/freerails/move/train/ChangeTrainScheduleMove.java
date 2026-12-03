@@ -26,7 +26,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.ClientMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -73,17 +73,17 @@ public record ChangeTrainScheduleMove(Player player, int trainId, UnmodifiableSc
      * @return a status indicating whether the move can be applied
      */
     @Override
-    public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
-            return Status.fail("Unknown train");
+            return MoveStatus.fail("Unknown train");
         }
         for (int i = 0; i < schedule.getNumberOfOrders(); i++) {
             int stationId = schedule.getOrder(i).getStationId();
             if (world.getStations(player).stream().map(Station::getId).noneMatch(id -> id == stationId)) {
-                return Status.fail("A train may only stop at its owner's stations.");
+                return MoveStatus.fail("A train may only stop at its owner's stations.");
             }
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -93,7 +93,7 @@ public record ChangeTrainScheduleMove(Player player, int trainId, UnmodifiableSc
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new IllegalStateException(status.getMessage());
         }

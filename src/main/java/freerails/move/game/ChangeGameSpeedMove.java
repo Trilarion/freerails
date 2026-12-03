@@ -23,7 +23,7 @@ import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.ClientMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -68,11 +68,11 @@ public record ChangeGameSpeedMove(Player player, Speed speed) implements ClientM
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!player.isHost()) {
-            return Status.fail("Only the host may change the game speed.");
+            return MoveStatus.fail("Only the host may change the game speed.");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -82,7 +82,7 @@ public record ChangeGameSpeedMove(Player player, Speed speed) implements ClientM
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new IllegalStateException(status.getMessage());
         }

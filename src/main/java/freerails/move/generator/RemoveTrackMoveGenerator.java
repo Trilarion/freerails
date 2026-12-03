@@ -62,11 +62,11 @@ public record RemoveTrackMoveGenerator(IntPoint2D from, TileTransition direction
     public Move generate(UnmodifiableWorld world) {
         Move move;
         try {
-            move = TrackMoveGenerator.generateRemoveTrackMove(from, direction, world, player);
+            move = TrackMoves.removeTrack(from, direction, world, player);
         } catch (NoTrackException | IllegalStateException e) {
             // No track to remove, or track that must not be removed such as another player's station.
             return new RefusedMove(e.getMessage());
         }
-        return new TrackMoveTransactionsGenerator(world, player).addTransactions(move);
+        return TrackCharges.addTo(move, world, player);
     }
 }

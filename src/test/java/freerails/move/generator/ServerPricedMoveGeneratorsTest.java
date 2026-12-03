@@ -29,7 +29,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
@@ -127,7 +127,7 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
     }
 
     private void apply(Move move) {
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
     }

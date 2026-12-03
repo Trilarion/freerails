@@ -22,7 +22,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -68,11 +68,11 @@ public record RemoveStationMove(Player player, int stationId) implements Move {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (world.getStations(player).stream().noneMatch(station -> station.getId() == stationId)) {
-            return Status.fail("Unknown station");
+            return MoveStatus.fail("Unknown station");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**

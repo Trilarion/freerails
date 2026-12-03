@@ -20,7 +20,7 @@ package freerails.move.map;
 
 import freerails.model.track.TrackType;
 import freerails.model.world.*;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
@@ -41,7 +41,7 @@ import java.util.Objects;
  * @param trackPieceAfter the track piece to place, or {@code null} to remove track
  * @param location the map location of the terrain
  */
-public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, TrackPiece trackPieceAfter, IntPoint2D location) implements TrackMove {
+public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, TrackPiece trackPieceAfter, IntPoint2D location) implements MapUpdateMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -79,16 +79,16 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
     /**
      * Checks whether this move can be applied to the supplied world. On its own,
      * this move must not remove station track: the station has to be removed in
-     * the same action, which {@link RemoveStationCompositeMove} does.
+     * the same action, which {@link DemolishStationMove} does.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (removesStationTrack()) {
-            return Status.fail("Station track can only be removed together with its station.");
+            return MoveStatus.fail("Station track can only be removed together with its station.");
         }
         return checkTrackChange(world);
     }
@@ -111,10 +111,10 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
      * @return a status indicating whether the track change can be applied
      */
     @NotNull
-    Status checkTrackChange(@NotNull UnmodifiableWorld world) {
+    MoveStatus checkTrackChange(@NotNull UnmodifiableWorld world) {
         return PlacementRules.checkTrackChange(world, player, location, trackPieceBefore, trackPieceAfter)
-                .map(Status::fail)
-                .orElse(Status.OK);
+                .map(MoveStatus::fail)
+                .orElse(MoveStatus.OK);
     }
 
     /**
@@ -126,7 +126,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());
         }
@@ -141,7 +141,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
      * @param world the world whose state is updated
      */
     void applyTrackChange(@NotNull World world) {
-        Status status = checkTrackChange(world);
+        MoveStatus status = checkTrackChange(world);
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());
         }

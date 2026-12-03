@@ -106,7 +106,7 @@ public class CompositeMoveTest extends TestCase {
         // The check comes first and refuses before any other component looks at the world.
         Move move = CompositeMove.of(check, slow);
 
-        Status status = move.applicable(null);
+        MoveStatus status = move.applicable(null);
         assertFalse(status.isSuccess());
         assertEquals("Refused by the test check.", status.getMessage());
     }
@@ -117,8 +117,8 @@ public class CompositeMoveTest extends TestCase {
     private static final class TestCheck implements CheckMove {
 
         @Override
-        public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
-            return Status.fail("Refused by the test check.");
+        public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+            return MoveStatus.fail("Refused by the test check.");
         }
     }
 }

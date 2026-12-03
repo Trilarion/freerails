@@ -78,8 +78,8 @@ public class ContainerMoveTest extends TestCase {
     private record TestContainer(@NotNull List<Move> moves) implements ContainerMove {
 
         @Override
-        public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
-            return Status.OK;
+        public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+            return MoveStatus.OK;
         }
 
         @Override

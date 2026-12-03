@@ -51,8 +51,8 @@ public record RefusedMove(String reason) implements Move {
      * @return always a failure with the refusal reason
      */
     @Override
-    public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
-        return Status.fail(reason);
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+        return MoveStatus.fail(reason);
     }
 
     /**

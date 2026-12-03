@@ -24,7 +24,7 @@ package freerails.model.finance.aggregator;
 import freerails.model.economy.transaction.Transaction;
 import freerails.move.game.AddPlayerMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.economy.*;
 import freerails.model.world.World;
 import freerails.model.player.Player;
@@ -54,7 +54,7 @@ public class FinancialDataAggregatorTest extends TestCase {
         player = new Player(0, "Player X");
         // add a new player
         Move move = new AddPlayerMove(player);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
     }
@@ -126,7 +126,7 @@ public class FinancialDataAggregatorTest extends TestCase {
             players[i] = new Player(i, "Player " + i);
             // add a new player
             Move move = new AddPlayerMove(players[i]);
-            Status status = move.applicable(world);
+            MoveStatus status = move.applicable(world);
             assertTrue(status.isSuccess());
             move.apply(world);
         }

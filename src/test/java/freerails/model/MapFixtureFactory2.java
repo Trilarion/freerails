@@ -23,7 +23,7 @@ import freerails.model.player.Player;
 import freerails.model.game.Rules;
 import freerails.model.terrain.Terrain;
 import freerails.move.game.AddPlayerMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
@@ -78,7 +78,7 @@ public class MapFixtureFactory2 {
         for (int i = 0; i < 4; i++) {
             Player player = new Player(i, "player" + i);
             AddPlayerMove move = new AddPlayerMove(player);
-            Status status = move.applicable(created);
+            MoveStatus status = move.applicable(created);
             assert status.isSuccess();
             move.apply(created);
         }

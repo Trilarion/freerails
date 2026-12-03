@@ -26,7 +26,7 @@ import freerails.model.economy.transaction.ItemTransaction;
 import freerails.move.game.AddPlayerMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.*;
 import freerails.model.player.Player;
 import freerails.model.world.World;
@@ -57,7 +57,7 @@ public class BrokerScreenGeneratorTest extends TestCase {
 
         // add a new player
         AddPlayerMove move = new AddPlayerMove(player);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
         playerID = world.getPlayers().size() - 1;
@@ -75,7 +75,7 @@ public class BrokerScreenGeneratorTest extends TestCase {
             Money sharePrice = stockPrice.treasuryBuyPrice;
             ItemTransaction stockItemTransaction = ItemTransaction.buyOrSellStock(playerID, EconomyConstants.STOCK_BUNDLE_SIZE, sharePrice, world.getClock().getCurrentTime());
             Move move = new AddTransactionMove(player, stockItemTransaction);
-            Status status = move.applicable(world);
+            MoveStatus status = move.applicable(world);
             assertTrue(status.isSuccess());
             move.apply(world);
             // The line below threw an exception that caused bug 1341365.

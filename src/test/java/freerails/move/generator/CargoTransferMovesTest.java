@@ -30,7 +30,7 @@ import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.move.map.ChangeTrackPieceMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
@@ -56,7 +56,7 @@ import java.util.Set;
  * This Junit TestCase tests whether a train picks up and drops off the right
  * cargo at a station.
  */
-public class DropOffAndPickupCargoMoveGeneratorTest extends TestCase {
+public class CargoTransferMovesTest extends TestCase {
 
     private final CargoBatch cargoType0FromStation2 = new CargoBatch(0, IntPoint2D.ZERO, new Time(0), 2);
     private final CargoBatch cargoType1FromStation2 = new CargoBatch(1, IntPoint2D.ZERO, new Time(0), 2);
@@ -137,7 +137,7 @@ public class DropOffAndPickupCargoMoveGeneratorTest extends TestCase {
                 .findFirst()
                 .orElseThrow();
 
-        Move refused = new AddStationMoveGenerator(emptyLocation, stationTrackType.getId(),
+        Move refused = new BuildStationMoveGenerator(emptyLocation, stationTrackType.getId(),
                 WorldGenerator.TEST_PLAYER).generate(world);
         assertEquals("A station must be placed on existing connected track.", refused.applicable(world).getMessage());
 
@@ -308,10 +308,10 @@ public class DropOffAndPickupCargoMoveGeneratorTest extends TestCase {
         station.setDemandForCargo(new StationDemand(Set.of(0)));
         setCargoOnTrain(cargoType0FromStation2, 50);
 
-        Move delivery = new DropOffAndPickupCargoMoveGenerator(
-                0, 0, world, WorldGenerator.TEST_PLAYER, false, false).generate();
+        Move delivery = new CargoTransferMoves(
+                0, 0, world, WorldGenerator.TEST_PLAYER, false, false).createMove();
         assertNotNull(delivery);
-        assertEquals(Status.OK, delivery.applicable(world));
+        assertEquals(MoveStatus.OK, delivery.applicable(world));
         delivery.apply(world);
 
         assertEquals(CargoBatchBundle.EMPTY, getCargoOnTrain());
@@ -326,10 +326,10 @@ public class DropOffAndPickupCargoMoveGeneratorTest extends TestCase {
         assertEquals(cargoType0FromStation2, cargoDelivery.getCargoBatch());
         assertEquals(cargoDelivery.getAmount(), world.getCurrentBalance(WorldGenerator.TEST_PLAYER));
 
-        Move repeatedDelivery = new DropOffAndPickupCargoMoveGenerator(
-                0, 0, world, WorldGenerator.TEST_PLAYER, false, false).generate();
+        Move repeatedDelivery = new CargoTransferMoves(
+                0, 0, world, WorldGenerator.TEST_PLAYER, false, false).createMove();
         assertNotNull(repeatedDelivery);
-        assertEquals(Status.OK, repeatedDelivery.applicable(world));
+        assertEquals(MoveStatus.OK, repeatedDelivery.applicable(world));
         repeatedDelivery.apply(world);
         assertEquals(1, world.getTransactions(WorldGenerator.TEST_PLAYER).size());
         assertEquals(cargoDelivery.getAmount(), world.getCurrentBalance(WorldGenerator.TEST_PLAYER));
@@ -439,12 +439,12 @@ public class DropOffAndPickupCargoMoveGeneratorTest extends TestCase {
      * Performs stop at station.
      */
     private void stopAtStation() {
-        DropOffAndPickupCargoMoveGenerator moveGenerator = new DropOffAndPickupCargoMoveGenerator(
+        CargoTransferMoves moveGenerator = new CargoTransferMoves(
                 0, 0, world, WorldGenerator.TEST_PLAYER, false, false);
-        Move move = moveGenerator.generate();
+        Move move = moveGenerator.createMove();
         if (null != move) {
-            Status status = move.applicable(world);
-            assertEquals(Status.OK, status);
+            MoveStatus status = move.applicable(world);
+            assertEquals(MoveStatus.OK, status);
             move.apply(world);
         }
     }

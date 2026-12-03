@@ -42,7 +42,7 @@ public interface CheckMove extends Move {
      */
     @Override
     default void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new IllegalStateException(status.getMessage());
         }

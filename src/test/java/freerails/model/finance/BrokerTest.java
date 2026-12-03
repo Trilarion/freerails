@@ -25,7 +25,7 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
@@ -159,7 +159,7 @@ public class BrokerTest extends TestCase {
     }
 
     private void apply(Move move) {
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
     }

@@ -36,7 +36,7 @@ import freerails.model.game.Rules;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import junit.framework.TestCase;
 
 import java.util.Map;
@@ -227,7 +227,7 @@ public class BuildTrackControllerTest extends TestCase {
         StationBuilder stationBuilder = new StationBuilder(new SimpleMoveExecutor(world, world.getPlayer(0)));
         stationBuilder.setStationType(stationBuilder.getTrackTypeID("station"));
         IntPoint2D stationLocation = new IntPoint2D(15, 10);
-        Status status = stationBuilder.buildStation(stationLocation);
+        MoveStatus status = stationBuilder.buildStation(stationLocation);
         assertTrue(status.getMessage(), status.isSuccess());
         int stations = world.getStations(world.getPlayer(0)).size();
 

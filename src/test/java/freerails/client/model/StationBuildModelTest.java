@@ -24,7 +24,7 @@ import freerails.client.controller.StationBuilder;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
@@ -64,7 +64,7 @@ public class StationBuildModelTest extends TestCase {
 
     /** Reports a failed build when no station type has been selected. */
     public void testBuildRequiresSelectedStationType() {
-        Status status = stationBuildModel.buildStationAt(new IntPoint2D(0, 0));
+        MoveStatus status = stationBuildModel.buildStationAt(new IntPoint2D(0, 0));
         assertFalse(status.isSuccess());
         assertEquals("Select a station type before building a station.", status.getMessage());
     }

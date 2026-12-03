@@ -29,10 +29,10 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.CompositeMove;
 import freerails.move.map.ChangeTrackPieceMove;
-import freerails.move.map.RemoveStationCompositeMove;
+import freerails.move.map.DemolishStationMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
@@ -42,7 +42,7 @@ import junit.framework.TestCase;
 /**
  * Tests that removing station track removes the station and the owner's schedule stops at it.
  */
-public class RemoveStationMoveGeneratorTest extends TestCase {
+public class TrackMovesDemolishStationTest extends TestCase {
 
     private static final IntPoint2D TRACK_START = new IntPoint2D(10, 10);
     private static final IntPoint2D STATION_LOCATION = TileTransition.EAST.createRelocatedPoint(TRACK_START);
@@ -68,7 +68,7 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
                 .filter(type -> !type.isStation())
                 .findFirst()
                 .orElseThrow();
-        assertApplied(TrackMoveGenerator.generateBuildTrackMove(
+        assertApplied(TrackMoves.buildTrack(
                 TRACK_START, TileTransition.EAST, trackType, trackType, world, owner));
 
         TrackType stationType = world.getTrackTypes().stream()
@@ -76,7 +76,7 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
                 .findFirst()
                 .orElseThrow();
         stationId = world.allocateStationId(owner);
-        assertApplied(new AddStationMoveGenerator(STATION_LOCATION, stationType.getId(), owner).generate(world));
+        assertApplied(new BuildStationMoveGenerator(STATION_LOCATION, stationType.getId(), owner).generate(world));
         assertEquals(stationId, world.getStations(owner).iterator().next().getId());
     }
 
@@ -101,9 +101,9 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
         otherTrain.setSchedule(otherSchedule);
         world.addTrain(other, otherTrain);
 
-        CompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
+        CompositeMove removal = TrackMoves.removeTrack(
                 TRACK_START, TileTransition.EAST, world, owner);
-        assertTrue(removal.moves().get(1) instanceof RemoveStationCompositeMove);
+        assertTrue(removal.moves().get(1) instanceof DemolishStationMove);
         assertApplied(removal);
 
         assertNull(world.getTile(STATION_LOCATION).trackPiece());
@@ -118,32 +118,20 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
      */
     public void testRemovingAnotherPlayersStationIsRefused() {
         IllegalStateException exception = TestUtils.assertThrows(IllegalStateException.class,
-                () -> TrackMoveGenerator.generateRemoveTrackMove(TRACK_START, TileTransition.EAST, world, other));
+                () -> TrackMoves.removeTrack(TRACK_START, TileTransition.EAST, world, other));
         assertEquals("Not allowed to remove another player's station.", exception.getMessage());
         assertEquals(1, world.getStations(owner).size());
     }
 
     /**
-     * The generator refuses a track change at a location without a station of the player.
+     * Demolishing a station refuses a track change at a location without a station of the player.
      */
-    public void testGenerateFailsWithoutStationAtLocation() {
+    public void testDemolishStationFailsWithoutStationAtLocation() {
         ChangeTrackPieceMove trackChange = new ChangeTrackPieceMove(owner,
                 world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
         IllegalArgumentException exception = TestUtils.assertThrows(IllegalArgumentException.class,
-                () -> new RemoveStationMoveGenerator(trackChange, owner).generate(world));
+                () -> TrackMoves.demolishStation(trackChange, world, owner));
         assertEquals("Could not find a station at " + TRACK_START, exception.getMessage());
-    }
-
-    /**
-     * Generators with the same track change and player are equal.
-     */
-    public void testEquality() {
-        ChangeTrackPieceMove trackChange = new ChangeTrackPieceMove(owner,
-                world.getTile(STATION_LOCATION).trackPiece(), null, STATION_LOCATION);
-        RemoveStationMoveGenerator generator = new RemoveStationMoveGenerator(trackChange, owner);
-        assertEquals(generator, new RemoveStationMoveGenerator(trackChange, owner));
-        assertEquals(generator.hashCode(), new RemoveStationMoveGenerator(trackChange, owner).hashCode());
-        assertFalse(generator.equals(new RemoveStationMoveGenerator(trackChange, other)));
     }
 
     /**
@@ -164,7 +152,7 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
      * @param move the move
      */
     private void assertApplied(Move move) {
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
     }

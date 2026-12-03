@@ -18,7 +18,7 @@
 
 package freerails.move.map;
 
-import freerails.move.generator.TrackMoveGenerator;
+import freerails.move.generator.TrackMoves;
 import freerails.model.game.Rules;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.station.Station;
@@ -35,10 +35,9 @@ import freerails.model.world.World;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.station.RemoveStationMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.train.UpdateTrainMove;
-import freerails.move.generator.AddStationMoveGenerator;
-import freerails.move.generator.RemoveStationMoveGenerator;
+import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.transaction.BondItemTransaction;
@@ -49,7 +48,7 @@ import java.util.List;
 /**
  * Tests that station track is only removed together with its station.
  */
-public class RemoveStationCompositeMoveTest extends TestCase {
+public class DemolishStationMoveTest extends TestCase {
 
     private static final IntPoint2D TRACK_START = new IntPoint2D(10, 10);
     private static final IntPoint2D STATION_LOCATION = TileTransition.EAST.createRelocatedPoint(TRACK_START);
@@ -88,7 +87,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
                 .filter(type -> !type.isStation())
                 .findFirst()
                 .orElseThrow();
-        assertApplied(TrackMoveGenerator.generateBuildTrackMove(
+        assertApplied(TrackMoves.buildTrack(
                 TRACK_START, TileTransition.EAST, trackType, trackType, world, owner));
 
         TrackType stationType = world.getTrackTypes().stream()
@@ -96,7 +95,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
                 .findFirst()
                 .orElseThrow();
         stationId = world.allocateStationId(owner);
-        assertApplied(new AddStationMoveGenerator(STATION_LOCATION, stationType.getId(), owner).generate(world));
+        assertApplied(new BuildStationMoveGenerator(STATION_LOCATION, stationType.getId(), owner).generate(world));
 
         int engineId = world.getEngines().iterator().next().getId();
         trainId = world.allocateTrainId(owner);
@@ -129,7 +128,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      * The generated station removal removes track, station, and schedule stops.
      */
     public void testGeneratedStationRemovalIsApplied() {
-        Move removal = new RemoveStationMoveGenerator(stationTrackRemoval, owner).generate(world);
+        Move removal = TrackMoves.demolishStation(stationTrackRemoval, world, owner);
         assertApplicable(removal);
         removal.apply(world);
 
@@ -142,7 +141,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      * A station removal must update every schedule that stops at the station.
      */
     public void testMissingScheduleUpdateIsRefused() {
-        assertRefused(new RemoveStationCompositeMove(
+        assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, stationId), List.of()), INCOMPLETE_SCHEDULES);
     }
 
@@ -151,7 +150,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      */
     public void testWrongScheduleUpdateIsRefused() {
         UpdateTrainMove wrongUpdate = new UpdateTrainMove(owner, trainId, null, null, schedule(stationId + 2));
-        assertRefused(new RemoveStationCompositeMove(
+        assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, stationId), List.of(wrongUpdate)),
                 INCOMPLETE_SCHEDULES);
     }
@@ -161,7 +160,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      */
     public void testScheduleUpdateWithOtherChangesIsRefused() {
         UpdateTrainMove update = new UpdateTrainMove(owner, trainId, null, List.of(), schedule(stationId + 1));
-        assertRefused(new RemoveStationCompositeMove(
+        assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, stationId), List.of(update)),
                 "A station removal may only update the schedules of the owner's trains.");
     }
@@ -173,7 +172,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
         int otherStationId = stationId + 1;
         world.addStation(owner, new Station(otherStationId, new IntPoint2D(30, 30), "Elsewhere",
                 CargoBatchBundle.EMPTY));
-        assertRefused(new RemoveStationCompositeMove(
+        assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, otherStationId), List.of(scheduleUpdate())),
                 "The removed station must be at the removed station track.");
     }
@@ -183,7 +182,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      */
     public void testOtherPlayersStationIsRefused() {
         world.addStation(other, new Station(stationId, STATION_LOCATION, "Other", CargoBatchBundle.EMPTY));
-        assertRefused(new RemoveStationCompositeMove(
+        assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(other, stationId), List.of()),
                 "The removed station must belong to the owner of the station track.");
     }
@@ -209,9 +208,9 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      */
     public void testOtherPlayerCannotBuildStationOnTrack() {
         TrackType stationType = world.getTrackTypes().stream().filter(TrackType::isStation).findFirst().orElseThrow();
-        Move addStation = new AddStationMoveGenerator(TRACK_START, stationType.getId(), other).generate(world);
+        Move addStation = new BuildStationMoveGenerator(TRACK_START, stationType.getId(), other).generate(world);
 
-        Status status = addStation.applicable(world);
+        MoveStatus status = addStation.applicable(world);
         assertEquals("Not allowed to change the track type of another player's track.", status.getMessage());
         assertEquals(owner.getId(), world.getTile(TRACK_START).trackPiece().playerId());
     }
@@ -231,8 +230,8 @@ public class RemoveStationCompositeMoveTest extends TestCase {
                 world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
         ChangeTrackPieceMove stationChange = new ChangeTrackPieceMove(player,
                 stationTrackRemoval.trackPieceBefore(), null, STATION_LOCATION);
-        RemoveStationCompositeMove stationRemoval =
-                new RemoveStationMoveGenerator(stationChange, owner).generate(world);
+        DemolishStationMove stationRemoval =
+                TrackMoves.demolishStation(stationChange, world, owner);
         return new CompositeMove(List.of(trackStartRemoval, stationRemoval));
     }
 
@@ -262,7 +261,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      * @param move the move
      */
     private void assertApplicable(Move move) {
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
     }
 
@@ -281,7 +280,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      * @param message the expected reason
      */
     private void assertRefused(Move move, String message) {
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertFalse(status.isSuccess());
         assertEquals(message, status.getMessage());
         assertTrue(world.getStations(owner).stream().anyMatch(station -> station.getId() == stationId));

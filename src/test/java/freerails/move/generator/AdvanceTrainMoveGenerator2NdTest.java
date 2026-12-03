@@ -49,7 +49,7 @@ import freerails.model.train.motion.TrainState;
 import freerails.model.operations.TrainMovement;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,9 +57,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Unit test for MoveTrainPreMove, tests stopping at stations.
+ * Unit test for AdvanceTrainMoveGenerator, tests stopping at stations.
  */
-public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
+public class AdvanceTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
 
     private Player player;
     private IntPoint2D station1Location;
@@ -118,17 +118,17 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         }
         IntPoint2D station0Location = new IntPoint2D(10, 10);
 
-        Status status1 = trackBuilder.buildTrack(station0Location, track);
+        MoveStatus status1 = trackBuilder.buildTrack(station0Location, track);
         assertTrue(status1.isSuccess());
 
         // Build 2 stations.
-        Status ms1 = stationBuilder.buildStation(station0Location);
+        MoveStatus ms1 = stationBuilder.buildStation(station0Location);
         assertTrue(ms1.isSuccess());
         station1Location = new IntPoint2D(20, 10);
-        Status ms2 = stationBuilder.buildStation(station1Location);
+        MoveStatus ms2 = stationBuilder.buildStation(station1Location);
         assertTrue(ms2.isSuccess());
         station2Location = new IntPoint2D(28, 10);
-        Status ms3 = stationBuilder.buildStation(station2Location);
+        MoveStatus ms3 = stationBuilder.buildStation(station2Location);
         assertTrue(ms3.isSuccess());
 
         TrainOrder order0 = TrainOrder.keepConsist(2);
@@ -138,10 +138,10 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         schedule = schedule.addOrder(order1);
 
         IntPoint2D start = new IntPoint2D(10, 10);
-        AddTrainMoveGenerator preMove = new AddTrainMoveGenerator(validEngineId, Arrays.asList(0, 0),
+        BuildTrainMoveGenerator generator = new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0),
                 start, player, schedule);
-        Move move = preMove.generate(world);
-        Status status = move.applicable(world);
+        Move move = generator.generate(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
     }
@@ -189,7 +189,7 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
         ScheduleState originalSchedule = new ScheduleState(train.getSchedule());
         TrainConfiguration originalConfiguration = train.getConfiguration();
 
-        TrainStopsHandler handler = new TrainStopsHandler(0, player, world);
+        TrainStopMoves handler = new TrainStopMoves(0, player, world);
         handler.arrivesAtPoint(station2Location);
 
         assertEquals(originalSchedule, train.getSchedule());
@@ -207,9 +207,9 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
      */
     private TrainMotion moveTrain() {
         incrementTime(world, player);
-        MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        Move move = preMove.generate(world);
-        Status status = move.applicable(world);
+        AdvanceTrainMoveGenerator generator = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
+        Move move = generator.generate(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
         Train train = world.getTrain(player, 0);
@@ -511,10 +511,10 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
      * Verifies that the train move generator can generate an applicable move when an update is due.
      */
     public void testCanGenerateMove() {
-        MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoveGenerator generator = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
         assertTrue(TrainMovement.isUpdateDue(world, player, 0));
-        Move move = preMove.generate(world);
-        Status status = move.applicable(world);
+        Move move = generator.generate(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
         assertFalse(TrainMovement.isUpdateDue(world, player, 0));

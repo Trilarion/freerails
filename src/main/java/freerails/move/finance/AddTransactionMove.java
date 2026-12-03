@@ -28,7 +28,7 @@ import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -99,11 +99,11 @@ public record AddTransactionMove(Transaction transaction, Player player) impleme
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (transaction.getTime().compareTo(world.getClock().getCurrentTime()) > 0) {
-            return Status.fail("Transaction time cannot be in the future.");
+            return MoveStatus.fail("Transaction time cannot be in the future.");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -113,7 +113,7 @@ public record AddTransactionMove(Transaction transaction, Player player) impleme
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());
         }

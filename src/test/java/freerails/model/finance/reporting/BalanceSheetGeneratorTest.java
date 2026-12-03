@@ -24,7 +24,7 @@ package freerails.model.finance.reporting;
 import freerails.model.player.Player;
 import freerails.move.game.AddPlayerMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.model.*;
 import freerails.model.economy.Money;
 import freerails.model.world.World;
@@ -69,7 +69,7 @@ public class BalanceSheetGeneratorTest extends TestCase {
         player = new Player(world.getPlayers().size(), "Player X");
         // add a new player
         Move move = new AddPlayerMove(player);
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
 

@@ -35,7 +35,7 @@ import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
@@ -84,7 +84,7 @@ public class TrackBookkeepingTest extends TestCase {
             assertBookkeepingMatchesMap();
         }
 
-        apply(new AddStationMoveGenerator(start, terminal.getId(), player).generate(world));
+        apply(new BuildStationMoveGenerator(start, terminal.getId(), player).generate(world));
         assertBookkeepingMatchesMap();
         assertTrue(recorded(player, terminal) > 0);
 
@@ -178,7 +178,7 @@ public class TrackBookkeepingTest extends TestCase {
         apply(new BuildTrackMoveGenerator(first, TileTransition.EAST, 0, 0, player).generate(world));
         int length = world.getTile(first).trackPiece().trackConfiguration().getLength();
         Money beforeStation = world.getCurrentBalance(player);
-        apply(new AddStationMoveGenerator(first, station.getId(), player).generate(world));
+        apply(new BuildStationMoveGenerator(first, station.getId(), player).generate(world));
         long difference = (1_000_000 - 10_000) * (long) length / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
         assertEquals(Money.subtract(beforeStation, new Money(difference + 2000)), world.getCurrentBalance(player));
         assertBookkeepingMatchesMap();
@@ -228,7 +228,7 @@ public class TrackBookkeepingTest extends TestCase {
     }
 
     private void apply(Move move) {
-        Status status = move.applicable(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
     }

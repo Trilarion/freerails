@@ -31,7 +31,7 @@ import freerails.model.train.TrainTemplate;
 import freerails.model.train.motion.TrainConstants;
 import freerails.model.train.TrainConfiguration;
 import freerails.move.ClientMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -42,7 +42,7 @@ import java.util.Objects;
  * This Move changes what is being built at an engine shop - when a client wants
  * to build a train, it should send an instance of this class to the server.
  */
-public class ChangeProductionAtEngineShopMove implements ClientMove {
+public class ChangeEngineShopProductionMove implements ClientMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -57,7 +57,7 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
      * @param engineShopId the identifier of the engine shop to update
      * @param player the player who owns or performs the operation
      */
-    public ChangeProductionAtEngineShopMove(@NotNull List<TrainTemplate> production, int engineShopId, @NotNull Player player) {
+    public ChangeEngineShopProductionMove(@NotNull List<TrainTemplate> production, int engineShopId, @NotNull Player player) {
         this.production = List.copyOf(production);
         this.engineShopId = engineShopId;
         this.player = player;
@@ -70,8 +70,8 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
      * @return the rebound move
      */
     @Override
-    public @NotNull ChangeProductionAtEngineShopMove withPlayer(@NotNull Player player) {
-        return new ChangeProductionAtEngineShopMove(production, engineShopId, player);
+    public @NotNull ChangeEngineShopProductionMove withPlayer(@NotNull Player player) {
+        return new ChangeEngineShopProductionMove(production, engineShopId, player);
     }
 
     /**
@@ -83,7 +83,7 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof ChangeProductionAtEngineShopMove changeProductionAtEngineShopMove)) return false;
+        if (!(obj instanceof ChangeEngineShopProductionMove changeProductionAtEngineShopMove)) return false;
 
         if (engineShopId != changeProductionAtEngineShopMove.engineShopId) return false;
         if (!Objects.equals(production, changeProductionAtEngineShopMove.production))
@@ -113,24 +113,24 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!IdentifiableUtils.containsId(engineShopId, world.getEngineShops(player))) {
-            return Status.fail("Engine shop not existing.");
+            return MoveStatus.fail("Engine shop not existing.");
         }
         for (TrainTemplate template : production) {
             if (!IdentifiableUtils.containsId(template.engineId(), world.getEngines())) {
-                return Status.fail("Unknown engine type ID " + template.engineId());
+                return MoveStatus.fail("Unknown engine type ID " + template.engineId());
             }
             if (!TrainConfiguration.hasAllowedNumberOfWagons(template.wagonTypes())) {
-                return Status.fail("A train has at most " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
+                return MoveStatus.fail("A train has at most " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
             }
             for (int wagonType : template.wagonTypes()) {
                 if (!IdentifiableUtils.containsId(wagonType, world.getCargos())) {
-                    return Status.fail("Unknown wagon type ID " + wagonType);
+                    return MoveStatus.fail("Unknown wagon type ID " + wagonType);
                 }
             }
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**
@@ -140,7 +140,7 @@ public class ChangeProductionAtEngineShopMove implements ClientMove {
      */
     @Override
     public void apply(@NotNull World world) {
-        Status status = applicable(world);
+        MoveStatus status = applicable(world);
         if (!status.isSuccess()) {
             throw new RuntimeException(status.getMessage());
         }

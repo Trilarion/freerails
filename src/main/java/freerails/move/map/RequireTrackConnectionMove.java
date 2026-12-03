@@ -23,7 +23,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.CheckMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
@@ -64,13 +64,13 @@ public record RequireTrackConnectionMove(@NotNull Player player, @NotNull IntPoi
      * @return a status indicating whether the section may be built
      */
     @Override
-    public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (world.getRules().mustStayConnectedToExistingTrack()
                 && Statistics.hasAnyTrackBeenBuilt(world, player)
                 && world.getTile(from).trackPiece() == null
                 && world.getTile(to).trackPiece() == null) {
-            return Status.fail("Must connect to existing track");
+            return MoveStatus.fail("Must connect to existing track");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 }

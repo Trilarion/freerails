@@ -22,9 +22,9 @@ import freerails.io.GsonManager;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
-import freerails.move.generator.TrackMoveGenerator;
+import freerails.move.generator.TrackMoves;
 import freerails.move.CompositeMove;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.map.TileTransition;
@@ -77,9 +77,9 @@ public class FlatTrackExplorerTest extends TestCase {
         IntPoint2D[] points = {p, p, p};
 
         for (int i = 0; i < points.length; i++) {
-            CompositeMove move = TrackMoveGenerator
-                    .generateBuildTrackMove(points[i], vectors[i], trackType, trackType, world, WorldGenerator.TEST_PLAYER);
-            Status status = move.applicable(world);
+            CompositeMove move = TrackMoves
+                    .buildTrack(points[i], vectors[i], trackType, trackType, world, WorldGenerator.TEST_PLAYER);
+            MoveStatus status = move.applicable(world);
             assertTrue(status.isSuccess());
             move.apply(world);
         }

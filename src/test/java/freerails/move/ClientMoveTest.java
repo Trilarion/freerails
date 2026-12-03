@@ -28,7 +28,7 @@ import freerails.model.simulation.Speed;
 import freerails.model.simulation.Time;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
-import freerails.move.generator.AddStationMoveGenerator;
+import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.move.generator.BuildEngineShopMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;
 import freerails.move.generator.BuildTrackMoveGenerator;
@@ -43,7 +43,7 @@ import freerails.move.station.AddEngineShopMove;
 import freerails.move.game.AddPlayerMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.game.ChangeGameSpeedMove;
-import freerails.move.station.ChangeProductionAtEngineShopMove;
+import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.train.ChangeTrainScheduleMove;
 import freerails.move.finance.RequireFundsMove;
 import freerails.move.train.UpdateTrainMove;
@@ -74,10 +74,10 @@ public class ClientMoveTest extends TestCase {
      * is a deliberate decision: each type must check its own content.
      */
     private static final Set<Class<?>> CLIENT_SENDABLE = Set.of(
-            ChangeProductionAtEngineShopMove.class,
+            ChangeEngineShopProductionMove.class,
             ChangeTrainScheduleMove.class,
             ChangeGameSpeedMove.class,
-            AddStationMoveGenerator.class,
+            BuildStationMoveGenerator.class,
             BuildEngineShopMoveGenerator.class,
             BuildTrackMoveGenerator.class,
             RemoveTrackMoveGenerator.class,
@@ -100,7 +100,7 @@ public class ClientMoveTest extends TestCase {
      */
     public void testMovesAreReboundToTheSender() {
         List<Function<Player, ClientMove>> moves = List.of(
-                player -> new ChangeProductionAtEngineShopMove(List.of(new TrainTemplate(0, List.of(0))), 1, player),
+                player -> new ChangeEngineShopProductionMove(List.of(new TrainTemplate(0, List.of(0))), 1, player),
                 player -> new ChangeTrainScheduleMove(player, 3, new ScheduleState()),
                 player -> new ChangeGameSpeedMove(player, Speed.FAST));
 
@@ -114,7 +114,7 @@ public class ClientMoveTest extends TestCase {
      */
     public void testGeneratorsAreReboundToTheSender() {
         List<Function<Player, ClientMoveGenerator>> generators = List.of(
-                player -> new AddStationMoveGenerator(LOCATION, 1, player),
+                player -> new BuildStationMoveGenerator(LOCATION, 1, player),
                 player -> new BuildEngineShopMoveGenerator(LOCATION, player),
                 player -> new BuildTrackMoveGenerator(LOCATION, TileTransition.EAST, 0, 0, player),
                 player -> new RemoveTrackMoveGenerator(LOCATION, TileTransition.EAST, player),

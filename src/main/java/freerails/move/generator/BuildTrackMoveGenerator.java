@@ -59,8 +59,8 @@ public record BuildTrackMoveGenerator(IntPoint2D from, TileTransition direction,
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
-        Move move = TrackMoveGenerator.generateBuildTrackMove(from, direction,
+        Move move = TrackMoves.buildTrack(from, direction,
                 world.getTrackType(trackTypeA), world.getTrackType(trackTypeB), world, player);
-        return new TrackMoveTransactionsGenerator(world, player).addTransactions(move);
+        return TrackCharges.addTo(move, world, player);
     }
 }

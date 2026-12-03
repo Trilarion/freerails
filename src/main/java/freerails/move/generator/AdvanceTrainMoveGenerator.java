@@ -45,7 +45,7 @@ import java.util.*;
 /**
  * Generates moves for changes in train position and stops at stations.
  */
-public class MoveTrainMoveGenerator implements MoveGenerator {
+public class AdvanceTrainMoveGenerator implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -67,7 +67,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
      * @param player the player who owns or performs the operation
      * @param occupiedTracks the track sections currently occupied by trains
      */
-    public MoveTrainMoveGenerator(int trainId, Player player, OccupiedTracks occupiedTracks) {
+    public AdvanceTrainMoveGenerator(int trainId, Player player, OccupiedTracks occupiedTracks) {
         this(trainId, player, occupiedTracks, MotionFidelity.CONSTANT_SPEED);
     }
 
@@ -79,7 +79,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
      * @param occupiedTracks track occupancy for this player
      * @param motionFidelity speed profile to use while moving
      */
-    public MoveTrainMoveGenerator(int trainId, Player player, OccupiedTracks occupiedTracks, MotionFidelity motionFidelity) {
+    public AdvanceTrainMoveGenerator(int trainId, Player player, OccupiedTracks occupiedTracks, MotionFidelity motionFidelity) {
         this.trainId = trainId;
         this.player = player;
         this.occupiedTracks = occupiedTracks;
@@ -95,11 +95,11 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof MoveTrainMoveGenerator moveTrainPreMove)) return false;
+        if (!(obj instanceof AdvanceTrainMoveGenerator other)) return false;
 
-        if (trainId != moveTrainPreMove.trainId) return false;
-        return player.equals(moveTrainPreMove.player)
-                && getMotionFidelity() == moveTrainPreMove.getMotionFidelity();
+        if (trainId != other.trainId) return false;
+        return player.equals(other.player)
+                && getMotionFidelity() == other.getMotionFidelity();
     }
 
     /**
@@ -124,7 +124,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                 return moveTrain(world, occupiedTracks);
             case READY: {
                 // Are we at a station?
-                TrainStopsHandler stopsHandler = new TrainStopsHandler(trainId, player, world);
+                TrainStopMoves stopsHandler = new TrainStopMoves(trainId, player, world);
                 TilePosition tilePosition = trainMotion.getFinalPosition();
                 IntPoint2D location = tilePosition.getLocation();
                 boolean atStation = StationLookup.getStationId(world, player, location) != null;
@@ -147,7 +147,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                 return moveTrain(world, occupiedTracks);
             }
             case WAITING_FOR_FULL_LOAD: {
-                TrainStopsHandler stopsHandler = new TrainStopsHandler(trainId, player, world);
+                TrainStopMoves stopsHandler = new TrainStopMoves(trainId, player, world);
 
                 boolean waitingForfullLoad = stopsHandler.refreshWaitingForFullLoad();
                 List<Move> cargoMoves = stopsHandler.getMoves();

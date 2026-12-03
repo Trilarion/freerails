@@ -47,7 +47,7 @@ import java.io.Serializable;
  * order; the move generator that combines moves is responsible for combining
  * only moves that fit together. A {@link CheckMove} only checks the world.
  *
- * @see Status
+ * @see MoveStatus
  * @see World
  * @see CompositeMove
  * @see CheckMove
@@ -61,7 +61,7 @@ public interface Move extends Serializable {
      * @param world world to test
      * @return the status indicating whether this move can be applied
      */
-    @NotNull Status applicable(@NotNull UnmodifiableWorld world);
+    @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world);
 
     /**
      * Applies the move on the specified world object.

@@ -23,7 +23,7 @@ import freerails.model.station.Station;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -85,8 +85,8 @@ public class UpdateStationCargoPolicyMove implements Move {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
-        return Status.OK;
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+        return MoveStatus.OK;
     }
 
     /**

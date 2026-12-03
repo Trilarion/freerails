@@ -26,7 +26,7 @@ import freerails.model.station.Station;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -34,7 +34,7 @@ import java.util.Objects;
 /**
  * Replaces the cargo batches stored at one of a player's stations.
  */
-public class ChangeCargoAtStationMove implements Move {
+public class ChangeStationCargoMove implements Move {
 
     private final Player player;
     private final int stationId;
@@ -47,7 +47,7 @@ public class ChangeCargoAtStationMove implements Move {
      * @param stationId the identifier to use
      * @param cargoBatchBundle the cargo batch bundle
      */
-    public ChangeCargoAtStationMove(@NotNull Player player, int stationId, @NotNull UnmodifiableCargoBatchBundle cargoBatchBundle) {
+    public ChangeStationCargoMove(@NotNull Player player, int stationId, @NotNull UnmodifiableCargoBatchBundle cargoBatchBundle) {
         this.player = player;
         this.stationId = stationId;
         this.cargoBatchBundle = new ImmutableCargoBatchBundle(cargoBatchBundle);
@@ -64,7 +64,7 @@ public class ChangeCargoAtStationMove implements Move {
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof ChangeCargoAtStationMove other)) {
+        if (!(obj instanceof ChangeStationCargoMove other)) {
             return false;
         }
         return stationId == other.stationId
@@ -90,11 +90,11 @@ public class ChangeCargoAtStationMove implements Move {
      */
     @NotNull
     @Override
-    public Status applicable(@NotNull UnmodifiableWorld world) {
+    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
         if (!IdentifiableUtils.containsId(stationId, world.getStations(player))) {
-            return Status.fail("Station not existing.");
+            return MoveStatus.fail("Station not existing.");
         }
-        return Status.OK;
+        return MoveStatus.OK;
     }
 
     /**

@@ -51,7 +51,7 @@ import java.util.Optional;
  * as cost, overlap with other stations, terrain, and track ownership, is checked by the
  * generated move.
  *
- * <p>Cost: {@link TrackMoveTransactionsGenerator} appends the charges. Building the
+ * <p>Cost: {@link TrackCharges} appends the charges. Building the
  * station changes the tile's track type, so the player pays the difference in
  * purchasing price between the station type and the tile's track type for the track
  * length (nothing if the station type costs less), plus a fixed charge of the station
@@ -60,7 +60,7 @@ import java.util.Optional;
  * yearly maintenance and the balance sheet; removing the station refunds half the
  * station type's purchasing price for the removed length.
  */
-public class AddStationMoveGenerator implements ClientMoveGenerator {
+public class BuildStationMoveGenerator implements ClientMoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -75,7 +75,7 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
      * @param trackRule the track rule
      * @param player the player
      */
-    public AddStationMoveGenerator(IntPoint2D location, int trackRule, Player player) {
+    public BuildStationMoveGenerator(IntPoint2D location, int trackRule, Player player) {
         this.location = location;
         ruleNumber = trackRule;
         this.player = player;
@@ -88,8 +88,8 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
      * @return the rebound generator
      */
     @Override
-    public @NotNull AddStationMoveGenerator withPlayer(@NotNull Player player) {
-        return new AddStationMoveGenerator(location, ruleNumber, player);
+    public @NotNull BuildStationMoveGenerator withPlayer(@NotNull Player player) {
+        return new BuildStationMoveGenerator(location, ruleNumber, player);
     }
 
     /**
@@ -101,11 +101,11 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof AddStationMoveGenerator addStationPreMove)) return false;
+        if (!(obj instanceof BuildStationMoveGenerator other)) return false;
 
-        if (ruleNumber != addStationPreMove.ruleNumber) return false;
-        if (!location.equals(addStationPreMove.location)) return false;
-        return player.equals(addStationPreMove.player);
+        if (ruleNumber != other.ruleNumber) return false;
+        if (!location.equals(other.location)) return false;
+        return player.equals(other.player);
     }
 
     /**
@@ -148,7 +148,7 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
         Move addStationMove = new AddStationMove(player, station);
 
         Move move = CompositeMove.of(upgradeTrackMove, addStationMove);
-        return new TrackMoveTransactionsGenerator(world, player).addTransactions(move);
+        return TrackCharges.addTo(move, world, player);
     }
 
 }

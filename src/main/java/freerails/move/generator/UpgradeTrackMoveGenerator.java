@@ -60,11 +60,11 @@ public record UpgradeTrackMoveGenerator(IntPoint2D location, int trackTypeId, Pl
     public Move generate(UnmodifiableWorld world) {
         Move move;
         try {
-            move = TrackMoveGenerator.generateUpgradeTrackMove(location, world.getTrackType(trackTypeId), world, player);
+            move = TrackMoves.upgradeTrack(location, world.getTrackType(trackTypeId), world, player);
         } catch (NoTrackException | IllegalStateException e) {
             // No track to upgrade, or station track, which is never upgraded.
             return new RefusedMove(e.getMessage());
         }
-        return new TrackMoveTransactionsGenerator(world, player).addTransactions(move);
+        return TrackCharges.addTo(move, world, player);
     }
 }

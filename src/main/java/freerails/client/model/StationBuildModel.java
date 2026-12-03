@@ -23,7 +23,7 @@ import freerails.client.ModelRootProperty;
 import freerails.client.controller.StationBuilder;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.HashSet;
@@ -76,11 +76,11 @@ public class StationBuildModel {
      * @param location target map tile
      * @return the station build status
      */
-    public Status buildStationAt(IntPoint2D location) {
+    public MoveStatus buildStationAt(IntPoint2D location) {
         if (!stationTypeSelected) {
-            return Status.fail("Select a station type before building a station.");
+            return MoveStatus.fail("Select a station type before building a station.");
         }
-        Status status = stationBuilder.buildStation(location);
+        MoveStatus status = stationBuilder.buildStation(location);
         modelRoot.getProperties().setProperty(
                 ModelRootProperty.CURSOR_MESSAGE,
                 status.isSuccess() ? null : status.getMessage());

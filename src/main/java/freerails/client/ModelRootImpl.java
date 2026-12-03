@@ -26,7 +26,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.WorldMapListener;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import freerails.move.MoveGenerator;
 import freerails.network.command.CommandToServer;
 import freerails.network.command.ServerCommandReceiver;
@@ -129,8 +129,8 @@ public class ModelRootImpl implements ModelRoot {
      * @return whether the move was applicable when it was checked
      */
     @Override
-    public Status applyMove(Move move) {
-        Status status = moveReceiver.applicable(move);
+    public MoveStatus applyMove(Move move) {
+        MoveStatus status = moveReceiver.applicable(move);
         moveReceiver.process(move);
         return status;
     }
@@ -142,7 +142,7 @@ public class ModelRootImpl implements ModelRoot {
      * @return whether the generated move was applicable when it was checked
      */
     @Override
-    public Status doPreMove(MoveGenerator moveGenerator) {
+    public MoveStatus applyMoveGenerator(MoveGenerator moveGenerator) {
         return moveReceiver.processMoveGenerator(moveGenerator);
     }
 
@@ -153,7 +153,7 @@ public class ModelRootImpl implements ModelRoot {
      * @return whether the move is applicable
      */
     @Override
-    public Status tryMove(Move move) {
+    public MoveStatus tryMove(Move move) {
         return moveReceiver.applicable(move);
     }
 

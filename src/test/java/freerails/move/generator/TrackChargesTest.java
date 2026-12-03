@@ -33,7 +33,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackType;
 import freerails.model.world.*;
 import freerails.move.map.ChangeTrackPieceMove;
-import freerails.move.map.TrackMove;
+import freerails.move.map.MapUpdateMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
@@ -50,13 +50,11 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /**
- * Test for TrackMoveTransactionsGenerator.
+ * Test for TrackCharges.
  */
-public class TrackMoveTransactionsGeneratorTest extends TestCase {
+public class TrackChargesTest extends TestCase {
 
     private World world;
-    private TrackMoveTransactionsGenerator transactionGenerator;
-
     /**
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
@@ -66,7 +64,6 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
         super.setUp();
         world = WorldGenerator.testWorld(true);
         world.addPlayer(WorldGenerator.TEST_PLAYER);
-        transactionGenerator = new TrackMoveTransactionsGenerator(world, WorldGenerator.TEST_PLAYER);
     }
 
     /**
@@ -76,7 +73,7 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
         TrackPiece oldTrackPiece;
         TrackPiece newTrackPiece;
         TrackConfiguration newConfig;
-        TrackMove trackMove;
+        MapUpdateMove trackMove;
 
         // Try building the simplest piece of track.
         newConfig = TrackConfiguration.getFlatInstance("00010000");
@@ -87,7 +84,7 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
         newTrackPiece = new TrackPiece(newConfig, trackType, owner);
         trackMove = new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, oldTrackPiece, newTrackPiece, IntPoint2D.ZERO);
 
-        Move move = transactionGenerator.addTransactions(trackMove);
+        Move move = TrackCharges.addTo(trackMove, world, WorldGenerator.TEST_PLAYER);
         assertNotNull(move);
     }
 
@@ -98,22 +95,20 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
     public void testTerrainTrackCostIsAddedToTrackPriceAndNotRefunded() throws Exception {
         World testWorld = costlyTerrainWorld(new Money(100_000));
 
-        TrackMoveTransactionsGenerator generator =
-                new TrackMoveTransactionsGenerator(testWorld, WorldGenerator.TEST_PLAYER);
         Money startingBalance = testWorld.getCurrentBalance(WorldGenerator.TEST_PLAYER);
         TrackType standardTrack = testWorld.getTrackType(0);
-        Move buildMove = TrackMoveGenerator.generateBuildTrackMove(
+        Move buildMove = TrackMoves.buildTrack(
                 IntPoint2D.ZERO, TileTransition.EAST, standardTrack, standardTrack,
                 testWorld, WorldGenerator.TEST_PLAYER);
 
-        generator.addTransactions(buildMove).apply(testWorld);
+        TrackCharges.addTo(buildMove, testWorld, WorldGenerator.TEST_PLAYER).apply(testWorld);
 
         assertEquals(new Money(startingBalance.amount() - 10_500),
                 testWorld.getCurrentBalance(WorldGenerator.TEST_PLAYER));
 
-        Move removeMove = TrackMoveGenerator.generateRemoveTrackMove(
+        Move removeMove = TrackMoves.removeTrack(
                 IntPoint2D.ZERO, TileTransition.EAST, testWorld, WorldGenerator.TEST_PLAYER);
-        generator.addTransactions(removeMove).apply(testWorld);
+        TrackCharges.addTo(removeMove, testWorld, WorldGenerator.TEST_PLAYER).apply(testWorld);
 
         assertEquals(new Money(startingBalance.amount() - 5_500),
                 testWorld.getCurrentBalance(WorldGenerator.TEST_PLAYER));
@@ -152,10 +147,10 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
      */
     private static Move buildTrackWithTransactions(World testWorld) {
         TrackType standardTrack = testWorld.getTrackType(0);
-        Move buildMove = TrackMoveGenerator.generateBuildTrackMove(
+        Move buildMove = TrackMoves.buildTrack(
                 IntPoint2D.ZERO, TileTransition.EAST, standardTrack, standardTrack,
                 testWorld, WorldGenerator.TEST_PLAYER);
-        return new TrackMoveTransactionsGenerator(testWorld, WorldGenerator.TEST_PLAYER).addTransactions(buildMove);
+        return TrackCharges.addTo(buildMove, testWorld, WorldGenerator.TEST_PLAYER);
     }
 
     /**

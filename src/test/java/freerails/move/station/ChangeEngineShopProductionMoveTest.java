@@ -32,9 +32,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Junit TestCase for ChangeProductionAtEngineShopMove.
+ * Junit TestCase for ChangeEngineShopProductionMove.
  */
-public class ChangeProductionAtEngineShopMoveTest extends AbstractMoveTestCase {
+public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
 
     private List<TrainTemplate> after;
     private int engineType;
@@ -58,20 +58,20 @@ public class ChangeProductionAtEngineShopMoveTest extends AbstractMoveTestCase {
      * Tests move behavior.
      */
     public void testMove() {
-        ChangeProductionAtEngineShopMove m;
+        ChangeEngineShopProductionMove m;
 
         // Should fail because engine shop 6 does not exist.
-        m = new ChangeProductionAtEngineShopMove(after, 6, WorldGenerator.TEST_PLAYER);
+        m = new ChangeEngineShopProductionMove(after, 6, WorldGenerator.TEST_PLAYER);
         assertMoveNotApplicable(m);
         assertMoveApplyFails(m);
 
         // Should fail because the engine type does not exist.
-        m = new ChangeProductionAtEngineShopMove(
+        m = new ChangeEngineShopProductionMove(
                 List.of(new TrainTemplate(Integer.MAX_VALUE, List.of())), 0, WorldGenerator.TEST_PLAYER);
         assertMoveNotApplicable(m);
 
         // Should go through
-        m = new ChangeProductionAtEngineShopMove(after, 0, WorldGenerator.TEST_PLAYER);
+        m = new ChangeEngineShopProductionMove(after, 0, WorldGenerator.TEST_PLAYER);
 
         // It should be repeatable.
         assertOkAndRepeatable(m);

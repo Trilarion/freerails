@@ -37,13 +37,13 @@ import freerails.model.simulation.Time;
 import freerails.model.map.TileTransition;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.world.World;
-import freerails.move.generator.AddTrainMoveGenerator;
-import freerails.move.generator.MoveTrainMoveGenerator;
+import freerails.move.generator.BuildTrainMoveGenerator;
+import freerails.move.generator.AdvanceTrainMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.Status;
+import freerails.move.MoveStatus;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -97,7 +97,7 @@ public class UserMessageGeneratorTest extends TestCase {
                 .addOrder(TrainOrder.keepConsist(2))
                 .addOrder(TrainOrder.keepConsist(0));
         int engineId = world.getEngines().iterator().next().getId();
-        Move addTrain = new AddTrainMoveGenerator(engineId, Arrays.asList(0, 0), new IntPoint2D(10, 10), player,
+        Move addTrain = new BuildTrainMoveGenerator(engineId, Arrays.asList(0, 0), new IntPoint2D(10, 10), player,
                 schedule).generate(world);
         assertTrue(addTrain.applicable(world).isSuccess());
         addTrain.apply(world);
@@ -237,8 +237,8 @@ public class UserMessageGeneratorTest extends TestCase {
             world.getClock().advanceTime();
         }
 
-        Move move = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world)).generate(world);
-        Status status = move.applicable(world);
+        Move move = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world)).generate(world);
+        MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
         generator.process(move);
