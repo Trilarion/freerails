@@ -22,12 +22,16 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.move.*;
-import freerails.move.mapupdatemove.MapUpdateMove;
+import freerails.move.map.MapUpdateMove;
 import junit.framework.TestCase;
 import org.jetbrains.annotations.NotNull;
 
 import freerails.util.geometry.IntRectangle;
+import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.CompositeMove;
+import freerails.move.Move;
+import freerails.move.MoveReceiver;
+import freerails.move.Status;
 import java.util.ArrayList;
 import java.util.List;
 

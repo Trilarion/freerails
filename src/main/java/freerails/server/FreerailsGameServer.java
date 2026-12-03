@@ -18,7 +18,7 @@
 
 package freerails.server;
 
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.move.ClientMove;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;

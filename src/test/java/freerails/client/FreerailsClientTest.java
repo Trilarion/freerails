@@ -21,7 +21,7 @@ package freerails.client;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.player.Player;
 import freerails.model.world.World;
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.network.command.ClientProperty;
 import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.LogOnResponse;

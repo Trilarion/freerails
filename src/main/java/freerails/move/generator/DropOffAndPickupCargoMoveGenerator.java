@@ -27,11 +27,11 @@ import freerails.model.train.TrainConfiguration;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.AddTransactionMove;
-import freerails.move.ChangeCargoAtStationMove;
+import freerails.move.finance.AddTransactionMove;
+import freerails.move.station.ChangeCargoAtStationMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.UpdateTrainMove;
+import freerails.move.train.UpdateTrainMove;
 import freerails.model.operations.CargoHandling;
 
 import java.util.ArrayList;

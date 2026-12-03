@@ -22,6 +22,7 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.TestUtils;
+import freerails.move.game.ChangeGameSpeedMove;
 import junit.framework.TestCase;
 import org.jetbrains.annotations.NotNull;
 

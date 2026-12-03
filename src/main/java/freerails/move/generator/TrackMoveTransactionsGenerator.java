@@ -24,12 +24,12 @@ import freerails.model.simulation.Time;
 import freerails.model.construction.TrackCosts;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.economy.Money;
-import freerails.move.AddTransactionMove;
+import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.ContainerMove;
 import freerails.move.Move;
-import freerails.move.RequireFundsMove;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
+import freerails.move.finance.RequireFundsMove;
+import freerails.move.map.ChangeTrackPieceMove;
 
 import java.util.ArrayList;
 import java.util.List;

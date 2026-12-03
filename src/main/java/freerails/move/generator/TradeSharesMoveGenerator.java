@@ -22,7 +22,7 @@ import freerails.model.finance.Broker;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.ClientMoveGenerator;
-import freerails.move.AddTransactionMove;
+import freerails.move.finance.AddTransactionMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import org.jetbrains.annotations.NotNull;

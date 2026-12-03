@@ -24,7 +24,6 @@ package freerails.move.generator;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
-import freerails.move.*;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
@@ -35,6 +34,11 @@ import freerails.model.player.Player;
 import freerails.model.train.*;
 import freerails.model.map.PathOnTiles;
 import freerails.model.operations.TrainMovement;
+import freerails.move.train.AddTrainMove;
+import freerails.move.finance.AddTransactionMove;
+import freerails.move.CompositeMove;
+import freerails.move.Move;
+import freerails.move.MoveGenerator;
 
 import java.util.Objects;
 import java.io.Serial;

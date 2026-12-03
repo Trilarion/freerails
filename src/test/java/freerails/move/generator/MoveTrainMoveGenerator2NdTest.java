@@ -32,7 +32,6 @@ import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.client.MoveExecutor;
 import freerails.client.SimpleMoveExecutor;
-import freerails.move.*;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.*;
@@ -48,6 +47,9 @@ import freerails.model.world.World;
 import freerails.model.map.TilePosition;
 import freerails.model.train.motion.TrainState;
 import freerails.model.operations.TrainMovement;
+import freerails.move.AbstractMoveTestCase;
+import freerails.move.Move;
+import freerails.move.Status;
 
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -23,8 +23,8 @@ package freerails.client.view;
 
 import freerails.model.economy.*;
 import freerails.model.economy.transaction.ItemTransaction;
-import freerails.move.AddPlayerMove;
-import freerails.move.AddTransactionMove;
+import freerails.move.game.AddPlayerMove;
+import freerails.move.finance.AddTransactionMove;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.model.*;

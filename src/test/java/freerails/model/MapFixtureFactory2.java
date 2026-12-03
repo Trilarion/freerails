@@ -22,12 +22,11 @@ import freerails.util.serialization.SerializationUtils;
 import freerails.model.player.Player;
 import freerails.model.game.Rules;
 import freerails.model.terrain.Terrain;
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
-import freerails.model.WorldGenerator;
 
 /**
  * Stores a static world object and provides copies to clients.

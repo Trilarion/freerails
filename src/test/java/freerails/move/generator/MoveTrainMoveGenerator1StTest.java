@@ -31,7 +31,6 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.client.MoveExecutor;
 import freerails.client.SimpleMoveExecutor;
-import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
 
 import freerails.util.geometry.IntPoint2D;
@@ -44,6 +43,9 @@ import freerails.model.map.TilePosition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.MapConstants;
 import freerails.model.routing.TrackRouting;
+import freerails.move.AbstractMoveTestCase;
+import freerails.move.Move;
+import freerails.move.Status;
 
 import java.util.ArrayList;
 import java.util.Arrays;

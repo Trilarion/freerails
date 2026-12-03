@@ -62,7 +62,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
      * Asserts move apply fails.
      * @param move the move under test.
      */
-    void assertMoveApplyFails(Move move) {
+    protected void assertMoveApplyFails(Move move) {
         assertSetupHasBeenCalled();
 
         Status status = move.applicable(world);
@@ -106,7 +106,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
      * Asserts ok and repeatable.
      * @param move the move under test.
      */
-    void assertOkAndRepeatable(Move move) {
+    protected void assertOkAndRepeatable(Move move) {
         assertSetupHasBeenCalled();
 
         // Do move
@@ -172,7 +172,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
      * Returns player.
      * @return the result of get player.
      */
-    Player getPlayer() {
+    protected Player getPlayer() {
         return world.getPlayer(0);
     }
 

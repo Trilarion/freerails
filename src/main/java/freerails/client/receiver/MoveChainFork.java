@@ -18,12 +18,15 @@
 
 package freerails.client.receiver;
 
-import freerails.move.*;
-import freerails.move.mapupdatemove.MapUpdateMove;
+import freerails.move.map.MapUpdateMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.WorldMapListener;
 
 import freerails.util.geometry.IntRectangle;
+import freerails.move.game.AdvanceClockMove;
+import freerails.move.ContainerMove;
+import freerails.move.Move;
+import freerails.move.MoveReceiver;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collection;

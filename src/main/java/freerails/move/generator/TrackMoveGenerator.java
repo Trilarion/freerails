@@ -26,9 +26,9 @@ import freerails.model.track.TrackType;
 import freerails.model.map.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.CompositeMove;
-import freerails.move.RequireTrackConnectionMove;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
-import freerails.move.mapupdatemove.TrackMove;
+import freerails.move.map.RequireTrackConnectionMove;
+import freerails.move.map.ChangeTrackPieceMove;
+import freerails.move.map.TrackMove;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.List;

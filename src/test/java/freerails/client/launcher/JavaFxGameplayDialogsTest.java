@@ -23,7 +23,7 @@ import freerails.model.finance.reporting.BalanceSheetGenerator;
 import freerails.model.finance.reporting.IncomeStatementGenerator;
 import freerails.model.player.Player;
 import freerails.model.world.World;
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.model.WorldGenerator;
 import org.junit.Test;
 

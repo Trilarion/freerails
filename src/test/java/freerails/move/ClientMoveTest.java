@@ -37,8 +37,16 @@ import freerails.move.generator.RemoveTrackMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.move.generator.UpgradeTrackMoveGenerator;
-import freerails.move.mapupdatemove.ChangeTileMove;
+import freerails.move.map.ChangeTileMove;
 import freerails.util.geometry.IntPoint2D;
+import freerails.move.station.AddEngineShopMove;
+import freerails.move.game.AddPlayerMove;
+import freerails.move.finance.AddTransactionMove;
+import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.station.ChangeProductionAtEngineShopMove;
+import freerails.move.train.ChangeTrainScheduleMove;
+import freerails.move.finance.RequireFundsMove;
+import freerails.move.train.UpdateTrainMove;
 import junit.framework.TestCase;
 
 import java.io.File;

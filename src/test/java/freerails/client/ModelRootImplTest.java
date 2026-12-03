@@ -25,7 +25,7 @@ import freerails.model.player.Player;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.network.command.CommandToServer;
 import freerails.network.command.ServerCommandReceiver;
 import junit.framework.TestCase;

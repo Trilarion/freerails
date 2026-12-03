@@ -22,7 +22,7 @@
 package freerails.model.finance.reporting;
 
 import freerails.model.player.Player;
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.model.*;

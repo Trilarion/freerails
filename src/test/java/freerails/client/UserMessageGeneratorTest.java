@@ -37,10 +37,13 @@ import freerails.model.simulation.Time;
 import freerails.model.map.TileTransition;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.world.World;
-import freerails.move.*;
 import freerails.move.generator.AddTrainMoveGenerator;
 import freerails.move.generator.MoveTrainMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
+import freerails.move.finance.AddTransactionMove;
+import freerails.move.CompositeMove;
+import freerails.move.Move;
+import freerails.move.Status;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;

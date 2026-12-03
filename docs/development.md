@@ -134,15 +134,27 @@ the world. Each package may depend only on the packages listed for it:
   - `finance.reporting` (financial reports): `finance`, `finance.aggregator`.
   - `scenario` (scenario data and the initial world): all other activities.
 
-Within `move`, each package may depend only on the packages listed for it:
+Within `move`, simple moves are grouped by the state they change, and moves of different
+packages are combined only in `move.generator`. Each package may depend only on the
+packages listed for it:
 
 - `move` (root): what a move and a move generator are (`Move`, `MoveGenerator`, and
   their client-sendable variants `ClientMove` and `ClientMoveGenerator`), how moves are
   combined and checked (`CompositeMove`, `CheckMove`, `ContainerMove`), the move status,
-  the move sink (`MoveReceiver`), and the simple moves; nothing.
-- `move.mapupdatemove` (moves that change map tiles): the `move` root.
-- `move.generator` (move generators and their helpers): the `move` root and
-  `move.mapupdatemove`.
+  refused actions (`RefusedMove`), and the move sink (`MoveReceiver`); nothing.
+- Simple moves, each of which may use the `move` root:
+  - `move.finance` (transactions and the funds check): nothing else.
+  - `move.game` (players, clock, game speed, and city growth): nothing else.
+  - `move.train` (one train: its existence, motion, consist, cargo, and schedule):
+    nothing else.
+  - `move.station` (stations and engine shops): nothing else.
+  - `move.map` (terrain and track on map tiles, and the track connection check):
+    `move.station` and `move.train`, because `RemoveStationCompositeMove` removes station
+    track together with its station and the schedule stops at it. It is the one dedicated
+    move that combines moves of other packages.
+- `move.generator` (move generators and their helpers): the `move` root and all simple
+  move packages it combines: `move.finance`, `move.train`, `move.station`, and
+  `move.map`.
 
 How client and server exchange moves is not part of `move`: the client's pre-commitment
 (`MovePrecommitter`) and `MoveExecutor` are in `client`, and the server's answer to a move
@@ -215,7 +227,7 @@ train consists, with schedules, activities, and motion in its subpackages;
 shops; and `freerails.model.cargo` holds cargo types, batches, and bundles. These packages
 do not read the world. Logic that does, such as a train stopping at a station and
 cargo handling, is in `freerails.model.operations`. Moves that change this state
-stay in `freerails.move`; cargo delivery transactions remain in
+are in `freerails.move.station` and `freerails.move.train`; cargo delivery transactions remain in
 `freerails.model.economy.transaction` as accounting records.
 
 ### Client/server design

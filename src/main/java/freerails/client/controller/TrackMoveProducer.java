@@ -23,7 +23,6 @@ import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
 import freerails.model.terrain.Terrain;
 import freerails.client.MoveExecutor;
-import freerails.move.*;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.MoveGenerator;
 import freerails.move.generator.RemoveTrackMoveGenerator;
@@ -35,6 +34,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.construction.PlacementRules;
+import freerails.move.Status;
 
 import java.util.Objects;
 

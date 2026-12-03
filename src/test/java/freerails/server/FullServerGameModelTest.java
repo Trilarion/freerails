@@ -47,7 +47,7 @@ import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Move;
-import freerails.move.UpdateStationCargoPolicyMove;
+import freerails.move.station.UpdateStationCargoPolicyMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.EconomyConstants;

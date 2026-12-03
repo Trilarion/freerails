@@ -20,16 +20,17 @@
  * Provides serializable actions that encapsulate changes to the game world.
  * Implementations follow the contract documented by {@link Move}. This package
  * defines what a move is, how moves are combined, and the {@link MoveGenerator}
- * interface; map-update moves and the move generators are in subpackages, which
- * may depend on this package but not the other way round. How client and server
- * exchange moves is not part of this package.
+ * interface. The simple moves, grouped by the state they change, and the move
+ * generators are in subpackages, which may depend on this package but not the
+ * other way round. How client and server exchange moves is not part of this
+ * package.
  * <p>
  * Simple moves are the building blocks; complex effects combine them in a
  * {@link CompositeMove}, usually built by a move generator with
  * {@link CompositeMove#of}. A composite move checks every component against the
  * same original world and then applies the components in order, so a component
  * cannot rely on an earlier one to become applicable. Conditions on the whole
- * action, such as {@link RequireFundsMove}, are {@link CheckMove}s among the
+ * action, such as {@code RequireFundsMove}, are {@link CheckMove}s among the
  * components. Unless a move documents otherwise, it may be combined with moves
  * that affect independent state. Which moves may be combined is a semantic
  * contract for move generators; it cannot be inferred from move classes alone.
@@ -39,8 +40,8 @@
  * the same field of the same train. Such moves overlap or depend on state
  * affected by the other move. Implement a dedicated move only for an action
  * whose parts would be invalid on their own.
- * The combination of an {@link AddTrainMove} and an
- * {@link AddTransactionMove} is an example of moves that affect independent
+ * The combination of an {@code AddTrainMove} and an
+ * {@code AddTransactionMove} is an example of moves that affect independent
  * state. The track change, station removal, and schedule updates in
  * {@code RemoveStationCompositeMove} form one
  * coordinated station-removal action; that grouping should not be taken as

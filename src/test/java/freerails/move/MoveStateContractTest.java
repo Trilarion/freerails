@@ -37,9 +37,13 @@ import freerails.model.train.Train;
 import freerails.model.train.TrainConfiguration;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.World;
-import freerails.move.mapupdatemove.ChangeTileMove;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
+import freerails.move.map.ChangeTileMove;
+import freerails.move.map.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
+import freerails.move.station.AddStationMove;
+import freerails.move.finance.AddTransactionMove;
+import freerails.move.station.ChangeCargoAtStationMove;
+import freerails.move.train.UpdateTrainMove;
 import junit.framework.TestCase;
 
 /**

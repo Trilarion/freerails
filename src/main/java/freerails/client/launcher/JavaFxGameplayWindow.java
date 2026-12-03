@@ -33,7 +33,7 @@ import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackType;
 import freerails.model.train.Train;
 import freerails.model.simulation.Speed;
-import freerails.move.ChangeGameSpeedMove;
+import freerails.move.game.ChangeGameSpeedMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.cargo.WagonLoad;
 import javafx.animation.PauseTransition;

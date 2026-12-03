@@ -23,7 +23,6 @@ package freerails.move.generator;
 
 import freerails.model.track.*;
 import freerails.model.train.motion.*;
-import freerails.move.*;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
@@ -35,6 +34,10 @@ import freerails.model.operations.OccupiedTracks;
 import freerails.model.operations.TrainStop;
 import freerails.model.operations.TrainMovement;
 import freerails.model.operations.StationLookup;
+import freerails.move.train.AddTrainMotionMove;
+import freerails.move.CompositeMove;
+import freerails.move.Move;
+import freerails.move.MoveGenerator;
 
 import java.io.Serial;
 import java.util.*;

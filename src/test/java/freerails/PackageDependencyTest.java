@@ -128,8 +128,15 @@ public class PackageDependencyTest extends TestCase {
         Map<String, List<String>> move = new LinkedHashMap<>();
         // Root package: what a move and a move generator are, and how moves are combined.
         move.put("", List.of());
-        move.put("mapupdatemove", List.of(""));
-        move.put("generator", List.of("", "mapupdatemove"));
+        // Simple moves, grouped by the state they change.
+        move.put("finance", List.of(""));
+        move.put("game", List.of(""));
+        move.put("train", List.of(""));
+        move.put("station", List.of(""));
+        // Station removal also removes the station and the schedule stops at it.
+        move.put("map", List.of("", "station", "train"));
+        // Moves of different packages are combined in move generators.
+        move.put("generator", List.of("", "finance", "train", "station", "map"));
         INNER_RULES.put("move", move);
     }
 

@@ -27,7 +27,7 @@ import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
-import freerails.move.GrowCitiesMove;
+import freerails.move.game.GrowCitiesMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;

@@ -23,10 +23,10 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.MoveGenerator;
-import freerails.move.RemoveStationMove;
-import freerails.move.UpdateTrainMove;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
-import freerails.move.mapupdatemove.RemoveStationCompositeMove;
+import freerails.move.station.RemoveStationMove;
+import freerails.move.train.UpdateTrainMove;
+import freerails.move.map.ChangeTrackPieceMove;
+import freerails.move.map.RemoveStationCompositeMove;
 import freerails.model.operations.StationLookup;
 
 import java.io.Serial;

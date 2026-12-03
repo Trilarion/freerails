@@ -29,7 +29,7 @@ import freerails.move.AbstractMoveTestCase;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.Status;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
+import freerails.move.map.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.world.TerrainTile;

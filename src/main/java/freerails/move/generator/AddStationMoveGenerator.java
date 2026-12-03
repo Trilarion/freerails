@@ -23,8 +23,7 @@ package freerails.move.generator;
 
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.track.TrackType;
-import freerails.move.*;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
+import freerails.move.map.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
@@ -33,6 +32,11 @@ import freerails.model.track.TrackPiece;
 import freerails.model.construction.PlacementRules;
 import freerails.model.operations.StationNames;
 import freerails.model.operations.StationCargoSupply;
+import freerails.move.station.AddStationMove;
+import freerails.move.ClientMoveGenerator;
+import freerails.move.CompositeMove;
+import freerails.move.Move;
+import freerails.move.RefusedMove;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;

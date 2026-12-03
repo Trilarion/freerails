@@ -22,7 +22,7 @@
 package freerails.model.finance.aggregator;
 
 import freerails.model.economy.transaction.Transaction;
-import freerails.move.AddPlayerMove;
+import freerails.move.game.AddPlayerMove;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.model.economy.*;

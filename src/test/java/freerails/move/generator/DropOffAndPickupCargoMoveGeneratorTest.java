@@ -28,9 +28,7 @@ import freerails.model.station.EngineShop;
 import freerails.model.cargo.CargoConversion;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.Transaction;
-import freerails.move.generator.DropOffAndPickupCargoMoveGenerator;
-import freerails.move.generator.AddStationMoveGenerator;
-import freerails.move.mapupdatemove.ChangeTrackPieceMove;
+import freerails.move.map.ChangeTrackPieceMove;
 import freerails.move.Move;
 import freerails.move.Status;
 
