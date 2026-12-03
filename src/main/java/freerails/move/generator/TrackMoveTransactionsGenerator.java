@@ -25,6 +25,7 @@ import freerails.model.construction.TrackCosts;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
 import freerails.move.CompositeMove;
+import freerails.move.ContainerMove;
 import freerails.move.Move;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 
@@ -95,9 +96,9 @@ public class TrackMoveTransactionsGenerator {
         if (move instanceof ChangeTrackPieceMove trackPieceMove) {
             costs.addChange(trackPieceMove.getOldTrackPiece(), trackPieceMove.getNewTrackPiece(),
                     trackPieceMove.location());
-        } else if (move instanceof CompositeMove cm) {
-            // Composite moves may contain other composite moves, so walk the nested structure recursively.
-            for (Move component : cm.getMoves()) {
+        } else if (move instanceof ContainerMove container) {
+            // Containers may contain other containers, so walk the nested structure recursively.
+            for (Move component : container.getMoves()) {
                 unpackMove(component, costs);
             }
         }

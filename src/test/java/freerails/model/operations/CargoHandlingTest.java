@@ -27,6 +27,9 @@ import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.cargo.CargoCategory;
 import freerails.model.cargo.WagonLoad;
+import freerails.model.economy.transaction.CargoDeliveryTransaction;
+import freerails.model.economy.transaction.TransactionCategory;
+import freerails.model.station.Station;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -69,5 +72,41 @@ public class CargoHandlingTest extends TestCase {
                 assertEquals(List.of(), carLoads.get(category));
             }
         }
+    }
+
+    /**
+     * Tests that each delivered cargo batch earns one transaction for the delivering train.
+     */
+    public void testDeliveryTransactionsPayEachBatch() {
+        World world = WorldGenerator.minimalWorld();
+        Station station = new Station(4, new IntPoint2D(10, 0), "Destination", CargoBatchBundle.EMPTY);
+        CargoBatch near = new CargoBatch(0, new IntPoint2D(9, 0), new Time(0), 1);
+        CargoBatch far = new CargoBatch(0, IntPoint2D.ZERO, new Time(0), 2);
+        CargoBatchBundle delivered = new CargoBatchBundle();
+        delivered.addCargo(near, 30);
+        delivered.addCargo(far, 50);
+
+        List<CargoDeliveryTransaction> transactions = CargoHandling.deliveryTransactions(world, station, 3, delivered);
+
+        assertEquals(2, transactions.size());
+        for (CargoDeliveryTransaction transaction : transactions) {
+            CargoBatch batch = transaction.getCargoBatch();
+            int amount = delivered.getAmount(batch);
+            assertEquals(amount, transaction.getQuantity());
+            assertEquals(batch.deliveryEarnings(station.getLocation(), amount), transaction.getAmount());
+            assertEquals(4, transaction.getStationId());
+            assertEquals(3, transaction.getTrainId());
+            assertEquals(world.getClock().getCurrentTime(), transaction.getTime());
+            assertEquals(TransactionCategory.CARGO_DELIVERY, transaction.getCategory());
+        }
+    }
+
+    /**
+     * Tests that a stop without delivered cargo earns nothing.
+     */
+    public void testDeliveryTransactionsWithoutCargo() {
+        World world = WorldGenerator.minimalWorld();
+        Station station = new Station(4, IntPoint2D.ZERO, "Destination", CargoBatchBundle.EMPTY);
+        assertEquals(List.of(), CargoHandling.deliveryTransactions(world, station, 3, new CargoBatchBundle()));
     }
 }

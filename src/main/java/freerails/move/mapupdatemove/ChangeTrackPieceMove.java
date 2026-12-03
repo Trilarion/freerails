@@ -18,16 +18,12 @@
 
 package freerails.move.mapupdatemove;
 
-import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
-import freerails.model.track.TrackOverlapResult;
-import freerails.model.track.TrackUtils;
 import freerails.model.world.*;
 import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
-import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackPiece;
 import org.jetbrains.annotations.NotNull;
 
@@ -35,7 +31,6 @@ import freerails.util.geometry.IntRectangle;
 import freerails.model.construction.PlacementRules;
 import java.io.Serial;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * This Move adds, removes, or upgrades the track on a single tile. Track ownership
@@ -109,96 +104,17 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
     }
 
     /**
-     * Checks the track change itself, without the rule that station track is
-     * only removed together with its station.
+     * Checks the track change itself with {@link PlacementRules#checkTrackChange}, without
+     * the rule that station track is only removed together with its station.
      *
      * @param world the world whose state is used
      * @return a status indicating whether the track change can be applied
      */
     @NotNull
     Status checkTrackChange(@NotNull UnmodifiableWorld world) {
-        // Check that location is on the map.
-        if (!world.boundsContain(location)) {
-            return Status.fail("Tried to build track outside the map.");
-        }
-
-        // Check track ownership against the acting player.
-        Optional<String> ownershipRefusal = world.getRules()
-                .checkTrackChange(player.getId(), trackPieceBefore, trackPieceAfter);
-        if (ownershipRefusal.isPresent()) {
-            return Status.fail(ownershipRefusal.get());
-        }
-
-        // Check that the current track piece at this.location is the same as this.oldTrackPiece.
-        TrackPiece currentTrackPieceAtLocation = world.getTile(location).trackPiece();
-
-        if (!Objects.equals(currentTrackPieceAtLocation, trackPieceBefore)) {
-            return Status.fail("Unexpected track piece found at location: " + location.x() + " ," + location.y());
-        }
-
-        if (Objects.equals(trackPieceBefore, trackPieceAfter)) {
-            return Status.fail("Already the same track here!");
-        }
-
-        if (trackPieceAfter != null && trackPieceAfter.trackType().isStation()
-                && !TrackUtils.canUpgradeToStation(trackPieceBefore, trackPieceAfter)) {
-            return Status.fail("A station must be placed on existing connected track.");
-        }
-
-        if (trackPieceBefore != null) {
-            TrackType expectedTrackRule = trackPieceBefore.trackType();
-            TrackType actualTrackRule = currentTrackPieceAtLocation.trackType();
-
-            if (!expectedTrackRule.equals(actualTrackRule)) {
-                return Status.fail("Expected '" + expectedTrackRule.getName() + "' but found '" + actualTrackRule.getName() + "' at " + location.x() + " ," + location.y());
-            }
-
-            // Check that oldTrackPiece is not the same as newTrackPiece.
-            if (trackPieceAfter != null
-                    && Objects.equals(trackPieceBefore.trackConfiguration(), trackPieceAfter.trackConfiguration())
-                    && trackPieceBefore.trackType().equals(trackPieceAfter.trackType())) {
-                return Status.fail("Already track here!");
-            }
-
-            // Check for illegal track configurations.
-            if (!trackPieceBefore.trackType().trackPieceIsLegal(trackPieceBefore.trackConfiguration())) {
-                return Status.fail("Illegal track configuration.");
-            }
-
-        }
-
-        if (trackPieceAfter != null) {
-
-            int terrainType = world.getTile(location).terrainTypeId();
-            Terrain terrain = world.getTerrain(terrainType);
-
-            // Check for illegal track configurations.
-            if (!trackPieceAfter.trackType().trackPieceIsLegal(trackPieceAfter.trackConfiguration())) {
-                return Status.fail("Illegal track configuration.");
-            }
-
-            if (!trackPieceAfter.trackType().canBuildOnThisTerrainType(terrain.getCategory())) {
-                String thisTrackType = trackPieceAfter.trackType().getName();
-                String terrainCategory = terrain.getCategory().toString().toLowerCase();
-
-                return Status.fail("Can't build " + thisTrackType + " on " + terrainCategory);
-            }
-
-            // Check for overlapping stations.
-            if (trackPieceAfter.trackType().isStation()) {
-                TrackOverlapResult overlapResult = PlacementRules.checkForOverlap(world, location, trackPieceAfter);
-                if (!overlapResult.isSuccess()) {
-                    return Status.fail(overlapResult.message());
-                }
-            }
-
-        }
-
-        if (!PlacementRules.noDiagonalTrackConflictsForChange(location, trackPieceBefore, trackPieceAfter, world)) {
-            return Status.fail("Illegal track configuration - diagonal conflict");
-        }
-
-        return Status.OK;
+        return PlacementRules.checkTrackChange(world, player, location, trackPieceBefore, trackPieceAfter)
+                .map(Status::fail)
+                .orElse(Status.OK);
     }
 
     /**

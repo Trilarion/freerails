@@ -18,20 +18,18 @@
 
 package freerails.move;
 
-import freerails.model.economy.*;
 import freerails.model.economy.transaction.Transaction;
+import freerails.model.finance.Broker;
+import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.model.player.Player;
-import freerails.model.economy.transaction.BondItemTransaction;
-import freerails.model.economy.transaction.ItemTransaction;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Adds a player to the world.
+ * Adds a player to the world, with the starting finances of {@link Broker#startingTransactions}.
  */
 public class AddPlayerMove implements Move {
 
@@ -98,12 +96,9 @@ public class AddPlayerMove implements Move {
         Status status = applicable(world);
         if (!status.isSuccess()) throw new RuntimeException(status.getMessage());
         int playerId = world.addPlayer(player);
-        // Sell the player 2 $500,000 bonds at 5% interest.
-        world.addTransaction(player, BondItemTransaction.issueBond(5, world.getClock().getCurrentTime()));
-        // Issue stock
-        Money initialStockPrice = new Money(5);
-        Transaction transaction = ItemTransaction.issueStock(playerId, 100000, initialStockPrice, world.getClock().getCurrentTime());
-        world.addTransaction(player, transaction);
+        for (Transaction transaction : Broker.startingTransactions(playerId, world.getClock().getCurrentTime())) {
+            world.addTransaction(player, transaction);
+        }
     }
 
     /**

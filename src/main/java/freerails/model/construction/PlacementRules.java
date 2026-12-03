@@ -21,19 +21,23 @@ package freerails.model.construction;
 import freerails.model.map.TileTransition;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
+import freerails.model.terrain.Terrain;
+import freerails.model.terrain.TerrainCategory;
 import freerails.model.track.TrackOverlapResult;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
+import freerails.model.track.TrackUtils;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.IdentifiableUtils;
 import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Rules for where track, stations, and industries may be built on the world map.
+ * Rules for where track, stations, engine shops, and industries may be built on the world map.
  */
 public final class PlacementRules {
 
@@ -196,7 +200,8 @@ public final class PlacementRules {
 
     /**
      * Checks whether an industry of a terrain type can be built at a location: the location must
-     * be on the map and the terrain type must exist and have an industry build cost.
+     * be on the map, the terrain type must exist and have an industry build cost, and the tile's
+     * terrain must be allowed to change to it, see {@link #checkTerrainChange}.
      *
      * @param world world to check in
      * @param location where the industry would be built, or {@code null}
@@ -211,8 +216,134 @@ public final class PlacementRules {
                 || world.getTerrain(terrainId).getIndustryBuildCost() == null) {
             return Optional.of("This industry cannot be built.");
         }
+        return checkTerrainChange(world, location, terrainId);
+    }
+
+    /**
+     * Checks whether the terrain of a tile can change to another terrain type while keeping its
+     * track: only clear terrain can change, and the tile's track must be allowed on the new
+     * terrain.
+     *
+     * @param world world to check in
+     * @param location the tile, on the map
+     * @param terrainIdAfter the new terrain type
+     * @return the reason why the terrain cannot change, or empty if it can
+     */
+    public static Optional<String> checkTerrainChange(@NotNull UnmodifiableWorld world, @NotNull IntPoint2D location,
+                                                      int terrainIdAfter) {
+        TerrainTile tile = world.getTile(location);
+        if (world.getTerrain(tile.terrainTypeId()).getCategory() != TerrainCategory.COUNTRY) {
+            return Optional.of("Can only build on clear terrain.");
+        }
+        TrackPiece trackPiece = tile.trackPiece();
+        if (trackPiece != null) {
+            TerrainCategory categoryAfter = world.getTerrain(terrainIdAfter).getCategory();
+            if (!trackPiece.trackType().canBuildOnThisTerrainType(categoryAfter)) {
+                return Optional.of("Can't keep " + trackPiece.trackType().getName() + " on "
+                        + categoryAfter.toString().toLowerCase());
+            }
+        }
         return Optional.empty();
     }
+
+    /**
+     * Checks whether a player can replace the track piece at a location: the location must be on
+     * the map, the change must be allowed by the track ownership {@link freerails.model.game.Rules},
+     * the tile must hold {@code before}, the change must change something, both pieces must have
+     * legal configurations, new track must suit the terrain, a new station must be placed on
+     * existing connected track and must not overlap another station, and the change must not
+     * create a diagonal conflict with neighboring track.
+     * <p>
+     * This does not check that station track is removed together with its station.
+     *
+     * @param world world to check in
+     * @param player the player making the change
+     * @param location the tile whose track changes
+     * @param before the track piece expected on the tile, or {@code null} for none
+     * @param after the track piece to place, or {@code null} to remove track
+     * @return the reason why the change is not allowed, or empty if it is
+     */
+    public static Optional<String> checkTrackChange(@NotNull UnmodifiableWorld world, @NotNull Player player,
+                                                    @NotNull IntPoint2D location, TrackPiece before,
+                                                    TrackPiece after) {
+        if (!world.boundsContain(location)) {
+            return Optional.of("Tried to build track outside the map.");
+        }
+
+        Optional<String> ownershipRefusal = world.getRules().checkTrackChange(player.getId(), before, after);
+        if (ownershipRefusal.isPresent()) {
+            return ownershipRefusal;
+        }
+
+        if (!Objects.equals(world.getTile(location).trackPiece(), before)) {
+            return Optional.of("Unexpected track piece found at location: " + location.x() + " ," + location.y());
+        }
+        if (Objects.equals(before, after)) {
+            return Optional.of("Already the same track here!");
+        }
+
+        if (after != null && after.trackType().isStation() && !TrackUtils.canUpgradeToStation(before, after)) {
+            return Optional.of("A station must be placed on existing connected track.");
+        }
+
+        if (before != null) {
+            // Only the owner differs.
+            if (after != null
+                    && Objects.equals(before.trackConfiguration(), after.trackConfiguration())
+                    && before.trackType().equals(after.trackType())) {
+                return Optional.of("Already track here!");
+            }
+            if (!before.trackType().trackPieceIsLegal(before.trackConfiguration())) {
+                return Optional.of("Illegal track configuration.");
+            }
+        }
+
+        if (after != null) {
+            Terrain terrain = world.getTerrain(world.getTile(location).terrainTypeId());
+            if (!after.trackType().trackPieceIsLegal(after.trackConfiguration())) {
+                return Optional.of("Illegal track configuration.");
+            }
+            if (!after.trackType().canBuildOnThisTerrainType(terrain.getCategory())) {
+                return Optional.of("Can't build " + after.trackType().getName() + " on "
+                        + terrain.getCategory().toString().toLowerCase());
+            }
+            if (after.trackType().isStation()) {
+                TrackOverlapResult overlapResult = checkForOverlap(world, location, after);
+                if (!overlapResult.isSuccess()) {
+                    return Optional.of(overlapResult.message());
+                }
+            }
+        }
+
+        if (!noDiagonalTrackConflictsForChange(location, before, after, world)) {
+            return Optional.of("Illegal track configuration - diagonal conflict");
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Checks whether a player can build an engine shop at a location: the location must be one
+     * of the player's stations, and that station must not have an engine shop yet.
+     *
+     * @param world world to check in
+     * @param player the player who would own the engine shop
+     * @param location where the engine shop would be built
+     * @return the reason why the engine shop cannot be built, or empty if it can
+     */
+    public static Optional<String> checkEngineShopPlacement(@NotNull UnmodifiableWorld world, @NotNull Player player,
+                                                            @NotNull IntPoint2D location) {
+        boolean atStation = world.getStations(player).stream()
+                .map(Station::getLocation)
+                .anyMatch(location::equals);
+        if (!atStation) {
+            return Optional.of("Engine shops must be built at an existing station.");
+        }
+        if (world.getEngineShops(player).stream().anyMatch(shop -> shop.getLocation().equals(location))) {
+            return Optional.of("An engine shop already exists at this station.");
+        }
+        return Optional.empty();
+    }
+
     /**
      * Tests whether a directional mask includes the supplied transition.
      *

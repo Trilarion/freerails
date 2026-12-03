@@ -202,10 +202,8 @@ public class TrackPathFinder implements IncrementalPathFinder {
      * @param startPoint starting tile coordinate
      * @param targetPoint destination tile coordinate
      * @param buildTrackStrategy rules selecting track types by terrain
-     * @throws PathNotFoundException if no route can be found or a start is
-     *                               already a target
      */
-    public void setupSearch(IntPoint2D startPoint, IntPoint2D targetPoint, BuildTrackStrategy buildTrackStrategy) throws PathNotFoundException {
+    public void setupSearch(IntPoint2D startPoint, IntPoint2D targetPoint, BuildTrackStrategy buildTrackStrategy) {
         logger.debug("Find track path from " + startPoint + " to " + targetPoint);
 
         this.startPoint = startPoint;

@@ -24,9 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A move made of component moves, such as an ordered {@link CompositeMove} or an orthogonal
- * {@link CompostMove}. It gives read-only access to the components so that receivers can inspect
- * them without knowing which kind of container they are in.
+ * A move made of component moves, such as a {@link CompositeMove}. It gives read-only access to
+ * the components so that receivers can inspect them without knowing which kind of container they
+ * are in.
  */
 public interface ContainerMove extends Move {
 

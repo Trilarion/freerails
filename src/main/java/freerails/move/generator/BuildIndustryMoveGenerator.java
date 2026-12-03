@@ -25,7 +25,7 @@ import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
-import freerails.move.CompostMove;
+import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.move.mapupdatemove.ChangeTileMove;
@@ -72,6 +72,6 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
         Move changeTile = new ChangeTileMove(new TerrainTile(terrainId, world.getTile(location).trackPiece()), location);
         ItemTransaction transaction = new ItemTransaction(TransactionCategory.INDUSTRIES,
                 Money.opposite(world.getTerrain(terrainId).getIndustryBuildCost()), world.getClock().getCurrentTime(), 1, terrainId);
-        return new CompostMove(List.of(changeTile, new AddTransactionMove(player, transaction, true)));
+        return new CompositeMove(List.of(changeTile, new AddTransactionMove(player, transaction, true)));
     }
 }

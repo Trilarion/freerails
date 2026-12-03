@@ -23,7 +23,6 @@ import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
 import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
-import freerails.model.track.*;
 import freerails.move.*;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.generator.MoveGenerator;

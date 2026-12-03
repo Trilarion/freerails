@@ -72,29 +72,25 @@ public class TrackBuildingTest extends TestCase {
 
         IntPoint2D from = new IntPoint2D(5, 5);
         IntPoint2D to = new IntPoint2D(10, 5);
-        try {
-            // Check there is no track before we build it.
-            for (int x = 5; x <= 10; x++) {
-                TrackPiece trackPiece = world.getTile(new IntPoint2D(x, 5)).trackPiece();
-                assertEquals(null, trackPiece);
-            }
-            pathFinder.setupSearch(from, to, bts);
-            pathFinder.search(-1);
-            assertEquals(pathFinder.getStatus(), PathFinderStatus.PATH_FOUND);
-            TileTransition[] path = pathFinder.pathAsVectors();
-            assertEquals(path.length, 5);
-            for (int i = 0; i < 5; i++) {
-                assertEquals(TileTransition.EAST, path[i]);
-            }
-            Status status = producer.buildTrack(from, path);
-            assertTrue(status.getMessage(), status.isSuccess());
-            // Check track has been built.
-            for (int x = 5; x <= 10; x++) {
-                TrackPiece tp = world.getTile(new IntPoint2D(x, 5)).trackPiece();
-                assertEquals(0, tp.trackType().getId());
-            }
-        } catch (PathNotFoundException e) {
-            fail();
+        // Check there is no track before we build it.
+        for (int x = 5; x <= 10; x++) {
+            TrackPiece trackPiece = world.getTile(new IntPoint2D(x, 5)).trackPiece();
+            assertEquals(null, trackPiece);
+        }
+        pathFinder.setupSearch(from, to, bts);
+        pathFinder.search(-1);
+        assertEquals(pathFinder.getStatus(), PathFinderStatus.PATH_FOUND);
+        TileTransition[] path = pathFinder.pathAsVectors();
+        assertEquals(path.length, 5);
+        for (int i = 0; i < 5; i++) {
+            assertEquals(TileTransition.EAST, path[i]);
+        }
+        Status status = producer.buildTrack(from, path);
+        assertTrue(status.getMessage(), status.isSuccess());
+        // Check track has been built.
+        for (int x = 5; x <= 10; x++) {
+            TrackPiece tp = world.getTile(new IntPoint2D(x, 5)).trackPiece();
+            assertEquals(0, tp.trackType().getId());
         }
     }
 
@@ -105,34 +101,30 @@ public class TrackBuildingTest extends TestCase {
 
         IntPoint2D from = new IntPoint2D(5, 5);
         IntPoint2D to = new IntPoint2D(6, 5);
-        try {
-            // Check there is no track before we build it.
+        // Check there is no track before we build it.
 
-            TrackPiece tp1 = world.getTile(new IntPoint2D(5, 5)).trackPiece();
-            assertEquals(null, tp1);
+        TrackPiece tp1 = world.getTile(new IntPoint2D(5, 5)).trackPiece();
+        assertEquals(null, tp1);
 
-            TrackPiece tp2 = world.getTile(new IntPoint2D(6, 5)).trackPiece();
-            assertEquals(null, tp2);
+        TrackPiece tp2 = world.getTile(new IntPoint2D(6, 5)).trackPiece();
+        assertEquals(null, tp2);
 
-            pathFinder.setupSearch(from, to, bts);
-            pathFinder.search(-1);
-            assertEquals(pathFinder.getStatus(), PathFinderStatus.PATH_FOUND);
-            TileTransition[] path = pathFinder.pathAsVectors();
-            assertEquals(path.length, 1);
+        pathFinder.setupSearch(from, to, bts);
+        pathFinder.search(-1);
+        assertEquals(pathFinder.getStatus(), PathFinderStatus.PATH_FOUND);
+        TileTransition[] path = pathFinder.pathAsVectors();
+        assertEquals(path.length, 1);
 
-            assertEquals(TileTransition.EAST, path[0]);
+        assertEquals(TileTransition.EAST, path[0]);
 
-            Status status = producer.buildTrack(from, path);
-            assertTrue(status.getMessage(), status.isSuccess());
-            // Check track has been built.
-            tp1 = world.getTile(new IntPoint2D(5, 5)).trackPiece();
-            assertEquals(0, tp1.trackType().getId());
+        Status status = producer.buildTrack(from, path);
+        assertTrue(status.getMessage(), status.isSuccess());
+        // Check track has been built.
+        tp1 = world.getTile(new IntPoint2D(5, 5)).trackPiece();
+        assertEquals(0, tp1.trackType().getId());
 
-            tp2 = world.getTile(new IntPoint2D(6, 5)).trackPiece();
-            assertEquals(0, tp2.trackType().getId());
-        } catch (PathNotFoundException e) {
-            fail();
-        }
+        tp2 = world.getTile(new IntPoint2D(6, 5)).trackPiece();
+        assertEquals(0, tp2.trackType().getId());
     }
 
     /**
@@ -165,24 +157,20 @@ public class TrackBuildingTest extends TestCase {
      * finder finds a route that misses out the terminal.
      */
     public void testTerminalProblem() {
-        try {
-            IntPoint2D from = new IntPoint2D(5, 5);
-            TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
-            Status status = producer.buildTrack(from, path);
-            assertTrue(status.isSuccess());
-            int terminalStationType = stationBuilder.getTrackTypeID("terminal");
-            stationBuilder.setStationType(terminalStationType);
-            status = stationBuilder.buildStation(new IntPoint2D(8, 5));
-            assertTrue(status.isSuccess());
-            pathFinder.setupSearch(new IntPoint2D(7, 5), new IntPoint2D(9, 5), bts);
-            pathFinder.search(-1);
-            path = pathFinder.pathAsVectors();
-            assertEquals(2, path.length);
-            TileTransition[] expectedPath = {TileTransition.EAST, TileTransition.EAST};
-            assertTrue(Arrays.equals(expectedPath, path));
-        } catch (PathNotFoundException e) {
-            fail();
-        }
+        IntPoint2D from = new IntPoint2D(5, 5);
+        TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
+        Status status = producer.buildTrack(from, path);
+        assertTrue(status.isSuccess());
+        int terminalStationType = stationBuilder.getTrackTypeID("terminal");
+        stationBuilder.setStationType(terminalStationType);
+        status = stationBuilder.buildStation(new IntPoint2D(8, 5));
+        assertTrue(status.isSuccess());
+        pathFinder.setupSearch(new IntPoint2D(7, 5), new IntPoint2D(9, 5), bts);
+        pathFinder.search(-1);
+        path = pathFinder.pathAsVectors();
+        assertEquals(2, path.length);
+        TileTransition[] expectedPath = {TileTransition.EAST, TileTransition.EAST};
+        assertTrue(Arrays.equals(expectedPath, path));
     }
 
     /**
@@ -192,36 +180,32 @@ public class TrackBuildingTest extends TestCase {
      * building track going SE
      */
     public void testDoubleTrackProblem() {
-        try {
 
-            int trackTypeID = stationBuilder.getTrackTypeID("double track");
-            bts = BuildTrackStrategy.getSingleRuleInstance(trackTypeID, world);
-            producer.setBuildTrackStrategy(bts);
-            IntPoint2D a = new IntPoint2D(5, 5);
-            IntPoint2D b = new IntPoint2D(6, 5);
-            IntPoint2D c = new IntPoint2D(7, 6);
+        int trackTypeID = stationBuilder.getTrackTypeID("double track");
+        bts = BuildTrackStrategy.getSingleRuleInstance(trackTypeID, world);
+        producer.setBuildTrackStrategy(bts);
+        IntPoint2D a = new IntPoint2D(5, 5);
+        IntPoint2D b = new IntPoint2D(6, 5);
+        IntPoint2D c = new IntPoint2D(7, 6);
 
-            pathFinder.setupSearch(a, b, bts);
-            pathFinder.search(-1);
-            TileTransition[] path = pathFinder.pathAsVectors();
-            TileTransition[] expectedPath = {TileTransition.EAST};
-            assertTrue(Arrays.equals(expectedPath, path));
-            Status status = producer.buildTrack(a, path);
-            assertTrue(status.isSuccess());
+        pathFinder.setupSearch(a, b, bts);
+        pathFinder.search(-1);
+        TileTransition[] path = pathFinder.pathAsVectors();
+        TileTransition[] expectedPath = {TileTransition.EAST};
+        assertTrue(Arrays.equals(expectedPath, path));
+        Status status = producer.buildTrack(a, path);
+        assertTrue(status.isSuccess());
 
-            TrackPiece tp = world.getTile(b).trackPiece();
-            assertEquals("We just build double track here.", trackTypeID, tp.trackType().getId());
+        TrackPiece tp = world.getTile(b).trackPiece();
+        assertEquals("We just build double track here.", trackTypeID, tp.trackType().getId());
 
-            pathFinder.setupSearch(b, c, bts);
-            pathFinder.search(-1);
-            path = pathFinder.pathAsVectors();
-            assertEquals(1, path.length);
+        pathFinder.setupSearch(b, c, bts);
+        pathFinder.search(-1);
+        path = pathFinder.pathAsVectors();
+        assertEquals(1, path.length);
 
-            expectedPath = new TileTransition[]{TileTransition.SOUTH_EAST};
-            assertTrue(Arrays.equals(expectedPath, path));
-        } catch (PathNotFoundException e) {
-            fail();
-        }
+        expectedPath = new TileTransition[]{TileTransition.SOUTH_EAST};
+        assertTrue(Arrays.equals(expectedPath, path));
     }
 
     /**
@@ -229,20 +213,16 @@ public class TrackBuildingTest extends TestCase {
      * bend, no track path is found even when one should exist.
      */
     public void testStartSearchOnSharpCurve() {
-        try {
-            IntPoint2D from = new IntPoint2D(5, 5);
-            TileTransition[] path = {TileTransition.EAST, TileTransition.SOUTH};
-            Status status = producer.buildTrack(from, path);
-            assertTrue(status.isSuccess());
-            pathFinder.setupSearch(new IntPoint2D(6, 5), new IntPoint2D(6, 7), bts);
-            pathFinder.search(-1);
-            path = pathFinder.pathAsVectors();
-            assertEquals(2, path.length);
-            assertEquals(TileTransition.SOUTH, path[0]);
-            assertEquals(TileTransition.SOUTH, path[1]);
-        } catch (PathNotFoundException e) {
-            fail();
-        }
+        IntPoint2D from = new IntPoint2D(5, 5);
+        TileTransition[] path = {TileTransition.EAST, TileTransition.SOUTH};
+        Status status = producer.buildTrack(from, path);
+        assertTrue(status.isSuccess());
+        pathFinder.setupSearch(new IntPoint2D(6, 5), new IntPoint2D(6, 7), bts);
+        pathFinder.search(-1);
+        path = pathFinder.pathAsVectors();
+        assertEquals(2, path.length);
+        assertEquals(TileTransition.SOUTH, path[0]);
+        assertEquals(TileTransition.SOUTH, path[1]);
     }
 
 }

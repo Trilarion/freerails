@@ -18,9 +18,7 @@
 
 package freerails.move.generator;
 
-import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
-import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.cargo.ImmutableCargoBatchBundle;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
@@ -31,7 +29,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AddTransactionMove;
 import freerails.move.ChangeCargoAtStationMove;
-import freerails.move.CompostMove;
+import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.UpdateTrainMove;
 import freerails.model.operations.CargoHandling;
@@ -124,14 +122,10 @@ public class DropOffAndPickupCargoMoveGenerator {
         trainAfter = cargoTransferPlan.trainAfter();
         consist = cargoTransferPlan.consist();
 
-        // Generates Moves that pay the player for delivering the cargo.
+        // Pay the player for delivering the cargo.
         moves = new ArrayList<>();
-
-        for (CargoBatch cargoBatch : cargoTransferPlan.cargoDroppedOff().getCargoBatches()) {
-            int amount = cargoTransferPlan.cargoDroppedOff().getAmount(cargoBatch);
-
-            Money money = cargoBatch.deliveryEarnings(station.getLocation(), amount);
-            CargoDeliveryTransaction transaction = new CargoDeliveryTransaction(money, world.getClock().getCurrentTime(), amount, stationId, trainId, cargoBatch);
+        for (CargoDeliveryTransaction transaction : CargoHandling.deliveryTransactions(world, station, trainId,
+                cargoTransferPlan.cargoDroppedOff())) {
             moves.add(new AddTransactionMove(player, transaction));
         }
     }
@@ -157,7 +151,7 @@ public class DropOffAndPickupCargoMoveGenerator {
             moves.add(new UpdateTrainMove(player, trainId, trainAfter, null, null));
         }
 
-        return new CompostMove(moves);
+        return new CompositeMove(moves);
     }
 
     /**

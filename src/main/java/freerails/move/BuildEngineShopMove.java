@@ -18,18 +18,20 @@
 
 package freerails.move;
 
-import freerails.model.station.EngineShop;
+import freerails.model.construction.PlacementRules;
+import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
-import freerails.model.station.Station;
+import freerails.model.station.EngineShop;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Builds an engine shop at an existing station.
@@ -38,8 +40,6 @@ public class BuildEngineShopMove implements ClientMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    /** Construction cost charged to the owner. */
-    public static final Money BUILD_COST = new Money(10_000);
 
     private final Player player;
     private final EngineShop engineShop;
@@ -104,20 +104,14 @@ public class BuildEngineShopMove implements ClientMove {
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        boolean atStation = world.getStations(player).stream()
-                .map(Station::getLocation)
-                .anyMatch(engineShop.getLocation()::equals);
-        if (!atStation) {
-            return Status.fail("Engine shops must be built at an existing station.");
-        }
-        if (world.getEngineShops(player).stream()
-                .anyMatch(shop -> shop.getLocation().equals(engineShop.getLocation()))) {
-            return Status.fail("An engine shop already exists at this station.");
+        Optional<String> refusal = PlacementRules.checkEngineShopPlacement(world, player, engineShop.getLocation());
+        if (refusal.isPresent()) {
+            return Status.fail(refusal.get());
         }
         if (world.getEngineShops(player).stream().anyMatch(shop -> shop.getId() == engineShop.getId())) {
             return Status.fail("Engine shop with id already existing.");
         }
-        if (world.getCurrentBalance(player).amount() < BUILD_COST.amount()) {
+        if (world.getCurrentBalance(player).amount() < EconomyConstants.ENGINE_SHOP_BUILD_COST.amount()) {
             return Status.fail("You can't afford that!");
         }
         return Status.OK;
@@ -136,7 +130,7 @@ public class BuildEngineShopMove implements ClientMove {
         }
         world.addEngineShop(player, new EngineShop(engineShop));
         Transaction transaction = new Transaction(TransactionCategory.STATIONS,
-                new Money(-BUILD_COST.amount()), world.getClock().getCurrentTime());
+                Money.opposite(EconomyConstants.ENGINE_SHOP_BUILD_COST), world.getClock().getCurrentTime());
         world.addTransaction(player, transaction);
     }
 }

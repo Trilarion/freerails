@@ -241,11 +241,6 @@ public class MoveEqualityContractTest extends TestCase {
                 new CompositeMove(List.of(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new GrowCitiesMove())));
         assertDifferentMoves(new CompositeMove(List.of(speedSlow, new GrowCitiesMove())),
                 new CompositeMove(List.of(speedFast, new GrowCitiesMove())));
-        assertEqualMoves(new CompostMove(List.of(speedSlow, speedFast)),
-                new CompostMove(List.of(new ChangeGameSpeedMove(PLAYER, Speed.SLOW),
-                        new ChangeGameSpeedMove(PLAYER, Speed.FAST))));
-        assertDifferentMoves(new CompostMove(List.of(speedSlow, speedFast)),
-                new CompostMove(List.of(speedSlow, new GrowCitiesMove())));
 
         ChangeTrackPieceMove secondTrackMove = new ChangeTrackPieceMove(PLAYER, null, TRACK_A, new IntPoint2D(3, 3));
         ChangeTrackPieceCompositeMove trackComposite =

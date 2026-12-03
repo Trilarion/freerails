@@ -31,7 +31,6 @@ import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.train.*;
 import freerails.model.map.TilePosition;
-import freerails.model.routing.TrackRouting;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.operations.TrainStop;
 import freerails.model.operations.TrainMovement;
@@ -186,7 +185,7 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
      */
     private Move moveTrain(UnmodifiableWorld world, OccupiedTracks occupiedTracks) {
         // Find the next vector.
-        TileTransition nextVector = nextStep(world);
+        TileTransition nextVector = TrainMovement.nextStep(world, player, trainId);
 
         TrainMotion motion = world.getTrain(player, trainId).getLastMotion();
         TilePosition tilePosition = motion.getFinalPosition();
@@ -197,23 +196,9 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
             occupiedTracks.stopTrain(trainId);
             return new AddTrainMotionMove(player, trainId, motion.stopAtEnd());
         }
-        return new AddTrainMotionMove(player, trainId, motion.continueWith(nextVector, nextSpeeds(world, nextVector)));
-    }
-
-    /**
-     * Calculates the train speeds for its next movement activity.
-     *
-     * @param world the world whose state is used or updated
-     * @param tileTransition the tile transition
-     * @return the next speeds
-     */
-    public Motion nextSpeeds(UnmodifiableWorld world, TileTransition tileTransition) {
-        TrainMotion lastMotion = world.getTrain(player, trainId).getLastMotion();
-
-        int wagons = world.getTrain(player, trainId).getNumberOfWagons();
         boolean detailedAcceleration = getMotionFidelity() == MotionFidelity.DETAILED_ACCELERATION;
-        return TrainMotion.calculateMotionForNextSegment(tileTransition.getLength(), lastMotion.getSpeedAtEnd(), wagons,
-                detailedAcceleration);
+        Motion speeds = TrainMovement.nextSegmentMotion(world, player, trainId, nextVector, detailedAcceleration);
+        return new AddTrainMotionMove(player, trainId, motion.continueWith(nextVector, speeds));
     }
 
     /**
@@ -225,20 +210,4 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
         // A missing field in generators serialized by older versions means the default mode.
         return motionFidelity == null ? MotionFidelity.CONSTANT_SPEED : motionFidelity;
     }
-
-    /**
-     * Returns the next track transition along the train route.
-     *
-     * @param world the world whose state is used or updated
-     * @return the next step
-     */
-    public TileTransition nextStep(UnmodifiableWorld world) {
-        // Find current position.
-        TrainMotion currentMotion = world.getTrain(player, trainId).getLastMotion();
-        TilePosition currentPosition = currentMotion.getFinalPosition();
-        // Find targets
-        IntPoint2D targetPoint = TrainMovement.getTargetLocation(world, player, trainId);
-        return TrackRouting.findNextStep(world, currentPosition, targetPoint);
-    }
-
 }

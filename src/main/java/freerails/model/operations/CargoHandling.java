@@ -24,7 +24,10 @@ import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.cargo.CargoCategory;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.cargo.WagonLoad;
+import freerails.model.economy.Money;
+import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.player.Player;
+import freerails.model.simulation.Time;
 import freerails.model.station.Station;
 import freerails.model.station.StationDemand;
 import freerails.model.train.TrainConfiguration;
@@ -43,7 +46,8 @@ import java.util.OptionalInt;
 
 /**
  * Plans the cargo handling of a train at a station: what the train drops off and picks up, and
- * how its consist changes, as well as the complete car loads in a cargo bundle.
+ * how its consist changes, what its owner earns for the delivered cargo, as well as the complete
+ * car loads in a cargo bundle.
  */
 public final class CargoHandling {
 
@@ -202,5 +206,28 @@ public final class CargoHandling {
         }
 
         return new CargoTransferPlan(stationAfter, trainAfter, consist, cargoDroppedOff);
+    }
+
+    /**
+     * Returns the transactions that pay a train's owner for the cargo the train delivered at a
+     * station, one per cargo batch, earning {@link CargoBatch#deliveryEarnings} at the current time.
+     *
+     * @param world world providing the current time
+     * @param station station the cargo was delivered to
+     * @param trainId identifier of the delivering train
+     * @param cargoDroppedOff the delivered cargo, as in {@link CargoTransferPlan#cargoDroppedOff()}
+     * @return the delivery transactions, in the order of the cargo batches
+     */
+    public static List<CargoDeliveryTransaction> deliveryTransactions(UnmodifiableWorld world, Station station,
+                                                                      int trainId,
+                                                                      UnmodifiableCargoBatchBundle cargoDroppedOff) {
+        Time now = world.getClock().getCurrentTime();
+        List<CargoDeliveryTransaction> transactions = new ArrayList<>();
+        for (CargoBatch cargoBatch : cargoDroppedOff.getCargoBatches()) {
+            int amount = cargoDroppedOff.getAmount(cargoBatch);
+            Money earnings = cargoBatch.deliveryEarnings(station.getLocation(), amount);
+            transactions.add(new CargoDeliveryTransaction(earnings, now, amount, station.getId(), trainId, cargoBatch));
+        }
+        return transactions;
     }
 }

@@ -125,8 +125,8 @@ the world. Each package may depend only on the packages listed for it:
 - `world` (`World`, its views, and the map cells): all game-element packages.
 - Activities, each of which may use `world` and all game-element packages, and also:
   - `routing` (paths along existing track): nothing else.
-  - `construction` (where new track, stations, and industries may be built, and what
-    they cost): `routing`.
+  - `construction` (where new track, stations, engine shops, and industries may be
+    built, and what they cost): `routing`.
   - `citygrowth` (city development): nothing else.
   - `operations` (train stops, cargo handling, and station logic): `routing`, `citygrowth`.
   - `finance.aggregator` (transaction aggregation): nothing else.
@@ -357,23 +357,23 @@ they should be serializable, immutable, logically comparable, and refer to world
 through stable identifiers or positions. `applicable` checks a move against an
 `UnmodifiableWorld` without changing the state; `apply` performs the change on `World`.
 
-Moves combined in a `CompostMove` must be pairwise orthogonal: each is
-applicable to the same original world, and applying them in either order
-produces equivalent game state. This is a semantic contract, not a property
-that can be reliably inferred from move classes. Unless documented otherwise,
-assume a move can be combined with moves affecting independent state. Avoid
-overlapping effects, such as track changes on the same or neighboring tiles,
-terrain and track changes on the same tile, or updates to the same field of
-the same train. Use `CompositeMove` when dependent component moves need a
-defined order. For example, `RemoveStationMoveGenerator` builds the
-station-removal bundle as a `CompositeMove` that applies the track change, the
-station removal, and the owner's train-schedule updates in that order as one
-action.
+`CompositeMove` combines component moves into one action: it checks every
+component against the same original world and then applies them in order, so
+a component cannot rely on an earlier one to become applicable. Which moves
+may be combined is a semantic contract, not a property that can be reliably
+inferred from move classes. Unless documented otherwise, assume a move can be
+combined with moves affecting independent state. Avoid overlapping effects,
+such as track changes on the same or neighboring tiles, terrain and track
+changes on the same tile, or updates to the same field of the same train.
+An action whose parts must be validated together gets its own move class:
+for example, `RemoveStationCompositeMove` checks that its track change,
+station removal, and the owner's train-schedule updates form one consistent
+station removal.
 
-Both kinds of container implement `ContainerMove`, which gives read-only access to the
+Containers implement `ContainerMove`, which gives read-only access to the
 component moves. Code that inspects moves, such as the client's `MoveChainFork` and
-`UserMessageGenerator`, uses `ContainerMove.leaves` to look into nested containers of
-either kind instead of checking for one container class. The client reports cargo
+`UserMessageGenerator`, uses `ContainerMove.leaves` to look into nested containers
+instead of checking for one container class. The client reports cargo
 deliveries from the `CargoDeliveryTransaction`s inside the train moves the server
 broadcasts, and plays a whistle when the player's train moves away from a station stop.
 

@@ -44,28 +44,25 @@ public class ContainerMoveTest extends TestCase {
     }
 
     /**
-     * Tests that leaves are found in nested ordered and orthogonal containers, in order.
+     * Tests that leaves are found in nested containers, in order.
      */
     public void testLeavesOfNestedContainers() {
-        Move compost = new CompostMove(List.of(moderate, fast));
-        Move composite = new CompositeMove(List.of(slow, compost));
+        Move inner = new CompositeMove(List.of(moderate, fast));
+        Move composite = new CompositeMove(List.of(slow, inner));
         Move outer = new CompositeMove(List.of(composite, slow));
 
         assertEquals(List.of(slow, moderate, fast, slow), ContainerMove.leaves(outer));
     }
 
     /**
-     * Tests that both container types expose their components without allowing changes.
+     * Tests that a container exposes its components without allowing changes.
      */
     public void testComponentsAreReadOnly() {
-        CompostMove compost = new CompostMove(List.of(slow, fast));
         CompositeMove composite = new CompositeMove(List.of(slow, fast));
 
-        assertEquals(List.of(slow, fast), compost.getMoves());
         assertEquals(List.of(slow, fast), composite.getMoves());
-        TestUtils.assertThrows(UnsupportedOperationException.class, () -> compost.getMoves().add(moderate));
         TestUtils.assertThrows(UnsupportedOperationException.class, () -> composite.getMoves().add(moderate));
         TestUtils.assertThrows(UnsupportedOperationException.class,
-                () -> ContainerMove.leaves(compost).add(moderate));
+                () -> ContainerMove.leaves(composite).add(moderate));
     }
 }

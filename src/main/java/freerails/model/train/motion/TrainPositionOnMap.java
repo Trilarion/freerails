@@ -23,7 +23,6 @@ import freerails.util.collections.Pair;
 import freerails.model.map.PathIterator;
 import freerails.model.map.SimplePathIteratorImpl;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.map.MapConstants;
 
 import java.io.Serial;
 import java.io.Serializable;

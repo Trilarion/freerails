@@ -23,6 +23,7 @@ import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.finance.aggregator.FinancialDataAggregator;
 import freerails.model.player.Player;
+import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
@@ -40,6 +41,21 @@ import java.util.Optional;
 public final class Broker {
 
     private Broker() {
+    }
+
+    /**
+     * Returns the transactions that give a newly founded railroad its starting finances: one bond
+     * at {@link EconomyConstants#INITIAL_BOND_INTEREST_RATE} and an initial public offering of
+     * {@link EconomyConstants#IPO_SIZE} shares at {@link EconomyConstants#INITIAL_STOCK_PRICE}.
+     *
+     * @param playerId the player ID of the new railroad
+     * @param time the time the railroad is founded
+     * @return the transactions, in the order to add them
+     */
+    public static List<Transaction> startingTransactions(int playerId, Time time) {
+        return List.of(
+                BondItemTransaction.issueBond(EconomyConstants.INITIAL_BOND_INTEREST_RATE, time),
+                ItemTransaction.issueStock(playerId, EconomyConstants.IPO_SIZE, EconomyConstants.INITIAL_STOCK_PRICE, time));
     }
 
     /**

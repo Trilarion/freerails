@@ -132,7 +132,7 @@ public class AddTrainMoveGenerator implements MoveGenerator {
         Transaction transaction = new ItemTransaction(TransactionCategory.TRAIN, Money.opposite(price), world.getClock().getCurrentTime(), 1, engineId);
         AddTransactionMove transactionMove = new AddTransactionMove(player, transaction);
 
-        return new CompostMove(Arrays.asList(addTrain, transactionMove));
+        return new CompositeMove(Arrays.asList(addTrain, transactionMove));
     }
 
 }

@@ -26,7 +26,9 @@ import freerails.model.station.Station;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.routing.FlatTrackExplorer;
+import freerails.model.routing.TrackRouting;
 import freerails.model.train.motion.ConstantAccelerationMotion;
+import freerails.model.train.motion.Motion;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.train.schedule.UnmodifiableSchedule;
@@ -43,7 +45,10 @@ import org.tinylog.TaggedLogger;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Movement planning for trains: target station, initial placement, stopping, and when a train needs its next update. */
+/**
+ * Movement planning for trains: target station, next step and its speeds, initial placement,
+ * stopping, and when a train needs its next update.
+ */
 public final class TrainMovement {
 
     private static final TaggedLogger logger = Logger.tag("TrainMovement");
@@ -70,6 +75,39 @@ public final class TrainMovement {
 
         Station station = world.getStation(player, stationId);
         return station.getLocation();
+    }
+
+    /**
+     * Returns the next track transition of a train on its route to its target station.
+     *
+     * @param world world containing the train, its stations, and the track
+     * @param player owner of the train
+     * @param trainId train identifier
+     * @return the next step from the end of the train's last motion
+     */
+    public static TileTransition nextStep(UnmodifiableWorld world, Player player, int trainId) {
+        TilePosition currentPosition = world.getTrain(player, trainId).getLastMotion().getFinalPosition();
+        IntPoint2D targetPoint = getTargetLocation(world, player, trainId);
+        return TrackRouting.findNextStep(world, currentPosition, targetPoint);
+    }
+
+    /**
+     * Calculates how a train's speed changes while it travels its next track segment, starting
+     * at the speed at the end of its last motion.
+     *
+     * @param world world containing the train
+     * @param player owner of the train
+     * @param trainId train identifier
+     * @param step the next track transition
+     * @param detailedAcceleration {@code true} for the detailed acceleration-and-cruise profile,
+     *                             {@code false} to move at the consist's top speed
+     * @return the motion over the segment
+     */
+    public static Motion nextSegmentMotion(UnmodifiableWorld world, Player player, int trainId, TileTransition step,
+                                           boolean detailedAcceleration) {
+        Train train = world.getTrain(player, trainId);
+        return TrainMotion.calculateMotionForNextSegment(step.getLength(), train.getLastMotion().getSpeedAtEnd(),
+                train.getNumberOfWagons(), detailedAcceleration);
     }
 
     /**

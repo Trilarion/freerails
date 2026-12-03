@@ -53,13 +53,13 @@ public class MoveChainForkTest extends TestCase {
 
     /**
      * Tests that complete receivers get the container and split receivers get the components of
-     * ordered and orthogonal containers.
+     * nested containers.
      */
-    public void testSplitsBothContainerTypes() {
+    public void testSplitsNestedContainers() {
         Move slow = new ChangeGameSpeedMove(PLAYER, Speed.SLOW);
         Move fast = new ChangeGameSpeedMove(PLAYER, Speed.FAST);
         Move pause = new ChangeGameSpeedMove(PLAYER, Speed.PAUSE);
-        Move move = new CompositeMove(List.of(slow, new CompostMove(List.of(fast, pause))));
+        Move move = new CompositeMove(List.of(slow, new CompositeMove(List.of(fast, pause))));
 
         MoveChainFork fork = new MoveChainFork();
         List<Move> complete = new ArrayList<>();
@@ -87,12 +87,12 @@ public class MoveChainForkTest extends TestCase {
     }
 
     /**
-     * Tests that map listeners hear about a map update inside an orthogonal container, such as the
+     * Tests that map listeners hear about a map update inside a container, such as the
      * tile change of a new industry.
      */
-    public void testNotifiesMapListenersOfMapUpdatesInOrthogonalContainer() {
+    public void testNotifiesMapListenersOfMapUpdatesInContainer() {
         IntRectangle tiles = new IntRectangle(3, 4, 1, 1);
-        Move move = new CompostMove(List.of(new TestMapUpdateMove(tiles), new ChangeGameSpeedMove(PLAYER, Speed.FAST)));
+        Move move = new CompositeMove(List.of(new TestMapUpdateMove(tiles), new ChangeGameSpeedMove(PLAYER, Speed.FAST)));
 
         MoveChainFork fork = new MoveChainFork();
         List<IntRectangle> changed = new ArrayList<>();

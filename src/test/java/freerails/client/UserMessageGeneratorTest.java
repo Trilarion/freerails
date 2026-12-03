@@ -168,7 +168,7 @@ public class UserMessageGeneratorTest extends TestCase {
      */
     public void testAddsUpDeliveriesOfSameCargo() {
         Move move = new CompositeMove(List.of(
-                new CompostMove(List.of(delivery(player, 10, 100), delivery(player, 20, 200)))));
+                new CompositeMove(List.of(delivery(player, 10, 100), delivery(player, 20, 200)))));
 
         generator.process(move);
 
@@ -186,7 +186,7 @@ public class UserMessageGeneratorTest extends TestCase {
      */
     public void testIgnoresDeliveriesOfOtherPlayers() {
         Player other = world.getPlayer(1);
-        generator.process(new CompostMove(List.of(delivery(other, 10, 100), delivery(other, 20, 200))));
+        generator.process(new CompositeMove(List.of(delivery(other, 10, 100), delivery(other, 20, 200))));
 
         assertNull(modelRoot.getProperties().getProperty(ModelRootProperty.QUICK_MESSAGE));
         assertEquals(List.of(), sounds);

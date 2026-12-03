@@ -18,9 +18,8 @@
 
 package freerails.move.generator;
 
-import freerails.model.train.Train;
+import freerails.model.operations.StationRemoval;
 import freerails.model.train.schedule.ScheduleState;
-import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.RemoveStationMove;
@@ -32,6 +31,7 @@ import freerails.model.operations.StationLookup;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -101,12 +101,8 @@ public class RemoveStationMoveGenerator implements MoveGenerator {
         List<UpdateTrainMove> scheduleUpdates = new ArrayList<>();
 
         // Station IDs are per player, so only the owner's trains can stop at this station.
-        for (Train train : world.getTrains(player)) {
-            UnmodifiableSchedule schedule = train.getSchedule();
-            if (schedule.stopsAtStation(stationId)) {
-                ScheduleState updatedSchedule = new ScheduleState(schedule).removeAllStopsAtStation(stationId);
-                scheduleUpdates.add(new UpdateTrainMove(player, train.getId(), null, null, updatedSchedule));
-            }
+        for (Map.Entry<Integer, ScheduleState> entry : StationRemoval.updatedSchedules(world, player, stationId).entrySet()) {
+            scheduleUpdates.add(new UpdateTrainMove(player, entry.getKey(), null, null, entry.getValue()));
         }
 
         return new RemoveStationCompositeMove(trackChange, new RemoveStationMove(player, stationId), scheduleUpdates);

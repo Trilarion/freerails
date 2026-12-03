@@ -32,6 +32,7 @@ import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.BondItemTransaction;
+import freerails.model.economy.transaction.ItemTransaction;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -133,6 +134,28 @@ public class BrokerTest extends TestCase {
         assertEquals(List.of(3.0), Broker.outstandingBondRates(world, player));
         assertEquals(Money.divide(Money.multiply(EconomyConstants.BOND_VALUE_ISSUE, 3), 100),
                 Broker.yearlyBondInterest(world, player));
+    }
+
+    /**
+     * Tests that a new railroad starts with one bond and its initial public offering.
+     */
+    public void testStartingTransactions() {
+        Time time = new Time(7);
+        List<Transaction> transactions = Broker.startingTransactions(3, time);
+
+        assertEquals(2, transactions.size());
+        BondItemTransaction bond = (BondItemTransaction) transactions.get(0);
+        assertEquals(TransactionCategory.BOND, bond.getCategory());
+        assertEquals(EconomyConstants.BOND_VALUE_ISSUE, bond.getAmount());
+        assertEquals(EconomyConstants.INITIAL_BOND_INTEREST_RATE, bond.getInterestRate());
+        assertEquals(time, bond.getTime());
+
+        ItemTransaction stock = (ItemTransaction) transactions.get(1);
+        assertEquals(TransactionCategory.ISSUE_STOCK, stock.getCategory());
+        assertEquals(3, stock.getId());
+        assertEquals(EconomyConstants.IPO_SIZE, stock.getQuantity());
+        assertEquals(Money.multiply(EconomyConstants.INITIAL_STOCK_PRICE, EconomyConstants.IPO_SIZE), stock.getAmount());
+        assertEquals(time, stock.getTime());
     }
 
     private void apply(Move move) {

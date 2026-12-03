@@ -25,6 +25,7 @@ import freerails.client.controller.TrackMoveProducer;
 import freerails.client.controller.StationBuilder;
 import freerails.client.ClientProperties;
 import freerails.model.operations.OccupiedTracks;
+import freerails.model.operations.TrainMovement;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
@@ -99,8 +100,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
      * Tests next vector behavior.
      */
     public void testNextVector() {
-        MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        TileTransition actual = preMove.nextStep(world);
+        TileTransition actual = TrainMovement.nextStep(world, player, 0);
         assertNotNull(actual);
         // The train is at station A, so should head east to station B.
         assertEquals(TileTransition.EAST, actual);
@@ -110,8 +110,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
      * Tests next speeds behavior.
      */
     public void testNextSpeeds() {
-        MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        Motion speeds = preMove.nextSpeeds(world, TileTransition.EAST);
+        Motion speeds = TrainMovement.nextSegmentMotion(world, player, 0, TileTransition.EAST, false);
         assertNotNull(speeds);
         int wagons = world.getTrain(player, 0).getNumberOfWagons();
         double expectedSpeed = MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagons + 1);
@@ -124,12 +123,10 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
     }
 
     /**
-     * Tests detailed motion fidelity retains acceleration profile behavior.
+     * Tests that detailed acceleration starts the segment from standstill and accelerates.
      */
-    public void testDetailedMotionFidelityRetainsAccelerationProfile() {
-        MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world),
-                MoveTrainMoveGenerator.MotionFidelity.DETAILED_ACCELERATION);
-        Motion speeds = preMove.nextSpeeds(world, TileTransition.EAST);
+    public void testDetailedAccelerationRetainsAccelerationProfile() {
+        Motion speeds = TrainMovement.nextSegmentMotion(world, player, 0, TileTransition.EAST, true);
 
         assertEquals(0.0d, speeds.calculateSpeedAtTime(0), 0.0d);
         assertTrue(speeds.calculateAccelerationAtTime(0) > 0.0d);
@@ -170,7 +167,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
 
         MoveTrainMoveGenerator moveTrain = new MoveTrainMoveGenerator(0, player,  new OccupiedTracks(player, world));
 
-        assertEquals(TileTransition.NORTH_EAST, moveTrain.nextStep(world));
+        assertEquals(TileTransition.NORTH_EAST, TrainMovement.nextStep(world, player, 0));
 
         move = moveTrain.generate(world);
         status = move.applicable(world);
@@ -195,7 +192,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
 
         assertTrackHere(x, y);
 
-        assertEquals(TileTransition.EAST, moveTrain.nextStep(world));
+        assertEquals(TileTransition.EAST, TrainMovement.nextStep(world, player, 0));
 
         MoveTrainMoveGenerator2NdTest.incrementTime(world, player);
         move = moveTrain.generate(world);
@@ -213,7 +210,7 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
         assertTrackHere(tm3.getTiles(0));
         assertTrackHere(tm3.getPath());
 
-        assertEquals(TileTransition.SOUTH_EAST, moveTrain.nextStep(world));
+        assertEquals(TileTransition.SOUTH_EAST, TrainMovement.nextStep(world, player, 0));
 
         MoveTrainMoveGenerator2NdTest.incrementTime(world, player);
         move = moveTrain.generate(world);
@@ -265,6 +262,41 @@ public class MoveTrainMoveGenerator1StTest extends AbstractMoveTestCase {
         Move move = moveTrain.generate(world);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
+    }
+
+    /**
+     * Tests that the generator's motion fidelity selects the speed profile of the motion it adds.
+     */
+    public void testMotionFidelityChoosesSpeedProfile() {
+        assertGeneratedMotionUsesProfile(MoveTrainMoveGenerator.MotionFidelity.CONSTANT_SPEED, false);
+        assertGeneratedMotionUsesProfile(MoveTrainMoveGenerator.MotionFidelity.DETAILED_ACCELERATION, true);
+    }
+
+    /**
+     * Generates and applies one train move on a fresh loop of track and checks that the added
+     * motion continues with the speed profile of the given acceleration mode, and not the other.
+     *
+     * @param fidelity motion fidelity of the generator
+     * @param detailedAcceleration the acceleration mode the fidelity should select
+     */
+    private void assertGeneratedMotionUsesProfile(MoveTrainMoveGenerator.MotionFidelity fidelity,
+                                                  boolean detailedAcceleration) {
+        setupLoopOfTrack();
+        TrainMotion before = world.getTrain(player, 0).getLastMotion();
+        TileTransition step = TrainMovement.nextStep(world, player, 0);
+        TrainMotion expected = before.continueWith(step,
+                TrainMovement.nextSegmentMotion(world, player, 0, step, detailedAcceleration));
+        TrainMotion other = before.continueWith(step,
+                TrainMovement.nextSegmentMotion(world, player, 0, step, !detailedAcceleration));
+        assertFalse("the two speed profiles must differ for this test", expected.equals(other));
+
+        MoveTrainMoveGenerator generator = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world),
+                fidelity);
+        Move move = generator.generate(world);
+        assertTrue(move.applicable(world).isSuccess());
+        move.apply(world);
+
+        assertEquals(expected, world.getTrain(player, 0).getLastMotion());
     }
 
     /**

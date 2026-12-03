@@ -16,45 +16,56 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- * ChangeTrackPieceCompositeMove.java
- *
- */
 package freerails.move.mapupdatemove;
 
-import freerails.model.world.*;
-import freerails.move.*;
-import freerails.model.game.Rules;
+import freerails.model.finance.Statistics;
 import freerails.model.player.Player;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.model.world.World;
+import freerails.move.ContainerMove;
+import freerails.move.Move;
+import freerails.move.Status;
+import freerails.util.geometry.IntRectangle;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.geometry.IntRectangle;
-import freerails.model.finance.Statistics;
 import java.io.Serial;
-import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /**
- * This Move changes adds, removes, or upgrades the track between two tiles.
+ * This Move adds, removes, or upgrades the track between two tiles. It consists of the track
+ * changes on both tiles, which are checked against the original world and then applied in order.
  */
-public final class ChangeTrackPieceCompositeMove extends CompositeMove implements TrackMove {
+public final class ChangeTrackPieceCompositeMove implements ContainerMove, TrackMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
+    private final List<Move> moves;
     private final IntRectangle rectangle;
     private final Player player;
 
     /**
      * Creates a change track piece composite move from the supplied values.
      *
-     * @param a the a
-     * @param b the b
+     * @param a the track change on the first tile
+     * @param b the track change on the second tile
      * @param player the player
      */
-    public ChangeTrackPieceCompositeMove(TrackMove a, TrackMove b, Player player) {
-        super(Arrays.asList(a, b));
+    public ChangeTrackPieceCompositeMove(@NotNull TrackMove a, @NotNull TrackMove b, Player player) {
+        moves = List.of(a, b);
         rectangle = a.getUpdatedTiles().union(b.getUpdatedTiles());
         this.player = player;
+    }
+
+    /**
+     * Returns the track changes on both tiles, in application order.
+     *
+     * @return the immutable list of component moves
+     */
+    @NotNull
+    @Override
+    public List<Move> getMoves() {
+        return moves;
     }
 
     /**
@@ -63,6 +74,50 @@ public final class ChangeTrackPieceCompositeMove extends CompositeMove implement
     @Override
     public IntRectangle getUpdatedTiles() {
         return rectangle;
+    }
+
+    /**
+     * Checks both track changes and that together they satisfy the connection rules.
+     * Track ownership is checked by each {@link ChangeTrackPieceMove}.
+     *
+     * @param world the world whose state is used
+     * @return a status indicating whether the move can be applied
+     */
+    @NotNull
+    @Override
+    public Status applicable(@NotNull UnmodifiableWorld world) {
+        for (Move move : moves) {
+            Status status = move.applicable(world);
+            if (!status.isSuccess()) {
+                return status;
+            }
+        }
+
+        // must connect to existing track
+        if (world.getRules().mustStayConnectedToExistingTrack()
+                && Statistics.hasAnyTrackBeenBuilt(world, player)
+                && moves.get(0) instanceof ChangeTrackPieceMove a
+                && moves.get(1) instanceof ChangeTrackPieceMove b
+                && a.trackPieceBefore() == null && b.trackPieceBefore() == null) {
+            return Status.fail("Must connect to existing track");
+        }
+        return Status.OK;
+    }
+
+    /**
+     * Applies both track changes to the supplied world.
+     *
+     * @param world the world whose state is updated
+     */
+    @Override
+    public void apply(@NotNull World world) {
+        Status status = applicable(world);
+        if (!status.isSuccess()) {
+            throw new RuntimeException(status.getMessage());
+        }
+        for (Move move : moves) {
+            move.apply(world);
+        }
     }
 
     /**
@@ -79,7 +134,7 @@ public final class ChangeTrackPieceCompositeMove extends CompositeMove implement
         if (!(obj instanceof ChangeTrackPieceCompositeMove other)) {
             return false;
         }
-        return getMoves().equals(other.getMoves()) && Objects.equals(player, other.player);
+        return moves.equals(other.moves) && Objects.equals(player, other.player);
     }
 
     /**
@@ -89,42 +144,16 @@ public final class ChangeTrackPieceCompositeMove extends CompositeMove implement
      */
     @Override
     public int hashCode() {
-        return Objects.hash(getMoves(), player);
+        return Objects.hash(moves, player);
     }
 
     /**
-     * Checks whether the composite track changes satisfy the connection rules.
-     * Track ownership is checked by each {@link ChangeTrackPieceMove}.
+     * Returns a string representation of this object.
      *
-     * @param world the world whose state is used
-     * @return the composite test
+     * @return the string
      */
     @Override
-    public Status compositeTest(UnmodifiableWorld world) {
-        // must connect to existing track
-        Rules rules = world.getRules();
-
-        if (rules.mustStayConnectedToExistingTrack()) {
-            if (Statistics.hasAnyTrackBeenBuilt(world, player)
-                    && getMove(0) instanceof ChangeTrackPieceMove a
-                    && getMove(1) instanceof ChangeTrackPieceMove b) {
-                if (a.trackPieceBefore() == null && b.trackPieceBefore() == null) {
-                    return Status.fail("Must connect to existing track");
-                }
-            }
-            // Composites other than a pair of track-piece changes, such as
-            // station removal, do not add a disconnected track segment.
-        }
-        return Status.OK;
-    }
-
-    /**
-     * Applies this move to the supplied world.
-     *
-     * @param world the world whose state is used or updated
-     */
-    @Override
-    public void apply(@NotNull World world) {
-        super.apply(world);
+    public String toString() {
+        return moves.get(0) + ", " + moves.get(1);
     }
 }

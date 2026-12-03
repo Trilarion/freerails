@@ -104,7 +104,7 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
 
         ChangeTrackPieceCompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
                 TRACK_START, TileTransition.EAST, world, owner);
-        assertTrue(removal.getMove(1) instanceof RemoveStationCompositeMove);
+        assertTrue(removal.getMoves().get(1) instanceof RemoveStationCompositeMove);
         assertApplied(removal);
 
         assertNull(world.getTile(STATION_LOCATION).trackPiece());

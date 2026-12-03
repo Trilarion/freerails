@@ -19,8 +19,9 @@
 package freerails.model.economy;
 
 /**
- * Fixed values of the game economy: share bundles, bonds, the first-year profit used by stock
- * pricing, train maintenance, and the cargo delivery earnings factor.
+ * Fixed values of the game economy: share bundles, bonds, a new company's starting finances, the
+ * first-year profit used by stock pricing, train maintenance, the cargo delivery earnings factor,
+ * and construction costs that do not depend on definitions.
  */
 public final class EconomyConstants {
 
@@ -38,6 +39,12 @@ public final class EconomyConstants {
     public static final Money TRAIN_MAINTENANCE_PER_YEAR = new Money(5000);
     /** Determines how much the player gets for delivering cargo. */
     public static final int CARGO_DELIVERY_EARNINGS_FACTOR = 75;
+    /** Construction cost of an engine shop. */
+    public static final Money ENGINE_SHOP_BUILD_COST = new Money(10_000);
+    /** Interest rate, in percent, of the bond a company issues when it is founded. */
+    public static final double INITIAL_BOND_INTEREST_RATE = 5;
+    /** Price per share of the stock a company issues when it is founded. */
+    public static final Money INITIAL_STOCK_PRICE = new Money(5);
 
     /** Prevents instantiation of this constants class. */
     private EconomyConstants() {

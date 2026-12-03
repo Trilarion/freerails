@@ -36,19 +36,18 @@
 
 package freerails.move.mapupdatemove;
 
-import freerails.model.terrain.Terrain;
-import freerails.model.track.TrackPiece;
+import freerails.model.construction.PlacementRules;
 import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.model.world.TerrainTile;
-import freerails.model.terrain.TerrainCategory;
 import org.jetbrains.annotations.NotNull;
 
 import freerails.util.geometry.IntRectangle;
 import java.io.Serial;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Move that changes the terrain of a single clear tile and keeps its track.
@@ -112,23 +111,13 @@ public class ChangeTileMove implements MapUpdateMove {
     @NotNull
     @Override
     public Status applicable(@NotNull UnmodifiableWorld world) {
-        TerrainTile actual = world.getTile(location);
-        Terrain type = world.getTerrain(actual.terrainTypeId());
-
-        if (type.getCategory() != TerrainCategory.COUNTRY) {
-            return Status.fail("Can only build on clear terrain.");
+        Optional<String> refusal = PlacementRules.checkTerrainChange(world, location, after.terrainTypeId());
+        if (refusal.isPresent()) {
+            return Status.fail(refusal.get());
         }
         // Track, including its owner, only changes through track moves and their rules.
-        if (!Objects.equals(actual.trackPiece(), after.trackPiece())) {
+        if (!Objects.equals(world.getTile(location).trackPiece(), after.trackPiece())) {
             return Status.fail("Changing a tile must not change its track.");
-        }
-        TrackPiece trackPiece = after.trackPiece();
-        if (trackPiece != null) {
-            TerrainCategory categoryAfter = world.getTerrain(after.terrainTypeId()).getCategory();
-            if (!trackPiece.trackType().canBuildOnThisTerrainType(categoryAfter)) {
-                return Status.fail("Can't keep " + trackPiece.trackType().getName() + " on "
-                        + categoryAfter.toString().toLowerCase());
-            }
         }
         return Status.OK;
     }

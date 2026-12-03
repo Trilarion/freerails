@@ -160,8 +160,7 @@ public class MoveTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
      * @return the next step.
      */
     private TileTransition nextStep() {
-        MoveTrainMoveGenerator preMove = new MoveTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        return preMove.nextStep(world);
+        return TrainMovement.nextStep(world, player, 0);
     }
 
     /**

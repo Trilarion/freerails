@@ -21,6 +21,7 @@ package freerails.client.launcher;
 import freerails.client.ModelRootImpl;
 import freerails.client.ModelRootProperty;
 import freerails.client.MoneyFormatter;
+import freerails.model.construction.PlacementRules;
 import freerails.model.station.EngineShop;
 import freerails.model.finance.reporting.BalanceSheetGenerator;
 import freerails.model.finance.reporting.BrokerReport;
@@ -85,7 +86,6 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -217,10 +217,10 @@ final class JavaFxGameplayDialogs {
         List<Station> availableStations;
         synchronized (updateLock) {
             UnmodifiableWorld world = modelRoot.getWorld();
-            Collection<EngineShop> shops = world.getEngineShops(modelRoot.getPlayer());
-            availableStations = world.getStations(modelRoot.getPlayer()).stream()
-                    .filter(station -> shops.stream().noneMatch(
-                            shop -> shop.getLocation().equals(station.getLocation())))
+            Player player = modelRoot.getPlayer();
+            availableStations = world.getStations(player).stream()
+                    .filter(station -> PlacementRules.checkEngineShopPlacement(
+                            world, player, station.getLocation()).isEmpty())
                     .toList();
         }
 
@@ -232,7 +232,7 @@ final class JavaFxGameplayDialogs {
         ChoiceDialog<String> dialog = new ChoiceDialog<>(choices.getFirst(), choices);
         dialog.initOwner(owner);
         dialog.setTitle("Build Engine Shop");
-        dialog.setHeaderText("Construction cost: " + BuildEngineShopMove.BUILD_COST);
+        dialog.setHeaderText("Construction cost: " + EconomyConstants.ENGINE_SHOP_BUILD_COST);
         dialog.setContentText("Choose a station:");
         dialog.showAndWait().ifPresent(choice -> {
             int selectedIndex = choices.indexOf(choice);

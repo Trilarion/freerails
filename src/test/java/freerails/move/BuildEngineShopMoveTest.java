@@ -20,6 +20,7 @@ package freerails.move;
 
 import freerails.model.station.EngineShop;
 import freerails.model.cargo.CargoBatchBundle;
+import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
@@ -45,7 +46,7 @@ public class BuildEngineShopMoveTest extends AbstractMoveTestCase {
                 new Station(0, location, "Central", CargoBatchBundle.EMPTY));
         getWorld().addTransaction(WorldGenerator.TEST_PLAYER,
                 new Transaction(TransactionCategory.MISC_INCOME,
-                        BuildEngineShopMove.BUILD_COST, getWorld().getClock().getCurrentTime()));
+                        EconomyConstants.ENGINE_SHOP_BUILD_COST, getWorld().getClock().getCurrentTime()));
     }
 
     /**
@@ -77,7 +78,7 @@ public class BuildEngineShopMoveTest extends AbstractMoveTestCase {
                 new Station(0, location, "Central", CargoBatchBundle.EMPTY));
         getWorld().addTransaction(WorldGenerator.TEST_PLAYER,
                 new Transaction(TransactionCategory.MISC_INCOME,
-                        new Money(-BuildEngineShopMove.BUILD_COST.amount()), getWorld().getClock().getCurrentTime()));
+                        new Money(-EconomyConstants.ENGINE_SHOP_BUILD_COST.amount()), getWorld().getClock().getCurrentTime()));
         BuildEngineShopMove noFunds = new BuildEngineShopMove(WorldGenerator.TEST_PLAYER,
                 new EngineShop(0, location));
         assertFalse(noFunds.applicable(getWorld()).isSuccess());

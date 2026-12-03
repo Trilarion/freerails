@@ -42,15 +42,13 @@ import java.io.Serializable;
  * valid but leave the game world unchanged.
  * <p>
  * Moves may be combined with other moves that affect independent state unless
- * their documentation says otherwise. Moves are orthogonal when they are
- * applicable to the same original world and applying them in either order
- * produces equivalent game state. A {@link CompostMove} requires all its
- * component moves to be pairwise orthogonal; callers are responsible for
- * honoring this semantic contract.
+ * their documentation says otherwise. A {@link CompositeMove} checks all its
+ * component moves against the same original world and then applies them in
+ * order; callers are responsible for combining only moves that fit together.
  *
  * @see Status
  * @see World
- * @see CompostMove
+ * @see CompositeMove
  */
 public interface Move extends Serializable {
 

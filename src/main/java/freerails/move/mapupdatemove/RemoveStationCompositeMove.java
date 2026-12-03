@@ -18,13 +18,14 @@
 
 package freerails.move.mapupdatemove;
 
+import freerails.model.operations.StationRemoval;
 import freerails.model.station.Station;
 import freerails.model.train.Train;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.move.CompositeMove;
+import freerails.move.ContainerMove;
 import freerails.move.Move;
 import freerails.move.RemoveStationMove;
 import freerails.move.Status;
@@ -37,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -50,11 +52,12 @@ import java.util.Optional;
  * location, and every train of the owner that stops at the station gets exactly the
  * schedule without those stops, with no other change.
  */
-public class RemoveStationCompositeMove extends CompositeMove implements TrackMove {
+public final class RemoveStationCompositeMove implements ContainerMove, TrackMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
+    private final List<Move> moves;
     private final ChangeTrackPieceMove trackChange;
     private final RemoveStationMove stationRemoval;
     private final List<UpdateTrainMove> scheduleUpdates;
@@ -70,7 +73,7 @@ public class RemoveStationCompositeMove extends CompositeMove implements TrackMo
     public RemoveStationCompositeMove(@NotNull ChangeTrackPieceMove trackChange,
                                       @NotNull RemoveStationMove stationRemoval,
                                       @NotNull List<UpdateTrainMove> scheduleUpdates) {
-        super(components(trackChange, stationRemoval, scheduleUpdates));
+        moves = components(trackChange, stationRemoval, scheduleUpdates);
         this.trackChange = trackChange;
         this.stationRemoval = stationRemoval;
         this.scheduleUpdates = List.copyOf(scheduleUpdates);
@@ -91,6 +94,17 @@ public class RemoveStationCompositeMove extends CompositeMove implements TrackMo
         moves.add(Objects.requireNonNull(trackChange));
         moves.add(Objects.requireNonNull(stationRemoval));
         moves.addAll(scheduleUpdates);
+        return List.copyOf(moves);
+    }
+
+    /**
+     * Returns the track change, the station removal, and the schedule updates, in application order.
+     *
+     * @return the immutable list of component moves
+     */
+    @NotNull
+    @Override
+    public List<Move> getMoves() {
         return moves;
     }
 
@@ -172,15 +186,16 @@ public class RemoveStationCompositeMove extends CompositeMove implements TrackMo
             }
         }
 
+        Map<Integer, ScheduleState> expectedSchedules = StationRemoval.updatedSchedules(world, owner, stationId);
         for (Train train : world.getTrains(owner)) {
             UpdateTrainMove update = updatesByTrainId.remove(train.getId());
-            if (!train.getSchedule().stopsAtStation(stationId)) {
+            ScheduleState expected = expectedSchedules.get(train.getId());
+            if (expected == null) {
                 if (update != null) {
                     return Status.fail("A station removal may only update trains that stop at the station.");
                 }
                 continue;
             }
-            ScheduleState expected = new ScheduleState(train.getSchedule()).removeAllStopsAtStation(stationId);
             if (update == null || !expected.equals(update.getSchedule())) {
                 return Status.fail("A station removal must remove the station from every schedule that stops at it.");
             }
@@ -204,5 +219,39 @@ public class RemoveStationCompositeMove extends CompositeMove implements TrackMo
         for (UpdateTrainMove update : scheduleUpdates) {
             update.apply(world);
         }
+    }
+
+    /**
+     * Returns whether this object is equal to the specified object.
+     *
+     * @param obj the object to compare with this object
+     * @return true if this object is equal to the specified object, otherwise false
+     */
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        return obj instanceof RemoveStationCompositeMove other && moves.equals(other.moves);
+    }
+
+    /**
+     * Returns a hash code for this object.
+     *
+     * @return the hash code for this object
+     */
+    @Override
+    public int hashCode() {
+        return moves.hashCode();
+    }
+
+    /**
+     * Returns a string representation of this object.
+     *
+     * @return the string
+     */
+    @Override
+    public String toString() {
+        return moves.stream().map(Move::toString).collect(Collectors.joining(", "));
     }
 }

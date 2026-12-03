@@ -16,9 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
 package freerails.move;
 
 import freerails.util.collections.CollectionUtils;
@@ -28,15 +25,15 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
- * This Move may be subclassed to create a move composed of a number of
- * component Moves where atomicity or application order matters. Component moves
- * are validated against the original world and then applied in the supplied
- * order. This class defines methods which may not be subclassed; all changes
- * must be encapsulated as sub-moves of this move.
+ * A move composed of a number of component moves that are applied as one action.
+ * Component moves are validated against the original world and then applied in the
+ * supplied order. An action whose components must also be validated together gets its
+ * own {@link ContainerMove} implementation instead.
  */
-public class CompositeMove implements ContainerMove {
+public final class CompositeMove implements ContainerMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -71,7 +68,7 @@ public class CompositeMove implements ContainerMove {
      * @param i the zero-based position of the move
      * @return the move at the specified position
      */
-    public final Move getMove(int i) {
+    public Move getMove(int i) {
         return moves.get(i);
     }
 
@@ -92,7 +89,7 @@ public class CompositeMove implements ContainerMove {
      */
     @NotNull
     @Override
-    public final List<Move> getMoves() {
+    public List<Move> getMoves() {
         return moves;
     }
 
@@ -111,8 +108,7 @@ public class CompositeMove implements ContainerMove {
                 return status;
             }
         }
-
-        return compositeTest(world);
+        return Status.OK;
     }
 
     /**
@@ -134,32 +130,12 @@ public class CompositeMove implements ContainerMove {
     }
 
     /**
-     * Subclasses may override this method to perform tests which pass or fail
-     * depending on the combination of moves making up this composite move.
-     * <p>
-     * They run on every world the move is checked against, including read-only
-     * views, so they must only read it.
-     *
-     * @param world the world used for combination-specific checks
-     * @return a status describing whether the composite move passes those checks
-     */
-    public Status compositeTest(UnmodifiableWorld world) {
-        return Status.OK;
-    }
-
-    /**
      * Returns a string representation of this object.
      *
      * @return the string
      */
     @Override
-    public final String toString() {
-        StringBuilder s = new StringBuilder();
-
-        for (int i = 0; i < moves.size(); i++) {
-            s.append(moves.get(i).toString()).append(i > 0 ? ", " : "");
-        }
-
-        return s.toString();
+    public String toString() {
+        return moves.stream().map(Move::toString).collect(Collectors.joining(", "));
     }
 }
