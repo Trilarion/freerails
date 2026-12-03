@@ -20,6 +20,7 @@ package freerails.model.citygrowth;
 
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
+import freerails.model.track.TrackPiece;
 import freerails.model.world.TerrainTile;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
@@ -31,8 +32,8 @@ import java.util.*;
 import java.util.function.BiConsumer;
 
 /**
- * Collects the terrain tiles and station count in a city area, then writes
- * tile changes back to the world.
+ * Collects the terrain tiles and station count in a city area, adds tiles to it, and can write
+ * the tiles back to the world.
  */
 public class CityModel {
 
@@ -41,37 +42,54 @@ public class CityModel {
     private final List<Terrain> industriesNotAtCity = new ArrayList<>();
     private final Map<IntPoint2D, Integer> resourceCityTiles = new HashMap<>();
     private final List<IntPoint2D> clearTiles = new ArrayList<>();
+    private final Map<IntPoint2D, TrackPiece> trackOnClearTiles = new HashMap<>();
+    private final Map<IntPoint2D, Integer> addedTiles = new LinkedHashMap<>();
     private int stations = 0;
 
     /**
      * Replaces a randomly selected available clear tile with the specified
-     * urban, industry, or resource terrain type.
+     * urban, industry, or resource terrain type. A clear tile with track is only
+     * available if the track may stay on the new terrain. Nothing is added if no
+     * clear tile is available.
      *
      * @param terrainType terrain definition to place
+     * @param random the source of the random choice of the tile
      * @throws IllegalArgumentException if the terrain is a country type
      */
-    public void addTile(Terrain terrainType) {
-        Random rand = new Random();
-
-        // Pick a spot at random at which to place the tile.
-        if (!getClearTiles().isEmpty()) {
-            int tilePos = rand.nextInt(getClearTiles().size());
-            IntPoint2D p = getClearTiles().remove(tilePos);
-
-            switch (terrainType.getCategory()) {
-                case URBAN:
-                    getUrbanCityTiles().put(p, terrainType.getId());
-                    break;
-                case INDUSTRY:
-                    getIndustryCityTiles().put(p, terrainType.getId());
-                    getIndustriesNotAtCity().remove(terrainType);
-                    break;
-                case COUNTRY:
-                    throw new IllegalArgumentException("call remove(.) to replace a city tile with a country tile!");
-                case RESOURCE:
-                    getResourceCityTiles().put(p, terrainType.getId());
-                    break;
+    public void addTile(Terrain terrainType, Random random) {
+        TerrainCategory category = terrainType.getCategory();
+        if (category == TerrainCategory.COUNTRY) {
+            throw new IllegalArgumentException("call remove(.) to replace a city tile with a country tile!");
+        }
+        List<IntPoint2D> available = new ArrayList<>();
+        for (IntPoint2D location : clearTiles) {
+            // The same rule as PlacementRules.checkTerrainChange: the track must suit the new terrain.
+            TrackPiece track = trackOnClearTiles.get(location);
+            if (track == null || track.trackType().canBuildOnThisTerrainType(category)) {
+                available.add(location);
             }
+        }
+        if (available.isEmpty()) {
+            return;
+        }
+        // Pick a spot at random at which to place the tile.
+        IntPoint2D p = available.get(random.nextInt(available.size()));
+        clearTiles.remove(p);
+        addedTiles.put(p, terrainType.getId());
+
+        switch (category) {
+            case URBAN:
+                urbanCityTiles.put(p, terrainType.getId());
+                break;
+            case INDUSTRY:
+                industryCityTiles.put(p, terrainType.getId());
+                industriesNotAtCity.remove(terrainType);
+                break;
+            case RESOURCE:
+                resourceCityTiles.put(p, terrainType.getId());
+                break;
+            default:
+                break;
         }
     }
 
@@ -83,18 +101,33 @@ public class CityModel {
      * @param cityID identifier of the city whose area is analyzed
      */
     public void loadFromMap(UnmodifiableWorld world, int cityID) {
+        loadFromMap(world, cityID, Map.of());
+    }
+
+    /**
+     * Rebuilds the model's tile collections from the clipped 7-by-7 area around
+     * a city and counts stations there, as if the planned terrain changes had
+     * already been made.
+     *
+     * @param world world supplying map, city, and terrain data
+     * @param cityID identifier of the city whose area is analyzed
+     * @param plannedTerrain terrain identifiers by location that replace the world's terrain
+     */
+    public void loadFromMap(UnmodifiableWorld world, int cityID, Map<IntPoint2D, Integer> plannedTerrain) {
         // Reset lists of tiles.
-        getUrbanCityTiles().clear();
-        getIndustryCityTiles().clear();
-        getClearTiles().clear();
-        getResourceCityTiles().clear();
+        urbanCityTiles.clear();
+        industryCityTiles.clear();
+        clearTiles.clear();
+        trackOnClearTiles.clear();
+        resourceCityTiles.clear();
+        addedTiles.clear();
 
         // Set up the list of industries not at the city.
-        getIndustriesNotAtCity().clear();
+        industriesNotAtCity.clear();
 
         for (Terrain terrainType : world.getTerrains()) {
             if (terrainType.getCategory().equals(TerrainCategory.INDUSTRY)) {
-                getIndustriesNotAtCity().add(terrainType);
+                industriesNotAtCity.add(terrainType);
             }
         }
 
@@ -111,30 +144,33 @@ public class CityModel {
         // Count tile types.
         for (int x = cityArea.x(); x < cityArea.x() + cityArea.width(); x++) {
             for (int y = cityArea.y(); y < cityArea.y() + cityArea.height(); y++) {
-                TerrainTile tile = world.getTile(new IntPoint2D(x, y));
+                IntPoint2D location = new IntPoint2D(x, y);
+                TerrainTile tile = world.getTile(location);
 
                 // Count the number of stations at the city.
                 if (tile.trackPiece() != null && tile.trackPiece().trackType().isStation()) {
                     stations++;
                 }
 
-                int terrainTypeId = tile.terrainTypeId();
+                int terrainTypeId = plannedTerrain.getOrDefault(location, tile.terrainTypeId());
                 Terrain type = world.getTerrain(terrainTypeId);
 
-                IntPoint2D location = new IntPoint2D(x, y);
                 switch (type.getCategory()) {
                     case URBAN:
-                        getUrbanCityTiles().put(location, type.getId());
+                        urbanCityTiles.put(location, type.getId());
                         break;
                     case INDUSTRY:
-                        getIndustryCityTiles().put(location, type.getId());
-                        getIndustriesNotAtCity().remove(type);
+                        industryCityTiles.put(location, type.getId());
+                        industriesNotAtCity.remove(type);
                         break;
                     case COUNTRY:
-                        getClearTiles().add(location);
+                        clearTiles.add(location);
+                        if (tile.trackPiece() != null) {
+                            trackOnClearTiles.put(location, tile.trackPiece());
+                        }
                         break;
                     case RESOURCE:
-                        getResourceCityTiles().put(location, type.getId());
+                        resourceCityTiles.put(location, type.getId());
                         break;
                 }
             }
@@ -153,9 +189,18 @@ public class CityModel {
             terrainTile = new TerrainTile(terrainTypeId, terrainTile.trackPiece());
             world.setTile(location, terrainTile);
         };
-        getUrbanCityTiles().forEach(f);
-        getIndustryCityTiles().forEach(f);
-        getResourceCityTiles().forEach(f);
+        urbanCityTiles.forEach(f);
+        industryCityTiles.forEach(f);
+        resourceCityTiles.forEach(f);
+    }
+
+    /**
+     * Returns the tiles added since the model was loaded, in the order they were added.
+     *
+     * @return the added tile locations mapped to their terrain identifiers
+     */
+    public Map<IntPoint2D, Integer> getAddedTiles() {
+        return Collections.unmodifiableMap(addedTiles);
     }
 
     /**

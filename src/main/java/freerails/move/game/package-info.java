@@ -17,8 +17,9 @@
  */
 
 /**
- * Moves that change game-wide state: the players, the clock, the game speed, and
- * city growth. Only the server or the host makes them; ordinary players never do.
+ * Moves that change game-wide state: the players, the clock, and the game
+ * speed. Only the server or the host makes them; ordinary players never do. City growth is
+ * made of tile changes, not of a move here.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

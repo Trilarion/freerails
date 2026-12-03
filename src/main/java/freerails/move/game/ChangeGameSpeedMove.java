@@ -35,21 +35,10 @@ import java.io.Serial;
  * @param player the player changing the speed
  * @param speed the simulation speed to set
  */
-public record ChangeGameSpeedMove(Player player, Speed speed) implements ClientMove {
+public record ChangeGameSpeedMove(@NotNull Player player, @NotNull Speed speed) implements ClientMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
-
-    /**
-     * Creates a change game speed move from the supplied values.
-     *
-     * @param player the player changing the speed
-     * @param speed the speed
-     */
-    public ChangeGameSpeedMove(@NotNull Player player, @NotNull Speed speed) {
-        this.player = player;
-        this.speed = speed;
-    }
 
     /**
      * @param player the player the move acts for

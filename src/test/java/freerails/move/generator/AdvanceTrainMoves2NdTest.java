@@ -57,9 +57,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Unit test for AdvanceTrainMoveGenerator, tests stopping at stations.
+ * Unit test for AdvanceTrainMoves, tests stopping at stations.
  */
-public class AdvanceTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
+public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
 
     private Player player;
     private IntPoint2D station1Location;
@@ -207,8 +207,8 @@ public class AdvanceTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
      */
     private TrainMotion moveTrain() {
         incrementTime(world, player);
-        AdvanceTrainMoveGenerator generator = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        Move move = generator.generate(world);
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
@@ -508,12 +508,12 @@ public class AdvanceTrainMoveGenerator2NdTest extends AbstractMoveTestCase {
     }
 
     /**
-     * Verifies that the train move generator can generate an applicable move when an update is due.
+     * Verifies that the train moves can create an applicable move when an update is due.
      */
     public void testCanGenerateMove() {
-        AdvanceTrainMoveGenerator generator = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
         assertTrue(TrainMovement.isUpdateDue(world, player, 0));
-        Move move = generator.generate(world);
+        Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);

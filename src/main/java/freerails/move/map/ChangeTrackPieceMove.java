@@ -59,24 +59,6 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
     }
 
     /**
-     * Returns the track piece that was present before this move.
-     *
-     * @return the previous track piece, or {@code null} if the tile had no track
-     */
-    public TrackPiece getOldTrackPiece() {
-        return trackPieceBefore;
-    }
-
-    /**
-     * Returns the track piece this move will place.
-     *
-     * @return the new track piece, or {@code null} if the move removes track
-     */
-    public TrackPiece getNewTrackPiece() {
-        return trackPieceAfter;
-    }
-
-    /**
      * Checks whether this move can be applied to the supplied world. On its own,
      * this move must not remove station track: the station has to be removed in
      * the same action, which {@link DemolishStationMove} does.

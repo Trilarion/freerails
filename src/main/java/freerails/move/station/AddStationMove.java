@@ -88,8 +88,6 @@ public class AddStationMove implements Move {
     @NotNull
     @Override
     public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
-        // need to check that there is not another station close by
-
         // check if station with id is already existing
         if (IdentifiableUtils.containsId(station.getId(), world.getStations(player))) {
             return MoveStatus.fail("Station with id already existing");

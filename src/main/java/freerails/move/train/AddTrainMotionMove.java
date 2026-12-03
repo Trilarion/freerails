@@ -28,8 +28,6 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Objects;
-
 /**
  * Appends the next motion to a train's timeline of motions; this is the move
  * that moves trains.
@@ -40,51 +38,12 @@ import java.util.Objects;
  * moving a train means appending its next motion. Effects of a station stop,
  * such as cargo transfer and consist changes, are separate moves that are
  * combined with this one in a {@link CompositeMove}.
+ *
+ * @param player  owner of the train
+ * @param trainId identifier of the train
+ * @param motion  motion to append
  */
-public record AddTrainMotionMove(Player player, int trainId, TrainMotion motion) implements Move {
-
-    /**
-     * Creates a move that appends the supplied motion to a train.
-     *
-     * @param player   owner of the train
-     * @param trainId  identifier of the train
-     * @param motion   motion to append
-     */
-    public AddTrainMotionMove(@NotNull Player player, int trainId, @NotNull TrainMotion motion) {
-        this.player = player;
-        this.trainId = trainId;
-        this.motion = motion;
-    }
-
-    /**
-     * Returns the owner of the train.
-     *
-     * @return the player who owns the train
-     */
-    @Override
-    public @NotNull Player player() {
-        return player;
-    }
-
-    /**
-     * Returns the identifier of the train.
-     *
-     * @return the train identifier
-     */
-    @Override
-    public int trainId() {
-        return trainId;
-    }
-
-    /**
-     * Returns the motion appended to the train.
-     *
-     * @return the motion
-     */
-    @Override
-    public @NotNull TrainMotion motion() {
-        return motion;
-    }
+public record AddTrainMotionMove(@NotNull Player player, int trainId, @NotNull TrainMotion motion) implements Move {
 
     /**
      * Checks whether this move can be applied to the supplied world, which
@@ -112,21 +71,5 @@ public record AddTrainMotionMove(Player player, int trainId, TrainMotion motion)
         world.addActivity(player, trainId, motion);
     }
 
-    /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof AddTrainMotionMove(Player player1, int id, TrainMotion motion1))) {
-            return false;
-        }
-        return Objects.equals(player, player1) && trainId == id && Objects.equals(motion, motion1);
-    }
 
 }

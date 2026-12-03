@@ -43,8 +43,8 @@ public class MovePrecommitterTest extends TestCase {
 
         precommitter.fromServer(MoveGeneratorReply.OK);
 
-        assertTrue(precommitter.uncommitted.isEmpty());
-        assertTrue(precommitter.precommitted.isEmpty());
+        assertTrue(precommitter.uncommitted().isEmpty());
+        assertTrue(precommitter.precommitted().isEmpty());
     }
 
     /**
@@ -55,8 +55,8 @@ public class MovePrecommitterTest extends TestCase {
 
         precommitter.fromServer(MoveStatus.fail("rejected"));
 
-        assertTrue(precommitter.uncommitted.isEmpty());
-        assertTrue(precommitter.precommitted.isEmpty());
+        assertTrue(precommitter.uncommitted().isEmpty());
+        assertTrue(precommitter.precommitted().isEmpty());
     }
 
     /**
@@ -68,7 +68,7 @@ public class MovePrecommitterTest extends TestCase {
 
         precommitter.fromServer(MoveStatus.fail("rejected"));
 
-        assertTrue(precommitter.precommitted.isEmpty());
+        assertTrue(precommitter.precommitted().isEmpty());
     }
 
     /**
@@ -85,8 +85,8 @@ public class MovePrecommitterTest extends TestCase {
 
         assertEquals(0, failing.applied);
         assertEquals(0, later.applied);
-        assertTrue(precommitter.blocked);
-        assertEquals(2, precommitter.uncommitted.size());
+        assertTrue(precommitter.isBlocked());
+        assertEquals(2, precommitter.uncommitted().size());
     }
 
     /**
@@ -100,8 +100,8 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.fromServer(MoveGeneratorReply.OK);
 
         assertEquals(1, move.applied);
-        assertTrue(precommitter.uncommitted.isEmpty());
-        assertTrue(precommitter.precommitted.isEmpty());
+        assertTrue(precommitter.uncommitted().isEmpty());
+        assertTrue(precommitter.precommitted().isEmpty());
     }
 
     /**
@@ -119,9 +119,9 @@ public class MovePrecommitterTest extends TestCase {
 
         assertEquals(0, failing.applied);
         assertEquals(1, later.applied);
-        assertFalse(precommitter.blocked);
-        assertTrue(precommitter.uncommitted.isEmpty());
-        assertEquals(1, precommitter.precommitted.size());
+        assertFalse(precommitter.isBlocked());
+        assertTrue(precommitter.uncommitted().isEmpty());
+        assertEquals(1, precommitter.precommitted().size());
     }
 
     /**
@@ -137,8 +137,8 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.fromServer(MoveGeneratorReply.OK);
 
         assertEquals(1, move.applied);
-        assertTrue(precommitter.uncommitted.isEmpty());
-        assertTrue(precommitter.precommitted.isEmpty());
+        assertTrue(precommitter.uncommitted().isEmpty());
+        assertTrue(precommitter.precommitted().isEmpty());
     }
 
     /**
@@ -153,8 +153,8 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.fromServer(MoveGeneratorReply.OK);
 
         assertEquals(0, move.applied);
-        assertTrue(precommitter.uncommitted.isEmpty());
-        assertTrue(precommitter.precommitted.isEmpty());
+        assertTrue(precommitter.uncommitted().isEmpty());
+        assertTrue(precommitter.precommitted().isEmpty());
         assertTrue("The server applied a move the client could not.", precommitter.isOutOfSync());
     }
 
@@ -231,11 +231,11 @@ public class MovePrecommitterTest extends TestCase {
         MovePrecommitter next = precommitter.carryOverTo(null);
 
         assertFalse(next.isOutOfSync());
-        assertTrue(next.uncommitted.isEmpty());
-        assertEquals(3, next.precommitted.size());
-        assertSame(generator, ((Pair<?, ?>) next.precommitted.get(0)).a());
-        assertSame(blocked, next.precommitted.get(1));
-        assertSame(last, next.precommitted.get(2));
+        assertTrue(next.uncommitted().isEmpty());
+        assertEquals(3, next.precommitted().size());
+        assertSame(generator, ((Pair<?, ?>) next.precommitted().get(0)).a());
+        assertSame(blocked, next.precommitted().get(1));
+        assertSame(last, next.precommitted().get(2));
         assertEquals(1, first.applied);
         assertEquals(2, generated.applied);
         assertEquals(1, blocked.applied);
@@ -245,8 +245,8 @@ public class MovePrecommitterTest extends TestCase {
         next.fromServer(MoveStatus.OK);
         next.fromServer(MoveStatus.OK);
 
-        assertTrue(next.precommitted.isEmpty());
-        assertTrue(next.uncommitted.isEmpty());
+        assertTrue(next.precommitted().isEmpty());
+        assertTrue(next.uncommitted().isEmpty());
         assertFalse(next.isOutOfSync());
     }
 

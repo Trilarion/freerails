@@ -24,17 +24,17 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * Records the success or failure of an attempt to execute a move.
+ * The server's reply to a move generator a client sent: whether the generated move was applied.
  */
 public class MoveGeneratorReply implements Serializable {
 
     public static final MoveGeneratorReply OK = new MoveGeneratorReply(MoveStatus.OK);
     @Serial
     private static final long serialVersionUID = 1L;
-    public final MoveStatus status;
+    private final MoveStatus status;
 
     /**
-     * Creates a try move status from the supplied values.
+     * Creates a reply with the status of the generated move.
      *
      * @param status the status
      */
@@ -43,22 +43,25 @@ public class MoveGeneratorReply implements Serializable {
     }
 
     /**
-     * @param reason the explanation for the failed move attempt
-     * @return a failed move status containing the supplied reason
+     * Returns the reply for the status of the generated move.
+     *
+     * @param status the status of the generated move
+     * @return the reply, {@link #OK} if the move was applied
      */
-    public static MoveGeneratorReply failed(String reason) {
-        return new MoveGeneratorReply(MoveStatus.fail(reason));
-    }
-
-    /**
-     * @param status the move status to convert to a serializable result
-     * @return a serializable representation of the supplied move status
-     */
-    public static Serializable of(MoveStatus status) {
+    public static MoveGeneratorReply of(MoveStatus status) {
         if (status.isSuccess()) {
             return OK;
         }
         return new MoveGeneratorReply(status);
+    }
+
+    /**
+     * Returns the status of the generated move.
+     *
+     * @return the status
+     */
+    public MoveStatus status() {
+        return status;
     }
 
     /**

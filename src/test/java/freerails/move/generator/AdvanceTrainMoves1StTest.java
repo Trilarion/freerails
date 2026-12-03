@@ -52,9 +52,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Test for AdvanceTrainMoveGenerator, tests moving round a loop of track.
+ * Test for AdvanceTrainMoves, tests moving round a loop of track.
  */
-public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
+public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
 
     private Player player;
     private int validEngineId;
@@ -141,8 +141,8 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
      * Tests move behavior.
      */
     public void testMove() {
-        AdvanceTrainMoveGenerator generator = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        Move move = generator.generate(world);
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        Move move = generator.createMove(world);
         assertNotNull(move);
         assertSurvivesSerialisation(move);
     }
@@ -169,11 +169,11 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
         assertEquals(6, y);
         assertEquals(TileTransition.SOUTH_WEST, tilePosition.getFacingTo());
 
-        AdvanceTrainMoveGenerator moveTrain = new AdvanceTrainMoveGenerator(0, player,  new OccupiedTracks(player, world));
+        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player,  new OccupiedTracks(player, world));
 
         assertEquals(TileTransition.NORTH_EAST, TrainMovement.nextStep(world, player, 0));
 
-        move = moveTrain.generate(world);
+        move = moveTrain.createMove(world);
         status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
@@ -198,8 +198,8 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
 
         assertEquals(TileTransition.EAST, TrainMovement.nextStep(world, player, 0));
 
-        AdvanceTrainMoveGenerator2NdTest.incrementTime(world, player);
-        move = moveTrain.generate(world);
+        AdvanceTrainMoves2NdTest.incrementTime(world, player);
+        move = moveTrain.createMove(world);
         status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
@@ -216,8 +216,8 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
 
         assertEquals(TileTransition.SOUTH_EAST, TrainMovement.nextStep(world, player, 0));
 
-        AdvanceTrainMoveGenerator2NdTest.incrementTime(world, player);
-        move = moveTrain.generate(world);
+        AdvanceTrainMoves2NdTest.incrementTime(world, player);
+        move = moveTrain.createMove(world);
 
         status = move.applicable(world);
         assertTrue(status.isSuccess());
@@ -262,28 +262,28 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
     public void testMovingRoundLoop() {
         setupLoopOfTrack();
 
-        AdvanceTrainMoveGenerator moveTrain = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        Move move = moveTrain.generate(world);
+        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        Move move = moveTrain.createMove(world);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
     }
 
     /**
-     * Tests that the generator's motion fidelity selects the speed profile of the motion it adds.
+     * Tests that the motion fidelity selects the speed profile of the motion it adds.
      */
     public void testMotionFidelityChoosesSpeedProfile() {
-        assertGeneratedMotionUsesProfile(AdvanceTrainMoveGenerator.MotionFidelity.CONSTANT_SPEED, false);
-        assertGeneratedMotionUsesProfile(AdvanceTrainMoveGenerator.MotionFidelity.DETAILED_ACCELERATION, true);
+        assertGeneratedMotionUsesProfile(AdvanceTrainMoves.MotionFidelity.CONSTANT_SPEED, false);
+        assertGeneratedMotionUsesProfile(AdvanceTrainMoves.MotionFidelity.DETAILED_ACCELERATION, true);
     }
 
     /**
      * Generates and applies one train move on a fresh loop of track and checks that the added
      * motion continues with the speed profile of the given acceleration mode, and not the other.
      *
-     * @param fidelity motion fidelity of the generator
+     * @param fidelity motion fidelity of the train moves
      * @param detailedAcceleration the acceleration mode the fidelity should select
      */
-    private void assertGeneratedMotionUsesProfile(AdvanceTrainMoveGenerator.MotionFidelity fidelity,
+    private void assertGeneratedMotionUsesProfile(AdvanceTrainMoves.MotionFidelity fidelity,
                                                   boolean detailedAcceleration) {
         setupLoopOfTrack();
         TrainMotion before = world.getTrain(player, 0).getLastMotion();
@@ -294,9 +294,9 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
                 TrainMovement.nextSegmentMotion(world, player, 0, step, !detailedAcceleration));
         assertFalse("the two speed profiles must differ for this test", expected.equals(other));
 
-        AdvanceTrainMoveGenerator generator = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world),
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world),
                 fidelity);
-        Move move = generator.generate(world);
+        Move move = generator.createMove(world);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
 
@@ -309,8 +309,8 @@ public class AdvanceTrainMoveGenerator1StTest extends AbstractMoveTestCase {
     public void testGetTiles() {
         setupLoopOfTrack();
 
-        AdvanceTrainMoveGenerator moveTrain = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world));
-        Move move = moveTrain.generate(world);
+        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        Move move = moveTrain.createMove(world);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
 

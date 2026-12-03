@@ -19,7 +19,7 @@
 package freerails.model.citygrowth;
 
 import freerails.model.terrain.Terrain;
-import freerails.model.world.World;
+import freerails.model.world.UnmodifiableWorld;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +41,7 @@ final class CityTilePositioner {
      * @param world the world whose state is used or updated
      * @param random the random
      */
-    CityTilePositioner(World world, Random random) {
+    CityTilePositioner(UnmodifiableWorld world, Random random) {
         this.random = random;
 
         for (Terrain terrainType : world.getTerrains()) {
@@ -66,7 +66,7 @@ final class CityTilePositioner {
      */
     void addResourceTile(CityModel city) {
         int tileTypeNo = random.nextInt(resourceTerrainTypes.size());
-        city.addTile(resourceTerrainTypes.get(tileTypeNo));
+        city.addTile(resourceTerrainTypes.get(tileTypeNo), random);
     }
 
     /**
@@ -78,7 +78,7 @@ final class CityTilePositioner {
         List<Terrain> availableIndustries = city.getIndustriesNotAtCity();
         if (!availableIndustries.isEmpty()) {
             int tileTypeNo = random.nextInt(availableIndustries.size());
-            city.addTile(availableIndustries.get(tileTypeNo));
+            city.addTile(availableIndustries.get(tileTypeNo), random);
         }
     }
 
@@ -89,6 +89,6 @@ final class CityTilePositioner {
      */
     void addUrbanTile(CityModel city) {
         int tileTypeNo = random.nextInt(urbanTerrainTypes.size());
-        city.addTile(urbanTerrainTypes.get(tileTypeNo));
+        city.addTile(urbanTerrainTypes.get(tileTypeNo), random);
     }
 }

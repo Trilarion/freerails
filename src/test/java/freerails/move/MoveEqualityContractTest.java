@@ -53,7 +53,6 @@ import freerails.move.game.AdvanceClockMove;
 import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.game.ChangeGameSpeedMove;
 import freerails.move.station.ChangeEngineShopProductionMove;
-import freerails.move.game.GrowCitiesMove;
 import freerails.move.station.RemoveStationMove;
 import freerails.move.finance.RequireFundsMove;
 import freerails.move.map.RequireTrackConnectionMove;
@@ -254,10 +253,10 @@ public class MoveEqualityContractTest extends TestCase {
 
         Move speedSlow = new ChangeGameSpeedMove(PLAYER, Speed.SLOW);
         Move speedFast = new ChangeGameSpeedMove(PLAYER, Speed.FAST);
-        assertEqualMoves(new CompositeMove(List.of(speedSlow, new GrowCitiesMove())),
-                new CompositeMove(List.of(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new GrowCitiesMove())));
-        assertDifferentMoves(new CompositeMove(List.of(speedSlow, new GrowCitiesMove())),
-                new CompositeMove(List.of(speedFast, new GrowCitiesMove())));
+        assertEqualMoves(new CompositeMove(List.of(speedSlow, new AdvanceClockMove(PLAYER))),
+                new CompositeMove(List.of(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new AdvanceClockMove(PLAYER))));
+        assertDifferentMoves(new CompositeMove(List.of(speedSlow, new AdvanceClockMove(PLAYER))),
+                new CompositeMove(List.of(speedFast, new AdvanceClockMove(PLAYER))));
 
         IntPoint2D from = new IntPoint2D(2, 3);
         IntPoint2D to = new IntPoint2D(3, 3);
@@ -276,8 +275,6 @@ public class MoveEqualityContractTest extends TestCase {
         assertEqualMoves(removeComposite, new DemolishStationMove(
                 new ChangeTrackPieceMove(PLAYER, null, TRACK_A, new IntPoint2D(2, 3)), new RemoveStationMove(PLAYER, 10),
                 List.of()));
-
-        assertEqualMoves(new GrowCitiesMove(), new GrowCitiesMove());
     }
 
     /**

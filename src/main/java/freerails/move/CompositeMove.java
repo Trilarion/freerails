@@ -109,16 +109,6 @@ public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove 
     }
 
     /**
-     * Returns the move at the specified position in this composite move.
-     *
-     * @param i the zero-based position of the move
-     * @return the move at the specified position
-     */
-    public Move getMove(int i) {
-        return moves.get(i);
-    }
-
-    /**
      * Checks whether this move can be applied to the supplied world.
      *
      * @param world the world whose state is used or updated

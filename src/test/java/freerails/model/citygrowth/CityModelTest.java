@@ -21,22 +21,23 @@ package freerails.model.citygrowth;
 import freerails.model.world.TerrainTile;
 import freerails.model.city.City;
 import freerails.model.economy.Money;
+import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
-import freerails.move.game.GrowCitiesMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
-import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
 import java.io.IOException;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
 import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Tests city tile loading and lifecycle operations.
@@ -86,44 +87,126 @@ public class CityModelTest extends TestCase {
     }
 
     /**
-     * Tests growth does not add tiles without station behavior.
-     * @throws IOException if the test growth does not add tiles without station operation fails.
+     * Tests that a city without a station does not grow.
+     * @throws IOException if the test world cannot be created.
      */
     public void testGrowthDoesNotAddTilesWithoutStation() throws IOException {
         World world = worldWithClearCity();
 
-        new CityGrowth(world).growCities();
-
-        CityModel cityModel = new CityModel();
-        cityModel.loadFromMap(world, 1);
-        assertEquals(0, cityModel.getUrbanCityTiles().size());
-        assertEquals(0, cityModel.getIndustryCityTiles().size());
-        assertEquals(0, cityModel.getResourceCityTiles().size());
+        for (int seed = 0; seed < 20; seed++) {
+            assertTrue(new CityGrowth(world, new Random(seed)).plan().isEmpty());
+        }
     }
 
     /**
-     * Tests grow cities move does not grow when disabled behavior.
-     * @throws IOException if the test grow cities move does not grow when disabled operation fails.
+     * Tests that planning the growth does not change the world and that the same seed gives the
+     * same plan.
+     * @throws IOException if the test world cannot be created.
      */
-    public void testGrowCitiesMoveDoesNotGrowWhenDisabled() throws IOException {
-        World world = worldWithClearCity(false);
-        IntPoint2D cityCenter = world.getCity(1).getLocation();
-        TrackType stationType = new TrackType(100, "station", TrackCategory.STATION,
-                EnumSet.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
-                EnumSet.allOf(TerrainCategory.class), Set.of("00000001"));
-        world.setTile(cityCenter, new TerrainTile(0,
-                new TrackPiece(TrackConfiguration.getFlatInstance("00000001"), stationType, 0)));
+    public void testPlanIsDeterministicAndDoesNotChangeTheWorld() throws IOException {
+        World world = worldWithClearCity();
+        CityGrowthTestWorlds.addStation(world, world.getCity(1).getLocation());
+        Map<IntPoint2D, TerrainTile> before = tiles(world);
 
+        boolean grown = false;
+        for (int seed = 0; seed < 20; seed++) {
+            Map<IntPoint2D, Integer> plan = new CityGrowth(world, new Random(seed)).plan();
+            assertEquals(plan, new CityGrowth(world, new Random(seed)).plan());
+            assertTrue(plan.size() <= 1);
+            grown |= !plan.isEmpty();
+        }
+        assertTrue("A city with a station grows with some seed", grown);
+        assertEquals(before, tiles(world));
+    }
+
+    /**
+     * Tests that growth only picks clear tiles whose track may stay on the new terrain.
+     * @throws IOException if the test world cannot be created.
+     */
+    public void testPlanKeepsTrackOnSuitableTerrain() throws IOException {
+        World world = worldWithClearCity();
+        IntPoint2D center = world.getCity(1).getLocation();
+        coverWithCountryOnlyTrack(world);
+        CityGrowthTestWorlds.addStation(world, center);
+
+        for (int seed = 0; seed < 50; seed++) {
+            Map<IntPoint2D, Integer> plan = new CityGrowth(world, new Random(seed)).plan();
+            assertTrue(plan.isEmpty() || plan.keySet().equals(Set.of(center)));
+        }
+    }
+
+    /**
+     * Tests that cities with overlapping areas never plan the same tile.
+     * @throws IOException if the test world cannot be created.
+     */
+    public void testOverlappingCitiesDoNotPlanTheSameTile() throws IOException {
+        City first = new City(1, "New York", new IntPoint2D(5, 5));
+        City second = new City(2, "Boston", new IntPoint2D(6, 5));
+        World world = CityGrowthTestWorlds.worldWithClearCities(true, first, second);
+        IntPoint2D shared = first.getLocation();
+        coverWithCountryOnlyTrack(world);
+        CityGrowthTestWorlds.addStation(world, shared);
+
+        for (int seed = 0; seed < 50; seed++) {
+            Map<IntPoint2D, Integer> plan = new CityGrowth(world, new Random(seed)).plan();
+            assertTrue(plan.isEmpty() || plan.keySet().equals(Set.of(shared)));
+        }
+        // The second city sees the tile the first one planned as no longer clear.
+        int urbanId = terrainIdOf(world, TerrainCategory.URBAN);
         CityModel cityModel = new CityModel();
-        cityModel.loadFromMap(world, 1);
-        assertEquals(1, cityModel.getStations());
+        cityModel.loadFromMap(world, 2, Map.of(shared, urbanId));
+        assertFalse(cityModel.getClearTiles().contains(shared));
+        assertEquals(urbanId, (int) cityModel.getUrbanCityTiles().get(shared));
+    }
 
-        new GrowCitiesMove().apply(world);
+    /**
+     * Returns all tiles of the world by location.
+     * @param world the world to read.
+     * @return the tiles by location.
+     */
+    private static Map<IntPoint2D, TerrainTile> tiles(World world) {
+        Map<IntPoint2D, TerrainTile> tiles = new HashMap<>();
+        IntPoint2D mapSize = world.getMapSize();
+        for (int x = 0; x < mapSize.x(); x++) {
+            for (int y = 0; y < mapSize.y(); y++) {
+                IntPoint2D location = new IntPoint2D(x, y);
+                tiles.put(location, world.getTile(location));
+            }
+        }
+        return tiles;
+    }
 
-        cityModel.loadFromMap(world, 1);
-        assertEquals(0, cityModel.getUrbanCityTiles().size());
-        assertEquals(0, cityModel.getIndustryCityTiles().size());
-        assertEquals(0, cityModel.getResourceCityTiles().size());
+    /**
+     * Returns the identifier of a terrain type of the category.
+     * @param world the world whose terrain types are searched.
+     * @param category the terrain category.
+     * @return the identifier of the first terrain type of the category.
+     */
+    private static int terrainIdOf(World world, TerrainCategory category) {
+        for (Terrain terrain : world.getTerrains()) {
+            if (terrain.getCategory() == category) {
+                return terrain.getId();
+            }
+        }
+        throw new IllegalStateException("No terrain of category " + category);
+    }
+
+    /**
+     * Puts track that may only lie on country terrain on every tile of the map.
+     * @param world the world to change.
+     */
+    private static void coverWithCountryOnlyTrack(World world) {
+        TrackType countryOnly = new TrackType(101, "country track", TrackCategory.TRACK,
+                EnumSet.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
+                EnumSet.of(TerrainCategory.COUNTRY), Set.of("00000001"));
+        TrackPiece trackPiece = new TrackPiece(TrackConfiguration.getFlatInstance("00000001"), countryOnly, 0);
+        IntPoint2D mapSize = world.getMapSize();
+        for (int x = 0; x < mapSize.x(); x++) {
+            for (int y = 0; y < mapSize.y(); y++) {
+                IntPoint2D location = new IntPoint2D(x, y);
+                world.setTile(location, new TerrainTile(world.getTile(location).terrainTypeId(), trackPiece));
+            }
+        }
     }
 
     /**
@@ -142,28 +225,8 @@ public class CityModelTest extends TestCase {
      * @throws IOException if the world with clear city operation fails.
      */
     private World worldWithClearCity(boolean cityGrowthEnabled) throws IOException {
-        City city = new City(1,"New York", new IntPoint2D(5, 5));
-        TreeSet<City> cities = new TreeSet<>();
-        cities.add(city);
-        World template = WorldGenerator.testWorld(true, cities);
-        World world = new World.Builder()
-                .setRules(template.getRules())
-                .setTrackTypes(new TreeSet<>(template.getTrackTypes()))
-                .setTerrainTypes(new TreeSet<>(template.getTerrains()))
-                .setCargos(new TreeSet<>(template.getCargos()))
-                .setCities(cities)
-                .setMapSize(template.getMapSize())
-                .setCityGrowthEnabled(cityGrowthEnabled)
-                .build();
-        IntPoint2D mapSize = world.getMapSize();
-
-        TerrainTile tile = new TerrainTile(0);
-        for (int x = 0; x < mapSize.x(); x++) {
-            for (int y = 0; y < mapSize.y(); y++) {
-                world.setTile(new IntPoint2D(x, y), tile);
-            }
-        }
-        return world;
+        return CityGrowthTestWorlds.worldWithClearCities(cityGrowthEnabled, new City(1, "New York", new IntPoint2D(5, 5)));
     }
+
 
 }

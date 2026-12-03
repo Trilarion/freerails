@@ -400,7 +400,7 @@ public class FreerailsGameServerTest extends TestCase {
                     return status;
                 }
                 if (message instanceof MoveGeneratorReply reply) {
-                    return reply.status;
+                    return reply.status();
                 }
             }
             Thread.sleep(10);

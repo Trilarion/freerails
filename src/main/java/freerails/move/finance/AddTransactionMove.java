@@ -38,8 +38,11 @@ import java.io.Serial;
  * This {@link Move} adds a {@link Transaction} to a players bank account on the
  * {@link World} object. It does not check whether the player can afford it; combine it
  * with a {@link RequireFundsMove} for that, for example with {@link #affordable}.
+ *
+ * @param player      the player whose account receives the transaction
+ * @param transaction the financial transaction to apply
  */
-public record AddTransactionMove(Transaction transaction, Player player) implements Move {
+public record AddTransactionMove(@NotNull Player player, @NotNull Transaction transaction) implements Move {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -47,11 +50,12 @@ public record AddTransactionMove(Transaction transaction, Player player) impleme
     /**
      * Creates a transaction move.
      *
-     * @param player      the player who owns or performs the operation
+     * @param player      the player whose account receives the transaction
      * @param transaction the financial transaction to apply
      */
-    public AddTransactionMove(@NotNull Player player, @NotNull Transaction transaction) {
-        this(Objects.requireNonNull(transaction), Objects.requireNonNull(player));
+    public AddTransactionMove {
+        Objects.requireNonNull(player);
+        Objects.requireNonNull(transaction);
     }
 
     /**
@@ -69,26 +73,6 @@ public record AddTransactionMove(Transaction transaction, Player player) impleme
             return move;
         }
         return CompositeMove.of(move, new RequireFundsMove(player, Money.opposite(amount)));
-    }
-
-    /**
-     * Returns the player whose account receives the transaction.
-     *
-     * @return the player
-     */
-    @Override
-    public @NotNull Player player() {
-        return player;
-    }
-
-    /**
-     * Returns the transaction added by this move.
-     *
-     * @return the transaction
-     */
-    @Override
-    public @NotNull Transaction transaction() {
-        return transaction;
     }
 
     /**
@@ -116,19 +100,4 @@ public record AddTransactionMove(Transaction transaction, Player player) impleme
         world.addTransaction(player, transaction);
     }
 
-    /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (obj instanceof AddTransactionMove test) {
-
-            return test.player.equals(player)
-                    && test.transaction.equals(transaction);
-        }
-        return false;
-    }
 }

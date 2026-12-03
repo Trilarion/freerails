@@ -37,18 +37,19 @@ import freerails.model.operations.StationLookup;
 import freerails.move.train.AddTrainMotionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.MoveGenerator;
 
-import java.io.Serial;
 import java.util.*;
 
 /**
- * Generates moves for changes in train position and stops at stations.
+ * Creates the moves that advance a train along its route, including its stops at stations.
+ * <p>
+ * Only the server creates these moves, once per train and update. Creating a move updates the
+ * {@link OccupiedTracks} it is given: a train that has to wait for the track ahead is recorded
+ * there as stopped. This is why the moves are not created by a {@link freerails.move.MoveGenerator}
+ * that could run on the clients as well.
  */
-public class AdvanceTrainMoveGenerator implements MoveGenerator {
+public final class AdvanceTrainMoves {
 
-    @Serial
-    private static final long serialVersionUID = 1L;
     private final Player player;
     private final int trainId;
     private final OccupiedTracks occupiedTracks;
@@ -63,23 +64,25 @@ public class AdvanceTrainMoveGenerator implements MoveGenerator {
     }
 
     /**
+     * Creates the train moves with constant speed motion.
+     *
      * @param trainId the identifier of the train to advance
      * @param player the player who owns or performs the operation
      * @param occupiedTracks the track sections currently occupied by trains
      */
-    public AdvanceTrainMoveGenerator(int trainId, Player player, OccupiedTracks occupiedTracks) {
+    public AdvanceTrainMoves(int trainId, Player player, OccupiedTracks occupiedTracks) {
         this(trainId, player, occupiedTracks, MotionFidelity.CONSTANT_SPEED);
     }
 
     /**
-     * Creates a train move generator with an explicit motion fidelity.
+     * Creates the train moves with an explicit motion fidelity.
      *
      * @param trainId train identifier
      * @param player train owner
      * @param occupiedTracks track occupancy for this player
      * @param motionFidelity speed profile to use while moving
      */
-    public AdvanceTrainMoveGenerator(int trainId, Player player, OccupiedTracks occupiedTracks, MotionFidelity motionFidelity) {
+    public AdvanceTrainMoves(int trainId, Player player, OccupiedTracks occupiedTracks, MotionFidelity motionFidelity) {
         this.trainId = trainId;
         this.player = player;
         this.occupiedTracks = occupiedTracks;
@@ -87,27 +90,12 @@ public class AdvanceTrainMoveGenerator implements MoveGenerator {
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
+     * Creates the move that advances the train along its route.
      *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof AdvanceTrainMoveGenerator other)) return false;
-
-        if (trainId != other.trainId) return false;
-        return player.equals(other.player)
-                && getMotionFidelity() == other.getMotionFidelity();
-    }
-
-    /**
      * @param world the game world used by this operation
      * @return the move that advances the train along its route
      */
-    @Override
-    public Move generate(UnmodifiableWorld world) {
+    public Move createMove(UnmodifiableWorld world) {
 
         // Check that we can generate a move.
         if (!TrainMovement.isUpdateDue(world, player, trainId)) {
@@ -172,20 +160,6 @@ public class AdvanceTrainMoveGenerator implements MoveGenerator {
     }
 
     /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        int result;
-        result = trainId;
-        result = 29 * result + player.hashCode();
-        result = 29 * result + getMotionFidelity().hashCode();
-        return result;
-    }
-
-    /**
      * Creates the move that advances the train along its next track section.
      *
      * @param world the world whose state is used or updated
@@ -205,18 +179,8 @@ public class AdvanceTrainMoveGenerator implements MoveGenerator {
             occupiedTracks.stopTrain(trainId);
             return new AddTrainMotionMove(player, trainId, motion.stopAtEnd());
         }
-        boolean detailedAcceleration = getMotionFidelity() == MotionFidelity.DETAILED_ACCELERATION;
+        boolean detailedAcceleration = motionFidelity == MotionFidelity.DETAILED_ACCELERATION;
         Motion speeds = TrainMovement.nextSegmentMotion(world, player, trainId, nextVector, detailedAcceleration);
         return new AddTrainMotionMove(player, trainId, motion.continueWith(nextVector, speeds));
-    }
-
-    /**
-     * Returns the motion fidelity.
-     *
-     * @return the motion fidelity
-     */
-    private MotionFidelity getMotionFidelity() {
-        // A missing field in generators serialized by older versions means the default mode.
-        return motionFidelity == null ? MotionFidelity.CONSTANT_SPEED : motionFidelity;
     }
 }

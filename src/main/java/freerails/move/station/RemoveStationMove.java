@@ -25,40 +25,13 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Objects;
-
 /**
  * Removes the specified station from the world.
+ *
+ * @param player    the owner of the removed station
+ * @param stationId the identifier of the removed station
  */
-public record RemoveStationMove(Player player, int stationId) implements Move {
-
-    /**
-     * Creates a remove station move from the supplied values.
-     *
-     * @param player    the player
-     * @param stationId the identifier to use
-     */
-    public RemoveStationMove(@NotNull Player player, int stationId) {
-        this.player = player;
-        this.stationId = stationId;
-    }
-
-    /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof RemoveStationMove(Player player1, int id))) {
-            return false;
-        }
-        return stationId == id && Objects.equals(player, player1);
-    }
+public record RemoveStationMove(@NotNull Player player, int stationId) implements Move {
 
     /**
      * Checks whether this move can be applied to the supplied world.
@@ -73,22 +46,6 @@ public record RemoveStationMove(Player player, int stationId) implements Move {
             return MoveStatus.fail("Unknown station");
         }
         return MoveStatus.OK;
-    }
-
-    /**
-     * @return the owner of the removed station
-     */
-    @Override
-    public Player player() {
-        return player;
-    }
-
-    /**
-     * @return the identifier of the removed station
-     */
-    @Override
-    public int stationId() {
-        return stationId;
     }
 
     /**

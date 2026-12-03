@@ -37,9 +37,9 @@ import freerails.model.routing.TrackRouting;
 import junit.framework.TestCase;
 
 /**
- * Unit test for AdvanceTrainMoveGenerator, tests path finding.
+ * Unit test for AdvanceTrainMoves, tests path finding.
  */
-public class AdvanceTrainMoveGenerator3RdTest extends TestCase {
+public class AdvanceTrainMoves3RdTest extends TestCase {
 
     private final TileTransition[] line1 = {TileTransition.EAST, TileTransition.NORTH_EAST, TileTransition.EAST, TileTransition.NORTH_EAST, TileTransition.NORTH};
     private final TileTransition[] line2 = {TileTransition.WEST, TileTransition.WEST, TileTransition.SOUTH_WEST, TileTransition.SOUTH, TileTransition.SOUTH_EAST, TileTransition.EAST};

@@ -31,7 +31,9 @@ import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.io.Serializable;
+import java.util.Collections;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -53,19 +55,19 @@ public class MovePrecommitter {
      * List of moves and premoves that have been sent to the server and executed
      * on the local world object.
      */
-    public final LinkedList<Serializable> precommitted = new LinkedList<>();
+    private final LinkedList<Serializable> precommitted = new LinkedList<>();
     /**
      * List of moves and premoves that have been sent to the server but not
      * executed on the local world object.
      */
-    public final LinkedList<Serializable> uncommitted = new LinkedList<>();
+    private final LinkedList<Serializable> uncommitted = new LinkedList<>();
     private final World world;
     private final Consumer<String> rejectionListener;
     /**
      * Whether the first move on the uncommitted list failed to go through on
      * the last try.
      */
-    public boolean blocked = false;
+    private boolean blocked = false;
     private boolean outOfSync = false;
 
     /**
@@ -99,6 +101,35 @@ public class MovePrecommitter {
      */
     public boolean isOutOfSync() {
         return outOfSync;
+    }
+
+    /**
+     * Returns the moves and generators that were sent to the server and applied locally, oldest
+     * first; a generator is paired with the move it generated.
+     *
+     * @return a read-only view of the pre-committed moves
+     */
+    List<Serializable> precommitted() {
+        return Collections.unmodifiableList(precommitted);
+    }
+
+    /**
+     * Returns the moves and generators that were sent to the server but not applied locally,
+     * oldest first.
+     *
+     * @return a read-only view of the uncommitted moves
+     */
+    List<Serializable> uncommitted() {
+        return Collections.unmodifiableList(uncommitted);
+    }
+
+    /**
+     * Returns whether the first uncommitted move was not applicable on the last try.
+     *
+     * @return whether pre-committing is blocked
+     */
+    boolean isBlocked() {
+        return blocked;
     }
 
     /**
@@ -167,7 +198,7 @@ public class MovePrecommitter {
      * @param reply the server's verdict on the generated move
      */
     public void fromServer(MoveGeneratorReply reply) {
-        serverReplied(reply.status, true);
+        serverReplied(reply.status(), true);
     }
 
     /**

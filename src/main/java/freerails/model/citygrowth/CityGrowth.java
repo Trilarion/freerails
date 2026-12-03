@@ -18,43 +18,57 @@
 
 package freerails.model.citygrowth;
 
-import freerails.model.world.World;
+import freerails.model.world.UnmodifiableWorld;
 import freerails.model.city.City;
+import freerails.util.geometry.IntPoint2D;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
 
 /**
- * Applies the turn-based growth rules to cities with stations.
+ * Plans the turn-based growth of cities with stations, without changing the world.
+ * <p>
+ * The plan is the result of the random growth: the server plans it once and sends the
+ * terrain changes as moves, so that every world grows its cities the same way.
  */
 public class CityGrowth {
 
-    private final World world;
-    private final Random random = new Random();
+    private final UnmodifiableWorld world;
+    private final Random random;
     private final CityTilePositioner tilePositioner;
 
     /**
-     * Creates a city-growth service for the supplied world.
+     * Creates a city-growth planner for the supplied world.
      *
      * @param world world whose cities may grow
+     * @param random the source of the random growth choices
      */
-    public CityGrowth(World world) {
+    public CityGrowth(UnmodifiableWorld world, Random random) {
         this.world = world;
+        this.random = random;
         tilePositioner = new CityTilePositioner(world, random);
     }
 
     /**
-     * Grows cities that have at least one station and fewer than 16 developed
-     * tiles, using the configured random growth chances.
+     * Plans the growth of cities that have at least one station and fewer than 16 developed
+     * tiles, using the configured random growth chances. Each such city gains at most one
+     * tile on a clear tile of its area. Cities whose areas overlap see the tiles planned for
+     * the cities before them, so no tile is planned twice.
+     *
+     * @return the new terrain identifiers by location, in the order of the cities
      */
-    public void growCities() {
+    public Map<IntPoint2D, Integer> plan() {
         /*
          * At some stage this will be refined to take into account how much
          * cargo has been picked up and delivered and what city tiles are
          * already present.
          */
+        Map<IntPoint2D, Integer> planned = new LinkedHashMap<>();
         for (City city : world.getCities()) {
             CityModel cityModel = new CityModel();
-            cityModel.loadFromMap(world, city.getId());
+            cityModel.loadFromMap(world, city.getId(), planned);
 
             if (cityModel.getUrbanCityTiles().size() + cityModel.getIndustryCityTiles().size()
                     + cityModel.getResourceCityTiles().size() < 16 && cityModel.getStations() > 0) {
@@ -75,8 +89,9 @@ public class CityGrowth {
                     default:
                         break;
                 }
-                cityModel.writeToMap(world);
+                planned.putAll(cityModel.getAddedTiles());
             }
         }
+        return Collections.unmodifiableMap(planned);
     }
 }

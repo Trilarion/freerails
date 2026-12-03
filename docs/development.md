@@ -145,7 +145,7 @@ packages listed for it:
   (`MoveReceiver`); nothing.
 - Simple moves, each of which may use the `move` root:
   - `move.finance` (transactions and the funds check): nothing else.
-  - `move.game` (players, clock, game speed, and city growth): nothing else.
+  - `move.game` (players, clock, and game speed): nothing else.
   - `move.train` (one train: its existence, motion, consist, cargo, and schedule):
     nothing else.
   - `move.station` (stations and engine shops): nothing else.
@@ -397,6 +397,9 @@ The caller checks a move with `applicable` before it applies it, and `apply` doe
 check again: applying a move that is not applicable is a programming error. Checking
 once also keeps the rule of `CompositeMove`, whose components are checked against the
 world before the action, not against the world the earlier components have changed.
+A move holds its result: applying it must have the same effect in every world it is
+applied to. Random choices, such as how the cities grow at the end of a year, are made
+by the generator on the server, and the move only carries the resulting changes.
 
 Prefer simple moves as building blocks, and build complex effects by combining
 them in a `CompositeMove`, usually in a move generator. For example, buying a

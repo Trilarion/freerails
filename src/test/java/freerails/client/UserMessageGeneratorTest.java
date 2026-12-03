@@ -38,7 +38,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.world.World;
 import freerails.move.generator.BuildTrainMoveGenerator;
-import freerails.move.generator.AdvanceTrainMoveGenerator;
+import freerails.move.generator.AdvanceTrainMoves;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
@@ -237,7 +237,7 @@ public class UserMessageGeneratorTest extends TestCase {
             world.getClock().advanceTime();
         }
 
-        Move move = new AdvanceTrainMoveGenerator(0, player, new OccupiedTracks(player, world)).generate(world);
+        Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world)).createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);

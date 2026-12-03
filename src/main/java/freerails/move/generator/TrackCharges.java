@@ -96,7 +96,7 @@ final class TrackCharges {
      */
     private static void unpackMove(Move move, TrackCosts costs) {
         if (move instanceof ChangeTrackPieceMove trackPieceMove) {
-            costs.addChange(trackPieceMove.getOldTrackPiece(), trackPieceMove.getNewTrackPiece(),
+            costs.addChange(trackPieceMove.trackPieceBefore(), trackPieceMove.trackPieceAfter(),
                     trackPieceMove.location());
         } else if (move instanceof ContainerMove container) {
             // Containers may contain other containers, so walk the nested structure recursively.
