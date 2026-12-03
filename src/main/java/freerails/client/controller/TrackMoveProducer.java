@@ -21,7 +21,6 @@ package freerails.client.controller;
 import freerails.client.ClientProperties;
 import freerails.client.ModelRoot;
 import freerails.client.ModelRootProperty;
-import freerails.model.simulation.Time;
 import freerails.model.terrain.Terrain;
 import freerails.move.*;
 import freerails.move.generator.BuildTrackMoveGenerator;
@@ -37,8 +36,6 @@ import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.construction.PlacementRules;
 
 import java.util.Objects;
-import java.util.Collection;
-import java.util.Stack;
 
 /**
  * Provides methods that generate moves that build, upgrade, and remove track.
@@ -47,8 +44,6 @@ public class TrackMoveProducer {
 
     private final ClientProperties properties;
     private final MoveExecutor executor;
-    private final Collection<MoveGenerator> moveStack = new Stack<>();
-    private Time lastMoveTime;
 
     /**
      * Creates a track move producer instance.
@@ -176,21 +171,6 @@ public class TrackMoveProducer {
     }
 
     /**
-     * Moves are only un-doable if no game time has passed since they they were
-     * executed. This method clears the move stack if the moves were added to
-     * the stack at a time other than the current time.
-     */
-    private void clearStackIfStale() {
-        UnmodifiableWorld world = executor.getWorld();
-        Time currentTime = world.getClock().getCurrentTime();
-
-        if (!currentTime.equals(lastMoveTime)) {
-            moveStack.clear();
-            lastMoveTime = currentTime;
-        }
-    }
-
-    /**
      * Returns the track builder mode.
      *
      * @return the track builder mode produced by this method
@@ -214,14 +194,7 @@ public class TrackMoveProducer {
      * @return the status of the change in the local world
      */
     private Status send(MoveGenerator generator) {
-        Status status = executor.doPreMove(generator);
-
-        if (status.isSuccess()) {
-            clearStackIfStale();
-            moveStack.add(generator);
-        }
-
-        return status;
+        return executor.doPreMove(generator);
     }
 
     /**

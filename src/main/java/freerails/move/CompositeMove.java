@@ -18,20 +18,29 @@
 
 package freerails.move;
 
-import freerails.util.collections.CollectionUtils;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * A move composed of a number of component moves that are applied as one action.
- * Component moves are validated against the original world and then applied in the
- * supplied order. An action whose components must also be validated together gets its
- * own {@link ContainerMove} implementation instead.
+ * A move composed of simple moves that are applied as one action.
+ * <p>
+ * All components are checked against the world before any of them is applied, and then
+ * applied in order. So a component cannot rely on an earlier one to become applicable,
+ * and the components must not interfere with each other: the move generator that combines
+ * them is responsible for that. Conditions on the whole action, such as whether a player
+ * can afford all its charges, are {@link CheckMove}s among the components.
+ * <p>
+ * A composite move has at least two components, none of them a composite move, and at
+ * least one of them is not a check. Use {@link #of(List)} to combine moves that may be
+ * fewer than two or composite moves themselves.
  */
 public final class CompositeMove implements ContainerMove {
 
@@ -43,9 +52,62 @@ public final class CompositeMove implements ContainerMove {
      * Creates a composite move that applies the supplied moves in order.
      *
      * @param moves the moves to execute in order
+     * @throws IllegalArgumentException if there are fewer than two moves, a move is a composite
+     *                                  move, or all moves are checks
      */
-    public CompositeMove(List<Move> moves) {
-        this.moves = CollectionUtils.immutableList(moves);
+    public CompositeMove(@NotNull List<? extends Move> moves) {
+        List<Move> components = List.copyOf(moves);
+        if (components.size() < 2) {
+            throw new IllegalArgumentException("A composite move needs at least two moves.");
+        }
+        for (Move move : components) {
+            if (move instanceof CompositeMove) {
+                throw new IllegalArgumentException("A composite move cannot contain a composite move.");
+            }
+        }
+        if (components.stream().allMatch(CheckMove.class::isInstance)) {
+            throw new IllegalArgumentException("A composite move needs a move that is not a check.");
+        }
+        this.moves = components;
+    }
+
+    /**
+     * Combines moves into one move: the components of composite moves are taken in their place,
+     * a single resulting move is returned as it is, and two or more become a composite move.
+     *
+     * @param moves the moves to combine, in application order
+     * @return the combined move
+     * @throws IllegalArgumentException if there is no move, or the moves are all checks
+     */
+    public static @NotNull Move of(@NotNull List<? extends Move> moves) {
+        List<Move> flattened = new ArrayList<>();
+        for (Move move : moves) {
+            if (Objects.requireNonNull(move) instanceof CompositeMove composite) {
+                flattened.addAll(composite.moves);
+            } else {
+                flattened.add(move);
+            }
+        }
+        if (flattened.isEmpty()) {
+            throw new IllegalArgumentException("There is no move to combine.");
+        }
+        if (flattened.size() == 1) {
+            if (flattened.getFirst() instanceof CheckMove) {
+                throw new IllegalArgumentException("A check alone is not a move.");
+            }
+            return flattened.getFirst();
+        }
+        return new CompositeMove(flattened);
+    }
+
+    /**
+     * Combines moves into one move, as {@link #of(List)} does.
+     *
+     * @param moves the moves to combine, in application order
+     * @return the combined move
+     */
+    public static @NotNull Move of(@NotNull Move... moves) {
+        return of(Arrays.asList(moves));
     }
 
     /**
@@ -112,7 +174,9 @@ public final class CompositeMove implements ContainerMove {
     }
 
     /**
-     * Applies this move to the supplied world.
+     * Applies this move to the supplied world: after checking all components, applies the
+     * components that are not checks in order. Checks change nothing, and they hold for the world
+     * before the action, not for the world the earlier components have changed.
      *
      * @param world the world whose state is used or updated
      */
@@ -125,7 +189,9 @@ public final class CompositeMove implements ContainerMove {
         }
 
         for (Move move : moves) {
-            move.apply(world);
+            if (!(move instanceof CheckMove)) {
+                move.apply(world);
+            }
         }
     }
 

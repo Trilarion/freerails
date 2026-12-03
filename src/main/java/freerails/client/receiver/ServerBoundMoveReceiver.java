@@ -26,8 +26,8 @@ import freerails.move.Status;
 /**
  * Takes the moves and move generators a client proposes and passes them on to
  * the server, which has not checked them yet. The client pre-commits them on
- * its own world so the player sees the effect at once, and confirms or undoes
- * them when the server answers.
+ * its own world so the player sees the effect at once. Moves cannot be undone:
+ * if the server rejects one, the client replaces its world with the server's.
  */
 public interface ServerBoundMoveReceiver extends MoveReceiver {
 

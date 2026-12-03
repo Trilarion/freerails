@@ -18,7 +18,6 @@
 
 package freerails.move;
 
-import freerails.model.station.EngineShop;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
@@ -30,6 +29,7 @@ import freerails.model.simulation.Time;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.move.generator.AddStationMoveGenerator;
+import freerails.move.generator.BuildEngineShopMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.generator.ClientMoveGenerator;
@@ -67,11 +67,11 @@ public class ClientMoveTest extends TestCase {
      * is a deliberate decision: each type must check its own content.
      */
     private static final Set<Class<?>> CLIENT_SENDABLE = Set.of(
-            BuildEngineShopMove.class,
             ChangeProductionAtEngineShopMove.class,
             ChangeTrainScheduleMove.class,
             ChangeGameSpeedMove.class,
             AddStationMoveGenerator.class,
+            BuildEngineShopMoveGenerator.class,
             BuildTrackMoveGenerator.class,
             RemoveTrackMoveGenerator.class,
             UpgradeTrackMoveGenerator.class,
@@ -93,7 +93,6 @@ public class ClientMoveTest extends TestCase {
      */
     public void testMovesAreReboundToTheSender() {
         List<Function<Player, ClientMove>> moves = List.of(
-                player -> new BuildEngineShopMove(player, new EngineShop(1, LOCATION)),
                 player -> new ChangeProductionAtEngineShopMove(List.of(new TrainTemplate(0, List.of(0))), 1, player),
                 player -> new ChangeTrainScheduleMove(player, 3, new ScheduleState()),
                 player -> new ChangeGameSpeedMove(player, Speed.FAST));
@@ -109,6 +108,7 @@ public class ClientMoveTest extends TestCase {
     public void testGeneratorsAreReboundToTheSender() {
         List<Function<Player, ClientMoveGenerator>> generators = List.of(
                 player -> new AddStationMoveGenerator(LOCATION, 1, player),
+                player -> new BuildEngineShopMoveGenerator(LOCATION, player),
                 player -> new BuildTrackMoveGenerator(LOCATION, TileTransition.EAST, 0, 0, player),
                 player -> new RemoveTrackMoveGenerator(LOCATION, TileTransition.EAST, player),
                 player -> new UpgradeTrackMoveGenerator(LOCATION, 1, player),
@@ -132,7 +132,10 @@ public class ClientMoveTest extends TestCase {
                 new AddTransactionMove(SENDER, new Transaction(TransactionCategory.MISC_INCOME, new Money(5), Time.ZERO)),
                 new ChangeTileMove(new TerrainTile(4), LOCATION),
                 new UpdateTrainMove(SENDER, 3, null, List.of(1), null),
-                new CompositeMove(List.of(new ChangeGameSpeedMove(SENDER, Speed.FAST))));
+                new RequireFundsMove(SENDER, new Money(5)),
+                new AddEngineShopMove(SENDER, 1, LOCATION),
+                new CompositeMove(List.of(new ChangeGameSpeedMove(SENDER, Speed.FAST),
+                        new ChangeGameSpeedMove(SENDER, Speed.SLOW))));
 
         for (Move move : serverOnly) {
             try {

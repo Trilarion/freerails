@@ -36,10 +36,10 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.BuildEngineShopMove;
 import freerails.move.ChangeProductionAtEngineShopMove;
 import freerails.move.Status;
 import freerails.move.ChangeTrainScheduleMove;
+import freerails.move.generator.BuildEngineShopMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
 import freerails.move.generator.RepayBondMoveGenerator;
@@ -243,11 +243,8 @@ final class JavaFxGameplayDialogs {
             Station station = availableStations.get(selectedIndex);
             Status status;
             synchronized (updateLock) {
-                UnmodifiableWorld world = modelRoot.getWorld();
-                int nextId = world.getEngineShops(modelRoot.getPlayer()).stream()
-                        .mapToInt(EngineShop::getId).max().orElse(-1) + 1;
-                status = modelRoot.applyMove(new BuildEngineShopMove(
-                        modelRoot.getPlayer(), new EngineShop(nextId, station.getLocation())));
+                status = modelRoot.doPreMove(
+                        new BuildEngineShopMoveGenerator(station.getLocation(), modelRoot.getPlayer()));
             }
             if (!status.isSuccess()) {
                 showError.accept(status.getMessage());

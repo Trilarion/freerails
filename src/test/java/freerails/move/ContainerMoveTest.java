@@ -20,8 +20,11 @@ package freerails.move;
 
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.model.world.World;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -47,9 +50,9 @@ public class ContainerMoveTest extends TestCase {
      * Tests that leaves are found in nested containers, in order.
      */
     public void testLeavesOfNestedContainers() {
-        Move inner = new CompositeMove(List.of(moderate, fast));
-        Move composite = new CompositeMove(List.of(slow, inner));
-        Move outer = new CompositeMove(List.of(composite, slow));
+        Move inner = new TestContainer(List.of(moderate, fast));
+        Move middle = new TestContainer(List.of(slow, inner));
+        Move outer = new CompositeMove(List.of(middle, slow));
 
         assertEquals(List.of(slow, moderate, fast, slow), ContainerMove.leaves(outer));
     }
@@ -64,5 +67,22 @@ public class ContainerMoveTest extends TestCase {
         TestUtils.assertThrows(UnsupportedOperationException.class, () -> composite.getMoves().add(moderate));
         TestUtils.assertThrows(UnsupportedOperationException.class,
                 () -> ContainerMove.leaves(composite).add(moderate));
+    }
+
+    /**
+     * A container other than a composite move, which may also be nested.
+     *
+     * @param getMoves the components
+     */
+    private record TestContainer(@NotNull List<Move> getMoves) implements ContainerMove {
+
+        @Override
+        public @NotNull Status applicable(@NotNull UnmodifiableWorld world) {
+            return Status.OK;
+        }
+
+        @Override
+        public void apply(@NotNull World world) {
+        }
     }
 }

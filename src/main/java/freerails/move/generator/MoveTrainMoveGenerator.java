@@ -136,10 +136,10 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                             TrainStop.STOP_DURATION, stopsHandler.isWaitingForFullLoad());
 
                     // Stop at the station and apply the stop's cargo and consist changes.
-                    List<Move> moves = new LinkedList<>();
+                    List<Move> moves = new ArrayList<>();
                     moves.add(new AddTrainMotionMove(player, trainId, nextMotion));
                     moves.addAll(stopsHandler.getMoves());
-                    return new CompositeMove(moves);
+                    return CompositeMove.of(moves);
                 }
                 return moveTrain(world, occupiedTracks);
             }
@@ -152,10 +152,16 @@ public class MoveTrainMoveGenerator implements MoveGenerator {
                     List<Move> moves = new ArrayList<>();
                     moves.add(moveTrain(world, occupiedTracks));
                     moves.addAll(cargoMoves);
-                    return new CompositeMove(moves);
+                    return CompositeMove.of(moves);
                 }
                 // No timed wait needed: TrainMovement.isUpdateDue wakes a waiting train only when cargo or orders change.
-                return new CompositeMove(cargoMoves);
+                // Such a wake-up always changes the train, so no moves means isUpdateDue and the cargo
+                // transfer disagree, and the train would be woken on every update without effect.
+                if (cargoMoves.isEmpty()) {
+                    throw new IllegalStateException("Train " + trainId
+                            + " waiting for a full load was updated, but nothing changed.");
+                }
+                return CompositeMove.of(cargoMoves);
             }
             default:
                 throw new UnsupportedOperationException(trainState.toString());

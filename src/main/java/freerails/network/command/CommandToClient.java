@@ -26,7 +26,7 @@ import java.io.Serializable;
  * <p>Commands control the session, for example updating the lists of connected
  * clients, scenarios, and saved games, or replacing the client's whole world.
  * They are deliberately not moves: a {@link freerails.move.Move} is a checked
- * change to an existing world that clients can pre-commit and undo, whereas a
+ * change to an existing world that clients can pre-commit, whereas a
  * command may act on state outside the world or replace the world itself.
  *
  * <p>The client replies to each command with the {@link CommandStatus} returned

@@ -21,19 +21,22 @@
  * Implementations follow the contract documented by {@link Move}; composite,
  * generated, and map-update moves are organized in this package's subpackages.
  * <p>
- * Unless a move documents otherwise, it may be combined with moves that affect
- * independent state. A {@link CompositeMove} checks every component against the
+ * Simple moves are the building blocks; complex effects combine them in a
+ * {@link CompositeMove}, usually built by a move generator with
+ * {@link CompositeMove#of}. A composite move checks every component against the
  * same original world and then applies the components in order, so a component
- * cannot rely on an earlier one to become applicable. Which moves may be
- * combined is a semantic contract for callers and move authors; it cannot be
- * inferred from move classes alone.
+ * cannot rely on an earlier one to become applicable. Conditions on the whole
+ * action, such as {@link RequireFundsMove}, are {@link CheckMove}s among the
+ * components. Unless a move documents otherwise, it may be combined with moves
+ * that affect independent state. Which moves may be combined is a semantic
+ * contract for move generators; it cannot be inferred from move classes alone.
  * <p>
  * In particular, avoid combining track changes on the same or neighboring
  * tiles, a terrain change and a track change on the same tile, or updates to
  * the same field of the same train. Such moves overlap or depend on state
- * affected by the other move. Implement a single move for one coherent game
- * action whose parts must be validated together.
- * The combination of an {@link AddTrainMove} and an unconstrained
+ * affected by the other move. Implement a dedicated move only for an action
+ * whose parts would be invalid on their own.
+ * The combination of an {@link AddTrainMove} and an
  * {@link AddTransactionMove} is an example of moves that affect independent
  * state. The track change, station removal, and schedule updates in
  * {@link freerails.move.mapupdatemove.RemoveStationCompositeMove} form one

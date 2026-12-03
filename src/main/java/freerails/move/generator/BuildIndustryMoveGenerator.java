@@ -34,7 +34,6 @@ import freerails.model.construction.PlacementRules;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -72,6 +71,6 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
         Move changeTile = new ChangeTileMove(new TerrainTile(terrainId, world.getTile(location).trackPiece()), location);
         ItemTransaction transaction = new ItemTransaction(TransactionCategory.INDUSTRIES,
                 Money.opposite(world.getTerrain(terrainId).getIndustryBuildCost()), world.getClock().getCurrentTime(), 1, terrainId);
-        return new CompositeMove(List.of(changeTile, new AddTransactionMove(player, transaction, true)));
+        return CompositeMove.of(changeTile, new AddTransactionMove(player, transaction, true));
     }
 }

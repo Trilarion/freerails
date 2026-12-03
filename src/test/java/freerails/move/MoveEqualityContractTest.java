@@ -84,6 +84,10 @@ public class MoveEqualityContractTest extends TestCase {
                 new AddTransactionMove(PLAYER, transaction(TransactionCategory.MISC_INCOME, 100, new Time(43))));
         assertDifferentMoves(new AddTransactionMove(PLAYER, income, false), new AddTransactionMove(PLAYER, income, true));
 
+        assertEqualMoves(new RequireFundsMove(PLAYER, new Money(100)), new RequireFundsMove(PLAYER, new Money(100)));
+        assertDifferentMoves(new RequireFundsMove(PLAYER, new Money(100)), new RequireFundsMove(OTHER_PLAYER, new Money(100)));
+        assertDifferentMoves(new RequireFundsMove(PLAYER, new Money(100)), new RequireFundsMove(PLAYER, new Money(101)));
+
         assertEqualMoves(new AdvanceClockMove(PLAYER), new AdvanceClockMove(new Player(1, "One")));
         assertDifferentMoves(new AdvanceClockMove(PLAYER), new AdvanceClockMove(new Player(2, "One")));
         assertEqualMoves(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new ChangeGameSpeedMove(PLAYER, Speed.SLOW));

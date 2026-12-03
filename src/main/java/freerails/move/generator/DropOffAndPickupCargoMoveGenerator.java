@@ -151,7 +151,7 @@ public class DropOffAndPickupCargoMoveGenerator {
             moves.add(new UpdateTrainMove(player, trainId, trainAfter, null, null));
         }
 
-        return new CompositeMove(moves);
+        return CompositeMove.of(moves);
     }
 
     /**

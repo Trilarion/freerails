@@ -44,11 +44,13 @@ import java.io.Serializable;
  * Moves may be combined with other moves that affect independent state unless
  * their documentation says otherwise. A {@link CompositeMove} checks all its
  * component moves against the same original world and then applies them in
- * order; callers are responsible for combining only moves that fit together.
+ * order; the move generator that combines moves is responsible for combining
+ * only moves that fit together. A {@link CheckMove} only checks the world.
  *
  * @see Status
  * @see World
  * @see CompositeMove
+ * @see CheckMove
  */
 public interface Move extends Serializable {
 

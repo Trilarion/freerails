@@ -38,6 +38,8 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.WorldGenerator;
+import freerails.move.AddTransactionMove;
+import freerails.move.ContainerMove;
 import freerails.move.Move;
 import junit.framework.TestCase;
 
@@ -94,25 +96,7 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
      * @throws Exception if the test terrain track cost is added to track price and not refunded operation fails.
      */
     public void testTerrainTrackCostIsAddedToTrackPriceAndNotRefunded() throws Exception {
-        URL url = getClass().getResource("/freerails/data/scenario/track_types.json");
-        SortedSet<TrackType> trackTypes = GsonManager.loadTrackTypes(new File(url.toURI()));
-        SortedSet<Terrain> terrainTypes = new TreeSet<>();
-        terrainTypes.add(new Terrain(0, "Costly", TerrainCategory.COUNTRY, new Money(1000), null,
-                List.of(), List.of(), List.of()));
-        terrainTypes.add(new Terrain(1, "Free", TerrainCategory.COUNTRY, Money.ZERO, null,
-                List.of(), List.of(), List.of()));
-        World testWorld = new World.Builder()
-                .setMapSize(new IntPoint2D(2, 1))
-                .setTerrainTypes(terrainTypes)
-                .setTrackTypes(trackTypes)
-                .setRules(new Rules(false, false))
-                .build();
-        testWorld.addPlayer(WorldGenerator.TEST_PLAYER);
-        testWorld.addTransaction(WorldGenerator.TEST_PLAYER, new Transaction(
-                TransactionCategory.MISC_INCOME, new Money(100_000), testWorld.getClock().getCurrentTime()));
-        testWorld.setTile(IntPoint2D.ZERO, new TerrainTile(0));
-        IntPoint2D end = new IntPoint2D(1, 0);
-        testWorld.setTile(end, new TerrainTile(1));
+        World testWorld = costlyTerrainWorld(new Money(100_000));
 
         TrackMoveTransactionsGenerator generator =
                 new TrackMoveTransactionsGenerator(testWorld, WorldGenerator.TEST_PLAYER);
@@ -133,5 +117,73 @@ public class TrackMoveTransactionsGeneratorTest extends TestCase {
 
         assertEquals(new Money(startingBalance.amount() - 5_500),
                 testWorld.getCurrentBalance(WorldGenerator.TEST_PLAYER));
+    }
+
+    /**
+     * Tests that the player must afford all charges of a track change together, not only each
+     * charge on its own: building track on costly terrain charges the track and the terrain.
+     * @throws Exception if the test world cannot be created
+     */
+    public void testChargesMustBeAffordableTogether() throws Exception {
+        Money total = new Money(10_500);
+        World poorWorld = costlyTerrainWorld(Money.subtract(total, new Money(1)));
+        Move poorMove = buildTrackWithTransactions(poorWorld);
+
+        List<Money> charges = ContainerMove.leaves(poorMove).stream()
+                .filter(move -> move instanceof AddTransactionMove transaction
+                        && transaction.getPlayer().equals(WorldGenerator.TEST_PLAYER)
+                        && !transaction.getTransaction().getAmount().isNonNegative())
+                .map(move -> ((AddTransactionMove) move).getTransaction().getAmount())
+                .toList();
+        assertTrue("The test needs several charges.", charges.size() > 1);
+        assertEquals(total, Money.opposite(charges.stream().reduce(Money.ZERO, Money::add)));
+
+        assertFalse(poorMove.applicable(poorWorld).isSuccess());
+
+        World richWorld = costlyTerrainWorld(total);
+        assertTrue(buildTrackWithTransactions(richWorld).applicable(richWorld).isSuccess());
+    }
+
+    /**
+     * Returns the move that builds standard track from the costly to the free tile, with its transactions.
+     *
+     * @param testWorld a world from {@link #costlyTerrainWorld(Money)}
+     * @return the move
+     */
+    private static Move buildTrackWithTransactions(World testWorld) {
+        TrackType standardTrack = testWorld.getTrackType(0);
+        Move buildMove = TrackMoveGenerator.generateBuildTrackMove(
+                IntPoint2D.ZERO, TileTransition.EAST, standardTrack, standardTrack,
+                testWorld, WorldGenerator.TEST_PLAYER);
+        return new TrackMoveTransactionsGenerator(testWorld, WorldGenerator.TEST_PLAYER).addTransactions(buildMove);
+    }
+
+    /**
+     * Creates a two-tile world: a tile on which building track costs 1000, then a free tile.
+     *
+     * @param balance the test player's balance
+     * @return the world
+     * @throws Exception if the track types cannot be loaded
+     */
+    private World costlyTerrainWorld(Money balance) throws Exception {
+        URL url = getClass().getResource("/freerails/data/scenario/track_types.json");
+        SortedSet<TrackType> trackTypes = GsonManager.loadTrackTypes(new File(url.toURI()));
+        SortedSet<Terrain> terrainTypes = new TreeSet<>();
+        terrainTypes.add(new Terrain(0, "Costly", TerrainCategory.COUNTRY, new Money(1000), null,
+                List.of(), List.of(), List.of()));
+        terrainTypes.add(new Terrain(1, "Free", TerrainCategory.COUNTRY, Money.ZERO, null,
+                List.of(), List.of(), List.of()));
+        World testWorld = new World.Builder()
+                .setMapSize(new IntPoint2D(2, 1))
+                .setTerrainTypes(terrainTypes)
+                .setTrackTypes(trackTypes)
+                .setRules(new Rules(false, false))
+                .build();
+        testWorld.addPlayer(WorldGenerator.TEST_PLAYER);
+        testWorld.addTransaction(WorldGenerator.TEST_PLAYER, new Transaction(
+                TransactionCategory.MISC_INCOME, balance, testWorld.getClock().getCurrentTime()));
+        testWorld.setTile(IntPoint2D.ZERO, new TerrainTile(0));
+        testWorld.setTile(new IntPoint2D(1, 0), new TerrainTile(1));
+        return testWorld;
     }
 }

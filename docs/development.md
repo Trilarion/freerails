@@ -240,10 +240,10 @@ rebound; the track rules check them against the acting player.
 Clients send what the player wants to do, never the result or its price. The
 server works out the effects and costs from its own world: every action that
 costs money is a move generator that runs on the server (track building,
-removal and upgrades, stations, industries, share trades, and bonds), and every
-cost a player starts fails if the player cannot pay for it. The share and bond
-rules live in `Broker`, which the broker dialog also uses. The few moves clients
-send directly check their own content: `BuildEngineShopMove` prices itself,
+removal and upgrades, stations, engine shops, industries, share trades, and
+bonds), and every cost a player starts fails if the player cannot pay for it.
+The share and bond rules live in `Broker`, which the broker dialog also uses.
+The few moves clients send directly check their own content:
 `ChangeProductionAtEngineShopMove` checks the train templates,
 `ChangeTrainScheduleMove` only changes a schedule and only with the player's own
 stations, and `ChangeGameSpeedMove` is only allowed for the host (player 0).
@@ -289,7 +289,7 @@ shows the server's reason in the status bar for a few seconds
 A resync swaps the world in place: views and controllers read the model root's
 world (`ModelRootImpl.getWorld`), a `ReplaceableWorld` that keeps its identity
 and reads from the client's current world, so they keep their state, such as
-the map position, the build mode, and the track undo stack. The client then
+the map position and the build mode. The client then
 reports every tile as changed, which redraws the maps and labels, and cancels a
 track route being dragged, because it was planned on the old world. Open
 dialogs are modal and keep showing what they read when they opened; their
@@ -357,18 +357,39 @@ they should be serializable, immutable, logically comparable, and refer to world
 through stable identifiers or positions. `applicable` checks a move against an
 `UnmodifiableWorld` without changing the state; `apply` performs the change on `World`.
 
-`CompositeMove` combines component moves into one action: it checks every
-component against the same original world and then applies them in order, so
-a component cannot rely on an earlier one to become applicable. Which moves
-may be combined is a semantic contract, not a property that can be reliably
-inferred from move classes. Unless documented otherwise, assume a move can be
-combined with moves affecting independent state. Avoid overlapping effects,
-such as track changes on the same or neighboring tiles, terrain and track
-changes on the same tile, or updates to the same field of the same train.
-An action whose parts must be validated together gets its own move class:
-for example, `RemoveStationCompositeMove` checks that its track change,
-station removal, and the owner's train-schedule updates form one consistent
-station removal.
+Prefer simple moves as building blocks, and build complex effects by combining
+them in a `CompositeMove`, usually in a move generator. For example, buying a
+train, building an industry or an engine shop, and building track are each the
+effect moves plus `AddTransactionMove`s for the charges, combined into one
+`CompositeMove`.
+
+A `CompositeMove` checks every component against the same original world and
+then applies them in order, so a component cannot rely on an earlier one to
+become applicable, and the components must not interfere with each other.
+Avoid overlapping effects, such as track changes on the same or neighboring
+tiles, terrain and track changes on the same tile, or updates to the same
+field of the same train. Which moves may be combined is a semantic contract,
+not a property that can be reliably inferred from move classes; the generator
+that combines them is responsible for it. A `CompositeMove` has at least two
+components, contains no `CompositeMove`, and has at least one component that
+is not a check. `CompositeMove.of` combines moves: it takes the components of
+composite moves in their place, and returns a single move as it is.
+
+Conditions on the action as a whole are `CheckMove`s among the components: a
+check may fail, but applying it changes nothing, and the composite move does
+not apply it again after the other components. `RequireFundsMove` checks that
+a player can afford the total of an action's charges, which the charges cannot
+check one by one because each is checked against the balance before any of them
+is applied.
+
+`CompositeMove`s are generated on the server and trusted; clients send move
+generators instead. If clients ever need to send composite moves, the server
+must check them component by component on a copy of its world, which is not
+implemented. Write a dedicated move class only when the parts would be invalid
+on their own, such as `RemoveStationCompositeMove`, which checks that its track
+change, station removal, and the owner's train-schedule updates form one
+consistent station removal, or when a client sends the move and it has a rule
+to enforce, such as `ChangeTrainScheduleMove`.
 
 Containers implement `ContainerMove`, which gives read-only access to the
 component moves. Code that inspects moves, such as the client's `MoveChainFork` and

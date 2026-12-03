@@ -81,6 +81,8 @@ public class RepresentativeMoveSerializationTest extends TestCase {
                         new ChangeTrackPieceMove(player, trackPiece, null, new IntPoint2D(2, 3)),
                         new RemoveStationMove(player, 9),
                         List.of(new UpdateTrainMove(player, 7, null, null, new ScheduleState()))),
+                new RequireFundsMove(player, new Money(125)),
+                CompositeMove.of(new AddTransactionMove(player, transaction), new RequireFundsMove(player, new Money(125))),
                 new AddTransactionMove(player, transaction),
                 new AddTransactionMove(player, transaction, true)
         };

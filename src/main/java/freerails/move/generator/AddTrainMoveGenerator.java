@@ -38,7 +38,6 @@ import freerails.model.operations.TrainMovement;
 
 import java.util.Objects;
 import java.io.Serial;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -132,7 +131,7 @@ public class AddTrainMoveGenerator implements MoveGenerator {
         Transaction transaction = new ItemTransaction(TransactionCategory.TRAIN, Money.opposite(price), world.getClock().getCurrentTime(), 1, engineId);
         AddTransactionMove transactionMove = new AddTransactionMove(player, transaction);
 
-        return new CompositeMove(Arrays.asList(addTrain, transactionMove));
+        return CompositeMove.of(addTrain, transactionMove);
     }
 
 }

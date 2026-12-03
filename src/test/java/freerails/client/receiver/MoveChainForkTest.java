@@ -52,14 +52,13 @@ public class MoveChainForkTest extends TestCase {
     }
 
     /**
-     * Tests that complete receivers get the container and split receivers get the components of
-     * nested containers.
+     * Tests that complete receivers get the container and split receivers get its components.
      */
-    public void testSplitsNestedContainers() {
+    public void testSplitsContainers() {
         Move slow = new ChangeGameSpeedMove(PLAYER, Speed.SLOW);
         Move fast = new ChangeGameSpeedMove(PLAYER, Speed.FAST);
         Move pause = new ChangeGameSpeedMove(PLAYER, Speed.PAUSE);
-        Move move = new CompositeMove(List.of(slow, new CompositeMove(List.of(fast, pause))));
+        Move move = CompositeMove.of(slow, CompositeMove.of(fast, pause));
 
         MoveChainFork fork = new MoveChainFork();
         List<Move> complete = new ArrayList<>();

@@ -36,7 +36,6 @@ import freerails.model.operations.StationCargoSupply;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
-import java.util.Arrays;
 import java.util.Optional;
 
 /**
@@ -144,12 +143,8 @@ public class AddStationMoveGenerator implements ClientMoveGenerator {
 
         Move addStationMove = new AddStationMove(player, station);
 
-        CompositeMove move = new CompositeMove(Arrays.asList(upgradeTrackMove, addStationMove));
-
-        TrackMoveTransactionsGenerator transactionsGenerator = new TrackMoveTransactionsGenerator(world, player);
-        move = transactionsGenerator.addTransactions(move);
-
-        return move;
+        Move move = CompositeMove.of(upgradeTrackMove, addStationMove);
+        return new TrackMoveTransactionsGenerator(world, player).addTransactions(move);
     }
 
 }

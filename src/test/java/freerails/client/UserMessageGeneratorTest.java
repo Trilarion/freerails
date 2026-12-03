@@ -167,8 +167,7 @@ public class UserMessageGeneratorTest extends TestCase {
      * Tests that deliveries of the same cargo by one train at one station are added up into one line.
      */
     public void testAddsUpDeliveriesOfSameCargo() {
-        Move move = new CompositeMove(List.of(
-                new CompositeMove(List.of(delivery(player, 10, 100), delivery(player, 20, 200)))));
+        Move move = new CompositeMove(List.of(delivery(player, 10, 100), delivery(player, 20, 200)));
 
         generator.process(move);
 
