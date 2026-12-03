@@ -63,7 +63,6 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
         // Should fail because engine shop 6 does not exist.
         m = new ChangeEngineShopProductionMove(after, 6, WorldGenerator.TEST_PLAYER);
         assertMoveNotApplicable(m);
-        assertMoveApplyFails(m);
 
         // Should fail because the engine type does not exist.
         m = new ChangeEngineShopProductionMove(

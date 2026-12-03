@@ -30,6 +30,8 @@ import freerails.model.simulation.Time;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
+import freerails.model.station.StationDemand;
+import freerails.model.station.StationSupply;
 import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
@@ -43,6 +45,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.move.station.AddStationMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.station.ChangeStationCargoMove;
+import freerails.move.station.UpdateStationCargoPolicyMove;
 import freerails.move.train.UpdateTrainMove;
 import junit.framework.TestCase;
 
@@ -271,6 +274,8 @@ public class MoveStateContractTest extends TestCase {
         world.setTile(TILE_TO_CHANGE, new TerrainTile(tile.terrainTypeId(), before));
 
         assertRejectedWithoutMutation(new ChangeStationCargoMove(player, 999, cargo(1)));
+        assertRejectedWithoutMutation(new UpdateStationCargoPolicyMove(player, 999,
+                new StationSupply(java.util.Map.of()), new StationDemand(java.util.Set.of())));
         assertRejectedWithoutMutation(new UpdateTrainMove(player, 999, null, java.util.List.of(), null));
         assertRejectedWithoutMutation(AddTransactionMove.affordable(player, transaction(-1_000_000_000_000L)));
         assertRejectedWithoutMutation(new ChangeTrackPieceMove(player, null, null, new IntPoint2D(-1, 0)));

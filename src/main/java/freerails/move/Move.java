@@ -65,7 +65,10 @@ public interface Move extends Serializable {
 
     /**
      * Applies the move on the specified world object.
-     * It should not check if the move is applicable.
+     * <p>
+     * The caller must have checked {@link #applicable(UnmodifiableWorld)} against the same
+     * world; {@code apply} assumes that the move is applicable and does not check it again.
+     * Applying a move that is not applicable is a programming error with undefined effects.
      *
      * @param world world to modify
      */

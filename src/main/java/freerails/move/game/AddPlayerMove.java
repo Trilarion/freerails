@@ -95,8 +95,6 @@ public class AddPlayerMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-        if (!status.isSuccess()) throw new RuntimeException(status.getMessage());
         int playerId = world.addPlayer(player);
         for (Transaction transaction : Broker.startingTransactions(playerId, world.getClock().getCurrentTime())) {
             world.addTransaction(player, transaction);

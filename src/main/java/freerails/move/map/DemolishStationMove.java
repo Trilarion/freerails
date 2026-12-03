@@ -210,11 +210,7 @@ public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-        if (!status.isSuccess()) {
-            throw new RuntimeException(status.getMessage());
-        }
-        trackChange.applyTrackChange(world);
+        trackChange.apply(world);
         stationRemoval.apply(world);
         for (UpdateTrainMove update : scheduleUpdates) {
             update.apply(world);

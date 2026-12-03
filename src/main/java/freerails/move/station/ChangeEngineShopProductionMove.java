@@ -140,11 +140,6 @@ public class ChangeEngineShopProductionMove implements ClientMove {
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-        if (!status.isSuccess()) {
-            throw new RuntimeException(status.getMessage());
-        }
-
         EngineShop engineShop = world.getEngineShop(player, engineShopId);
         engineShop.setProduction(production);
     }

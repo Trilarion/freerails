@@ -323,6 +323,10 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
 
             // add a new player
             Move addPlayerMove = new AddPlayerMove(player);
+            MoveStatus status = addPlayerMove.applicable(world);
+            if (!status.isSuccess()) {
+                throw new IllegalStateException("Could not add player " + name + ": " + status.getMessage());
+            }
             addPlayerMove.apply(world);
         }
 

@@ -137,20 +137,15 @@ public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove 
     }
 
     /**
-     * Applies this move to the supplied world: after checking all components, applies the
-     * components that are not checks in order. Checks change nothing, and they hold for the world
-     * before the action, not for the world the earlier components have changed.
+     * Applies the components that are not checks to the supplied world, in order. All components,
+     * checks included, were checked against the world before the action, as {@link #applicable}
+     * does; the components are not checked again against the world the earlier components have
+     * changed. Checks change nothing, so they are not applied.
      *
      * @param world the world whose state is used or updated
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-
-        if (!status.isSuccess()) {
-            throw new RuntimeException(status.getMessage());
-        }
-
         for (Move move : moves) {
             if (!(move instanceof CheckMove)) {
                 move.apply(world);

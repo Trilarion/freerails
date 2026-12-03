@@ -337,14 +337,15 @@ and the terrain, track, cargo, and engine types) once, at construction, but
 must read everything else from the model root's world when they need it.
 
 Not yet done: moves the server sends to a client (other players' moves and the
-server's own, such as time and trains) are applied without being checked. A
+server's own, such as time and trains) are checked on the client, but only to
+log a warning when they are not applicable; they are applied either way. A
 server move that is not applicable on the client is also a sign that the worlds
-differ, and the proposal is to check it, skip it instead of applying it, and
-mark the client out of sync, which requests the server's world. The risk is
-that some server moves might not pass their own check on clients even in a
-normal game, for example because of pre-committed moves the server has not
-answered yet; each of them would then request the whole world. Before turning
-this on, log for a game session how often such moves occur.
+differ, and the proposal is to skip it instead of applying it and mark the
+client out of sync, which requests the server's world. The risk is that some
+server moves might not pass their own check on clients even in a normal game,
+for example because of pre-committed moves the server has not answered yet;
+each of them would then request the whole world. Before turning this on, use
+the logged warnings of a game session to see how often such moves occur.
 
 ## Persistence and game-state contracts
 
@@ -392,6 +393,10 @@ Treat a `Move` as one coherent game action. Moves cross the client/server bounda
 they should be serializable, immutable, logically comparable, and refer to world objects
 through stable identifiers or positions. `applicable` checks a move against an
 `UnmodifiableWorld` without changing the state; `apply` performs the change on `World`.
+The caller checks a move with `applicable` before it applies it, and `apply` does not
+check again: applying a move that is not applicable is a programming error. Checking
+once also keeps the rule of `CompositeMove`, whose components are checked against the
+world before the action, not against the world the earlier components have changed.
 
 Prefer simple moves as building blocks, and build complex effects by combining
 them in a `CompositeMove`, usually in a move generator. For example, buying a

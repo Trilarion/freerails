@@ -207,21 +207,21 @@ public class MoveEqualityContractTest extends TestCase {
         Station cargoSettings = station(10, IntPoint2D.ZERO, "Settings");
         Station sameSettings = station(10, IntPoint2D.ZERO, "Different ignored name");
         UpdateStationCargoPolicyMove settingsMove =
-                new UpdateStationCargoPolicyMove(PLAYER, cargoSettings);
+                UpdateStationCargoPolicyMove.of(PLAYER, cargoSettings);
         assertEqualMoves(settingsMove,
-                new UpdateStationCargoPolicyMove(new Player(1, "One"), sameSettings));
+                UpdateStationCargoPolicyMove.of(new Player(1, "One"), sameSettings));
         assertDifferentMoves(settingsMove,
-                new UpdateStationCargoPolicyMove(new Player(2, "One"), cargoSettings));
+                UpdateStationCargoPolicyMove.of(new Player(2, "One"), cargoSettings));
         assertDifferentMoves(settingsMove,
-                new UpdateStationCargoPolicyMove(PLAYER, station(11, IntPoint2D.ZERO, "Settings")));
+                UpdateStationCargoPolicyMove.of(PLAYER, station(11, IntPoint2D.ZERO, "Settings")));
 
         Station differentSupply = station(10, IntPoint2D.ZERO, "Settings");
         differentSupply.setSupply(new StationSupply(Map.of(1, 1)));
-        assertDifferentMoves(settingsMove, new UpdateStationCargoPolicyMove(PLAYER, differentSupply));
+        assertDifferentMoves(settingsMove, UpdateStationCargoPolicyMove.of(PLAYER, differentSupply));
 
         Station differentDemand = station(10, IntPoint2D.ZERO, "Settings");
         differentDemand.setDemandForCargo(new StationDemand(Set.of(1)));
-        assertDifferentMoves(settingsMove, new UpdateStationCargoPolicyMove(PLAYER, differentDemand));
+        assertDifferentMoves(settingsMove, UpdateStationCargoPolicyMove.of(PLAYER, differentDemand));
     }
 
     /**

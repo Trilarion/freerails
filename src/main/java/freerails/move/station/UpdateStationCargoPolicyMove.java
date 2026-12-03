@@ -18,8 +18,11 @@
 
 package freerails.move.station;
 
+import freerails.model.cargo.Cargo;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
+import freerails.model.station.StationDemand;
+import freerails.model.station.StationSupply;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
@@ -27,77 +30,80 @@ import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Updates the cargo supply and demand policy of a station.
+ * Updates the cargo policy of a station: the cargo it supplies and the cargo it demands.
+ *
+ * @param player the owner of the station
+ * @param stationId the identifier of the station
+ * @param supply the cargo the station supplies from now on
+ * @param demand the cargo the station demands from now on
  */
-public class UpdateStationCargoPolicyMove implements Move {
-
-    private final Player player;
-    private final Station station;
+public record UpdateStationCargoPolicyMove(@NotNull Player player, int stationId, @NotNull StationSupply supply,
+                                           @NotNull StationDemand demand) implements Move {
 
     /**
-     * Creates an update station cargo policy move from the supplied values.
+     * Creates a move that updates the cargo policy of a station.
      *
-     * @param player the player
-     * @param station the station
+     * @param player the owner of the station
+     * @param stationId the identifier of the station
+     * @param supply the cargo the station supplies from now on
+     * @param demand the cargo the station demands from now on
      */
-    public UpdateStationCargoPolicyMove(@NotNull Player player, @NotNull Station station) {
-        this.player = player;
-        this.station = station;
+    public UpdateStationCargoPolicyMove {
+        Objects.requireNonNull(player);
+        Objects.requireNonNull(supply);
+        Objects.requireNonNull(demand);
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
+     * Creates a move that gives a station the cargo policy of the supplied station.
      *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
+     * @param player the owner of the station
+     * @param station a station with the identifier of the station to update and the new policy
+     * @return the move
      */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof UpdateStationCargoPolicyMove other)) {
-            return false;
-        }
-        return Objects.equals(player, other.player)
-                && station.getId() == other.station.getId()
-                && Objects.equals(station.getSupply(), other.station.getSupply())
-                && Objects.equals(station.getDemandForCargo(), other.station.getDemandForCargo());
+    public static @NotNull UpdateStationCargoPolicyMove of(@NotNull Player player, @NotNull Station station) {
+        return new UpdateStationCargoPolicyMove(player, station.getId(), station.getSupply(),
+                station.getDemandForCargo());
     }
 
     /**
-     * Returns a hash code for this object.
+     * Checks that the station exists and that the policy names only known cargo types.
      *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return Objects.hash(player, station.getId(), station.getSupply(), station.getDemandForCargo());
-    }
-
-    /**
-     * Checks whether this move can be applied to the supplied world.
-     *
-     * @param world the world whose state is used or updated
+     * @param world the world whose state is used
      * @return a status indicating whether the move can be applied
      */
-    @NotNull
     @Override
-    public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+    public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
+        if (world.getStations(player).stream().noneMatch(station -> station.getId() == stationId)) {
+            return MoveStatus.fail("Station not existing.");
+        }
+        Set<Integer> cargoIds = world.getCargos().stream().map(Cargo::getId).collect(Collectors.toSet());
+        for (int cargoId : supply.supplyByCargoId().keySet()) {
+            if (!cargoIds.contains(cargoId)) {
+                return MoveStatus.fail("Unknown cargo type ID " + cargoId);
+            }
+        }
+        for (int cargoId : demand.demandedCargoIds()) {
+            if (!cargoIds.contains(cargoId)) {
+                return MoveStatus.fail("Unknown cargo type ID " + cargoId);
+            }
+        }
         return MoveStatus.OK;
     }
 
     /**
-     * Applies this move to the supplied world.
+     * Sets the supply and demand of the station.
      *
-     * @param world the world whose state is used or updated
+     * @param world the world whose state is updated
      */
     @Override
     public void apply(@NotNull World world) {
-        Station oldStation = world.getStation(player, station.getId());
-        oldStation.setSupply(station.getSupply());
-        oldStation.setDemandForCargo(station.getDemandForCargo());
+        Station station = world.getStation(player, stationId);
+        station.setSupply(supply);
+        station.setDemandForCargo(demand);
     }
 }

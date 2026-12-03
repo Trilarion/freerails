@@ -104,9 +104,6 @@ public class AddStationMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
-        if (IdentifiableUtils.containsId(station.getId(), world.getStations(player))) {
-            throw new RuntimeException("Station with id already existing");
-        }
         world.addStation(player, new Station(station));
     }
 }

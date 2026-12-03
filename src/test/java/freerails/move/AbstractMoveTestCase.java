@@ -24,7 +24,6 @@ package freerails.move;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.train.Train;
 import freerails.util.geometry.IntPoint2D;
-import freerails.util.TestUtils;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
@@ -56,18 +55,6 @@ public abstract class AbstractMoveTestCase extends TestCase {
      */
     public AbstractMoveTestCase(String str) {
         super(str);
-    }
-
-    /**
-     * Asserts move apply fails.
-     * @param move the move under test.
-     */
-    protected void assertMoveApplyFails(Move move) {
-        assertSetupHasBeenCalled();
-
-        MoveStatus status = move.applicable(world);
-        assertTrue("Move was unexpectedly applicable", !status.isSuccess());
-        TestUtils.assertThrows(RuntimeException.class, () -> move.apply(world));
     }
 
     /**
@@ -129,7 +116,6 @@ public abstract class AbstractMoveTestCase extends TestCase {
         assertMoveApplicable(move);
         assertMoveApplyIsOk(move);
         assertMoveNotApplicable(move);
-        assertMoveApplyFails(move);
     }
 
     /**

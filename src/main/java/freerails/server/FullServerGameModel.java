@@ -374,7 +374,7 @@ public class FullServerGameModel implements ServerGameModel {
                 boolean policyChanged = !stationAfter.hasSameCargoPolicy(station);
 
                 if (policyChanged) {
-                    Move move = new UpdateStationCargoPolicyMove(player, stationAfter);
+                    Move move = UpdateStationCargoPolicyMove.of(player, stationAfter);
                     moveReceiver.process(move);
                 }
             }

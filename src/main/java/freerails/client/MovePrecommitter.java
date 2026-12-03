@@ -122,11 +122,20 @@ public class MovePrecommitter {
     }
 
     /**
-     * Performs the from server operation.
+     * Applies a move the server sent: another player's move or one of the server's own.
+     * <p>
+     * The server has already checked the move against its world. A move that is not applicable
+     * here means the worlds differ; that is logged, and the move is applied anyway, as before.
+     * Skipping such moves and requesting the server's world instead is not done yet, see
+     * docs/development.md.
      *
      * @param move the move
      */
     public void fromServer(Move move) {
+        MoveStatus status = move.applicable(world);
+        if (!status.isSuccess()) {
+            logger.warn("Move from server is not applicable locally: " + status.getMessage());
+        }
         move.apply(world);
     }
 

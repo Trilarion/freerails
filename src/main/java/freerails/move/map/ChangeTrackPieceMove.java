@@ -126,25 +126,6 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-        if (!status.isSuccess()) {
-            throw new RuntimeException(status.getMessage());
-        }
-        setTrackPiece(world);
-    }
-
-    /**
-     * Applies the track change after checking it with
-     * {@link #checkTrackChange(UnmodifiableWorld)}, so that a station removal can
-     * apply its station track removal.
-     *
-     * @param world the world whose state is updated
-     */
-    void applyTrackChange(@NotNull World world) {
-        MoveStatus status = checkTrackChange(world);
-        if (!status.isSuccess()) {
-            throw new RuntimeException(status.getMessage());
-        }
         setTrackPiece(world);
     }
 

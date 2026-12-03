@@ -93,10 +93,6 @@ public record ChangeTrainScheduleMove(Player player, int trainId, UnmodifiableSc
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-        if (!status.isSuccess()) {
-            throw new IllegalStateException(status.getMessage());
-        }
         new UpdateTrainMove(player, trainId, null, null, schedule).apply(world);
     }
 }

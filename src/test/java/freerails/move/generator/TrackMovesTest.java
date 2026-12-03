@@ -35,7 +35,6 @@ import freerails.model.game.Rules;
 import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.*;
-import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
 import freerails.model.finance.Statistics;
 
@@ -525,7 +524,6 @@ public class TrackMovesTest extends AbstractMoveTestCase {
         CompositeMove move = TrackMoves.buildTrack(p, v, type, type, getWorld(), WorldGenerator.TEST_PLAYER);
         MoveStatus status = move.applicable(getWorld());
         assertFalse(status.isSuccess());
-        TestUtils.assertThrows(RuntimeException.class, () -> move.apply(getWorld()));
     }
 
     /**

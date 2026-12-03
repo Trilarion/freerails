@@ -83,10 +83,6 @@ public record AddEngineShopMove(@NotNull Player player, int engineShopId, @NotNu
      */
     @Override
     public void apply(@NotNull World world) {
-        MoveStatus status = applicable(world);
-        if (!status.isSuccess()) {
-            throw new IllegalStateException(status.getMessage());
-        }
         world.addEngineShop(player, new EngineShop(engineShopId, location));
     }
 }
