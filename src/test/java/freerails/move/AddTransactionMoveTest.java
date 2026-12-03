@@ -48,17 +48,23 @@ public class AddTransactionMoveTest extends AbstractMoveTestCase {
     }
 
     /**
-     * Tests constrained move behavior.
+     * Tests that an affordable charge is refused without funds, while a plain charge is not.
      */
-    public void testConstrainedMove() {
+    public void testAffordableChargeNeedsFunds() {
         Money currentBalance = getWorld().getCurrentBalance(WorldGenerator.TEST_PLAYER);
         assertEquals(new Money(0), currentBalance);
 
         Transaction transaction = new Transaction(TransactionCategory.MISC_INCOME, new Money(-100), world.getClock().getCurrentTime());
-        Move move = new AddTransactionMove(WorldGenerator.TEST_PLAYER, transaction, true);
+        Move move = AddTransactionMove.affordable(WorldGenerator.TEST_PLAYER, transaction);
 
-        // This move should fail since there is no money in the account and it is constrained is set to true.
+        // The charge is combined with a funds check, which fails since there is no money in the account.
         assertMoveNotApplicable(move);
+        // On its own, the charge does not check the funds.
+        assertMoveApplicable(new AddTransactionMove(WorldGenerator.TEST_PLAYER, transaction));
+        // Income needs no funds check.
+        Transaction income = new Transaction(TransactionCategory.MISC_INCOME, new Money(100), world.getClock().getCurrentTime());
+        assertEquals(new AddTransactionMove(WorldGenerator.TEST_PLAYER, income),
+                AddTransactionMove.affordable(WorldGenerator.TEST_PLAYER, income));
     }
 
     /**

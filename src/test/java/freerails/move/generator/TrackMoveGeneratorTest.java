@@ -17,19 +17,19 @@
  */
 
 /*
- * ChangeTrackPieceCompositeMoveTest.java
+ * TrackMoveGeneratorTest.java
  * JUnit based test
  *
  */
-package freerails.move.mapupdatemove;
+package freerails.move.generator;
 
-import freerails.move.generator.TrackMoveGenerator;
 import freerails.model.world.World;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.AbstractMoveTestCase;
+import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.Status;
-import freerails.move.generator.TrackMoveTransactionsGenerator;
+import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.game.Rules;
 import freerails.model.world.TerrainTile;
@@ -43,9 +43,9 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 
 /**
- * Tests change track piece composite move behavior.
+ * Tests the track sections that TrackMoveGenerator builds and removes, and the track rules they check.
  */
-public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
+public class TrackMoveGeneratorTest extends AbstractMoveTestCase {
 
     private static final String CHANGE_TYPE_REFUSED =
             "Not allowed to change the track type of another player's track.";
@@ -293,7 +293,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         setTrackOwner(restrictedWorld, first, 999);
         setTrackOwner(restrictedWorld, second, 999);
 
-        ChangeTrackPieceCompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
+        CompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
                 first, TileTransition.EAST, restrictedWorld, WorldGenerator.TEST_PLAYER);
         assertFalse(removal.applicable(restrictedWorld).isSuccess());
 
@@ -331,7 +331,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         setTrackOwner(testWorld, junction, 999);
         setTrackOwner(testWorld, third, 999);
 
-        ChangeTrackPieceCompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
+        CompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
                 junction, TileTransition.WEST, testWorld, WorldGenerator.TEST_PLAYER);
         assertFalse(removal.applicable(testWorld).isSuccess());
 
@@ -420,11 +420,11 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         UnmodifiableWorld readOnly = readOnlyView(testWorld);
         assertFalse(readOnly instanceof World);
 
-        ChangeTrackPieceCompositeMove disconnected = TrackMoveGenerator.generateBuildTrackMove(
+        CompositeMove disconnected = TrackMoveGenerator.generateBuildTrackMove(
                 new IntPoint2D(7, 7), TileTransition.EAST, trackType, trackType, readOnly, WorldGenerator.TEST_PLAYER);
         assertEquals("Must connect to existing track", disconnected.applicable(readOnly).getMessage());
 
-        ChangeTrackPieceCompositeMove connected = TrackMoveGenerator.generateBuildTrackMove(
+        CompositeMove connected = TrackMoveGenerator.generateBuildTrackMove(
                 new IntPoint2D(1, 5), TileTransition.EAST, trackType, trackType, readOnly, WorldGenerator.TEST_PLAYER);
         assertTrue(connected.applicable(readOnly).isSuccess());
     }
@@ -480,7 +480,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         IntPoint2D to = direction.createRelocatedPoint(from);
         TerrainTile fromBefore = testWorld.getTile(from);
         TerrainTile toBefore = testWorld.getTile(to);
-        ChangeTrackPieceCompositeMove build = TrackMoveGenerator.generateBuildTrackMove(
+        CompositeMove build = TrackMoveGenerator.generateBuildTrackMove(
                 from, direction, type, type, testWorld, WorldGenerator.TEST_PLAYER);
         Move move = new TrackMoveTransactionsGenerator(testWorld, WorldGenerator.TEST_PLAYER)
                 .addTransactions(build);
@@ -528,7 +528,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
      * @param type the type to use in the test.
      */
     private void assertBuildTrackFails(IntPoint2D p, TileTransition v, TrackType type) {
-        ChangeTrackPieceCompositeMove move = TrackMoveGenerator.generateBuildTrackMove(p, v, type, type, getWorld(), WorldGenerator.TEST_PLAYER);
+        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(p, v, type, type, getWorld(), WorldGenerator.TEST_PLAYER);
         Status status = move.applicable(getWorld());
         assertFalse(status.isSuccess());
         TestUtils.assertThrows(RuntimeException.class, () -> move.apply(getWorld()));
@@ -541,7 +541,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
      * @param type the type to use in the test.
      */
     private void assertBuildTrackSucceeds(IntPoint2D p, TileTransition v, TrackType type) {
-        ChangeTrackPieceCompositeMove move = TrackMoveGenerator.generateBuildTrackMove(p, v, type, type, getWorld(), WorldGenerator.TEST_PLAYER);
+        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(p, v, type, type, getWorld(), WorldGenerator.TEST_PLAYER);
 
         Move move1 = transactionsGenerator.addTransactions(move);
         Status status = move1.applicable(getWorld());
@@ -556,7 +556,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
      */
     private void assertRemoveTrackSucceeds(IntPoint2D p, TileTransition v) {
         try {
-            ChangeTrackPieceCompositeMove move = TrackMoveGenerator
+            CompositeMove move = TrackMoveGenerator
                     .generateRemoveTrackMove(p, v, getWorld(), WorldGenerator.TEST_PLAYER);
             Status status = move.applicable(getWorld());
             assertEquals(true, status.isSuccess());
@@ -574,7 +574,7 @@ public class ChangeTrackPieceCompositeMoveTest extends AbstractMoveTestCase {
         IntPoint2D pointA = IntPoint2D.ZERO;
         TrackType trackType = getWorld().getTrackType(0);
 
-        ChangeTrackPieceCompositeMove move = TrackMoveGenerator.generateBuildTrackMove(pointA, TileTransition.SOUTH_EAST, trackType, trackType, getWorld(), WorldGenerator.TEST_PLAYER);
+        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(pointA, TileTransition.SOUTH_EAST, trackType, trackType, getWorld(), WorldGenerator.TEST_PLAYER);
         assertSurvivesSerialisation(move);
         assertOkButNotRepeatable(move);
     }

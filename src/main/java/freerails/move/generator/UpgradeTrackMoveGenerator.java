@@ -53,7 +53,7 @@ public record UpgradeTrackMoveGenerator(IntPoint2D location, int trackTypeId, Pl
 
     /**
      * @param world the world that sets the cost
-     * @return the upgrade with its cash-constrained cost, or a refused move
+     * @return the upgrade with its cost, which the player must afford, or a refused move
      */
     @Override
     public Move generate(UnmodifiableWorld world) {

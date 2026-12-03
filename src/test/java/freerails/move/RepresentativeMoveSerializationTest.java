@@ -83,15 +83,13 @@ public class RepresentativeMoveSerializationTest extends TestCase {
                         List.of(new UpdateTrainMove(player, 7, null, null, new ScheduleState()))),
                 new RequireFundsMove(player, new Money(125)),
                 CompositeMove.of(new AddTransactionMove(player, transaction), new RequireFundsMove(player, new Money(125))),
-                new AddTransactionMove(player, transaction),
-                new AddTransactionMove(player, transaction, true)
+                new AddTransactionMove(player, transaction)
         };
 
         for (Move move : moves) {
             assertSurvivesSerialization(move);
         }
 
-        assertFalse(moves[moves.length - 2].equals(moves[moves.length - 1]));
         assertFalse(cargoMove.equals(new ChangeCargoAtStationMove(player, 10, cargo)));
 
         CargoBatchBundle differentCargo = new CargoBatchBundle();

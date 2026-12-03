@@ -60,7 +60,7 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
 
     /**
      * @param world the world that sets the build cost
-     * @return the tile change with its cash-constrained cost, or a refused move
+     * @return the tile change with its cost, which the player must afford, or a refused move
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
@@ -71,6 +71,6 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
         Move changeTile = new ChangeTileMove(new TerrainTile(terrainId, world.getTile(location).trackPiece()), location);
         ItemTransaction transaction = new ItemTransaction(TransactionCategory.INDUSTRIES,
                 Money.opposite(world.getTerrain(terrainId).getIndustryBuildCost()), world.getClock().getCurrentTime(), 1, terrainId);
-        return CompositeMove.of(changeTile, new AddTransactionMove(player, transaction, true));
+        return CompositeMove.of(changeTile, AddTransactionMove.affordable(player, transaction));
     }
 }

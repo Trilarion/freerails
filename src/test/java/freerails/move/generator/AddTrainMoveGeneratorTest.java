@@ -29,6 +29,9 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.move.*;
 import freerails.model.MapFixtureFactory2;
+import freerails.model.economy.Money;
+import freerails.model.economy.transaction.Transaction;
+import freerails.model.economy.transaction.TransactionCategory;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.BidirectionalIterator;
@@ -96,6 +99,25 @@ public class AddTrainMoveGeneratorTest extends AbstractMoveTestCase {
         Move move = preMove.generate(world);
         assertMoveApplyIsOk(move);
         assertSurvivesSerialisation(move);
+    }
+
+    /**
+     * Tests that a train cannot be bought without the funds for it, and can be bought with exactly them.
+     */
+    public void testTrainNeedsFunds() {
+        Money price = world.getEngine(validEngineId).getPrice();
+        Money missing = Money.subtract(Money.subtract(price, new Money(1)), world.getCurrentBalance(player));
+        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, missing,
+                world.getClock().getCurrentTime()));
+        AddTrainMoveGenerator generator =
+                new AddTrainMoveGenerator(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
+
+        assertMoveNotApplicable(generator.generate(world));
+
+        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(1),
+                world.getClock().getCurrentTime()));
+        assertMoveApplyIsOk(generator.generate(world));
+        assertEquals(Money.ZERO, world.getCurrentBalance(player));
     }
 
     /**

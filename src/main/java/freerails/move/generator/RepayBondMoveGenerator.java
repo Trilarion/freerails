@@ -50,7 +50,7 @@ public record RepayBondMoveGenerator(Player player) implements ClientMoveGenerat
 
     /**
      * @param world the world
-     * @return the cash-constrained bond transaction, or a refused move
+     * @return the bond transaction, which the player must afford, or a refused move
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
@@ -58,6 +58,6 @@ public record RepayBondMoveGenerator(Player player) implements ClientMoveGenerat
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
         }
-        return new AddTransactionMove(player, Broker.repayBond(world, player), true);
+        return AddTransactionMove.affordable(player, Broker.repayBond(world, player));
     }
 }

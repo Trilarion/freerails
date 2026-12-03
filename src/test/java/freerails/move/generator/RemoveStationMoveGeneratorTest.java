@@ -18,7 +18,6 @@
 
 package freerails.move.generator;
 
-import freerails.move.generator.TrackMoveGenerator;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.station.Station;
 import freerails.model.train.Train;
@@ -31,7 +30,7 @@ import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.Status;
-import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
+import freerails.move.CompositeMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.RemoveStationCompositeMove;
 import freerails.util.geometry.IntPoint2D;
@@ -102,9 +101,9 @@ public class RemoveStationMoveGeneratorTest extends TestCase {
         otherTrain.setSchedule(otherSchedule);
         world.addTrain(other, otherTrain);
 
-        ChangeTrackPieceCompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
+        CompositeMove removal = TrackMoveGenerator.generateRemoveTrackMove(
                 TRACK_START, TileTransition.EAST, world, owner);
-        assertTrue(removal.getMoves().get(1) instanceof RemoveStationCompositeMove);
+        assertTrue(removal.moves().get(1) instanceof RemoveStationCompositeMove);
         assertApplied(removal);
 
         assertNull(world.getTile(STATION_LOCATION).trackPiece());

@@ -145,35 +145,81 @@ public class FullServerGameModel implements ServerGameModel {
     }
 
     /**
-     * Builds trains queued at each engine shop.
+     * Builds the trains ordered at each engine shop, in order, and clears the orders. A train the
+     * player cannot buy, for example for lack of money, is not built; its order is dropped too, and
+     * the player gets one message per engine shop about the trains that were not built.
+     *
+     * @param world the world, which the move receiver updates with each applied move
+     * @param moveReceiver applies the generated moves
+     * @param messageReceiver receives the messages about trains that were not built
      */
-    private static void buildTrains(UnmodifiableWorld world, MoveReceiver moveReceiver) {
-        // for all player
+    static void buildTrains(UnmodifiableWorld world, MoveReceiver moveReceiver,
+                            PlayerMessageReceiver messageReceiver) {
         for (Player player: world.getPlayers()) {
             for (EngineShop engineShop : world.getEngineShops(player)) {
-                List<TrainTemplate> production = engineShop.getProduction();
-                if (!production.isEmpty()) {
+                List<TrainTemplate> production = List.copyOf(engineShop.getProduction());
+                if (production.isEmpty()) {
+                    continue;
+                }
 
-                    for (TrainTemplate trainTemplate : production) {
-                        // build train
-                        int engineId = trainTemplate.engineId();
-                        List<Integer> wagonTypes = trainTemplate.wagonTypes();
+                int notBuilt = 0;
+                String reason = null;
+                for (TrainTemplate trainTemplate : production) {
+                    int engineId = trainTemplate.engineId();
+                    List<Integer> wagonTypes = trainTemplate.wagonTypes();
 
-                        // If there are no wagons, set up an automatic schedule.
-                        List<Integer> stationIds = world.getStations(player).stream().map(Station::getId).toList();
-                        ScheduleState schedule = ScheduleState.initialSchedule(stationIds, wagonTypes.isEmpty());
+                    // If there are no wagons, set up an automatic schedule.
+                    List<Integer> stationIds = world.getStations(player).stream().map(Station::getId).toList();
+                    ScheduleState schedule = ScheduleState.initialSchedule(stationIds, wagonTypes.isEmpty());
 
-                        MoveGenerator addTrain = new AddTrainMoveGenerator(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
+                    MoveGenerator addTrain = new AddTrainMoveGenerator(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
+                    Move move = addTrain.generate(world);
 
-                        Move move = addTrain.generate(world);
+                    // Each train is checked against the world after the trains before it were bought.
+                    Status status = move.applicable(world);
+                    if (status.isSuccess()) {
                         moveReceiver.process(move);
+                    } else {
+                        notBuilt++;
+                        if (reason == null) {
+                            reason = status.getMessage();
+                        }
                     }
-                    // removes from production list
-                    Move move = new ChangeProductionAtEngineShopMove(new ArrayList<>(), engineShop.getId(), player);
-                    moveReceiver.process(move);
+                }
+                // Removes all orders, built or not.
+                moveReceiver.process(new ChangeProductionAtEngineShopMove(new ArrayList<>(), engineShop.getId(), player));
+
+                if (notBuilt > 0) {
+                    messageReceiver.send(player, notBuiltMessage(world, player, engineShop, notBuilt,
+                            production.size(), reason));
                 }
             }
         }
+    }
+
+    /**
+     * Returns the message about ordered trains that were not built at an engine shop.
+     *
+     * @param world the world
+     * @param player the owner of the engine shop
+     * @param engineShop the engine shop
+     * @param notBuilt the number of trains that were not built
+     * @param ordered the number of trains that were ordered
+     * @param reason why the first of them was not built
+     * @return the message
+     */
+    private static String notBuiltMessage(UnmodifiableWorld world, Player player, EngineShop engineShop,
+                                          int notBuilt, int ordered, String reason) {
+        String shop = world.getStations(player).stream()
+                .filter(station -> station.getLocation().equals(engineShop.getLocation()))
+                .map(Station::getStationName)
+                .findFirst()
+                .orElse("the engine shop");
+        String why = reason == null || reason.isBlank() ? "" : ": " + reason;
+        if (ordered == 1) {
+            return "The train ordered at " + shop + " was not built" + why;
+        }
+        return notBuilt + " of " + ordered + " trains ordered at " + shop + " were not built" + why;
     }
 
     /**
@@ -220,9 +266,10 @@ public class FullServerGameModel implements ServerGameModel {
      * handles month and year ends.
      *
      * @param moveReceiver the receiver to which generated moves are submitted
+     * @param messageReceiver the receiver of messages for single players
      */
     @Override
-    public synchronized void update(MoveReceiver moveReceiver) {
+    public synchronized void update(MoveReceiver moveReceiver, PlayerMessageReceiver messageReceiver) {
         if (world == null) {
             return;
         }
@@ -232,7 +279,7 @@ public class FullServerGameModel implements ServerGameModel {
         while (nextModelUpdateDue <= frameStartTime) {
             // First do the things that need doing whether or not the game is paused.
 
-            buildTrains(world, moveReceiver);
+            buildTrains(world, moveReceiver, messageReceiver);
 
             int gameSpeed = world.getSpeed().getTicksPerSecond();
 

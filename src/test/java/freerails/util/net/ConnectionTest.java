@@ -6,7 +6,8 @@ import freerails.model.player.Player;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.world.World;
-import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
+import freerails.move.CompositeMove;
+import freerails.move.RequireTrackConnectionMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
@@ -343,10 +344,10 @@ public class ConnectionTest extends TestCase {
                     TrackConfiguration.getFlatInstance("00000001"),
                     WorldGenerator.testTrackTypes().first(),
                     player.getId());
-            ChangeTrackPieceCompositeMove move = new ChangeTrackPieceCompositeMove(
+            CompositeMove move = new CompositeMove(List.of(
                     new ChangeTrackPieceMove(player, null, trackPiece, new IntPoint2D(2, 3)),
                     new ChangeTrackPieceMove(player, null, trackPiece, new IntPoint2D(3, 3)),
-                    player);
+                    new RequireTrackConnectionMove(player, new IntPoint2D(2, 3), new IntPoint2D(3, 3))));
 
             try {
                 client.sendObject(move);

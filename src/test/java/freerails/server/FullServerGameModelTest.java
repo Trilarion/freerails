@@ -18,6 +18,13 @@
 
 package freerails.server;
 
+import freerails.client.ClientProperties;
+import freerails.client.controller.StationBuilder;
+import freerails.client.controller.TrackMoveProducer;
+import freerails.model.station.EngineShop;
+import freerails.model.train.TrainTemplate;
+import freerails.move.MoveExecutor;
+import freerails.move.SimpleMoveExecutor;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.economy.Money;
 import freerails.model.finance.Broker;
@@ -135,7 +142,8 @@ public class FullServerGameModelTest extends TestCase {
         FullServerGameModel model = new FullServerGameModel();
         Thread.sleep(2);
 
-        model.update(move -> fail("No moves expected without a world: " + move));
+        model.update(move -> fail("No moves expected without a world: " + move),
+                (player, message) -> fail("No messages expected without a world: " + message));
     }
 
     /**
@@ -190,5 +198,77 @@ public class FullServerGameModelTest extends TestCase {
         moves.clear();
         FullServerGameModel.supplyAtStationsUpdate(world, moves::add);
         assertTrue("An unchanged policy must not produce a move.", moves.isEmpty());
+    }
+
+    /**
+     * Tests that ordered trains are built while the money lasts, that the orders are cleared, and
+     * that the player is told about the trains that were not built.
+     */
+    public void testOrderedTrainsAreBuiltWhileTheMoneyLasts() {
+        World world = MapFixtureFactory2.getCopy();
+        Player player = world.getPlayer(0);
+        IntPoint2D stationLocation = buildStationWithTrack(world, player);
+        world.addEngineShop(player, new EngineShop(0, stationLocation));
+        int engineId = world.getEngines().iterator().next().getId();
+        List<TrainTemplate> order = List.of(new TrainTemplate(engineId, List.of(0)),
+                new TrainTemplate(engineId, List.of(0)), new TrainTemplate(engineId, List.of(0)));
+        world.getEngineShop(player, 0).setProduction(order);
+        Money price = world.getEngine(engineId).getPrice();
+        Money missing = Money.subtract(price, world.getCurrentBalance(player));
+        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, missing,
+                world.getClock().getCurrentTime()));
+
+        List<String> messages = new ArrayList<>();
+        FullServerGameModel.buildTrains(world, move -> move.apply(world), (receiver, message) -> {
+            assertEquals(player, receiver);
+            messages.add(message);
+        });
+
+        assertEquals("Only the affordable train is built.", 1, world.getTrains(player).size());
+        assertEquals(Money.ZERO, world.getCurrentBalance(player));
+        assertTrue("The orders are cleared.", world.getEngineShop(player, 0).getProduction().isEmpty());
+        assertEquals(1, messages.size());
+        assertTrue(messages.getFirst(), messages.getFirst().startsWith("2 of 3 trains ordered at "));
+        assertTrue(messages.getFirst(), messages.getFirst().endsWith("were not built: You can't afford that!"));
+    }
+
+    /**
+     * Tests that a fully affordable order is built without a message.
+     */
+    public void testAffordableOrderIsBuiltWithoutMessage() {
+        World world = MapFixtureFactory2.getCopy();
+        Player player = world.getPlayer(0);
+        IntPoint2D stationLocation = buildStationWithTrack(world, player);
+        world.addEngineShop(player, new EngineShop(0, stationLocation));
+        int engineId = world.getEngines().iterator().next().getId();
+        world.getEngineShop(player, 0).setProduction(List.of(new TrainTemplate(engineId, List.of(0))));
+        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME,
+                world.getEngine(engineId).getPrice(), world.getClock().getCurrentTime()));
+
+        FullServerGameModel.buildTrains(world, move -> move.apply(world),
+                (receiver, message) -> fail("Unexpected message: " + message));
+
+        assertEquals(1, world.getTrains(player).size());
+        assertTrue(world.getEngineShop(player, 0).getProduction().isEmpty());
+    }
+
+    /**
+     * Builds a straight piece of track with a station on it for the player.
+     *
+     * @param world the world to build in
+     * @param player the player who builds
+     * @return the location of the station
+     */
+    private static IntPoint2D buildStationWithTrack(World world, Player player) {
+        MoveExecutor executor = new SimpleMoveExecutor(world, player);
+        TrackMoveProducer trackBuilder = new TrackMoveProducer(executor, new ClientProperties());
+        StationBuilder stationBuilder = new StationBuilder(executor);
+        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
+        IntPoint2D location = new IntPoint2D(10, 10);
+        TileTransition[] track = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST,
+                TileTransition.EAST, TileTransition.EAST};
+        assertTrue(trackBuilder.buildTrack(location, track).isSuccess());
+        assertTrue(stationBuilder.buildStation(location).isSuccess());
+        return location;
     }
 }

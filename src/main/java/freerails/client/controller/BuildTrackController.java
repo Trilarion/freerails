@@ -32,7 +32,8 @@ import freerails.move.mapupdatemove.RemoveStationCompositeMove;
 import freerails.client.util.SoundManager;
 import freerails.model.routing.*;
 import freerails.model.construction.BuildTrackStrategy;
-import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
+import freerails.move.CheckMove;
+import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.Status;
 import freerails.util.geometry.IntPoint2D;
@@ -242,7 +243,7 @@ public class BuildTrackController {
         int trackTypeBID = buildTrackStrategy.getRule(tileB.terrainTypeId());
         TrackType trackTypeB = unmodifiableWorld.getTrackType(trackTypeBID);
 
-        ChangeTrackPieceCompositeMove move = TrackMoveGenerator.generateBuildTrackMove(point, tileTransition, trackTypeA, trackTypeB, preview, player);
+        CompositeMove move = TrackMoveGenerator.generateBuildTrackMove(point, tileTransition, trackTypeA, trackTypeB, preview, player);
 
         Status status = move.applicable(preview);
         if (status.isSuccess()) {
@@ -258,9 +259,11 @@ public class BuildTrackController {
      * @param move a track move
      */
     private void propose(Move move) {
-        if (move instanceof ChangeTrackPieceCompositeMove section) {
-            for (Move component : section.getMoves()) {
-                propose(component);
+        if (move instanceof CompositeMove section) {
+            for (Move component : section.moves()) {
+                if (!(component instanceof CheckMove)) {
+                    propose(component);
+                }
             }
             return;
         }

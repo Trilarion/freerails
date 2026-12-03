@@ -53,7 +53,7 @@ public record TradeSharesMoveGenerator(int railroadId, int quantity, Player play
 
     /**
      * @param world the world that sets the price
-     * @return the cash-constrained share transaction, or a refused move
+     * @return the share transaction, which the player must afford if it is a purchase, or a refused move
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
@@ -61,6 +61,6 @@ public record TradeSharesMoveGenerator(int railroadId, int quantity, Player play
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
         }
-        return new AddTransactionMove(player, Broker.shareTrade(world, player, railroadId, quantity), true);
+        return AddTransactionMove.affordable(player, Broker.shareTrade(world, player, railroadId, quantity));
     }
 }

@@ -63,7 +63,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
         SortedSet<TrackType> trackTypes = WorldGenerator.testTrackTypes();
 
         // load rules
-        url = ChangeTrackPieceCompositeMoveTest.class.getResource("/rules.without_restrictions.json");
+        url = ChangeTrackPieceMoveTest.class.getResource("/rules.without_restrictions.json");
         file = new File(url.toURI());
         Rules rules = GsonManager.load(file, Rules.class);
 

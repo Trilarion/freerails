@@ -101,7 +101,7 @@ public class MoveStateContractTest extends TestCase {
         assertApplicableWithoutMutation(new ChangeCargoAtStationMove(player, 999, cargo), false);
         assertApplicableWithoutMutation(new UpdateTrainMove(player, 999, null, java.util.List.of(), null), false);
         assertApplicableWithoutMutation(
-                new AddTransactionMove(player, transaction(-1_000_000_000_000L), true), false);
+                AddTransactionMove.affordable(player, transaction(-1_000_000_000_000L)), false);
         assertApplicableWithoutMutation(outsideMap, false);
         assertApplicableWithoutMutation(disallowedTrack, false);
     }
@@ -268,7 +268,7 @@ public class MoveStateContractTest extends TestCase {
 
         assertRejectedWithoutMutation(new ChangeCargoAtStationMove(player, 999, cargo(1)));
         assertRejectedWithoutMutation(new UpdateTrainMove(player, 999, null, java.util.List.of(), null));
-        assertRejectedWithoutMutation(new AddTransactionMove(player, transaction(-1_000_000_000_000L), true));
+        assertRejectedWithoutMutation(AddTransactionMove.affordable(player, transaction(-1_000_000_000_000L)));
         assertRejectedWithoutMutation(new ChangeTrackPieceMove(player, null, null, new IntPoint2D(-1, 0)));
         assertRejectedWithoutMutation(new ChangeTrackPieceMove(player, before, otherOwner, TILE_TO_CHANGE));
     }

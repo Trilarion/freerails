@@ -259,6 +259,19 @@ public final class JavaFxLauncherClient extends FreerailsClient {
     }
 
     /**
+     * Shows a message from the server in the status bar for a few seconds.
+     *
+     * @param message the text to show
+     */
+    @Override
+    public void showMessage(String message) {
+        JavaFxGameplayWindow window = gameplayWindow;
+        if (window != null) {
+            window.showTransientMessage(message, Duration.seconds(8));
+        }
+    }
+
+    /**
      * Swaps the server's world of the same game into the existing views, so the map position, the
      * build mode, and the other view state stay as they are. A route being dragged is cancelled,
      * because it was planned on the old world. Falls back to rebuilding the views when the world

@@ -420,6 +420,25 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
     }
 
     /**
+     * Shows a message to one player, if the player is logged on; otherwise the message is dropped.
+     * A connection that fails is removed.
+     *
+     * @param player the player the message is for
+     * @param message the text to show
+     */
+    private void sendMessageToPlayer(Player player, String message) {
+        Connection connection = connections.get(player.getId());
+        if (connection == null) {
+            return;
+        }
+        try {
+            connection.sendObject(new ShowMessageCommandToClient(message));
+        } catch (Exception e) {
+            disconnectPlayer(player.getId());
+        }
+    }
+
+    /**
      * Sends the list of logged-on players to all clients.
      */
     private void sendListOfConnectedPlayers2Clients() {
@@ -471,7 +490,7 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
      */
     public synchronized void update() {
         if (null != serverGameModel) {
-            serverGameModel.update(serverMoveReceiver);
+            serverGameModel.update(serverMoveReceiver, this::sendMessageToPlayer);
         }
 
         // Iterate over a snapshot: commands such as loading a game and failed

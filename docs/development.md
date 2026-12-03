@@ -242,6 +242,11 @@ server works out the effects and costs from its own world: every action that
 costs money is a move generator that runs on the server (track building,
 removal and upgrades, stations, engine shops, industries, share trades, and
 bonds), and every cost a player starts fails if the player cannot pay for it.
+Trains ordered at an engine shop are paid when the server builds them
+(`AddTrainMoveGenerator`). The server builds a shop's ordered trains in order
+while the money lasts and then clears all the shop's orders; a train the player
+cannot afford is not built and not kept for later. The player gets one message
+per shop about the trains that were not built (`FullServerGameModel.buildTrains`).
 The share and bond rules live in `Broker`, which the broker dialog also uses.
 The few moves clients send directly check their own content:
 `ChangeProductionAtEngineShopMove` checks the train templates,
@@ -253,8 +258,12 @@ client sends that the server cannot generate or check is refused.
 Besides moves, client and server exchange commands (`CommandToServer`,
 `CommandToClient`). Moves are checked changes to an existing game world.
 Commands control the session: starting, loading, and saving games, updating
-the lists of connected clients, scenarios, and saved games, and replacing a
-client's whole world. Commands are not moves, because they may act on state
+the lists of connected clients, scenarios, and saved games, replacing a
+client's whole world, and showing one player a message from the server
+(`ShowMessageCommandToClient`). The server game model reports such messages
+through a `PlayerMessageReceiver`, and the server sends them only to that
+player's connection; a player who is not logged on does not get them.
+Commands are not moves, because they may act on state
 outside the world or replace the world itself, which a move cannot do and
 which must bypass move pre-commitment. The receiver of a command replies with
 a `CommandStatus`. The server should know whether a command failed on a
@@ -380,7 +389,16 @@ check may fail, but applying it changes nothing, and the composite move does
 not apply it again after the other components. `RequireFundsMove` checks that
 a player can afford the total of an action's charges, which the charges cannot
 check one by one because each is checked against the balance before any of them
-is applied.
+is applied. `RequireTrackConnectionMove` checks that a new track section
+connects to existing track, if the rules require it; `TrackMoveGenerator`
+builds a section as the track changes on both tiles plus this check.
+
+Prefer a `CheckMove` among the components over a flag or an extra condition
+inside a simple move. A check keeps the simple move simple, says what is checked
+in its type, and can cover several components at once. For example,
+`AddTransactionMove` only adds a transaction; a charge the player must afford is
+`AddTransactionMove.affordable`, which combines the charge with a
+`RequireFundsMove` for its amount.
 
 `CompositeMove`s are generated on the server and trusted; clients send move
 generators instead. If clients ever need to send composite moves, the server
@@ -437,7 +455,8 @@ change of track type (upgrade, station, or bridge), the difference in purchasing
 price if the new type costs more. Each tile that gets a track type it did not have
 before, built new or changed, also pays that type's `fixedCost` from
 `track_types.json` once (stations, bridges, and tunnels have one; removal refunds
-none of it). Player-initiated charges are cash-constrained.
+none of it). The player must be able to afford all charges of a track change
+together: one `RequireFundsMove` covers their total.
 `TrackBookkeepingTest` checks the quantities against the map.
 
 ### Track model

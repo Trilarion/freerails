@@ -31,7 +31,6 @@ import freerails.move.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
-import freerails.move.RequireFundsMove;
 import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
@@ -95,7 +94,6 @@ public record BuildEngineShopMoveGenerator(@NotNull IntPoint2D location, @NotNul
                 world.getClock().getCurrentTime());
         return CompositeMove.of(
                 new AddEngineShopMove(player, engineShopId, location),
-                new AddTransactionMove(player, charge),
-                new RequireFundsMove(player, cost));
+                AddTransactionMove.affordable(player, charge));
     }
 }

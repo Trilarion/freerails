@@ -111,6 +111,7 @@ public class AddTrainMoveGenerator implements MoveGenerator {
      * <li>Adds a schedule for the train</li>
      * <li>Adds transaction to pay for the train</li>
      * <li>Init. the trains position and motion</li>
+     * <li>Checks that the player can afford the train</li>
      * </ol>
      */
     @Override
@@ -129,9 +130,8 @@ public class AddTrainMoveGenerator implements MoveGenerator {
         // Determine the price of the train.
         Money price = world.getEngine(engineId).getPrice();
         Transaction transaction = new ItemTransaction(TransactionCategory.TRAIN, Money.opposite(price), world.getClock().getCurrentTime(), 1, engineId);
-        AddTransactionMove transactionMove = new AddTransactionMove(player, transaction);
 
-        return CompositeMove.of(addTrain, transactionMove);
+        return CompositeMove.of(addTrain, AddTransactionMove.affordable(player, transaction));
     }
 
 }

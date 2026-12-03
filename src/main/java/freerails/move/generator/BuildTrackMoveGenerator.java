@@ -54,7 +54,7 @@ public record BuildTrackMoveGenerator(IntPoint2D from, TileTransition direction,
 
     /**
      * @param world the world that sets the cost
-     * @return the track change with its cash-constrained cost
+     * @return the track change with its cost, which the player must afford
      */
     @Override
     public Move generate(UnmodifiableWorld world) {

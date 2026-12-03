@@ -59,6 +59,6 @@ public record IssueBondMoveGenerator(Player player) implements ClientMoveGenerat
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
         }
-        return new AddTransactionMove(player, Broker.issueBond(world, player), true);
+        return AddTransactionMove.affordable(player, Broker.issueBond(world, player));
     }
 }

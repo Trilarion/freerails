@@ -25,10 +25,13 @@ import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.map.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
+import freerails.move.CompositeMove;
+import freerails.move.RequireTrackConnectionMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.TrackMove;
 import freerails.util.geometry.IntPoint2D;
+
+import java.util.List;
 
 /**
  * Generates the moves that build, remove, and upgrade track. The track piece
@@ -49,13 +52,15 @@ public final class TrackMoveGenerator {
      * @param typeB the track type used if there is no track on the neighboring tile
      * @param world the game world being queried
      * @param player the player building the track
-     * @return the build track move
+     * @return the build track move: the track changes on both tiles and the check that the
+     *         section connects to existing track
      */
-    public static ChangeTrackPieceCompositeMove generateBuildTrackMove(IntPoint2D from, TileTransition direction, TrackType typeA, TrackType typeB, UnmodifiableWorld world, Player player) {
+    public static CompositeMove generateBuildTrackMove(IntPoint2D from, TileTransition direction, TrackType typeA, TrackType typeB, UnmodifiableWorld world, Player player) {
+        IntPoint2D to = direction.createRelocatedPoint(from);
         ChangeTrackPieceMove a = buildTrackOnTile(from, direction, typeA, world, player);
-        ChangeTrackPieceMove b = buildTrackOnTile(direction.createRelocatedPoint(from), direction.getOpposite(), typeB, world, player);
+        ChangeTrackPieceMove b = buildTrackOnTile(to, direction.getOpposite(), typeB, world, player);
 
-        return new ChangeTrackPieceCompositeMove(a, b, player);
+        return new CompositeMove(List.of(a, b, new RequireTrackConnectionMove(player, from, to)));
     }
 
     /**
@@ -67,15 +72,15 @@ public final class TrackMoveGenerator {
      * @param direction the direction from {@code from} to the neighboring tile
      * @param world the game world being queried
      * @param player the player removing the track
-     * @return the remove track move
+     * @return the remove track move: the track changes on both tiles
      * @throws NoTrackException if there is no track to remove
      * @throws IllegalStateException if the removal would remove another player's station
      */
-    public static ChangeTrackPieceCompositeMove generateRemoveTrackMove(IntPoint2D from, TileTransition direction, UnmodifiableWorld world, Player player) {
+    public static CompositeMove generateRemoveTrackMove(IntPoint2D from, TileTransition direction, UnmodifiableWorld world, Player player) {
         TrackMove a = removeTrackOnTile(from, direction, world, player);
         TrackMove b = removeTrackOnTile(direction.createRelocatedPoint(from), direction.getOpposite(), world, player);
 
-        return new ChangeTrackPieceCompositeMove(a, b, player);
+        return new CompositeMove(List.of(a, b));
     }
 
     /**

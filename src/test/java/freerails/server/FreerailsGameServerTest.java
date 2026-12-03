@@ -481,7 +481,7 @@ public class FreerailsGameServerTest extends TestCase {
 
         /** Records server model updates. */
         @Override
-        public void update(MoveReceiver moveReceiver) {
+        public void update(MoveReceiver moveReceiver, PlayerMessageReceiver messageReceiver) {
             updateCount.incrementAndGet();
         }
 

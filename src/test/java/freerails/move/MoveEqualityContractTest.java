@@ -40,7 +40,6 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.world.TestTrainMotion;
 import freerails.move.mapupdatemove.ChangeTileMove;
-import freerails.move.mapupdatemove.ChangeTrackPieceCompositeMove;
 import freerails.move.mapupdatemove.ChangeTrackPieceMove;
 import freerails.move.mapupdatemove.RemoveStationCompositeMove;
 import freerails.util.geometry.IntPoint2D;
@@ -82,7 +81,6 @@ public class MoveEqualityContractTest extends TestCase {
                 new AddTransactionMove(PLAYER, transaction(TransactionCategory.BOND, 100, TIME)));
         assertDifferentMoves(new AddTransactionMove(PLAYER, income),
                 new AddTransactionMove(PLAYER, transaction(TransactionCategory.MISC_INCOME, 100, new Time(43))));
-        assertDifferentMoves(new AddTransactionMove(PLAYER, income, false), new AddTransactionMove(PLAYER, income, true));
 
         assertEqualMoves(new RequireFundsMove(PLAYER, new Money(100)), new RequireFundsMove(PLAYER, new Money(100)));
         assertDifferentMoves(new RequireFundsMove(PLAYER, new Money(100)), new RequireFundsMove(OTHER_PLAYER, new Money(100)));
@@ -246,18 +244,14 @@ public class MoveEqualityContractTest extends TestCase {
         assertDifferentMoves(new CompositeMove(List.of(speedSlow, new GrowCitiesMove())),
                 new CompositeMove(List.of(speedFast, new GrowCitiesMove())));
 
-        ChangeTrackPieceMove secondTrackMove = new ChangeTrackPieceMove(PLAYER, null, TRACK_A, new IntPoint2D(3, 3));
-        ChangeTrackPieceCompositeMove trackComposite =
-                new ChangeTrackPieceCompositeMove(trackMove, secondTrackMove, PLAYER);
-        ChangeTrackPieceCompositeMove sameTrackComposite =
-                new ChangeTrackPieceCompositeMove(
-                        new ChangeTrackPieceMove(PLAYER, null, TRACK_A, new IntPoint2D(2, 3)),
-                        new ChangeTrackPieceMove(PLAYER, null, TRACK_A, new IntPoint2D(3, 3)),
-                        new Player(1, "One"));
-        assertEqualMoves(trackComposite, sameTrackComposite);
-        assertDifferentMoves(trackComposite,
-                new ChangeTrackPieceCompositeMove(trackMove, secondTrackMove, new Player(2, "One")));
-        assertDifferentMoves(new CompositeMove(List.of(trackMove, secondTrackMove)), trackComposite);
+        IntPoint2D from = new IntPoint2D(2, 3);
+        IntPoint2D to = new IntPoint2D(3, 3);
+        assertEqualMoves(new RequireTrackConnectionMove(PLAYER, from, to),
+                new RequireTrackConnectionMove(new Player(1, "One"), new IntPoint2D(2, 3), new IntPoint2D(3, 3)));
+        assertDifferentMoves(new RequireTrackConnectionMove(PLAYER, from, to),
+                new RequireTrackConnectionMove(OTHER_PLAYER, from, to));
+        assertDifferentMoves(new RequireTrackConnectionMove(PLAYER, from, to),
+                new RequireTrackConnectionMove(PLAYER, from, new IntPoint2D(3, 4)));
 
         RemoveStationCompositeMove removeComposite =
                 new RemoveStationCompositeMove(trackMove, new RemoveStationMove(PLAYER, 10), List.of());

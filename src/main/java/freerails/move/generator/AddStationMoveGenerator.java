@@ -51,7 +51,7 @@ import java.util.Optional;
  * station changes the tile's track type, so the player pays the difference in
  * purchasing price between the station type and the tile's track type for the track
  * length (nothing if the station type costs less), plus a fixed charge of the station
- * type's yearly maintenance. The charges are cash-constrained: building fails if the
+ * type's yearly maintenance. The player must afford the charges: building fails if the
  * player cannot pay them. From then on the tile's track counts as station track for
  * yearly maintenance and the balance sheet; removing the station refunds half the
  * station type's purchasing price for the removed length.

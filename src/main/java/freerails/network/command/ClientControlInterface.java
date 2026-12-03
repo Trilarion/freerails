@@ -56,4 +56,12 @@ public interface ClientControlInterface {
      */
     void setProperty(ClientProperty propertyName, Serializable value);
 
+    /**
+     * Shows a message from the server to the player, such as that ordered trains could not be
+     * built. By default the message is not shown; clients with a user interface override this.
+     *
+     * @param message the text to show
+     */
+    default void showMessage(String message) {}
+
 }

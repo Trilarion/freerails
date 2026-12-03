@@ -33,41 +33,39 @@ import java.io.Serial;
 
 /**
  * This {@link Move} adds a {@link Transaction} to a players bank account on the
- * {@link World} object.
+ * {@link World} object. It does not check whether the player can afford it; combine it
+ * with a {@link RequireFundsMove} for that, for example with {@link #affordable}.
  */
-public class AddTransactionMove implements Move {
+public record AddTransactionMove(Transaction transaction, Player player) implements Move {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final Transaction transaction;
-    private final Player player;
 
     /**
-     * Whether the move fails if there is not enough cash.
-     */
-    private final boolean cashConstrained;
-
-    /**
-     * Creates a transaction move without enforcing cash constraints.
+     * Creates a transaction move.
      *
-     * @param player the player who owns or performs the operation
+     * @param player      the player who owns or performs the operation
      * @param transaction the financial transaction to apply
      */
     public AddTransactionMove(@NotNull Player player, @NotNull Transaction transaction) {
-        this(player, transaction, false);
+        this(Objects.requireNonNull(transaction), Objects.requireNonNull(player));
     }
 
     /**
-     * Creates a transaction move with the requested cash constraint.
+     * Returns the move that adds a transaction the player must be able to afford: a charge is
+     * combined with a {@link RequireFundsMove} for its amount, income is added as it is.
      *
-     * @param player the player who owns or performs the operation
-     * @param transaction the financial transaction to apply
-     * @param constrain whether transaction constraints are enforced
+     * @param player      the player whose account receives the transaction
+     * @param transaction the transaction
+     * @return the move
      */
-    public AddTransactionMove(@NotNull Player player, @NotNull Transaction transaction, boolean constrain) {
-        this.player = player;
-        this.transaction = Objects.requireNonNull(transaction);
-        cashConstrained = constrain;
+    public static @NotNull Move affordable(@NotNull Player player, @NotNull Transaction transaction) {
+        Move move = new AddTransactionMove(player, transaction);
+        Money amount = transaction.getAmount();
+        if (amount.isNonNegative()) {
+            return move;
+        }
+        return CompositeMove.of(move, new RequireFundsMove(player, Money.opposite(amount)));
     }
 
     /**
@@ -75,7 +73,8 @@ public class AddTransactionMove implements Move {
      *
      * @return the player
      */
-    public @NotNull Player getPlayer() {
+    @Override
+    public @NotNull Player player() {
         return player;
     }
 
@@ -84,23 +83,9 @@ public class AddTransactionMove implements Move {
      *
      * @return the transaction
      */
-    public @NotNull Transaction getTransaction() {
-        return transaction;
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
     @Override
-    public int hashCode() {
-        int result;
-        result = transaction.hashCode();
-        result = 29 * result + player.hashCode();
-        result = 29 * result + (cashConstrained ? 1 : 0);
-
-        return result;
+    public @NotNull Transaction transaction() {
+        return transaction;
     }
 
     /**
@@ -115,15 +100,6 @@ public class AddTransactionMove implements Move {
         if (transaction.getTime().compareTo(world.getClock().getCurrentTime()) > 0) {
             return Status.fail("Transaction time cannot be in the future.");
         }
-        if (cashConstrained) {
-            Money transactionAmount = transaction.getAmount();
-            Money balanceAfter = Money.add(world.getCurrentBalance(player), transactionAmount);
-
-            if (transactionAmount.compareTo(Money.ZERO) < 0 && !balanceAfter.isNonNegative()) {
-                return Status.fail("You can't afford that!");
-            }
-        }
-
         return Status.OK;
     }
 
@@ -153,8 +129,7 @@ public class AddTransactionMove implements Move {
         if (obj instanceof AddTransactionMove test) {
 
             return test.player.equals(player)
-                    && test.transaction.equals(transaction)
-                    && test.cashConstrained == cashConstrained;
+                    && test.transaction.equals(transaction);
         }
         return false;
     }

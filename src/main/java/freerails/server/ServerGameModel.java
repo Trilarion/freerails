@@ -30,8 +30,9 @@ public interface ServerGameModel {
      * Advances the model by one server update cycle.
      *
      * @param moveReceiver the receiver to which generated moves are submitted
+     * @param messageReceiver the receiver of messages for single players
      */
-    void update(MoveReceiver moveReceiver);
+    void update(MoveReceiver moveReceiver, PlayerMessageReceiver messageReceiver);
 
     /**
      * Replaces the model's world.

@@ -32,6 +32,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
+import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.RemoveStationMove;
 import freerails.move.Status;
@@ -120,7 +121,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
     public void testPlainTrackPairCannotRemoveStationTrack() {
         ChangeTrackPieceMove trackStartRemoval = new ChangeTrackPieceMove(owner,
                 world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
-        assertRefused(new ChangeTrackPieceCompositeMove(trackStartRemoval, stationTrackRemoval, owner),
+        assertRefused(new CompositeMove(List.of(trackStartRemoval, stationTrackRemoval)),
                 "Station track can only be removed together with its station.");
     }
 
@@ -220,7 +221,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
      * @param player the player submitting the removal
      * @return the track removal move
      */
-    private ChangeTrackPieceCompositeMove stationRemovalBy(Player player) {
+    private CompositeMove stationRemovalBy(Player player) {
         // The submitting player owns the other tile, so only the station half is someone else's track.
         TerrainTile start = world.getTile(TRACK_START);
         TrackPiece startTrack = start.trackPiece();
@@ -232,7 +233,7 @@ public class RemoveStationCompositeMoveTest extends TestCase {
                 stationTrackRemoval.trackPieceBefore(), null, STATION_LOCATION);
         RemoveStationCompositeMove stationRemoval =
                 new RemoveStationMoveGenerator(stationChange, owner).generate(world);
-        return new ChangeTrackPieceCompositeMove(trackStartRemoval, stationRemoval, player);
+        return new CompositeMove(List.of(trackStartRemoval, stationRemoval));
     }
 
     /**
