@@ -20,7 +20,8 @@ package freerails.model;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.CollectionUtils;
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
+import freerails.util.TestUtils;
 import freerails.model.cargo.Cargo;
 import freerails.model.cargo.CargoCategory;
 import freerails.model.cargo.CargoConsumption;
@@ -40,8 +41,6 @@ import freerails.model.train.Engine;
 import freerails.model.world.World;
 import freerails.io.scenario.ClasspathScenarioSource;
 
-import java.io.File;
-import java.net.URL;
 import java.util.*;
 
 /**
@@ -208,11 +207,7 @@ public final class WorldGenerator {
      * @throws Exception if the operation fails.
      */
     private static Rules getRules(String location) throws Exception {
-        // load rules
-        URL url = WorldGenerator.class.getResource(location);
-        File file = null;
-        file = new File(url.toURI());
-        return GsonManager.load(file, Rules.class);
+        return TestUtils.loadResource(location, in -> ScenarioJson.load(in, Rules.class));
     }
 
     /**
@@ -222,10 +217,8 @@ public final class WorldGenerator {
      */
     private static SortedSet<Engine> getEngines() throws Exception {
         // load engines
-        URL url = WorldGenerator.class.getResource("/freerails/data/scenario/engines.json");
-        File file = null;
-        file = new File(url.toURI());
-        return GsonManager.loadEngines(file);
+        return TestUtils.loadResource("/freerails/data/scenario/engines.json",
+                in -> ScenarioJson.loadSet(in, Engine.class));
     }
 
     /**
@@ -235,10 +228,8 @@ public final class WorldGenerator {
      */
     private static SortedSet<Cargo> getCargos() throws Exception {
         // load cargo types
-        URL url = WorldGenerator.class.getResource("/freerails/data/scenario/cargo_types.json");
-        File file = null;
-        file = new File(url.toURI());
-        return GsonManager.loadCargoTypes(file);
+        return TestUtils.loadResource("/freerails/data/scenario/cargo_types.json",
+                in -> ScenarioJson.loadSet(in, Cargo.class));
     }
 
     /**
@@ -248,10 +239,8 @@ public final class WorldGenerator {
      */
     private static SortedSet<Terrain> getTerrainTypes() throws Exception {
         // load terrain types
-        URL url = WorldGenerator.class.getResource("/freerails/data/scenario/terrain_types.json");
-        File file = null;
-        file = new File(url.toURI());
-        return GsonManager.loadTerrainTypes(file);
+        return TestUtils.loadResource("/freerails/data/scenario/terrain_types.json",
+                in -> ScenarioJson.loadSet(in, Terrain.class));
     }
 
     /**
@@ -261,10 +250,8 @@ public final class WorldGenerator {
      */
     private static SortedSet<TrackType> getTrackTypes() throws Exception {
         // load track types
-        URL url = WorldGenerator.class.getResource("/freerails/data/scenario/track_types.json");
-        File file = null;
-        file = new File(url.toURI());
-        return GsonManager.loadTrackTypes(file);
+        return TestUtils.loadResource("/freerails/data/scenario/track_types.json",
+                in -> ScenarioJson.loadSet(in, TrackType.class));
     }
 
     /**
@@ -274,9 +261,8 @@ public final class WorldGenerator {
      */
     private static SortedSet<Sentiment> getSentiments() throws Exception {
         // load sentiments
-        URL url = ClasspathScenarioSource.class.getResource("/freerails/data/scenario/sentiments.json");
-        File file = new File(url.toURI());
-        return GsonManager.loadSentiments(file);
+        return TestUtils.loadResource("/freerails/data/scenario/sentiments.json",
+                in -> ScenarioJson.loadSet(in, Sentiment.class));
     }
 
     /**
@@ -294,19 +280,19 @@ public final class WorldGenerator {
         String[] trackTemplates0 = {"00010000", "00010001", "01001100", "01100100", "00010100", "00001100", "01001000"};
         Set<TrackProperty> trackProperties = EnumSet.of(TrackProperty.SINGLE);
         TrackType trackType = new TrackType(0, "type0", TrackCategory.TRACK, trackProperties, Money.ZERO, Money.ZERO, Money.ZERO, validTerrainCategories, new HashSet<>(Arrays.asList(trackTemplates0)));
-        trackType.prepare();
+        trackType.validate();
         trackTypes.add(trackType);
 
         // 2nd track type..
         String[] trackTemplates1 = {"00010000", "00010001"};
         trackType = new TrackType(1, "type1", TrackCategory.TRACK, trackProperties, Money.ZERO, Money.ZERO, Money.ZERO, validTerrainCategories, new HashSet<>(Arrays.asList(trackTemplates1)));
-        trackType.prepare();
+        trackType.validate();
         trackTypes.add(trackType);
 
         // 3rd track type..
         String[] trackTemplates2 = {"00010000"};
         trackType = new TrackType(2, "type2", TrackCategory.TRACK, trackProperties, Money.ZERO, Money.ZERO, Money.ZERO, validTerrainCategories, new HashSet<>(Arrays.asList(trackTemplates2)));
-        trackType.prepare();
+        trackType.validate();
         trackTypes.add(trackType);
 
         return trackTypes;

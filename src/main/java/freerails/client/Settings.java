@@ -40,14 +40,12 @@ import java.util.Objects;
  */
 public final class Settings {
 
-    /** Folder containing all user-specific FreeRails files. */
+    /** Folder containing all user-specific FreeRails files; the application also keeps saved games there. */
     public static final File USER_FOLDER = new File(System.getProperty("user.home"), "FreeRails User Data");
     /** File the settings are saved to. */
     public static final File SETTINGS_FILE = new File(USER_FOLDER, "Freerails.options");
     /** File the application log is written to. */
     public static final File LOG_FILE = new File(USER_FOLDER, "freerails.log");
-    /** Folder saved games are stored in. */
-    public static final File SAVE_GAME_FOLDER = USER_FOLDER;
 
     private static final String KEY_NAME = "NAME";
     private static final String KEY_FULL_SCREEN = "MAINWINDOW_FULLSCREEN";

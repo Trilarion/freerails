@@ -21,7 +21,6 @@
  */
 package freerails.model.terrain;
 
-import freerails.io.GsonManager;
 import freerails.model.cargo.CargoConsumption;
 import freerails.model.cargo.CargoConversion;
 import freerails.model.cargo.CargoProduction;
@@ -34,8 +33,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 /**
  * Tests terrain type behavior.
@@ -68,31 +65,6 @@ public class TerrainTypeTest extends TestCase {
 
         assertEquals(new Money(1000), terrain.getTrackConstructionCostPerMile());
         assertEquals(new Money(600000), terrain.getIndustryBuildCost());
-    }
-
-    /**
-     * Tests legacy terrain cost JSON keys remain readable behavior.
-     * @throws Exception if the test legacy terrain cost json keys remain readable operation fails.
-     */
-    public void testLegacyTerrainCostJsonKeysRemainReadable() throws Exception {
-        Path file = Files.createTempFile("terrain-costs", ".json");
-        try {
-            Files.writeString(file, "{\"id\":1,\"name\":\"Factory\",\"category\":\"INDUSTRY\","
-                    + "\"rightOfWayCost\":1000,\"buildCost\":600000,"
-                    + "\"productions\":[],\"conversions\":[],\"consumptions\":[]}");
-
-            Terrain terrain = GsonManager.load(file.toFile(), Terrain.class);
-
-            assertEquals(new Money(1000), terrain.getTrackConstructionCostPerMile());
-            assertEquals(new Money(600000), terrain.getIndustryBuildCost());
-
-            GsonManager.save(file.toFile(), terrain);
-            String savedJson = Files.readString(file);
-            assertTrue(savedJson.contains("\"trackConstructionCostPerMile\""));
-            assertTrue(savedJson.contains("\"industryBuildCost\""));
-        } finally {
-            Files.deleteIfExists(file);
-        }
     }
 
     /**

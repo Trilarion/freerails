@@ -19,7 +19,6 @@
 package freerails.model.terrain;
 
 import freerails.util.collections.CollectionUtils;
-import com.google.gson.annotations.SerializedName;
 import freerails.model.cargo.CargoConsumption;
 import freerails.model.cargo.CargoConversion;
 import freerails.model.cargo.CargoProduction;
@@ -42,10 +41,8 @@ public final class Terrain extends Identifiable {
 
     private final String name;
     private final TerrainCategory category;
-    @SerializedName(value = "trackConstructionCostPerMile", alternate = {"rightOfWayCost"})
-    private final Money rightOfWayCost;
-    @SerializedName(value = "industryBuildCost", alternate = {"buildCost"})
-    private final Money buildCost;
+    private final Money trackConstructionCostPerMile;
+    private final Money industryBuildCost;
     private final List<CargoProduction> productions;
     private final List<CargoConversion> conversions;
     private final List<CargoConsumption> consumptions;
@@ -66,8 +63,8 @@ public final class Terrain extends Identifiable {
         super(id);
         this.name = Objects.requireNonNull(name);
         this.category = Objects.requireNonNull(category);
-        this.rightOfWayCost = Objects.requireNonNull(trackConstructionCostPerMile);
-        this.buildCost = industryBuildCost;
+        this.trackConstructionCostPerMile = Objects.requireNonNull(trackConstructionCostPerMile);
+        this.industryBuildCost = industryBuildCost;
         this.productions = CollectionUtils.verifyUnmodifiable(productions);
         this.conversions = CollectionUtils.verifyUnmodifiable(conversions);
         this.consumptions = CollectionUtils.verifyUnmodifiable(consumptions);
@@ -85,7 +82,7 @@ public final class Terrain extends Identifiable {
 
     /** Returns the cost of constructing track across this terrain per mile. */
     public Money getTrackConstructionCostPerMile() {
-        return rightOfWayCost;
+        return trackConstructionCostPerMile;
     }
 
     /**
@@ -93,7 +90,7 @@ public final class Terrain extends Identifiable {
      * {@code null} if industries cannot be built here.
      */
     public Money getIndustryBuildCost() {
-        return buildCost;
+        return industryBuildCost;
     }
 
     /** Returns the immutable cargo production rules for this terrain. */

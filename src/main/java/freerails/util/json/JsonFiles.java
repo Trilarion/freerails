@@ -20,6 +20,7 @@ package freerails.util.json;
 
 import freerails.util.IdentifiableUtils;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import freerails.util.Identifiable;
 
 import java.io.BufferedReader;
@@ -119,12 +120,16 @@ public final class JsonFiles {
      * @param <T> identifiable element type
      * @return the values in their natural order
      * @throws IOException if the stream cannot be read
+     * @throws JsonParseException if the JSON is not an array of values or contains null
      * @throws IllegalArgumentException if identifiers are duplicated
      */
     public static <T extends Identifiable> SortedSet<T> loadSortedSetWithUniqueIds(Gson gson, InputStream in,
                                                                                    Type listType)
             throws IOException {
         List<T> list = load(gson, in, listType);
+        if (list == null || list.contains(null)) {
+            throw new JsonParseException("Expected a JSON array of values without null elements.");
+        }
         IdentifiableUtils.verifyUniqueIds(list);
         return new TreeSet<>(list);
     }

@@ -23,7 +23,8 @@
  */
 package freerails.move.map;
 
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
+import freerails.util.TestUtils;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
 import freerails.move.AbstractMoveTestCase;
@@ -37,8 +38,6 @@ import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.WorldGenerator;
 
-import java.io.File;
-import java.net.URL;
 import java.util.SortedSet;
 
 /**
@@ -55,17 +54,15 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
         super.setUp();
         setHasSetupBeenCalled(true);
         // load terrain types
-        URL url = ClasspathScenarioSource.class.getResource("/freerails/data/scenario/terrain_types.json");
-        File file = new File(url.toURI());
-        SortedSet<Terrain> terrainTypes = GsonManager.loadTerrainTypes(file);
+        SortedSet<Terrain> terrainTypes = TestUtils.loadResource("/freerails/data/scenario/terrain_types.json",
+                in -> ScenarioJson.loadSet(in, Terrain.class));
 
         // generate track types
         SortedSet<TrackType> trackTypes = WorldGenerator.testTrackTypes();
 
         // load rules
-        url = ChangeTrackPieceMoveTest.class.getResource("/rules.without_restrictions.json");
-        file = new File(url.toURI());
-        Rules rules = GsonManager.load(file, Rules.class);
+        Rules rules = TestUtils.loadResource("/rules.without_restrictions.json",
+                in -> ScenarioJson.load(in, Rules.class));
 
         setWorld(new World.Builder().setMapSize(new IntPoint2D(10, 10)).setTerrainTypes(terrainTypes).setTrackTypes(trackTypes).setRules(rules).build());
     }

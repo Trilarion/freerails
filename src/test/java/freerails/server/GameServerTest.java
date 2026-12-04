@@ -127,8 +127,8 @@ public class GameServerTest extends TestCase {
         server.update();
         assertEquals(1, simulation.updateCount.get());
 
-        server.saveGame("game.sav");
-        server.loadGame("game.sav");
+        server.saveGame("game");
+        server.loadGame("game");
         assertEquals(2, simulation.restartCount.get());
     }
 
@@ -137,7 +137,7 @@ public class GameServerTest extends TestCase {
      */
     public void testSaveGameNeedsAGame() {
         try {
-            server.saveGame("game.sav");
+            server.saveGame("game");
             fail("There is no game to save.");
         } catch (IllegalStateException | IOException expected) {
             assertTrue(savedGameStore.names().isEmpty());
@@ -169,11 +169,11 @@ public class GameServerTest extends TestCase {
         assertTrue(server.logOn(first).success());
         assertTrue(server.logOn(second).success());
         server.newGame(new ClasspathScenarioSource().names().getFirst());
-        server.saveGame("game.sav");
+        server.saveGame("game");
 
         GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
         assertTrue(otherServer.logOn(new LogOnRequest("Other", "other")).success());
-        otherServer.loadGame("game.sav");
+        otherServer.loadGame("game");
 
         assertEquals(2, otherServer.getWorld().getPlayers().size());
         assertEquals(List.of("Name", "Name2"), otherServer.getPlayerNames());
@@ -195,12 +195,12 @@ public class GameServerTest extends TestCase {
         assertTrue(server.logOn(first).success());
         assertTrue(server.logOn(second).success());
         server.newGame(new ClasspathScenarioSource().names().getFirst());
-        server.saveGame("game.sav");
+        server.saveGame("game");
 
         GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
         assertEquals(0, otherServer.logOn(second).id());
         assertEquals(1, otherServer.logOn(new LogOnRequest("Other", "other")).id());
-        otherServer.loadGame("game.sav");
+        otherServer.loadGame("game");
 
         assertEquals(List.of("Name2"), otherServer.getConnectedPlayerNames());
         assertFalse("Name2 is still logged on.", otherServer.logOn(second).success());

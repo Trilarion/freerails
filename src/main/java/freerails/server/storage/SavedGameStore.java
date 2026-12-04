@@ -22,7 +22,9 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Keeps saved games under a name: lists, saves, and loads them for the server.
+ * Keeps saved games under a name: lists, saves, and loads them for the server. Names are
+ * plain game names chosen by the players; how a store represents them, for example as file
+ * names with a suffix, is its own concern.
  */
 public interface SavedGameStore {
 

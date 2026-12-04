@@ -32,9 +32,9 @@ import java.util.Set;
 public class TrackTypeTest extends TestCase {
 
     /**
-     * Tests definition collections are copied and prepared configurations are immutable behavior.
+     * Tests definition collections are copied and derived configurations are immutable behavior.
      */
-    public void testDefinitionCollectionsAreCopiedAndPreparedConfigurationsAreImmutable() {
+    public void testDefinitionCollectionsAreCopiedAndDerivedConfigurationsAreImmutable() {
         Set<TrackProperty> properties = new HashSet<>(Set.of(TrackProperty.SINGLE));
         Set<TerrainCategory> validTerrainCategories = new HashSet<>(Set.of(TerrainCategory.COUNTRY));
         Set<String> validTrackConfigurations = new HashSet<>(Set.of("00000001"));
@@ -51,7 +51,7 @@ public class TrackTypeTest extends TestCase {
         assertFalse(trackType.hasProperty(TrackProperty.DOUBLE));
         assertTrue(trackType.canBuildOnThisTerrainType(TerrainCategory.COUNTRY));
 
-        trackType.prepare();
+        trackType.validate();
 
         TrackConfiguration validConfiguration = TrackConfiguration.from8bitTemplate(0b00000001);
         assertTrue(trackType.trackPieceIsLegal(validConfiguration));
@@ -63,11 +63,9 @@ public class TrackTypeTest extends TestCase {
      * Tests track types reject configurations with no directional connections.
      */
     public void testEmptyConfigurationIsRejected() {
-        TrackType trackType = new TrackType(1, "single", TrackCategory.TRACK,
-                Set.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
-                Set.of(TerrainCategory.COUNTRY), Set.of("00000000"));
-
-        TestUtils.assertThrows(IllegalArgumentException.class, trackType::prepare);
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> new TrackType(1, "single",
+                TrackCategory.TRACK, Set.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
+                Set.of(TerrainCategory.COUNTRY), Set.of("00000000")));
     }
 
     /**

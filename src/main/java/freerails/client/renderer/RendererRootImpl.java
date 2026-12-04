@@ -20,7 +20,6 @@ package freerails.client.renderer;
 
 import freerails.client.ClientConstants;
 import freerails.util.color.ARGBColor;
-import freerails.io.GsonManager;
 import freerails.model.cargo.Cargo;
 import freerails.model.terrain.Terrain;
 import freerails.model.train.Engine;
@@ -256,7 +255,7 @@ public class RendererRootImpl implements RendererRoot {
             if (in == null) {
                 throw new IOException("Missing resource " + TERRAIN_COLORS_RESOURCE);
             }
-            colorsByName = GsonManager.loadTerrainColors(in);
+            colorsByName = TerrainColors.load(in);
         }
 
         Map<Integer, ARGBColor> colorsById = new HashMap<>();

@@ -79,7 +79,7 @@ public class PackageDependencyTest extends TestCase {
         // The simulation knows nothing about connections.
         TOP_LEVEL_RULES.put("server.simulation", List.of("model", "move", "util"));
         TOP_LEVEL_RULES.put("io", List.of("model", "server.storage", "util"));
-        TOP_LEVEL_RULES.put("client", List.of("model", "move", "network", "util", "=io"));
+        TOP_LEVEL_RULES.put("client", List.of("model", "move", "network", "util"));
         TOP_LEVEL_RULES.put("app", List.of("client", "io", "model", "move", "network", "server", "util"));
 
         Map<String, List<String>> util = new LinkedHashMap<>();
@@ -234,8 +234,9 @@ public class PackageDependencyTest extends TestCase {
     }
 
     /**
-     * Tests that only the client uses JavaFX or AWT, and that {@code util} uses no libraries
-     * outside the JDK except the JetBrains annotations, and Gson only in {@code util.json}.
+     * Tests that only the client uses JavaFX or AWT, that only {@code util.json}, {@code io},
+     * and the client use Gson, and that {@code util} uses no libraries outside the JDK except
+     * the JetBrains annotations, and Gson only in {@code util.json}.
      */
     public void testLibraryUseFollowsTheRules() {
         List<String> violations = new ArrayList<>();
@@ -245,6 +246,15 @@ public class PackageDependencyTest extends TestCase {
                 Matcher matcher = DESKTOP_UI.matcher(source.code);
                 while (matcher.find()) {
                     violations.add(source.className + " uses " + matcher.group() + " outside the client");
+                }
+            }
+            if (!"util".equals(top) && !"io".equals(top) && !"client".equals(top)) {
+                Matcher matcher = IMPORT.matcher(source.code);
+                while (matcher.find()) {
+                    if (matcher.group(1).startsWith("com.google.gson.")) {
+                        violations.add(source.className + " imports " + matcher.group(1)
+                                + " outside util.json, io, and the client");
+                    }
                 }
             }
             if ("util".equals(top)) {

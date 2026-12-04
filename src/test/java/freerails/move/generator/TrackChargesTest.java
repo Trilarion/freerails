@@ -21,7 +21,8 @@
  */
 package freerails.move.generator;
 
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
+import freerails.util.TestUtils;
 import freerails.model.economy.Money;
 import freerails.model.game.Rules;
 import freerails.model.economy.transaction.Transaction;
@@ -43,8 +44,6 @@ import freerails.move.ContainerMove;
 import freerails.move.Move;
 import junit.framework.TestCase;
 
-import java.io.File;
-import java.net.URL;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -161,8 +160,8 @@ public class TrackChargesTest extends TestCase {
      * @throws Exception if the track types cannot be loaded
      */
     private World costlyTerrainWorld(Money balance) throws Exception {
-        URL url = getClass().getResource("/freerails/data/scenario/track_types.json");
-        SortedSet<TrackType> trackTypes = GsonManager.loadTrackTypes(new File(url.toURI()));
+        SortedSet<TrackType> trackTypes = TestUtils.loadResource("/freerails/data/scenario/track_types.json",
+                in -> ScenarioJson.loadSet(in, TrackType.class));
         SortedSet<Terrain> terrainTypes = new TreeSet<>();
         terrainTypes.add(new Terrain(0, "Costly", TerrainCategory.COUNTRY, new Money(1000), null,
                 List.of(), List.of(), List.of()));

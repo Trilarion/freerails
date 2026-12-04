@@ -69,7 +69,7 @@ public final class Start {
         Settings.load();
         ScenarioSource scenarios = new ClasspathScenarioSource();
         SavedGameStore saveGames = new FileSavedGameStore(
-                Settings.SAVE_GAME_FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
+                Settings.USER_FOLDER.toPath(), Version.VERSION + " (" + Version.GIT_REVISION + ")");
         GameCatalog catalog = new LocalGameCatalog(scenarios, saveGames);
         LauncherServices services = null;
         if (role != Role.CLIENT) {

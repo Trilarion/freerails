@@ -21,7 +21,8 @@
  */
 package freerails.model.construction;
 
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
+import freerails.util.TestUtils;
 import freerails.model.terrain.*;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
@@ -41,8 +42,6 @@ import freerails.model.routing.EdgeRecorder;
 import freerails.model.routing.EstimateAssertions;
 import junit.framework.TestCase;
 
-import java.io.File;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedSet;
@@ -64,9 +63,8 @@ public class BuildTrackExplorerTest extends TestCase {
     protected void setUp() throws Exception {
         super.setUp();
         // load rules
-        URL url = BuildTrackExplorerTest.class.getResource("/rules.without_restrictions.json");
-        File file = new File(url.toURI());
-        Rules rules = GsonManager.load(file, Rules.class);
+        Rules rules = TestUtils.loadResource("/rules.without_restrictions.json",
+                in -> ScenarioJson.load(in, Rules.class));
 
         createWorld(rules);
         player = testPlayer;
@@ -79,9 +77,8 @@ public class BuildTrackExplorerTest extends TestCase {
      */
     private void createWorld(Rules rules) throws Exception {
         // load terrain types
-        URL url = BuildTrackExplorerTest.class.getResource("/freerails/data/scenario/terrain_types.json");
-        File file = new File(url.toURI());
-        SortedSet<Terrain> terrainTypes = GsonManager.loadTerrainTypes(file);
+        SortedSet<Terrain> terrainTypes = TestUtils.loadResource("/freerails/data/scenario/terrain_types.json",
+                in -> ScenarioJson.loadSet(in, Terrain.class));
 
         // generate track types
         SortedSet<TrackType> trackTypes = WorldGenerator.testTrackTypes();

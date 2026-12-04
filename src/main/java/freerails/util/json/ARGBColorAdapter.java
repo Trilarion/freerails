@@ -28,7 +28,7 @@ import java.io.IOException;
 /**
  * Serializes ARGB colors as hexadecimal JSON strings.
  */
-public class ColorAdapter extends TypeAdapter<ARGBColor> {
+public class ARGBColorAdapter extends TypeAdapter<ARGBColor> {
 
     /**
      * Writes a color as a hash-prefixed hexadecimal string.

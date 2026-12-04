@@ -136,11 +136,10 @@ final class JavaFxGameplayDialogs {
                 showError.accept("Enter a name for the saved game.");
                 return;
             }
-            String filename = trimmed.endsWith(".sav") ? trimmed : trimmed + ".sav";
             synchronized (updateLock) {
-                modelRoot.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, "Saving game " + filename);
+                modelRoot.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, "Saving game " + trimmed);
             }
-            modelRoot.sendCommand(new SaveGameCommandToServer(filename));
+            modelRoot.sendCommand(new SaveGameCommandToServer(trimmed));
         });
     }
 

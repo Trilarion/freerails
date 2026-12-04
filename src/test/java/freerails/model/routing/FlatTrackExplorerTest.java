@@ -18,7 +18,8 @@
 
 package freerails.model.routing;
 
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
+import freerails.util.TestUtils;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
@@ -34,8 +35,6 @@ import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
-import java.io.File;
-import java.net.URL;
 import java.util.HashSet;
 import java.util.SortedSet;
 
@@ -55,14 +54,12 @@ public class FlatTrackExplorerTest extends TestCase {
     protected void setUp() throws Exception {
         super.setUp();
         // load terrain types
-        URL url = FlatTrackExplorerTest.class.getResource("/freerails/data/scenario/terrain_types.json");
-        File file = new File(url.toURI());
-        SortedSet<Terrain> terrainTypes = GsonManager.loadTerrainTypes(file);
+        SortedSet<Terrain> terrainTypes = TestUtils.loadResource("/freerails/data/scenario/terrain_types.json",
+                in -> ScenarioJson.loadSet(in, Terrain.class));
 
         // load rules
-        url = FlatTrackExplorerTest.class.getResource("/rules.without_restrictions.json");
-        file = new File(url.toURI());
-        Rules rules = GsonManager.load(file, Rules.class);
+        Rules rules = TestUtils.loadResource("/rules.without_restrictions.json",
+                in -> ScenarioJson.load(in, Rules.class));
 
         // generate track types
         SortedSet<TrackType> trackTypes = WorldGenerator.testTrackTypes();

@@ -94,7 +94,7 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
                         SortedSet<Sentiment> sentiments, Rules rules, IntArray2D terrainMap,
                         Clock clock, int currentSentimentId) {
         this(engines, cities, cargos, terrainTypes, trackTypes, sentiments, rules, terrainMap,
-                clock, currentSentimentId, true);
+                clock, currentSentimentId, DEFAULT_CITY_GROWTH_ENABLED);
     }
 
     /**

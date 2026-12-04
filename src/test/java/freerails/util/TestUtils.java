@@ -19,11 +19,14 @@
 package freerails.util;
 
 import freerails.util.geometry.IntPoint2D;
+import freerails.util.json.JsonFiles;
 import freerails.util.geometry.Segment;
 import freerails.util.serialization.SerializationUtils;
 import org.junit.Assert;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Serializable;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,6 +43,24 @@ public final class TestUtils {
      * Creates a test utils.
      */
     private TestUtils() {}
+
+    /**
+     * Opens a classpath resource, loads a value from it and closes it.
+     *
+     * @param path absolute resource path, for example {@code /freerails/data/scenario/rules.json}
+     * @param loader loads the value from the opened stream
+     * @param <E> result type
+     * @return the loaded value
+     * @throws IOException if the resource is missing or cannot be read
+     */
+    public static <E> E loadResource(String path, JsonFiles.StreamLoader<E> loader) throws IOException {
+        try (InputStream in = TestUtils.class.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new FileNotFoundException("Missing resource " + path);
+            }
+            return loader.load(in);
+        }
+    }
 
     /**
      * Asserts clone by serialization behaves well.

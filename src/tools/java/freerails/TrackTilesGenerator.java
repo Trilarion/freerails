@@ -20,7 +20,7 @@ package freerails;
 
 import freerails.client.TileSetMetadata;
 import freerails.client.renderer.track.TrackPieceRendererImpl;
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
 import freerails.model.track.TrackType;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackConfiguration;
@@ -30,8 +30,7 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
-import java.net.URL;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -88,11 +87,12 @@ final class TrackTilesGenerator {
      * @throws IOException if the track types cannot be read
      */
     private TrackTilesGenerator() throws IOException {
-        URL url = TrackTilesGenerator.class.getResource("/freerails/data/scenario/track_types.json");
-        try {
-            rules = GsonManager.loadTrackTypes(new File(url.toURI()));
-        } catch (URISyntaxException e) {
-            throw new IOException(e);
+        String resource = "/freerails/data/scenario/track_types.json";
+        try (InputStream in = TrackTilesGenerator.class.getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IOException("Missing resource " + resource);
+            }
+            rules = ScenarioJson.loadSet(in, TrackType.class);
         }
     }
 

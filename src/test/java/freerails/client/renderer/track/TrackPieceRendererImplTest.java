@@ -19,13 +19,14 @@
 package freerails.client.renderer.track;
 
 import freerails.client.ClientConstants;
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackType;
+import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
 import java.io.File;
-import java.net.URL;
+import java.util.SortedSet;
 
 /**
  * Tests track asset filename generation.
@@ -49,10 +50,10 @@ public class TrackPieceRendererImplTest extends TestCase {
      * @throws Exception if the track types cannot be loaded
      */
     public void testBundledTrackTypesHaveImageForEveryValidConfiguration() throws Exception {
-        URL trackTypesUrl = getClass().getResource("/freerails/data/scenario/track_types.json");
-        assertNotNull(trackTypesUrl);
+        SortedSet<TrackType> trackTypes = TestUtils.loadResource("/freerails/data/scenario/track_types.json",
+                in -> ScenarioJson.loadSet(in, TrackType.class));
 
-        for (TrackType trackType : GsonManager.loadTrackTypes(new File(trackTypesUrl.toURI()))) {
+        for (TrackType trackType : trackTypes) {
             assertFalse(trackType.getValidTrackConfigurations().isEmpty());
             for (TrackConfiguration configuration : trackType.getValidTrackConfigurations()) {
                 String fileName = TrackPieceRendererImpl.generateFilename(

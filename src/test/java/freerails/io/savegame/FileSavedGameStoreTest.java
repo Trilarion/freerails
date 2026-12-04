@@ -49,17 +49,17 @@ public class FileSavedGameStoreTest extends TestCase {
      */
     public void testSaveListAndLoadUseConfiguredDirectory() throws Exception {
         Path parentDirectory = Files.createTempDirectory("freerails-savegame-test");
-        File saveGameDirectory = parentDirectory.resolve("FreeRails User Data").toFile();
+        Path saveGameDirectory = parentDirectory.resolve("FreeRails User Data");
         FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
-        String saveGameName = "round-trip.sav";
+        String saveGameName = "round-trip";
 
         try {
             SavedGame savedGame = createSavedGame();
             store.save(saveGameName, savedGame);
 
-            assertTrue(saveGameDirectory.isDirectory());
-            assertTrue(new File(saveGameDirectory, saveGameName).isFile());
-            assertEquals(saveGameName, store.names().getFirst());
+            assertTrue(Files.isDirectory(saveGameDirectory));
+            assertTrue(Files.isRegularFile(saveGameDirectory.resolve("round-trip.sav")));
+            assertEquals(List.of(saveGameName), store.names());
 
             SavedGame loadedGame = store.load(saveGameName);
             assertEquals(savedGame.accounts(), loadedGame.accounts());
@@ -77,11 +77,11 @@ public class FileSavedGameStoreTest extends TestCase {
     public void testRejectsSaveGamePaths() throws Exception {
         Path parentDirectory = Files.createTempDirectory("freerails-savegame-path-test");
         Path saveGameDirectory = parentDirectory.resolve("FreeRails User Data");
-        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory.toFile(), "test build");
+        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
 
         try {
             TestUtils.assertThrows(IOException.class, () -> store.save(
-                    "../outside.sav", createSavedGame()));
+                    "../outside", createSavedGame()));
             assertFalse(Files.exists(parentDirectory.resolve("outside.sav")));
             assertFalse(Files.exists(saveGameDirectory));
         } finally {
@@ -96,13 +96,13 @@ public class FileSavedGameStoreTest extends TestCase {
      */
     public void testSaveOverwritesExistingSaveGame() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-overwrite-test");
-        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory.toFile(), "test build");
+        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
 
         try {
-            store.save("game.sav", createSavedGame());
-            store.save("game.sav", createSavedGame());
+            store.save("game", createSavedGame());
+            store.save("game", createSavedGame());
 
-            assertNotNull(store.load("game.sav"));
+            assertNotNull(store.load("game"));
             assertEquals(List.of("game.sav"), listFileNames(saveGameDirectory));
         } finally {
             TestUtils.deleteDirectory(saveGameDirectory);
@@ -116,17 +116,17 @@ public class FileSavedGameStoreTest extends TestCase {
      */
     public void testFailedSaveKeepsPreviousSaveGame() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-failure-test");
-        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory.toFile(), "test build");
+        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
 
         try {
-            store.save("game.sav", createSavedGame());
+            store.save("game", createSavedGame());
             byte[] previous = Files.readAllBytes(saveGameDirectory.resolve("game.sav"));
 
             World failingWorld = new UnserializableWorld();
             failingWorld.addPlayer(WorldGenerator.TEST_PLAYER);
             SavedGame failingGame = new SavedGame(failingWorld, List.of(account()));
             TestUtils.assertThrows(NotSerializableException.class,
-                    () -> store.save("game.sav", failingGame));
+                    () -> store.save("game", failingGame));
 
             assertTrue(Arrays.equals(previous, Files.readAllBytes(saveGameDirectory.resolve("game.sav"))));
             assertEquals(List.of("game.sav"), listFileNames(saveGameDirectory));
@@ -142,7 +142,7 @@ public class FileSavedGameStoreTest extends TestCase {
      */
     public void testRejectsInvalidSaveGameFiles() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-invalid-test");
-        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory.toFile(), "test build");
+        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
 
         try {
             Files.writeString(saveGameDirectory.resolve("plain.sav"), "not a save game");
@@ -169,8 +169,8 @@ public class FileSavedGameStoreTest extends TestCase {
                 out.writeObject("not a saved game");
             });
 
-            for (String name : List.of("plain.sav", "magic.sav", "format.sav", "truncated.sav",
-                    "legacy.sav", "payload.sav")) {
+            for (String name : List.of("plain", "magic", "format", "truncated",
+                    "legacy", "payload")) {
                 TestUtils.assertThrows(IOException.class, () -> store.load(name));
             }
         } finally {
@@ -185,7 +185,7 @@ public class FileSavedGameStoreTest extends TestCase {
      */
     public void testRejectsDisallowedClasses() throws Exception {
         Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-filter-test");
-        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory.toFile(), "test build");
+        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
 
         try {
             writeGzippedObjectStream(saveGameDirectory.resolve("evil.sav"), out -> {
@@ -195,11 +195,43 @@ public class FileSavedGameStoreTest extends TestCase {
                 out.writeObject(new File("evil"));
             });
 
-            IOException e = TestUtils.assertThrows(IOException.class, () -> store.load("evil.sav"));
+            IOException e = TestUtils.assertThrows(IOException.class, () -> store.load("evil"));
             assertTrue(e.getCause() instanceof InvalidClassException);
         } finally {
             TestUtils.deleteDirectory(saveGameDirectory);
         }
+    }
+
+    /**
+     * Tests that the listed names are the save-game file names without their suffix, sorted,
+     * and that other files and directories are ignored.
+     *
+     * @throws Exception if the directory cannot be prepared
+     */
+    public void testNamesStripTheSuffixAndIgnoreOtherFiles() throws Exception {
+        Path saveGameDirectory = Files.createTempDirectory("freerails-savegame-names-test");
+        FileSavedGameStore store = new FileSavedGameStore(saveGameDirectory, "test build");
+
+        try {
+            Files.writeString(saveGameDirectory.resolve("b.sav"), "");
+            Files.writeString(saveGameDirectory.resolve("a.sav"), "");
+            Files.writeString(saveGameDirectory.resolve("settings.json"), "");
+            Files.writeString(saveGameDirectory.resolve(".sav"), "");
+            Files.createDirectory(saveGameDirectory.resolve("folder.sav"));
+
+            assertEquals(List.of("a", "b"), store.names());
+        } finally {
+            TestUtils.deleteDirectory(saveGameDirectory);
+        }
+    }
+
+    /**
+     * Tests that a missing save-game directory lists no saved games.
+     */
+    public void testNamesOfMissingDirectoryIsEmpty() {
+        FileSavedGameStore store = new FileSavedGameStore(Path.of("does-not-exist-freerails"), "test build");
+
+        assertEquals(List.of(), store.names());
     }
 
     private static List<String> listFileNames(Path directory) throws IOException {

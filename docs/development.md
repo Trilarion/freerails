@@ -45,9 +45,10 @@ infrastructure:
   than writing a private copy of it in another package. General-purpose code
   stays in `util` even if the application does not use it (yet); it is kept and
   tested like the rest. Outside the JDK, `util` may use only the JetBrains
-  annotations, and Gson only in `util.json`. Code in `util` does no logging; it
-  reports problems to its callers through return values and exceptions. Its
-  subpackages are listed below.
+  annotations, and Gson only in `util.json`. Elsewhere only `io` and `client` use
+  Gson; `model` stays free of serialization annotations. Code in `util` does no
+  logging; it reports problems to its callers through return values and
+  exceptions. Its subpackages are listed below.
 - `freerails.model` contains the game domain and world state, and owns as much
   of the game-specific calculation and logic as possible: game rules, costs,
   prices, cargo, train and station behavior, and reports. Moving such code into
@@ -75,8 +76,12 @@ infrastructure:
   to the server, which applies them; it never changes the world itself. What the
   server needs from storage is defined in `server.storage`: `ScenarioSource`,
   `SavedGameStore`, `SavedGame`, and the `PlayerAccount`s it contains.
-- `freerails.io` contains JSON serialization and resource loading, and the
-  implementations of `server.storage` (`io.scenario`, `io.savegame`).
+- `freerails.io` contains the file formats of persisted game data and implements
+  `server.storage` with them: `io.scenario` holds the scenario JSON format
+  (`ScenarioFiles`, `ScenarioJson`) and `ClasspathScenarioSource`, `io.savegame` the
+  save-game format (`FileSavedGameStore`). The root package is empty. Neither the server
+  nor the client knows these formats: the server sees only `server.storage`, and the
+  client has no dependency on `io`.
 - `freerails.client` coordinates the desktop application: the launcher, the
   JavaFX views, rendering, the controllers in `client.controller` that turn user
   input into moves, presentation helpers such as image and sound managers in
@@ -97,8 +102,7 @@ Each package may depend only on the packages listed for it:
   uses no other `server` package, `server.simulation` uses neither another `server`
   package nor `network`, and the `server` root may use both.
 - `freerails.io`: `model`, `server.storage`, `util`; nothing else in `server`.
-- `freerails.client`: `model`, `move`, `network`, `util`, and the `io` root package
-  for JSON and resource loading; not `server`, `io.scenario`, or `io.savegame`.
+- `freerails.client`: `model`, `move`, `network`, `util`.
 - `freerails.app`: everything. No other package may depend on it.
 
 Within `util`, each package may depend only on the packages listed for it:
@@ -403,9 +407,10 @@ the logged warnings of a game session to see how often such moves occur.
 ## Persistence and game-state contracts
 
 The default on-disk saved-game store (`FileSavedGameStore`) lists, loads, and writes `.sav`
-files in the user's `FreeRails User Data` folder. A save-game file contains a `SavedGame`: the
-world and the players' accounts (`PlayerAccount`). The game simulation holds no state that
-needs saving.
+files in the user's `FreeRails User Data` folder. The `.sav` suffix is its own concern: the
+names it lists and accepts are plain game names, and the client never adds or strips a
+suffix. A save-game file contains a `SavedGame`: the world and the players' accounts
+(`PlayerAccount`). The game simulation holds no state that needs saving.
 
 ### Savegame compatibility
 

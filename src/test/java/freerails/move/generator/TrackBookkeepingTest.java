@@ -159,8 +159,8 @@ public class TrackBookkeepingTest extends TestCase {
                 new Money(1000), new Money(10_000), Money.ZERO, EnumSet.of(TerrainCategory.COUNTRY), templates());
         TrackType station = new TrackType(1, "station", TrackCategory.STATION, EnumSet.of(TrackProperty.SINGLE),
                 new Money(3000), new Money(1_000_000), new Money(2000), EnumSet.of(TerrainCategory.COUNTRY), templates());
-        track.prepare();
-        station.prepare();
+        track.validate();
+        station.validate();
         SortedSet<TrackType> trackTypes = new TreeSet<>(List.of(track, station));
         SortedSet<Terrain> terrains = new TreeSet<>(List.of(new Terrain(0, "Clear", TerrainCategory.COUNTRY,
                 Money.ZERO, null, List.of(), List.of(), List.of())));

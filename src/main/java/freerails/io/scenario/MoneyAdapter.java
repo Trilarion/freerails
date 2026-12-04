@@ -16,53 +16,42 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.io.adapter;
+package freerails.io.scenario;
 
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
 import freerails.model.economy.Money;
-import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 
 /**
- * Money has only a single member variable. Read and write it directly with Gson.
+ * Reads and writes a money value as a plain JSON number, its amount. Register it with
+ * {@link #nullSafe()} so that JSON null stays null.
  */
-public class MoneyAdapter extends TypeAdapter<Money> {
+final class MoneyAdapter extends TypeAdapter<Money> {
 
     /**
-     * Writes a money amount as a JSON number, or JSON null for a null value.
+     * Writes a money value as its amount.
      *
      * @param out JSON writer
      * @param value money value to write
      * @throws IOException if writing to the JSON stream fails
      */
     @Override
-    public void write(JsonWriter out, @Nullable Money value) throws IOException {
-        if (value == null) {
-            out.nullValue();
-        } else {
-            out.value(value.amount());
-        }
+    public void write(JsonWriter out, Money value) throws IOException {
+        out.value(value.amount());
     }
 
     /**
-     * Reads a JSON number as a money amount, preserving JSON null as null.
+     * Reads a JSON number as a money amount.
      *
      * @param in JSON reader
-     * @return parsed money value, or null for a JSON null token
+     * @return the money value
      * @throws IOException if reading from the JSON stream fails
      */
     @Override
-    public @Nullable Money read(JsonReader in) throws IOException {
-        if (in.peek() == JsonToken.NULL) {
-            in.nextNull();
-            return null;
-        } else {
-            long amount = in.nextLong();
-            return new Money(amount);
-        }
+    public Money read(JsonReader in) throws IOException {
+        return new Money(in.nextLong());
     }
 }

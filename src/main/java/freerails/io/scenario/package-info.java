@@ -16,5 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/** Loads and saves scenario definitions from external representations. */
+/**
+ * The scenario file format. {@code ScenarioFiles} reads and writes a scenario as its collection
+ * of JSON files, {@link freerails.io.scenario.ScenarioJson} holds the Gson configuration for the
+ * definition types, and {@link freerails.io.scenario.ClasspathScenarioSource} supplies the
+ * bundled scenarios to the server.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ */
 package freerails.io.scenario;

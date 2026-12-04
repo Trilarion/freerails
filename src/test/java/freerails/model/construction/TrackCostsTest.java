@@ -65,7 +65,7 @@ public class TrackCostsTest extends TestCase {
         tunnel = new TrackType(2, "tunnel", TrackCategory.TUNNEL, EnumSet.of(TrackProperty.SINGLE, TrackProperty.TUNNEL),
                 new Money(2000), new Money(40_000), new Money(500), EnumSet.of(TerrainCategory.COUNTRY), templates);
         for (TrackType trackType : List.of(track, bridge, tunnel)) {
-            trackType.prepare();
+            trackType.validate();
         }
         SortedSet<Terrain> terrains = new TreeSet<>(List.of(new Terrain(0, "Clear", TerrainCategory.COUNTRY,
                 Money.ZERO, null, List.of(), List.of(), List.of())));

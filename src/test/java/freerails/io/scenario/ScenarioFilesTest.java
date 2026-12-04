@@ -20,38 +20,45 @@ package freerails.io.scenario;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import freerails.model.economy.Sentiment;
 import freerails.model.scenario.ScenarioData;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.scenario.ScenarioWorldInitializer;
+import freerails.model.track.TrackType;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
 /**
- * Tests scenario data loader behavior.
+ * Tests reading and writing scenario files.
  */
-public class ScenarioDataLoaderTest extends TestCase {
+public class ScenarioFilesTest extends TestCase {
 
     /**
      * Tests scenario data round trips and builds equivalent world configuration behavior.
      * @throws Exception if the test scenario data round trips and builds equivalent world configuration operation fails.
      */
     public void testScenarioDataRoundTripsAndBuildsEquivalentWorldConfiguration() throws Exception {
-        ScenarioData original = ScenarioDataLoader.load(scenarioDirectory(), "small_south_america");
+        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
         ScenarioData configured = new ScenarioData(
                 original.engines(),
                 original.cities(),
@@ -67,8 +74,8 @@ public class ScenarioDataLoaderTest extends TestCase {
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-test");
 
         try {
-            ScenarioDataLoader.save(temporaryDirectory.toFile(), "small_south_america", configured);
-            ScenarioData loaded = ScenarioDataLoader.load(temporaryDirectory.toFile(), "small_south_america");
+            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", configured);
+            ScenarioData loaded = loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
 
             assertEquals(configured, loaded);
             assertEquals(configured.rules(), loaded.rules());
@@ -90,7 +97,7 @@ public class ScenarioDataLoaderTest extends TestCase {
             legacySettings.remove("cityGrowthEnabled");
             Files.writeString(settingsPath, legacySettings.toString());
             ScenarioData loadedLegacySettings =
-                    ScenarioDataLoader.load(temporaryDirectory.toFile(), "small_south_america");
+                    loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
             assertTrue(loadedLegacySettings.cityGrowthEnabled());
         } finally {
             TestUtils.deleteDirectory(temporaryDirectory);
@@ -102,7 +109,7 @@ public class ScenarioDataLoaderTest extends TestCase {
      * @throws Exception if the test missing scenario settings default city growth to enabled operation fails.
      */
     public void testMissingScenarioSettingsDefaultCityGrowthToEnabled() throws Exception {
-        ScenarioData scenario = ScenarioDataLoader.load(scenarioDirectory(), "small_south_america");
+        ScenarioData scenario = loadFromDirectory(scenarioDirectory(), "small_south_america");
 
         assertTrue(scenario.cityGrowthEnabled());
         assertTrue(scenario.toWorldBuilder().build().isCityGrowthEnabled());
@@ -169,7 +176,7 @@ public class ScenarioDataLoaderTest extends TestCase {
                 }
             }
 
-            ScenarioData expected = ScenarioDataLoader.load(scenarioDirectory(), "small_south_america");
+            ScenarioData expected = loadFromDirectory(scenarioDirectory(), "small_south_america");
             try (URLClassLoader jarOnly = new URLClassLoader(new URL[]{jar.toUri().toURL()}, null)) {
                 ScenarioData loaded = new ClasspathScenarioSource(jarOnly).load("Small South America");
                 assertEquals(expected, loaded);
@@ -186,7 +193,7 @@ public class ScenarioDataLoaderTest extends TestCase {
     public void testMissingScenarioFileIsReported() throws Exception {
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-missing-test");
         try {
-            ScenarioDataLoader.load(temporaryDirectory.toFile(), "small_south_america");
+            loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
             fail("Expected FileNotFoundException");
         } catch (FileNotFoundException expected) {
             assertEquals("Missing scenario file: engines.json", expected.getMessage());
@@ -196,12 +203,133 @@ public class ScenarioDataLoaderTest extends TestCase {
     }
 
     /**
+     * Tests that a settings file that gives only some settings uses the defaults for the others.
+     * @throws Exception if the scenario cannot be written or loaded.
+     */
+    public void testPartialSettingsUseTheDefaults() throws Exception {
+        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-settings-test");
+        try {
+            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", original);
+            Files.writeString(temporaryDirectory.resolve(ScenarioFiles.SETTINGS_FILE), "{\"cityGrowthEnabled\": false}");
+
+            ScenarioData loaded = loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
+
+            assertFalse(loaded.cityGrowthEnabled());
+            assertEquals(ScenarioData.DEFAULT_SENTIMENT_ID, loaded.currentSentimentId());
+            assertEquals(ScenarioData.defaultClock(), loaded.clock());
+        } finally {
+            TestUtils.deleteDirectory(temporaryDirectory);
+        }
+    }
+
+    /**
+     * Tests the JSON members written for terrain and track types: terrain costs use their
+     * current names, and track types are written as their definition without derived values.
+     * @throws Exception if the scenario cannot be written.
+     */
+    public void testWrittenDefinitionsUseTheCurrentFormat() throws Exception {
+        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-format-test");
+        try {
+            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", original);
+
+            String terrainJson = Files.readString(temporaryDirectory.resolve(ScenarioFiles.TERRAIN_TYPES_FILE));
+            assertTrue(terrainJson.contains("\"trackConstructionCostPerMile\""));
+            assertTrue(terrainJson.contains("\"industryBuildCost\""));
+            String trackJson = Files.readString(temporaryDirectory.resolve(ScenarioFiles.TRACK_TYPES_FILE));
+            assertTrue(trackJson.contains("\"validTrackConfigurations\""));
+            assertFalse(trackJson.contains("allValidTrackConfigurations"));
+        } finally {
+            TestUtils.deleteDirectory(temporaryDirectory);
+        }
+    }
+
+    /**
+     * Tests that invalid definitions are reported as I/O errors that say what is wrong: a track
+     * type that fails validation, a track type without its collections, a null element, and
+     * two definitions with the same identifier.
+     */
+    public void testInvalidDefinitionsAreReportedAsIOErrors() {
+        String singleAndDouble = "[{\"id\": 0, \"name\": \"t\", \"category\": \"TRACK\", "
+                + "\"properties\": [\"SINGLE\", \"DOUBLE\"], \"yearlyMaintenance\": 0, "
+                + "\"purchasingPrice\": 0, \"fixedCost\": 0, \"validTerrainCategories\": [], "
+                + "\"validTrackConfigurations\": []}]";
+        String withoutProperties = "[{\"id\": 0, \"name\": \"t\", \"category\": \"TRACK\"}]";
+
+        IOException invalid = TestUtils.assertThrows(IOException.class,
+                () -> ScenarioJson.loadSet(stream(singleAndDouble), TrackType.class));
+        assertTrue(invalid.getMessage(), invalid.getMessage().contains("single and double"));
+        IOException missing = TestUtils.assertThrows(IOException.class,
+                () -> ScenarioJson.loadSet(stream(withoutProperties), TrackType.class));
+        assertTrue(missing.getMessage(), missing.getMessage().contains("properties"));
+        TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(stream("[null]"), TrackType.class));
+        TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(stream("null"), Sentiment.class));
+        TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(stream("{"), Sentiment.class));
+        TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(
+                stream("[{\"id\": 1}, {\"id\": 1}]"), Sentiment.class));
+    }
+
+    /**
+     * Tests that an invalid scenario file is reported with its name.
+     * @throws Exception if the scenario cannot be written.
+     */
+    public void testInvalidScenarioFileIsReportedWithItsName() throws Exception {
+        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-invalid-test");
+        try {
+            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", original);
+            Files.writeString(temporaryDirectory.resolve(ScenarioFiles.RULES_FILE), "{ not json");
+
+            IOException e = TestUtils.assertThrows(IOException.class,
+                    () -> loadFromDirectory(temporaryDirectory.toFile(), "small_south_america"));
+            assertTrue(e.getMessage(), e.getMessage().contains(ScenarioFiles.RULES_FILE));
+        } finally {
+            TestUtils.deleteDirectory(temporaryDirectory);
+        }
+    }
+
+    /**
+     * Tests that an unknown scenario name is refused before any file is read.
+     */
+    public void testUnknownScenarioIsRefused() {
+        IOException e = TestUtils.assertThrows(IOException.class,
+                () -> new ClasspathScenarioSource().load("Atlantis"));
+        assertEquals("Unknown scenario: Atlantis", e.getMessage());
+    }
+
+    /**
+     * Loads a scenario from the files in a directory.
+     *
+     * @param directory scenario data directory
+     * @param mapName normalized map name
+     * @return the loaded scenario
+     * @throws IOException if a file is missing, cannot be read or is invalid
+     */
+    private static ScenarioData loadFromDirectory(File directory, String mapName) throws IOException {
+        return ScenarioFiles.load(name -> {
+            File file = new File(directory, name);
+            return file.isFile() ? new FileInputStream(file) : null;
+        }, mapName);
+    }
+
+    /**
+     * Returns a stream over a JSON text.
+     *
+     * @param json the JSON text
+     * @return the stream
+     */
+    private static InputStream stream(String json) {
+        return new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
      * Performs scenario directory.
      * @return the result of scenario directory.
      * @throws URISyntaxException if the scenario directory operation fails.
      */
     private static File scenarioDirectory() throws URISyntaxException {
-        return new File(ScenarioDataLoaderTest.class
+        return new File(ScenarioFilesTest.class
                 .getResource("/freerails/data/scenario/")
                 .toURI());
     }

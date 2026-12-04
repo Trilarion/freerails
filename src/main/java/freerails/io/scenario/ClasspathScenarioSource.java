@@ -70,12 +70,15 @@ public final class ClasspathScenarioSource implements ScenarioSource {
      *
      * @param name the scenario name, for example {@code South America}
      * @return the loaded scenario configuration
-     * @throws IOException if the resources cannot be located or loaded
+     * @throws IOException if the scenario is unknown or its resources cannot be located or loaded
      */
     @Override
     public ScenarioData load(String name) throws IOException {
+        if (!SCENARIO_NAMES.contains(name)) {
+            throw new IOException("Unknown scenario: " + name);
+        }
         String mapName = name.toLowerCase(Locale.ROOT).replace(' ', '_');
-        return ScenarioDataLoader.load(
+        return ScenarioFiles.load(
                 resource -> classLoader.getResourceAsStream(SCENARIO_RESOURCE_PATH + resource), mapName);
     }
 }

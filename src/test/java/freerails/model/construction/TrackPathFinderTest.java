@@ -23,7 +23,8 @@ package freerails.model.construction;
 
 import freerails.util.collections.CollectionUtils;
 import freerails.util.graph.PathNotFoundException;
-import freerails.io.GsonManager;
+import freerails.io.scenario.ScenarioJson;
+import freerails.util.TestUtils;
 import freerails.model.economy.Money;
 import freerails.model.player.Player;
 import freerails.model.terrain.Terrain;
@@ -36,8 +37,6 @@ import freerails.model.game.Rules;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
 
-import java.io.File;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedSet;
@@ -66,9 +65,8 @@ public class TrackPathFinderTest extends TestCase {
         SortedSet<TrackType> trackTypes = WorldGenerator.testTrackTypes();
 
         // load rules
-        URL url = TrackPathFinderTest.class.getResource("/rules.without_restrictions.json");
-        File file = new File(url.toURI());
-        Rules rules = GsonManager.load(file, Rules.class);
+        Rules rules = TestUtils.loadResource("/rules.without_restrictions.json",
+                in -> ScenarioJson.load(in, Rules.class));
 
         world = new World.Builder().setMapSize(new IntPoint2D(20, 20)).setTerrainTypes(terrainTypes).setTrackTypes(trackTypes).setRules(rules).build();
         world.addPlayer(testPlayer);

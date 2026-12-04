@@ -16,17 +16,16 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.io;
+package freerails.client.renderer;
 
+import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.terrain.Terrain;
 import freerails.util.color.ARGBColor;
 import junit.framework.TestCase;
 
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
@@ -35,7 +34,7 @@ import java.util.stream.Collectors;
 /**
  * Tests loading of the overview map terrain colors.
  */
-public class GsonManagerTerrainColorsTest extends TestCase {
+public class TerrainColorsTest extends TestCase {
 
     /**
      * Tests that the bundled colors name exactly the bundled terrain types.
@@ -43,16 +42,14 @@ public class GsonManagerTerrainColorsTest extends TestCase {
      * @throws Exception if the resources cannot be loaded
      */
     public void testBundledColorsCoverEveryBundledTerrainType() throws Exception {
-        URL terrainTypesUrl = getClass().getResource("/freerails/data/scenario/terrain_types.json");
-        assertNotNull(terrainTypesUrl);
-        Set<String> terrainNames = GsonManager.loadTerrainTypes(new File(terrainTypesUrl.toURI())).stream()
+        Set<String> terrainNames = new ClasspathScenarioSource().load("South America").terrainTypes().stream()
                 .map(Terrain::getName)
                 .collect(Collectors.toSet());
 
         Map<String, ARGBColor> colors;
         try (InputStream in = getClass().getResourceAsStream("/freerails/client/terrain_colors.json")) {
             assertNotNull(in);
-            colors = GsonManager.loadTerrainColors(in);
+            colors = TerrainColors.load(in);
         }
 
         assertEquals(terrainNames, colors.keySet());
@@ -66,7 +63,7 @@ public class GsonManagerTerrainColorsTest extends TestCase {
     public void testParsesHexColorsKeyedByName() throws IOException {
         InputStream in = new ByteArrayInputStream("{\"Clear\": \"#ff00b400\"}".getBytes(StandardCharsets.UTF_8));
 
-        Map<String, ARGBColor> colors = GsonManager.loadTerrainColors(in);
+        Map<String, ARGBColor> colors = TerrainColors.load(in);
 
         assertEquals(0xff00b400, colors.get("Clear").getARGB());
     }
@@ -78,7 +75,7 @@ public class GsonManagerTerrainColorsTest extends TestCase {
         for (String json : new String[]{"{\"Clear\": ", ""}) {
             InputStream in = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
             try {
-                GsonManager.loadTerrainColors(in);
+                TerrainColors.load(in);
                 fail("Expected IOException for: " + json);
             } catch (IOException expected) {
                 // expected

@@ -18,13 +18,13 @@
 
 package freerails.model.track;
 
-import com.google.gson.annotations.Expose;
 import freerails.util.Identifiable;
 import freerails.model.economy.Money;
 import freerails.model.terrain.TerrainCategory;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -47,11 +47,12 @@ public final class TrackType extends Identifiable {
     private final Money fixedCost;
     private final Set<TerrainCategory> validTerrainCategories;
     private final Set<String> validTrackConfigurations;
-    @Expose(serialize = false, deserialize = false)
-    private Set<TrackConfiguration> allValidTrackConfigurations = Set.of();
+    private final Set<TrackConfiguration> allValidTrackConfigurations;
 
     /**
-     * Creates a track type from its persistent definition.
+     * Creates a track type from its persistent definition and derives its legal
+     * configurations by rotating each configured template. Call {@link #validate()} to check
+     * the properties and prices of a definition that comes from outside the program.
      *
      * @param id unique track type ID
      * @param name display name
@@ -63,43 +64,46 @@ public final class TrackType extends Identifiable {
      *                  bridge, or tunnel
      * @param validTerrainCategories terrain categories on which it may be built
      * @param validTrackConfigurations binary templates valid for this type
-     */
-    public TrackType(int id, String name, TrackCategory category, Set<TrackProperty> properties, Money yearlyMaintenance, Money purchasingPrice, Money fixedCost, Set<TerrainCategory> validTerrainCategories, Set<String> validTrackConfigurations) {
-        super(id);
-        this.name = name;
-        this.category = category;
-        this.properties = Set.copyOf(properties);
-        this.yearlyMaintenance = yearlyMaintenance;
-        this.purchasingPrice = purchasingPrice;
-        this.fixedCost = fixedCost;
-        this.validTerrainCategories = Set.copyOf(validTerrainCategories);
-        this.validTrackConfigurations = Set.copyOf(validTrackConfigurations);
-    }
-
-    /**
-     * Validates this type and derives its legal configurations by rotating each
-     * configured template. Call after deserializing the persistent definition.
-     *
-     * @throws IllegalStateException if the properties or prices are invalid
+     * @throws NullPointerException if the name, category or a collection is null
      * @throws NumberFormatException if a configured template is not eight binary digits
      * @throws IllegalArgumentException if a configured template contains no direction
      */
-    public void prepare() {
-        validateProperties();
+    public TrackType(int id, String name, TrackCategory category, Set<TrackProperty> properties, Money yearlyMaintenance, Money purchasingPrice, Money fixedCost, Set<TerrainCategory> validTerrainCategories, Set<String> validTrackConfigurations) {
+        super(id);
+        this.name = Objects.requireNonNull(name, "name");
+        this.category = Objects.requireNonNull(category, "category");
+        this.properties = Set.copyOf(Objects.requireNonNull(properties, "properties"));
+        this.yearlyMaintenance = yearlyMaintenance;
+        this.purchasingPrice = purchasingPrice;
+        this.fixedCost = fixedCost;
+        this.validTerrainCategories = Set.copyOf(
+                Objects.requireNonNull(validTerrainCategories, "validTerrainCategories"));
+        this.validTrackConfigurations = Set.copyOf(
+                Objects.requireNonNull(validTrackConfigurations, "validTrackConfigurations"));
+        this.allValidTrackConfigurations = rotateTemplates(this.validTrackConfigurations);
+    }
 
+    /**
+     * Derives the legal configurations by rotating each configured template.
+     *
+     * @param templates binary templates of the configurations
+     * @return the immutable configurations, including all rotations
+     * @throws NumberFormatException if a template is not eight binary digits
+     * @throws IllegalArgumentException if a template contains no direction
+     */
+    private static Set<TrackConfiguration> rotateTemplates(Set<String> templates) {
         Set<TrackConfiguration> configurations = new HashSet<>();
-        for (String trackTemplateString: validTrackConfigurations) {
+        for (String trackTemplateString: templates) {
             int trackTemplate = TrackConfiguration.getFlatInstance(trackTemplateString).get8bitTemplate();
             if (trackTemplate == 0) {
                 throw new IllegalArgumentException("Track configurations must contain at least one direction.");
             }
             int[] rotationsOfTrackTemplate = EightRotationsOfTrackPieceProducer.getRotations(trackTemplate);
             for (int i: rotationsOfTrackTemplate) {
-                TrackConfiguration trackConfiguration = TrackConfiguration.from8bitTemplate(i);
-                configurations.add(trackConfiguration);
+                configurations.add(TrackConfiguration.from8bitTemplate(i));
             }
         }
-        allValidTrackConfigurations = Set.copyOf(configurations);
+        return Set.copyOf(configurations);
     }
 
     /**
@@ -107,7 +111,7 @@ public final class TrackType extends Identifiable {
      *
      * @throws IllegalStateException if properties conflict or a cost is missing or negative
      */
-    private void validateProperties() {
+    public void validate() {
         // must be single or double but not both
         if (hasProperty(TrackProperty.SINGLE)) {
             if (hasProperty(TrackProperty.DOUBLE)) {
@@ -149,7 +153,34 @@ public final class TrackType extends Identifiable {
     }
 
     /**
-     * Returns the immutable legal configurations computed by {@link #prepare()}.
+     * Returns this type's properties.
+     *
+     * @return the immutable properties
+     */
+    public Set<TrackProperty> getProperties() {
+        return properties;
+    }
+
+    /**
+     * Returns the terrain categories on which this type may be built.
+     *
+     * @return the immutable terrain categories
+     */
+    public Set<TerrainCategory> getValidTerrainCategories() {
+        return validTerrainCategories;
+    }
+
+    /**
+     * Returns the configured binary templates from which the legal configurations are derived.
+     *
+     * @return the immutable templates, without their rotations
+     */
+    public Set<String> getTrackConfigurationTemplates() {
+        return validTrackConfigurations;
+    }
+
+    /**
+     * Returns the immutable legal configurations derived from the configured templates.
      *
      * @return legal configurations, including their rotations
      */
