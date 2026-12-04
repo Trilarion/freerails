@@ -35,11 +35,9 @@ public record ResyncWorldCommandToClient(World world) implements CommandToClient
      * Replaces the client's world with the server's.
      *
      * @param client client receiving the world
-     * @return successful status after the world is installed
      */
     @Override
-    public CommandStatus execute(ClientControlInterface client) {
-        client.resyncGameModel(world);
-        return new CommandStatus(true);
+    public void execute(ClientCommandTarget client) {
+        client.resyncWorld(world);
     }
 }

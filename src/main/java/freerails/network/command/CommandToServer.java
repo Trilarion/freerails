@@ -18,6 +18,7 @@
 
 package freerails.network.command;
 
+import java.io.IOException;
 import java.io.Serializable;
 
 /**
@@ -27,6 +28,9 @@ import java.io.Serializable;
  * game. They are deliberately not moves: changes to the game world are sent as
  * {@link freerails.move.Move}s, which the server checks and broadcasts.
  *
+ * <p>The server does not reply to a command. When a command fails, the server
+ * logs the failure and shows it to the player who sent the command.
+ *
  * @see CommandToClient
  */
 public interface CommandToServer extends Serializable {
@@ -34,8 +38,8 @@ public interface CommandToServer extends Serializable {
     /**
      * Executes this command on the server.
      *
-     * @param server server control interface receiving the command
-     * @return status describing whether execution succeeded
+     * @param server server receiving the command
+     * @throws IOException if the command fails because of an input/output error
      */
-    CommandStatus execute(ServerControlInterface server);
+    void execute(ServerCommandTarget server) throws IOException;
 }

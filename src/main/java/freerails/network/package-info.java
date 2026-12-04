@@ -17,9 +17,12 @@
  */
 
 /**
- * Provides connection-level data exchanged by the client and server. Application
- * commands are defined in {@link freerails.network.command}; game actions are
- * represented by {@link freerails.move.Move}.
+ * The protocol between client and server: the log-on request and response
+ * ({@link freerails.network.LogOnCredentials}, {@link freerails.network.LogOnResponse}),
+ * the server's reply to a move generator ({@link freerails.network.MoveGeneratorReply}),
+ * and the limits for received messages ({@link freerails.network.NetworkLimits}).
+ * Commands that control the session are in {@link freerails.network.command}; game
+ * actions are {@link freerails.move.Move}s and {@link freerails.move.MoveGenerator}s.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

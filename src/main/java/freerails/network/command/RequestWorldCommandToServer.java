@@ -22,18 +22,16 @@ package freerails.network.command;
  * Asks the server for its world. A client sends it when its own world may no longer match the
  * server's, which is authoritative. The server needs the sending connection to answer, so it
  * answers this command itself with a {@link ResyncWorldCommandToClient} to that connection only,
- * rather than through {@link #execute(ServerControlInterface)}.
+ * rather than through {@link #execute(ServerCommandTarget)}.
  */
 public record RequestWorldCommandToServer() implements CommandToServer {
 
     /**
      * Does nothing; the server sends its world to the requesting connection.
      *
-     * @param server server control interface receiving the command
-     * @return successful status
+     * @param server server receiving the command
      */
     @Override
-    public CommandStatus execute(ServerControlInterface server) {
-        return new CommandStatus(true);
+    public void execute(ServerCommandTarget server) {
     }
 }

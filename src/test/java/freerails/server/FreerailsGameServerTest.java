@@ -33,12 +33,15 @@ import freerails.move.game.ChangeGameSpeedMove;
 import freerails.network.MoveGeneratorReply;
 import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
-import freerails.network.command.ClientControlInterface;
-import freerails.network.command.ClientProperty;
+import freerails.network.command.ClientCommandTarget;
 import freerails.network.command.CommandToClient;
+import freerails.network.command.NewGameCommandToServer;
+import freerails.network.command.RefreshGameListsCommandToServer;
 import freerails.network.command.ResyncWorldCommandToClient;
 import freerails.network.command.RequestWorldCommandToServer;
+import freerails.network.command.SetGameListsCommandToClient;
 import freerails.network.command.SetWorldCommandToClient;
+import freerails.network.command.ShowMessageCommandToClient;
 import freerails.model.simulation.Speed;
 import freerails.util.geometry.IntPoint2D;
 import freerails.server.persistence.ScenarioSource;
@@ -350,6 +353,62 @@ public class FreerailsGameServerTest extends TestCase {
     }
 
     /**
+     * Tests that a failed command is shown to the client that sent it and that the server goes on
+     * to handle the next command.
+     * @throws Exception if the connection test fails.
+     */
+    public void testFailedCommandIsShownToItsSender() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Connection client = null;
+            Connection serverSide = null;
+            try {
+                Future<Connection> accepted = executor.submit(() -> Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
+                client = Connection.make(new InetSocketAddress(
+                        InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
+                serverSide = accepted.get(2, TimeUnit.SECONDS);
+                client.sendObject(new LogOnCredentials("Name", "password"));
+                server.addConnection(serverSide);
+                server.setServerGameModel(new TrackingServerGameModel());
+
+                client.sendObject(new NewGameCommandToServer("No such scenario"));
+                ShowMessageCommandToClient shown = awaitMessage(client, ShowMessageCommandToClient.class);
+                assertTrue(shown.message(), shown.message().startsWith("Could not start the scenario No such scenario"));
+
+                client.sendObject(new RefreshGameListsCommandToServer());
+                assertNotNull(awaitMessage(client, SetGameListsCommandToClient.class));
+            } finally {
+                if (client != null) client.close();
+                if (serverSide != null) serverSide.close();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Updates the server until the client receives a message of the given type.
+     *
+     * @param client the client connection
+     * @param type the type of message to wait for
+     * @param <T> the type of message
+     * @return the received message
+     * @throws InterruptedException if interrupted while waiting
+     */
+    private <T> T awaitMessage(Connection client, Class<T> type) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (System.currentTimeMillis() < deadline) {
+            server.update();
+            for (Serializable message : client.getReceivedObjects()) {
+                if (type.isInstance(message)) {
+                    return type.cast(message);
+                }
+            }
+            Thread.sleep(10);
+        }
+        throw new AssertionError("No " + type.getSimpleName() + " received.");
+    }
+
+    /**
      * Updates the server until the client receives a world in a command of the given type.
      *
      * @param client the client connection
@@ -366,14 +425,10 @@ public class FreerailsGameServerTest extends TestCase {
                 if (commandType.isInstance(message)) {
                     CommandToClient command = (CommandToClient) message;
                     World[] received = new World[1];
-                    command.execute(new ClientControlInterface() {
+                    command.execute(new ClientCommandTarget() {
                         @Override
-                        public void setGameModel(World world) {
+                        public void setWorld(World world) {
                             received[0] = world;
-                        }
-
-                        @Override
-                        public void setProperty(ClientProperty property, Serializable value) {
                         }
                     });
                     return received[0];

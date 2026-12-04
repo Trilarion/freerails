@@ -56,7 +56,7 @@ import java.util.concurrent.CountDownLatch;
  * {@link #logon(LogOnCredentials)}. All mutable state is guarded by this
  * server's monitor.
  */
-public class FreerailsGameServer implements ServerControlInterface, GameServer, Runnable {
+public class FreerailsGameServer implements ServerCommandTarget, GameServer, Runnable {
 
     private static final TaggedLogger logger = Logger.tag("FreerailsGameServer");
     /**
@@ -111,11 +111,7 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
                 logger.debug("Login successful");
 
                 // Just send to the new client.
-                Serializable setMaps = new SetPropertyCommandToClient(ClientProperty.MAPS_AVAILABLE, new ArrayList<>(Arrays.asList(scenarioSource.getAvailableScenarioNames())));
-                Serializable setSaveGames = new SetPropertyCommandToClient(ClientProperty.SAVED_GAMES, new ArrayList<>(Arrays.asList(saveGamesManager.getSaveGameNames())));
-
-                connection.sendObject(setMaps);
-                connection.sendObject(setSaveGames);
+                connection.sendObject(gameListsCommand());
 
                 /*
                  * If there is a game in progress, we need to send the client a
@@ -127,7 +123,7 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
                 }
 
                 // Send to all clients.
-                sendListOfConnectedPlayers2Clients();
+                sendConnectedPlayers();
 
                 propertyChangeSupport.firePropertyChange(CONNECTED_PLAYERS, before, getConnectedPlayerNames());
             } else {
@@ -259,7 +255,7 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
 
         serverGameModel.setWorld(savedGame.world());
         sendWorldUpdatedCommand();
-        sendListOfConnectedPlayers2Clients();
+        sendConnectedPlayers();
         propertyChangeSupport.firePropertyChange(CONNECTED_PLAYERS, before, getConnectedPlayerNames());
     }
 
@@ -300,18 +296,18 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
     }
 
     /**
-     * Creates a new game from the specified scenario map.
+     * Creates a new game from the specified scenario.
      *
-     * @param mapName the name of the scenario map to load
+     * @param scenarioName the name of the scenario to load
      */
     @Override
-    public synchronized void newGame(String mapName) {
+    public synchronized void newGame(String scenarioName) {
         World world;
         try {
-            ScenarioData scenario = scenarioSource.loadScenario(mapName);
+            ScenarioData scenario = scenarioSource.loadScenario(scenarioName);
             world = ScenarioWorldInitializer.createWorld(scenario);
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not load scenario: " + mapName, e);
+            throw new UncheckedIOException("Could not load scenario: " + scenarioName, e);
         }
 
         // Add players to world.
@@ -331,7 +327,7 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
         serverGameModel.setWorld(world);
 
         sendWorldUpdatedCommand();
-        logger.info("Started scenario: " + mapName);
+        logger.info("Started scenario: " + scenarioName);
     }
 
     /**
@@ -357,7 +353,7 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
             connection.close();
         }
 
-        sendListOfConnectedPlayers2Clients();
+        sendConnectedPlayers();
         propertyChangeSupport.firePropertyChange(CONNECTED_PLAYERS, before, getConnectedPlayerNames());
     }
 
@@ -373,18 +369,14 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
      * Saves the current server game model under the supplied name.
      *
      * @param saveGameName the name of the saved game to load or save
+     * @throws IOException if the game cannot be written
      */
     @Override
-    public synchronized void saveGame(String saveGameName) {
+    public synchronized void saveGame(String saveGameName) throws IOException {
         logger.info("save game as " + saveGameName);
 
-        try {
-            saveGamesManager.saveGame(saveGameName, new SavedGame(serverGameModel.getWorld(), players));
-        } catch (IOException e) {
-            logger.error(e, "Could not save game as " + saveGameName);
-        }
-        Serializable request = new SetPropertyCommandToClient(ClientProperty.SAVED_GAMES, new ArrayList<>(Arrays.asList(saveGamesManager.getSaveGameNames())));
-        sendToAll(request);
+        saveGamesManager.saveGame(saveGameName, new SavedGame(serverGameModel.getWorld(), players));
+        sendToAll(gameListsCommand());
     }
 
     /**
@@ -443,10 +435,8 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
     /**
      * Sends the list of logged-on players to all clients.
      */
-    private void sendListOfConnectedPlayers2Clients() {
-        Serializable request = new SetPropertyCommandToClient(ClientProperty.CONNECTED_CLIENTS, new ArrayList<>(Arrays.asList(getConnectedPlayerNames())));
-
-        sendToAll(request);
+    private void sendConnectedPlayers() {
+        sendToAll(new SetConnectedPlayersCommandToClient(List.of(getConnectedPlayerNames())));
     }
 
     /**
@@ -575,9 +565,14 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
                     logger.debug("Ignored a world request before a game has started.");
                 }
             } else if (message instanceof CommandToServer command) {
-                CommandStatus cStatus = command.execute(this);
                 logger.debug(command.toString());
-                connection.sendObject(cStatus);
+                try {
+                    command.execute(this);
+                } catch (IOException | RuntimeException e) {
+                    // A failed command must not end the server update; the sender learns why.
+                    logger.warn(e, "Could not execute a command from a client: " + command);
+                    connection.sendObject(new ShowMessageCommandToClient(commandFailure(command, e)));
+                }
             } else if (message instanceof Move || message instanceof MoveGenerator) {
                 boolean isMove = message instanceof Move;
                 Move move = null;
@@ -621,14 +616,39 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
     }
 
     /**
+     * Returns the text that tells a player why their command failed.
+     *
+     * @param command the command that failed
+     * @param failure the reason it failed
+     * @return the message for the player
+     */
+    private static String commandFailure(CommandToServer command, Exception failure) {
+        String action = switch (command) {
+            case LoadGameCommandToServer load -> "Could not load the game " + load.filename();
+            case SaveGameCommandToServer save -> "Could not save the game as " + save.filename();
+            case NewGameCommandToServer newGame -> "Could not start the scenario " + newGame.scenarioName();
+            default -> "The server could not carry out the request";
+        };
+        String reason = failure.getMessage();
+        return reason == null || reason.isBlank() ? action + '.' : action + ": " + reason;
+    }
+
+    /**
      * Sends the current scenario and saved-game lists to all clients.
      */
     @Override
-    public synchronized void refreshSavedGames() {
-        Serializable setMaps = new SetPropertyCommandToClient(ClientProperty.MAPS_AVAILABLE, new ArrayList<>(Arrays.asList(scenarioSource.getAvailableScenarioNames())));
-        Serializable setSaveGames = new SetPropertyCommandToClient(ClientProperty.SAVED_GAMES, new ArrayList<>(Arrays.asList(saveGamesManager.getSaveGameNames())));
-        sendToAll(setMaps);
-        sendToAll(setSaveGames);
+    public synchronized void refreshGameLists() {
+        sendToAll(gameListsCommand());
+    }
+
+    /**
+     * Returns a command with the current scenario and saved-game lists.
+     *
+     * @return the command
+     */
+    private SetGameListsCommandToClient gameListsCommand() {
+        return new SetGameListsCommandToClient(List.of(scenarioSource.getAvailableScenarioNames()),
+                List.of(saveGamesManager.getSaveGameNames()));
     }
 
     /**

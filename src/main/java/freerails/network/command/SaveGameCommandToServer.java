@@ -18,63 +18,38 @@
 
 package freerails.network.command;
 
+import java.io.IOException;
 import java.io.Serial;
+import java.util.Objects;
 
 /**
  * A request to save the game.
+ *
+ * @param filename saved-game name or path understood by the server
  */
-public class SaveGameCommandToServer implements CommandToServer {
+public record SaveGameCommandToServer(String filename) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final String filename;
 
     /**
      * Creates a request to save the current game under the given name.
      *
-     * @param s saved-game name or path understood by the server
+     * @param filename saved-game name or path understood by the server
+     * @throws NullPointerException if the filename is null
      */
-    public SaveGameCommandToServer(String s) {
-        filename = s;
-    }
-
-    /**
-     * Compares this request with another by filename.
-     *
-     * @param obj object to compare
-     * @return {@code true} if the other request has the same filename
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof SaveGameCommandToServer saveGameMessageToServer)) return false;
-
-        return filename.equals(saveGameMessageToServer.filename);
-    }
-
-    /**
-     * Returns a hash code based on the filename.
-     *
-     * @return this request's hash code
-     */
-    @Override
-    public int hashCode() {
-        return filename.hashCode();
+    public SaveGameCommandToServer {
+        Objects.requireNonNull(filename, "filename");
     }
 
     /**
      * Asks the server to save the current game.
      *
      * @param server server that performs the save
-     * @return successful status, or a failed status
+     * @throws IOException if the game cannot be written
      */
     @Override
-    public CommandStatus execute(ServerControlInterface server) {
-        try {
-            server.saveGame(filename);
-            return new CommandStatus(true);
-        } catch (Exception e) {
-            return new CommandStatus(false);
-        }
+    public void execute(ServerCommandTarget server) throws IOException {
+        server.saveGame(filename);
     }
 }

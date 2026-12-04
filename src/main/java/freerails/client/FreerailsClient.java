@@ -33,20 +33,20 @@ import org.tinylog.TaggedLogger;
 import java.io.IOException;
 import java.io.Serializable;
 import java.net.InetSocketAddress;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * A client for FreerailsGameServer.
  */
-public class FreerailsClient implements ClientControlInterface, ServerBoundMoveReceiver, ServerCommandReceiver {
+public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveReceiver, ServerCommandReceiver {
 
     private static final TaggedLogger logger = Logger.tag("FreerailsClient");
-    private final Map<ClientProperty, Serializable> properties = new HashMap<>();
     private final MoveChainFork moveChainFork = new MoveChainFork();
     protected Connection connectionToServer;
     private World world;
+    private List<String> scenarioNames = List.of();
+    private List<String> savedGameNames = List.of();
+    private List<String> connectedPlayerNames = List.of();
     private MovePrecommitter movePrecommitter;
     private boolean readerFailureReported;
     private boolean worldRequested;
@@ -106,7 +106,7 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
      * @param world the world from the server
      */
     @Override
-    public final void setGameModel(World world) {
+    public final void setWorld(World world) {
         installWorld(world);
         newWorld(world);
     }
@@ -114,12 +114,12 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
     /**
      * Replaces the client's world with the server's world of the same game, which the client
      * requested because its own was out of sync. The unanswered moves carry over as in
-     * {@link #setGameModel(World)}.
+     * {@link #setWorld(World)}.
      *
      * @param world the world from the server
      */
     @Override
-    public final void resyncGameModel(World world) {
+    public final void resyncWorld(World world) {
         installWorld(world);
         worldResynchronized(world);
     }
@@ -158,23 +158,53 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
     }
 
     /**
-     * Sets the property.
-     * @param property the property
-     * @param value the value
+     * Keeps the scenarios and saved games available on the server. Subclasses that override
+     * this must call it.
+     *
+     * @param scenarioNames the names of the scenarios available on the server
+     * @param savedGameNames the names of the saved games available on the server
      */
     @Override
-    public void setProperty(ClientProperty property, Serializable value) {
-        properties.put(property, value);
+    public void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
+        this.scenarioNames = List.copyOf(scenarioNames);
+        this.savedGameNames = List.copyOf(savedGameNames);
     }
 
     /**
-     * Returns the property.
+     * Keeps the names of the players logged on to the server.
      *
-     * @param property the client property to access
-     * @return the property produced by this method
+     * @param playerNames the names of the logged-on players, ordered by player id
      */
-    public final Serializable getProperty(ClientProperty property) {
-        return properties.get(property);
+    @Override
+    public void setConnectedPlayers(List<String> playerNames) {
+        connectedPlayerNames = List.copyOf(playerNames);
+    }
+
+    /**
+     * Returns the names of the scenarios available on the server.
+     *
+     * @return the scenario names, empty until the server sent them
+     */
+    public final List<String> getScenarioNames() {
+        return scenarioNames;
+    }
+
+    /**
+     * Returns the names of the saved games available on the server.
+     *
+     * @return the saved-game names, empty until the server sent them
+     */
+    public final List<String> getSavedGameNames() {
+        return savedGameNames;
+    }
+
+    /**
+     * Returns the names of the players logged on to the server.
+     *
+     * @return the player names, ordered by player id, empty until the server sent them
+     */
+    public final List<String> getConnectedPlayerNames() {
+        return connectedPlayerNames;
     }
 
     /**
@@ -256,11 +286,9 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
      */
     public final void processMessage(Serializable message) throws IOException {
         switch (message) {
-            case CommandToClient request -> {
-                CommandStatus status = request.execute(this);
-                logger.debug(request.toString());
-
-                connectionToServer.sendObject(status);
+            case CommandToClient command -> {
+                command.execute(this);
+                logger.debug(command.toString());
             }
             case Move move -> {
                 movePrecommitter.fromServer(move);

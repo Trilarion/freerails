@@ -22,11 +22,10 @@ import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
-import freerails.network.command.ClientProperty;
 import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.LogOnResponse;
-import freerails.network.command.CommandStatus;
 import freerails.network.command.CommandToClient;
+import freerails.network.command.SetGameListsCommandToClient;
 import freerails.network.command.SetWorldCommandToClient;
 import freerails.server.FullServerGameModel;
 
@@ -107,8 +106,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
 
         Serializable message = client.read();
         assertTrue(message instanceof SetWorldCommandToClient);
-        CommandStatus status = ((CommandToClient) message).execute(client);
-        assertTrue(status.successful());
+        ((CommandToClient) message).execute(client);
 
         World clientWorld = client.getWorld();
         assertNotSame(serverWorld, clientWorld);
@@ -210,26 +208,20 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         CommandToClient commandToClient = (CommandToClient) client.read();
         commandToClient.execute(client);
 
-        List<?> actualPlayerNames = (List<?>) client.getProperty(ClientProperty.CONNECTED_CLIENTS);
-        assertNotNull(actualPlayerNames);
-        assertEquals(expectedPlayerNames, actualPlayerNames);
+        assertEquals(expectedPlayerNames, client.getConnectedPlayerNames());
     }
 
     /**
-     * Asserts maps and save games received.
+     * Asserts that the client received the scenario and saved-game lists.
      * @param client the client to use in the test.
      */
     private void assertMapsAndSaveGamesReceived(FreerailsClient client) {
-        // 2 commands to read.
+        // The server sends both lists in one command.
         CommandToClient commandToClient = (CommandToClient) client.read();
-        commandToClient.execute(client);
-        commandToClient = (CommandToClient) client.read();
+        assertTrue(commandToClient instanceof SetGameListsCommandToClient);
         commandToClient.execute(client);
 
-        Object maps = client.getProperty(ClientProperty.MAPS_AVAILABLE);
-        assertNotNull(maps);
-
-        Object savedGames = client.getProperty(ClientProperty.SAVED_GAMES);
-        assertNotNull(savedGames);
+        assertEquals(List.of(new ClasspathScenarioSource().getAvailableScenarioNames()), client.getScenarioNames());
+        assertNotNull(client.getSavedGameNames());
     }
 }

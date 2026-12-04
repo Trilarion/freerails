@@ -29,9 +29,7 @@ import java.io.Serializable;
  * change to an existing world that clients can pre-commit, whereas a
  * command may act on state outside the world or replace the world itself.
  *
- * <p>The client replies to each command with the {@link CommandStatus} returned
- * by {@link #execute(ClientControlInterface)}, so that the server can know
- * whether the command failed on the client.
+ * <p>The client does not reply to a command.
  *
  * @see CommandToServer
  */
@@ -39,9 +37,8 @@ public interface CommandToClient extends Serializable {
     /**
      * Executes this command on a client.
      *
-     * @param client client control interface receiving the command
-     * @return status describing whether execution succeeded
+     * @param client client receiving the command
      */
-    CommandStatus execute(ClientControlInterface client);
+    void execute(ClientCommandTarget client);
 
 }

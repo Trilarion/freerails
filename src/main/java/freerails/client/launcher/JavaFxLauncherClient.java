@@ -33,7 +33,6 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
-import freerails.network.command.ClientProperty;
 import freerails.client.util.SoundManager;
 import javafx.util.Duration;
 import org.tinylog.Logger;
@@ -41,7 +40,7 @@ import org.tinylog.TaggedLogger;
 
 import java.awt.Dimension;
 import java.io.IOException;
-import java.io.Serializable;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -354,18 +353,15 @@ public final class JavaFxLauncherClient extends FreerailsClient {
     }
 
     /**
-     * Processes a client property received from the local server.
+     * Shows the scenarios and saved games available on the server in the game dialogs.
      *
-     * @param property server property
-     * @param value serialized property value
+     * @param scenarioNames the names of the scenarios available on the server
+     * @param savedGameNames the names of the saved games available on the server
      */
     @Override
-    public void setProperty(ClientProperty property, Serializable value) {
-        super.setProperty(property, value);
-        if (property == ClientProperty.SAVED_GAMES) {
-            properties.setProperty(ModelRootProperty.SAVED_GAMES_LIST, value);
-        } else if (property == ClientProperty.MAPS_AVAILABLE) {
-            properties.setProperty(ModelRootProperty.SCENARIOS_LIST, value);
-        }
+    public void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
+        super.setGameLists(scenarioNames, savedGameNames);
+        properties.setProperty(ModelRootProperty.SCENARIOS_LIST, getScenarioNames());
+        properties.setProperty(ModelRootProperty.SAVED_GAMES_LIST, getSavedGameNames());
     }
 }

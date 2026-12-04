@@ -18,13 +18,24 @@
 
 package freerails.network.command;
 
-/**
- * Identifies client properties that can be updated by server commands.
- *
- * @see CommandToClient
- * @see ClientControlInterface
- */
-public enum ClientProperty {
+import java.io.Serial;
 
-    CONNECTED_CLIENTS, MAPS_AVAILABLE, SAVED_GAMES
+/**
+ * Asks the server for its current lists of scenarios and saved games, for example after
+ * saved games were added or removed.
+ */
+public record RefreshGameListsCommandToServer() implements CommandToServer {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * Asks the server to send its game lists.
+     *
+     * @param server server that sends the lists
+     */
+    @Override
+    public void execute(ServerCommandTarget server) {
+        server.refreshGameLists();
+    }
 }

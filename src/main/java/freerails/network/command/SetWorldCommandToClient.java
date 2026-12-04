@@ -21,65 +21,42 @@ package freerails.network.command;
 import freerails.model.world.World;
 
 import java.io.Serial;
+import java.util.Objects;
 
 /**
  * Sent from the server to the client when (i) a new game is started, (ii) a
  * game is loaded, or (iii) the client connects to a game in progress.
+ *
+ * <p>No defensive copy of the world is made: commands reach clients only
+ * through a socket {@link freerails.util.net.Connection}, which serializes the
+ * world while the server holds its lock and resets the object stream after
+ * each message. The client therefore always receives its own independent
+ * copy of the world.
+ *
+ * @param world world to deliver to the client
  */
-public class SetWorldCommandToClient implements CommandToClient {
+public record SetWorldCommandToClient(World world) implements CommandToClient {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final World world;
 
     /**
      * Creates a command for delivering the supplied world to the client.
      *
-     * <p>No defensive copy is made: commands reach clients only through a
-     * socket {@link freerails.util.net.Connection}, which serializes the
-     * world while the server holds its lock and resets the object stream after
-     * each message. The client therefore always receives its own independent
-     * copy of the world.
-     *
      * @param world world to deliver to the client
+     * @throws NullPointerException if the world is null
      */
-    public SetWorldCommandToClient(World world) {
-        this.world = world;
+    public SetWorldCommandToClient {
+        Objects.requireNonNull(world, "world");
     }
 
     /**
      * Installs the received world on the client.
      *
      * @param client client receiving the world
-     * @return successful status after the world is installed
      */
     @Override
-    public CommandStatus execute(ClientControlInterface client) {
-        client.setGameModel(world);
-        return new CommandStatus(true);
-    }
-
-    /**
-     * Compares this command with another by world contents.
-     *
-     * @param obj object to compare
-     * @return {@code true} if the other command contains an equal world
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof SetWorldCommandToClient setWorldMessageToClient)) return false;
-
-        return world.equals(setWorldMessageToClient.world);
-    }
-
-    /**
-     * Returns a hash code based on the world.
-     *
-     * @return this command's hash code
-     */
-    @Override
-    public int hashCode() {
-        return world.hashCode();
+    public void execute(ClientCommandTarget client) {
+        client.setWorld(world);
     }
 }

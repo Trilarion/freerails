@@ -21,7 +21,6 @@ package freerails.network.command;
 import freerails.model.world.World;
 import junit.framework.TestCase;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,15 +34,20 @@ public class ShowMessageCommandToClientTest extends TestCase {
      */
     public void testShowsMessageOnClient() {
         List<String> shown = new ArrayList<>();
-        ClientControlInterface client = new ClientControlInterface() {
+        ClientCommandTarget client = new ClientCommandTarget() {
             @Override
-            public void setGameModel(World world) {
+            public void setWorld(World world) {
                 fail("The world must not change.");
             }
 
             @Override
-            public void setProperty(ClientProperty propertyName, Serializable value) {
-                fail("No property must change.");
+            public void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
+                fail("No game list must change.");
+            }
+
+            @Override
+            public void setConnectedPlayers(List<String> playerNames) {
+                fail("No player list must change.");
             }
 
             @Override
@@ -52,9 +56,8 @@ public class ShowMessageCommandToClientTest extends TestCase {
             }
         };
 
-        CommandStatus status = new ShowMessageCommandToClient("Not built").execute(client);
+        new ShowMessageCommandToClient("Not built").execute(client);
 
-        assertTrue(status.successful());
         assertEquals(List.of("Not built"), shown);
     }
 }

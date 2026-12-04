@@ -95,7 +95,7 @@ public class ModelRootImplTest extends TestCase {
         ServerCommandReceiver receiver = sent::add;
         ModelRootImpl modelRoot = new ModelRootImpl(
                 new ClientProperties(), world, player, new TestMoveReceiver(world), receiver, new MoveChainFork());
-        CommandToServer command = model -> null;
+        CommandToServer command = server -> { };
 
         modelRoot.sendCommand(command);
 

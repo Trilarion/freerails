@@ -18,64 +18,38 @@
 
 package freerails.network.command;
 
+import java.io.IOException;
 import java.io.Serial;
+import java.util.Objects;
 
 /**
  * Request to load a game.
+ *
+ * @param filename saved-game name or path understood by the server
  */
-public class LoadGameCommandToServer implements CommandToServer {
+public record LoadGameCommandToServer(String filename) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final String filename;
 
     /**
      * Creates a request to load the named saved game.
      *
      * @param filename saved-game name or path understood by the server
+     * @throws NullPointerException if the filename is null
      */
-    public LoadGameCommandToServer(String filename) {
-        this.filename = filename;
-    }
-
-    /**
-     * Compares this request with another by filename.
-     *
-     * @param obj object to compare
-     * @return {@code true} if the other request has the same filename
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof LoadGameCommandToServer loadGameMessageToServer)) return false;
-
-        return filename.equals(loadGameMessageToServer.filename);
-    }
-
-    /**
-     * Returns a hash code based on the filename.
-     *
-     * @return this request's hash code
-     */
-    @Override
-    public int hashCode() {
-        return filename.hashCode();
+    public LoadGameCommandToServer {
+        Objects.requireNonNull(filename, "filename");
     }
 
     /**
      * Asks the server to load the requested saved game.
      *
      * @param server server that performs the load
-     * @return successful status, or a failed status
+     * @throws IOException if the saved game cannot be read
      */
     @Override
-    public CommandStatus execute(ServerControlInterface server) {
-        try {
-            server.loadGame(filename);
-
-            return new CommandStatus(true);
-        } catch (Exception e) {
-            return new CommandStatus(false);
-        }
+    public void execute(ServerCommandTarget server) throws IOException {
+        server.loadGame(filename);
     }
 }

@@ -21,11 +21,12 @@ package freerails.network.command;
 import java.io.IOException;
 
 /**
- * Defines the methods that a client can call on the server using a CommandToServer.
+ * The server as a {@link CommandToServer} sees it: the methods a client can call on the server
+ * through a command.
  *
  * @see CommandToServer
  */
-public interface ServerControlInterface {
+public interface ServerCommandTarget {
 
     /**
      * Loads a saved game and makes it the server's current game.
@@ -39,18 +40,19 @@ public interface ServerControlInterface {
      * Saves the current game using the supplied name.
      *
      * @param saveGameName destination saved-game name
+     * @throws IOException if the game cannot be written
      */
-    void saveGame(String saveGameName);
+    void saveGame(String saveGameName) throws IOException;
 
     /**
-     * Refreshes the list of saved games available from the server.
+     * Sends the current scenario and saved-game lists to all clients.
      */
-    void refreshSavedGames();
+    void refreshGameLists();
 
     /**
-     * Starts a new game using the named map.
+     * Starts a new game from the named scenario.
      *
-     * @param mapName map name understood by the server
+     * @param scenarioName scenario name understood by the server
      */
-    void newGame(String mapName);
+    void newGame(String scenarioName);
 }

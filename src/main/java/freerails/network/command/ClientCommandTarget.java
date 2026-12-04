@@ -20,41 +20,50 @@ package freerails.network.command;
 
 import freerails.model.world.World;
 
-import java.io.Serializable;
+import java.util.List;
 
 /**
- * Defines the methods that the server can call on a client using a
- * CommandToClient.
+ * The client as a {@link CommandToClient} sees it: the methods the server can call on a client
+ * through a command.
  *
  * @see CommandToClient
  */
-public interface ClientControlInterface {
+public interface ClientCommandTarget {
 
     /**
-     * Replaces the client's game model after a new game starts or is loaded.
+     * Replaces the client's world after a new game starts or is loaded, or when the client joins
+     * a game in progress.
      *
      * @param world game world to install
      */
-    void setGameModel(World world);
+    void setWorld(World world);
 
     /**
      * Replaces the client's world with the server's world of the same game, which the client
      * asked for because its own may differ. By default this is the same as
-     * {@link #setGameModel(World)}.
+     * {@link #setWorld(World)}.
      *
      * @param world the server's world
      */
-    default void resyncGameModel(World world) {
-        setGameModel(world);
+    default void resyncWorld(World world) {
+        setWorld(world);
     }
 
     /**
-     * Updates a client-side property, such as the list of saved games.
+     * Receives the scenarios and saved games available on the server. By default the lists are
+     * ignored.
      *
-     * @param propertyName property to update
-     * @param value value assigned to the property
+     * @param scenarioNames the names of the scenarios available on the server
+     * @param savedGameNames the names of the saved games available on the server
      */
-    void setProperty(ClientProperty propertyName, Serializable value);
+    default void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {}
+
+    /**
+     * Receives the names of the players logged on to the server. By default the list is ignored.
+     *
+     * @param playerNames the names of the logged-on players, ordered by player id
+     */
+    default void setConnectedPlayers(List<String> playerNames) {}
 
     /**
      * Shows a message from the server to the player, such as that ordered trains could not be

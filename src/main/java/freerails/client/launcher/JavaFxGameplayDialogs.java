@@ -47,7 +47,7 @@ import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.model.terrain.Terrain;
 import freerails.network.command.LoadGameCommandToServer;
 import freerails.network.command.NewGameCommandToServer;
-import freerails.network.command.RefreshListOfGamesCommandToServer;
+import freerails.network.command.RefreshGameListsCommandToServer;
 import freerails.network.command.SaveGameCommandToServer;
 import freerails.model.simulation.Time;
 import freerails.model.cargo.Cargo;
@@ -1138,7 +1138,7 @@ final class JavaFxGameplayDialogs {
      * Requests the latest server-side saved-game names.
      */
     private void requestSavedGames() {
-        modelRoot.sendCommand(new RefreshListOfGamesCommandToServer());
+        modelRoot.sendCommand(new RefreshGameListsCommandToServer());
     }
 
     /**

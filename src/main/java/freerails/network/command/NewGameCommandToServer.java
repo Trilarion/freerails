@@ -19,63 +19,35 @@
 package freerails.network.command;
 
 import java.io.Serial;
+import java.util.Objects;
 
 /**
- * Request to start a game on a new map.
+ * Request to start a new game from a scenario.
+ *
+ * @param scenarioName scenario name understood by the server
  */
-public class NewGameCommandToServer implements CommandToServer {
+public record NewGameCommandToServer(String scenarioName) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final String mapName;
 
     /**
-     * Creates a request to start a game using the named map.
+     * Creates a request to start a game from the named scenario.
      *
-     * @param s map name understood by the server
+     * @param scenarioName scenario name understood by the server
+     * @throws NullPointerException if the scenario name is null
      */
-    public NewGameCommandToServer(String s) {
-        mapName = s;
+    public NewGameCommandToServer {
+        Objects.requireNonNull(scenarioName, "scenarioName");
     }
 
     /**
-     * Asks the server to create a game using the requested map.
+     * Asks the server to create a game from the requested scenario.
      *
      * @param server server that creates the game
-     * @return successful status, or a failed status
      */
     @Override
-    public CommandStatus execute(ServerControlInterface server) {
-        try {
-            server.newGame(mapName);
-
-            return new CommandStatus(true);
-        } catch (Exception e) {
-            return new CommandStatus(false);
-        }
-    }
-
-    /**
-     * Compares this request with another by map name.
-     *
-     * @param obj object to compare
-     * @return {@code true} if the other request has the same map name
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof NewGameCommandToServer newGameMessageToServer)) return false;
-
-        return mapName.equals(newGameMessageToServer.mapName);
-    }
-
-    /**
-     * Returns a hash code based on the map name.
-     *
-     * @return this request's hash code
-     */
-    @Override
-    public int hashCode() {
-        return mapName.hashCode();
+    public void execute(ServerCommandTarget server) {
+        server.newGame(scenarioName);
     }
 }

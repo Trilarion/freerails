@@ -294,9 +294,10 @@ through a `PlayerMessageReceiver`, and the server sends them only to that
 player's connection; a player who is not logged on does not get them.
 Commands are not moves, because they may act on state
 outside the world or replace the world itself, which a move cannot do and
-which must bypass move pre-commitment. The receiver of a command replies with
-a `CommandStatus`. The server should know whether a command failed on a
-client; it does not act on these replies yet.
+which must bypass move pre-commitment. Commands get no reply. When a command
+from a client fails, such as loading or saving a game, the server logs the
+failure and shows the reason to that client's player with a
+`ShowMessageCommandToClient`; a failed command does not stop the server.
 
 A `Connection` sends each message, move or command, as its own block: its
 length, then the message serialized by its own object stream. The receiver

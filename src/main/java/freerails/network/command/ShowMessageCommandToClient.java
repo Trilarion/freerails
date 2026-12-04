@@ -47,11 +47,9 @@ public record ShowMessageCommandToClient(@NotNull String message) implements Com
      * Shows the message on the client.
      *
      * @param client the client to show the message on
-     * @return a successful status
      */
     @Override
-    public CommandStatus execute(ClientControlInterface client) {
+    public void execute(ClientCommandTarget client) {
         client.showMessage(message);
-        return new CommandStatus(true);
     }
 }
