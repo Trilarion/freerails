@@ -61,16 +61,16 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
         ChangeEngineShopProductionMove m;
 
         // Should fail because engine shop 6 does not exist.
-        m = new ChangeEngineShopProductionMove(after, 6, WorldGenerator.TEST_PLAYER);
+        m = new ChangeEngineShopProductionMove(WorldGenerator.TEST_PLAYER, 6, after);
         assertMoveNotApplicable(m);
 
         // Should fail because the engine type does not exist.
         m = new ChangeEngineShopProductionMove(
-                List.of(new TrainTemplate(Integer.MAX_VALUE, List.of())), 0, WorldGenerator.TEST_PLAYER);
+                WorldGenerator.TEST_PLAYER, 0, List.of(new TrainTemplate(Integer.MAX_VALUE, List.of())));
         assertMoveNotApplicable(m);
 
         // Should go through
-        m = new ChangeEngineShopProductionMove(after, 0, WorldGenerator.TEST_PLAYER);
+        m = new ChangeEngineShopProductionMove(WorldGenerator.TEST_PLAYER, 0, after);
 
         // It should be repeatable.
         assertOkAndRepeatable(m);

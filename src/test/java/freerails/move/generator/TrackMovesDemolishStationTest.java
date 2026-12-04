@@ -39,6 +39,8 @@ import freerails.model.WorldGenerator;
 import freerails.model.economy.transaction.BondItemTransaction;
 import junit.framework.TestCase;
 
+import java.util.List;
+
 /**
  * Tests that removing station track removes the station and the owner's schedule stops at it.
  */
@@ -91,6 +93,10 @@ public class TrackMovesDemolishStationTest extends TestCase {
         world.addStation(other, new Station(otherOnlyStationId, new IntPoint2D(31, 30), "Other 2",
                 CargoBatchBundle.EMPTY));
 
+        // The owner's train's second stop, elsewhere.
+        world.addStation(owner, new Station(stationId + 1, new IntPoint2D(32, 30), "Second",
+                CargoBatchBundle.EMPTY));
+
         int engineId = world.getEngines().iterator().next().getId();
         int trainId = 0;
         Train ownerTrain = new Train(trainId, engineId);
@@ -107,7 +113,8 @@ public class TrackMovesDemolishStationTest extends TestCase {
         assertApplied(removal);
 
         assertNull(world.getTile(STATION_LOCATION).trackPiece());
-        assertTrue(world.getStations(owner).isEmpty());
+        assertEquals(List.of(stationId + 1),
+                world.getStations(owner).stream().map(Station::getId).toList());
         assertEquals(schedule(stationId + 1), world.getTrain(owner, trainId).getSchedule());
         assertEquals(2, world.getStations(other).size());
         assertEquals(otherSchedule, world.getTrain(other, trainId).getSchedule());

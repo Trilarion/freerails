@@ -21,7 +21,7 @@ package freerails.move.generator;
 import freerails.model.finance.Broker;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
@@ -36,7 +36,7 @@ import java.util.Optional;
  *
  * @param player the issuing player
  */
-public record IssueBondMoveGenerator(Player player) implements ClientMoveGenerator {
+public record IssueBondMoveGenerator(Player player) implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;

@@ -352,8 +352,8 @@ final class JavaFxGameplayDialogs {
         MoveStatus status;
         synchronized (updateLock) {
             status = modelRoot.applyMove(new ChangeEngineShopProductionMove(
-                    List.of(new TrainTemplate(engines.get(engineIndex).getId(), wagonTypes)),
-                    shops.get(shopIndex).getId(), modelRoot.getPlayer()));
+                    modelRoot.getPlayer(),
+                    shops.get(shopIndex).getId(), List.of(new TrainTemplate(engines.get(engineIndex).getId(), wagonTypes))));
         }
         if (!status.isSuccess()) {
             showError.accept(status.getMessage());

@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 package freerails.move.train;
 
 import freerails.util.IdentifiableUtils;
@@ -32,102 +33,60 @@ import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Replaces a player's train with its updated state.
+ * Updates the cargo, the wagons, or the schedule of a player's train. A part that is
+ * {@code null} stays as it is.
+ *
+ * @param player           the owner of the train
+ * @param trainId          the identifier of the train
+ * @param cargoBatchBundle the cargo the train carries afterwards, or {@code null}
+ * @param consist          the wagon types of the train afterwards, or {@code null}
+ * @param schedule         the schedule of the train afterwards, or {@code null}
  */
-public class UpdateTrainMove implements Move {
+public record UpdateTrainMove(@NotNull Player player, int trainId, @Nullable UnmodifiableCargoBatchBundle cargoBatchBundle,
+                              @Nullable List<Integer> consist, @Nullable UnmodifiableSchedule schedule) implements Move {
 
-    private final Player player;
-    private final int trainId;
-    private final UnmodifiableCargoBatchBundle cargoBatchBundle;
-    private final List<Integer> consist;
-    private final UnmodifiableSchedule schedule;
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates an update train move from the supplied values.
      *
-     * @param player the player
-     * @param trainId the identifier to use
-     * @param cargoBatchBundle the cargo batch bundle
-     * @param consist the consist
-     * @param schedule the schedule
+     * @param player           the owner of the train
+     * @param trainId          the identifier of the train
+     * @param cargoBatchBundle the cargo the train carries afterwards, or {@code null}
+     * @param consist          the wagon types of the train afterwards, or {@code null}
+     * @param schedule         the schedule of the train afterwards, or {@code null}
+     * @throws IllegalArgumentException if all parts are {@code null}
      */
-    public UpdateTrainMove(@NotNull Player player, int trainId, UnmodifiableCargoBatchBundle cargoBatchBundle, List<Integer> consist, UnmodifiableSchedule schedule) {
+    public UpdateTrainMove {
+        Objects.requireNonNull(player);
         if (cargoBatchBundle == null && consist == null && schedule == null) {
             throw new IllegalArgumentException("Not all parameters can be null.");
         }
-        this.player = player;
-        this.trainId = trainId;
-        this.cargoBatchBundle = cargoBatchBundle == null ? null : new ImmutableCargoBatchBundle(cargoBatchBundle);
-        this.consist = consist == null ? null : List.copyOf(consist);
-        this.schedule = schedule == null ? null : new ScheduleState(schedule);
+        cargoBatchBundle = cargoBatchBundle == null ? null : new ImmutableCargoBatchBundle(cargoBatchBundle);
+        consist = consist == null ? null : List.copyOf(consist);
+        schedule = schedule == null ? null : new ScheduleState(schedule);
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
+     * Returns whether the move only changes the schedule.
      *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof UpdateTrainMove other)) {
-            return false;
-        }
-        return trainId == other.trainId
-                && Objects.equals(player, other.player)
-                && Objects.equals(cargoBatchBundle, other.cargoBatchBundle)
-                && Objects.equals(consist, other.consist)
-                && Objects.equals(schedule, other.schedule);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return Objects.hash(player, trainId, cargoBatchBundle, consist, schedule);
-    }
-
-    /**
-     * @return the owner of the updated train
-     */
-    public Player getPlayer() {
-        return player;
-    }
-
-    /**
-     * @return the identifier of the updated train
-     */
-    public int getTrainId() {
-        return trainId;
-    }
-
-    /**
-     * @return the new schedule, or {@code null} if the schedule is unchanged
-     */
-    public UnmodifiableSchedule getSchedule() {
-        return schedule;
-    }
-
-    /**
-     * @return true if this move changes the schedule and nothing else
+     * @return {@code true} if only the schedule is changed
      */
     public boolean changesOnlySchedule() {
         return schedule != null && cargoBatchBundle == null && consist == null;
     }
 
     /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the train exists, that its new wagons are known types and not too many, and
+     * that its new schedule only stops at the owner's stations.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
@@ -138,11 +97,13 @@ public class UpdateTrainMove implements Move {
             return MoveStatus.fail("Unknown train");
         }
         if (consist != null) {
-            for (int wagonTypeId : consist) {
-                if (world.getCargos().stream().noneMatch(cargo -> cargo.getId() == wagonTypeId)) {
-                    return MoveStatus.fail("Unknown wagon type ID " + wagonTypeId);
-                }
+            MoveStatus status = TrainChecks.checkWagons(world, consist);
+            if (!status.isSuccess()) {
+                return status;
             }
+        }
+        if (schedule != null) {
+            return TrainChecks.checkSchedule(world, player, schedule);
         }
         return MoveStatus.OK;
     }

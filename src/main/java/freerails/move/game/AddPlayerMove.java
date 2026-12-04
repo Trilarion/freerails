@@ -32,6 +32,9 @@ import java.util.Objects;
 
 /**
  * Adds a player to the world, with the starting finances of {@link Broker#startingTransactions}.
+ * <p>
+ * This is not a record: {@link Player} equality compares only the identifier, but two moves
+ * that add players with different names are different moves.
  */
 public class AddPlayerMove implements Move {
 

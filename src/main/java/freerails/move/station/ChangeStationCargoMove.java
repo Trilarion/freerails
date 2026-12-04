@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 package freerails.move.station;
 
 import freerails.util.IdentifiableUtils;
@@ -29,61 +30,36 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
 import java.util.Objects;
 
 /**
  * Replaces the cargo batches stored at one of a player's stations.
+ *
+ * @param player           the owner of the station
+ * @param stationId        the identifier of the station
+ * @param cargoBatchBundle the cargo waiting at the station afterwards
  */
-public class ChangeStationCargoMove implements Move {
+public record ChangeStationCargoMove(@NotNull Player player, int stationId,
+                                     @NotNull UnmodifiableCargoBatchBundle cargoBatchBundle) implements Move {
 
-    private final Player player;
-    private final int stationId;
-    private final UnmodifiableCargoBatchBundle cargoBatchBundle;
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
-     * Creates a change cargo at station move from the supplied values.
+     * Creates a move that replaces the cargo at a station.
      *
-     * @param player the player
-     * @param stationId the identifier to use
-     * @param cargoBatchBundle the cargo batch bundle
+     * @param player           the owner of the station
+     * @param stationId        the identifier of the station
+     * @param cargoBatchBundle the cargo waiting at the station afterwards
      */
-    public ChangeStationCargoMove(@NotNull Player player, int stationId, @NotNull UnmodifiableCargoBatchBundle cargoBatchBundle) {
-        this.player = player;
-        this.stationId = stationId;
-        this.cargoBatchBundle = new ImmutableCargoBatchBundle(cargoBatchBundle);
+    public ChangeStationCargoMove {
+        Objects.requireNonNull(player);
+        cargoBatchBundle = new ImmutableCargoBatchBundle(Objects.requireNonNull(cargoBatchBundle));
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof ChangeStationCargoMove other)) {
-            return false;
-        }
-        return stationId == other.stationId
-                && Objects.equals(player, other.player)
-                && Objects.equals(cargoBatchBundle, other.cargoBatchBundle);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return Objects.hash(player, stationId, cargoBatchBundle);
-    }
-
-    /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the station exists.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied

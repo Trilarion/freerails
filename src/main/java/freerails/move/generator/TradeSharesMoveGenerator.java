@@ -21,7 +21,7 @@ package freerails.move.generator;
 import freerails.model.finance.Broker;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
@@ -38,7 +38,7 @@ import java.util.Optional;
  * @param quantity the number of shares, positive to buy and negative to sell
  * @param player the trading player
  */
-public record TradeSharesMoveGenerator(int railroadId, int quantity, Player player) implements ClientMoveGenerator {
+public record TradeSharesMoveGenerator(int railroadId, int quantity, Player player) implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;

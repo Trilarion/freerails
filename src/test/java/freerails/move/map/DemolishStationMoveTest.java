@@ -97,6 +97,10 @@ public class DemolishStationMoveTest extends TestCase {
         stationId = world.allocateStationId(owner);
         assertApplied(new BuildStationMoveGenerator(STATION_LOCATION, stationType.getId(), owner).generate(world));
 
+        // The train's second stop, elsewhere.
+        world.addStation(owner, new Station(stationId + 1, new IntPoint2D(30, 30), "Elsewhere",
+                CargoBatchBundle.EMPTY));
+
         int engineId = world.getEngines().iterator().next().getId();
         trainId = world.allocateTrainId(owner);
         Train train = new Train(trainId, engineId);
@@ -133,7 +137,8 @@ public class DemolishStationMoveTest extends TestCase {
         removal.apply(world);
 
         assertNull(world.getTile(STATION_LOCATION).trackPiece());
-        assertTrue(world.getStations(owner).isEmpty());
+        assertEquals(List.of(stationId + 1),
+                world.getStations(owner).stream().map(Station::getId).toList());
         assertEquals(schedule(stationId + 1), world.getTrain(owner, trainId).getSchedule());
     }
 
@@ -149,7 +154,9 @@ public class DemolishStationMoveTest extends TestCase {
      * A station removal must set the schedule without the removed station.
      */
     public void testWrongScheduleUpdateIsRefused() {
-        UpdateTrainMove wrongUpdate = new UpdateTrainMove(owner, trainId, null, null, schedule(stationId + 2));
+        // The stops exist, but the removed station is still one of them.
+        UpdateTrainMove wrongUpdate = new UpdateTrainMove(owner, trainId, null, null,
+                schedule(stationId + 1, stationId));
         assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, stationId), List.of(wrongUpdate)),
                 INCOMPLETE_SCHEDULES);
@@ -170,8 +177,6 @@ public class DemolishStationMoveTest extends TestCase {
      */
     public void testWrongStationIsRefused() {
         int otherStationId = stationId + 1;
-        world.addStation(owner, new Station(otherStationId, new IntPoint2D(30, 30), "Elsewhere",
-                CargoBatchBundle.EMPTY));
         assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, otherStationId), List.of(scheduleUpdate())),
                 "The removed station must be at the removed station track.");

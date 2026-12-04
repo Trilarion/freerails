@@ -16,67 +16,88 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 package freerails.move.train;
 
-import freerails.util.IdentifiableUtils;
+import freerails.model.cargo.ImmutableCargoBatchBundle;
+import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.player.Player;
 import freerails.model.train.Train;
+import freerails.model.train.TrainConfiguration;
+import freerails.model.train.motion.TrainMotion;
+import freerails.model.train.schedule.ScheduleState;
+import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
+import freerails.util.collections.BidirectionalIterator;
+import freerails.util.IdentifiableUtils;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * Adds a new train to the world.
+ * <p>
+ * The move holds the data of the train, not a {@link Train}: it builds a new train each time it
+ * is applied, so the move never shares a train with a world.
+ *
+ * @param player        the owner of the train
+ * @param trainId       the identifier of the train
+ * @param configuration the engine and wagons of the train
+ * @param cargo         the cargo the train carries
+ * @param schedule      the schedule of the train
+ * @param motions       the motions of the train, oldest first
  */
-public class AddTrainMove implements Move {
+public record AddTrainMove(@NotNull Player player, int trainId, @NotNull TrainConfiguration configuration,
+                           @NotNull UnmodifiableCargoBatchBundle cargo, @NotNull UnmodifiableSchedule schedule,
+                           @NotNull List<TrainMotion> motions) implements Move {
 
-    private final Player player;
-    private final Train train;
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
-     * Creates an add train move from the supplied values.
+     * Creates a move that adds a train with the supplied data.
      *
-     * @param player the player
-     * @param train the train
+     * @param player        the owner of the train
+     * @param trainId       the identifier of the train
+     * @param configuration the engine and wagons of the train
+     * @param cargo         the cargo the train carries
+     * @param schedule      the schedule of the train
+     * @param motions       the motions of the train, oldest first
      */
-    public AddTrainMove(@NotNull Player player, @NotNull Train train) {
-        this.player = player;
-        this.train = train;
+    public AddTrainMove {
+        Objects.requireNonNull(player);
+        Objects.requireNonNull(configuration);
+        cargo = new ImmutableCargoBatchBundle(Objects.requireNonNull(cargo));
+        schedule = new ScheduleState(Objects.requireNonNull(schedule));
+        motions = List.copyOf(motions);
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
+     * Returns the move that adds a train like the supplied one.
      *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
+     * @param player the owner of the train
+     * @param train  the train whose data the move holds
+     * @return the move
      */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
+    public static AddTrainMove of(@NotNull Player player, @NotNull Train train) {
+        List<TrainMotion> motions = new ArrayList<>();
+        BidirectionalIterator<TrainMotion> activities = train.getActivities();
+        while (activities.hasNext()) {
+            motions.add(activities.next());
         }
-        if (!(obj instanceof AddTrainMove o)) {
-            return false;
-        }
-        return Objects.equals(player, o.player) && Objects.equals(train, o.train);
+        return new AddTrainMove(player, train.getId(), train.getConfiguration(), train.getCargoBatchBundle(),
+                train.getSchedule(), motions);
     }
 
     /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return Objects.hash(player, train);
-    }
-
-    /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the train does not exist yet, that its engine and wagons are known types and not
+     * too many, and that it only stops at the owner's stations.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
@@ -84,10 +105,17 @@ public class AddTrainMove implements Move {
     @NotNull
     @Override
     public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
-        if (IdentifiableUtils.containsId(train.getId(), world.getTrains(player))) {
+        if (IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
             return MoveStatus.fail("Train with id already existing.");
         }
-        return MoveStatus.OK;
+        if (!IdentifiableUtils.containsId(configuration.engineId(), world.getEngines())) {
+            return MoveStatus.fail("Unknown engine type ID " + configuration.engineId());
+        }
+        MoveStatus status = TrainChecks.checkWagons(world, configuration.wagonTypes());
+        if (!status.isSuccess()) {
+            return status;
+        }
+        return TrainChecks.checkSchedule(world, player, schedule);
     }
 
     /**
@@ -97,6 +125,12 @@ public class AddTrainMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
+        Train train = new Train(trainId, configuration);
+        train.setCargoBatchBundle(cargo);
+        train.setSchedule(schedule);
+        for (TrainMotion motion : motions) {
+            train.addActivity(motion);
+        }
         world.addTrain(player, train);
     }
 }

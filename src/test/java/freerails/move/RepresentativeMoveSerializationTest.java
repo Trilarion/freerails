@@ -79,11 +79,11 @@ public class RepresentativeMoveSerializationTest extends TestCase {
 
         Move[] moves = {
                 new AddPlayerMove(player),
-                new ChangeTileMove(new TerrainTile(1), new IntPoint2D(2, 3)),
+                new ChangeTileMove(new IntPoint2D(2, 3), new TerrainTile(1)),
                 new ChangeTrackPieceMove(player, null, trackPiece, new IntPoint2D(2, 3)),
-                new AddTrainMove(player, configuredTrain),
+                AddTrainMove.of(player, configuredTrain),
                 new AddTrainMotionMove(player, 7, TestTrainMotion.of(60)),
-                new AddStationMove(player,
+                AddStationMove.of(player,
                         new Station(9, new IntPoint2D(4, 5), "Station", CargoBatchBundle.EMPTY)),
                 cargoMove,
                 new DemolishStationMove(

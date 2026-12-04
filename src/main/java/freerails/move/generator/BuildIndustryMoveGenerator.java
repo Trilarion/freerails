@@ -24,7 +24,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
@@ -45,7 +45,7 @@ import java.util.Optional;
  * @param terrainId the terrain type of the industry
  * @param player the building player
  */
-public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Player player) implements ClientMoveGenerator {
+public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Player player) implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -69,7 +69,7 @@ public record BuildIndustryMoveGenerator(IntPoint2D location, int terrainId, Pla
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
         }
-        Move changeTile = new ChangeTileMove(new TerrainTile(terrainId, world.getTile(location).trackPiece()), location);
+        Move changeTile = new ChangeTileMove(location, new TerrainTile(terrainId, world.getTile(location).trackPiece()));
         ItemTransaction transaction = new ItemTransaction(TransactionCategory.INDUSTRIES,
                 Money.opposite(world.getTerrain(terrainId).getIndustryBuildCost()), world.getClock().getCurrentTime(), 1, terrainId);
         return CompositeMove.of(changeTile, AddTransactionMove.affordable(player, transaction));

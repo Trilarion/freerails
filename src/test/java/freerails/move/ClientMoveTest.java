@@ -100,7 +100,7 @@ public class ClientMoveTest extends TestCase {
      */
     public void testMovesAreReboundToTheSender() {
         List<Function<Player, ClientMove>> moves = List.of(
-                player -> new ChangeEngineShopProductionMove(List.of(new TrainTemplate(0, List.of(0))), 1, player),
+                player -> new ChangeEngineShopProductionMove(player, 1, List.of(new TrainTemplate(0, List.of(0)))),
                 player -> new ChangeTrainScheduleMove(player, 3, new ScheduleState()),
                 player -> new ChangeGameSpeedMove(player, Speed.FAST));
 
@@ -113,7 +113,7 @@ public class ClientMoveTest extends TestCase {
      * Tests that every client-sendable move generator is rebound to the sending player.
      */
     public void testGeneratorsAreReboundToTheSender() {
-        List<Function<Player, ClientMoveGenerator>> generators = List.of(
+        List<Function<Player, MoveGenerator>> generators = List.of(
                 player -> new BuildStationMoveGenerator(LOCATION, 1, player),
                 player -> new BuildEngineShopMoveGenerator(LOCATION, player),
                 player -> new BuildTrackMoveGenerator(LOCATION, TileTransition.EAST, 0, 0, player),
@@ -124,7 +124,7 @@ public class ClientMoveTest extends TestCase {
                 IssueBondMoveGenerator::new,
                 RepayBondMoveGenerator::new);
 
-        for (Function<Player, ClientMoveGenerator> generator : generators) {
+        for (Function<Player, MoveGenerator> generator : generators) {
             assertEquals(generator.apply(SENDER), generator.apply(CLAIMED).withPlayer(SENDER));
         }
     }
@@ -137,7 +137,7 @@ public class ClientMoveTest extends TestCase {
         List<Move> serverOnly = List.of(
                 new AddPlayerMove(new Player(2, "intruder")),
                 new AddTransactionMove(SENDER, new Transaction(TransactionCategory.MISC_INCOME, new Money(5), Time.ZERO)),
-                new ChangeTileMove(new TerrainTile(4), LOCATION),
+                new ChangeTileMove(LOCATION, new TerrainTile(4)),
                 new UpdateTrainMove(SENDER, 3, null, List.of(1), null),
                 new RequireFundsMove(SENDER, new Money(5)),
                 new AddEngineShopMove(SENDER, 1, LOCATION),
@@ -190,7 +190,7 @@ public class ClientMoveTest extends TestCase {
                     continue;
                 }
                 boolean clientSendable = ClientMove.class.isAssignableFrom(type)
-                        || ClientMoveGenerator.class.isAssignableFrom(type);
+                        || MoveGenerator.class.isAssignableFrom(type);
                 if (clientSendable && !type.isInterface() && !Modifier.isAbstract(type.getModifiers())) {
                     classes.add(type);
                 }

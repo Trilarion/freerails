@@ -23,8 +23,6 @@ import freerails.move.ClientMove;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
 import freerails.move.MoveStatus;
-import freerails.network.MoveGeneratorReply;
-import freerails.move.ClientMoveGenerator;
 import freerails.move.MoveGenerator;
 import freerails.model.player.Player;
 import freerails.model.scenario.ScenarioData;
@@ -590,11 +588,8 @@ public class FreerailsGameServer implements ServerControlInterface, GameServer, 
                     Player sender = senderOf(connection);
                     if (isMove) {
                         move = ClientMove.withPlayer((Move) message, sender);
-                    } else if (message instanceof ClientMoveGenerator generator) {
-                        move = generator.withPlayer(sender).generate(serverGameModel.getWorld());
                     } else {
-                        throw new IllegalArgumentException(
-                                "A client may not send " + message.getClass().getSimpleName() + ".");
+                        move = ((MoveGenerator) message).withPlayer(sender).generate(serverGameModel.getWorld());
                     }
                     mStatus = move.applicable(serverGameModel.getWorld());
                 } catch (RuntimeException e) {

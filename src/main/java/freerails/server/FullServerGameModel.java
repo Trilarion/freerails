@@ -38,9 +38,8 @@ import freerails.model.train.TrainTemplate;
 import freerails.model.station.EngineShop;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.*;
-import freerails.move.generator.BuildTrainMoveGenerator;
+import freerails.move.generator.BuildTrainMoves;
 import freerails.move.generator.CityGrowthMoves;
-import freerails.move.MoveGenerator;
 import freerails.move.generator.AdvanceTrainMoves;
 import freerails.model.operations.TrainMovement;
 import freerails.model.operations.StationCargoSupply;
@@ -182,8 +181,8 @@ public class FullServerGameModel implements ServerGameModel {
                     List<Integer> stationIds = world.getStations(player).stream().map(Station::getId).toList();
                     ScheduleState schedule = ScheduleState.initialSchedule(stationIds, wagonTypes.isEmpty());
 
-                    MoveGenerator addTrain = new BuildTrainMoveGenerator(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
-                    Move move = addTrain.generate(world);
+                    BuildTrainMoves addTrain = new BuildTrainMoves(engineId, wagonTypes, engineShop.getLocation(), player, schedule);
+                    Move move = addTrain.createMove(world);
 
                     // Each train is checked against the world after the trains before it were bought.
                     MoveStatus status = move.applicable(world);
@@ -197,7 +196,7 @@ public class FullServerGameModel implements ServerGameModel {
                     }
                 }
                 // Removes all orders, built or not.
-                moveReceiver.process(new ChangeEngineShopProductionMove(new ArrayList<>(), engineShop.getId(), player));
+                moveReceiver.process(new ChangeEngineShopProductionMove(player, engineShop.getId(), new ArrayList<>()));
 
                 if (notBuilt > 0) {
                     messageReceiver.send(player, notBuiltMessage(world, player, engineShop, notBuilt,

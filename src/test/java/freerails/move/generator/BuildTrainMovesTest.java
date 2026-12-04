@@ -49,12 +49,11 @@ import freerails.move.MoveStatus;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 /**
- * Test for BuildTrainMoveGenerator.
+ * Test for BuildTrainMoves.
  */
-public class BuildTrainMoveGeneratorTest extends AbstractMoveTestCase {
+public class BuildTrainMovesTest extends AbstractMoveTestCase {
 
     private Player player;
     private UnmodifiableSchedule defaultSchedule;
@@ -99,8 +98,8 @@ public class BuildTrainMoveGeneratorTest extends AbstractMoveTestCase {
      * Tests move behavior.
      */
     public void testMove() {
-        BuildTrainMoveGenerator generator = new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
-        Move move = generator.generate(world);
+        BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
+        Move move = generator.createMove(world);
         assertMoveApplyIsOk(move);
         assertSurvivesSerialisation(move);
     }
@@ -113,14 +112,14 @@ public class BuildTrainMoveGeneratorTest extends AbstractMoveTestCase {
         Money missing = Money.subtract(Money.subtract(price, new Money(1)), world.getCurrentBalance(player));
         world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, missing,
                 world.getClock().getCurrentTime()));
-        BuildTrainMoveGenerator generator =
-                new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
+        BuildTrainMoves generator =
+                new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
 
-        assertMoveNotApplicable(generator.generate(world));
+        assertMoveNotApplicable(generator.createMove(world));
 
         world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(1),
                 world.getClock().getCurrentTime()));
-        assertMoveApplyIsOk(generator.generate(world));
+        assertMoveApplyIsOk(generator.createMove(world));
         assertEquals(Money.ZERO, world.getCurrentBalance(player));
     }
 
@@ -129,8 +128,8 @@ public class BuildTrainMoveGeneratorTest extends AbstractMoveTestCase {
      * track.
      */
     public void testPathOnTiles() {
-        BuildTrainMoveGenerator generator = new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
-        Move move = generator.generate(world);
+        BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
+        Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
@@ -146,8 +145,8 @@ public class BuildTrainMoveGeneratorTest extends AbstractMoveTestCase {
      * Tests move2 behavior.
      */
     public void testMove2() {
-        BuildTrainMoveGenerator generator = new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
-        Move move = generator.generate(world);
+        BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
+        Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
@@ -181,8 +180,8 @@ public class BuildTrainMoveGeneratorTest extends AbstractMoveTestCase {
 
         TrainOrder[] orders = {};
         UnmodifiableSchedule schedule = new ScheduleState(orders, orders.length == 0 ? -1 : 0);
-        BuildTrainMoveGenerator addTrain = new BuildTrainMoveGenerator(validEngineId, new ArrayList<>(), from, player, schedule);
-        Move move = addTrain.generate(world);
+        BuildTrainMoves addTrain = new BuildTrainMoves(validEngineId, new ArrayList<>(), from, player, schedule);
+        Move move = addTrain.createMove(world);
         status = move.applicable(world);
         if (!status.isSuccess())
             throw new IllegalStateException(status.getMessage());

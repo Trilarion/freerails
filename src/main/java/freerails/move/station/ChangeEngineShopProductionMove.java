@@ -16,11 +16,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
-package freerails.move.station;
 
+package freerails.move.station;
 
 import freerails.util.IdentifiableUtils;
 import freerails.model.world.UnmodifiableWorld;
@@ -41,72 +38,41 @@ import java.util.Objects;
 /**
  * This Move changes what is being built at an engine shop - when a client wants
  * to build a train, it should send an instance of this class to the server.
+ *
+ * @param player       the owner of the engine shop
+ * @param engineShopId the identifier of the engine shop
+ * @param production   the trains the engine shop builds afterwards
  */
-public class ChangeEngineShopProductionMove implements ClientMove {
+public record ChangeEngineShopProductionMove(@NotNull Player player, int engineShopId,
+                                             @NotNull List<TrainTemplate> production) implements ClientMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final List<TrainTemplate> production;
-    private final int engineShopId;
-    private final Player player;
 
     /**
-     * Creates a move that changes the train production at an engine shop.
+     * Creates a move that changes the production of an engine shop.
      *
-     * @param production the train production to configure at the engine shop
-     * @param engineShopId the identifier of the engine shop to update
-     * @param player the player who owns or performs the operation
+     * @param player       the owner of the engine shop
+     * @param engineShopId the identifier of the engine shop
+     * @param production   the trains the engine shop builds afterwards
      */
-    public ChangeEngineShopProductionMove(@NotNull List<TrainTemplate> production, int engineShopId, @NotNull Player player) {
-        this.production = List.copyOf(production);
-        this.engineShopId = engineShopId;
-        this.player = player;
+    public ChangeEngineShopProductionMove {
+        Objects.requireNonNull(player);
+        production = List.copyOf(production);
     }
 
     /**
-     * Returns this move changing the production at the supplied player's shop.
-     *
      * @param player the player the move acts for
-     * @return the rebound move
+     * @return this move made by the supplied player
      */
     @Override
     public @NotNull ChangeEngineShopProductionMove withPlayer(@NotNull Player player) {
-        return new ChangeEngineShopProductionMove(production, engineShopId, player);
+        return new ChangeEngineShopProductionMove(player, engineShopId, production);
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof ChangeEngineShopProductionMove changeProductionAtEngineShopMove)) return false;
-
-        if (engineShopId != changeProductionAtEngineShopMove.engineShopId) return false;
-        if (!Objects.equals(production, changeProductionAtEngineShopMove.production))
-            return false;
-        return player.equals(changeProductionAtEngineShopMove.player);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        int result;
-        result = production != null ? production.hashCode() : 0;
-        result = 29 * result + engineShopId;
-        result = 29 * result + player.hashCode();
-        return result;
-    }
-
-    /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the engine shop exists and that every train it should build has a known engine
+     * and known wagons, and not too many of them.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied

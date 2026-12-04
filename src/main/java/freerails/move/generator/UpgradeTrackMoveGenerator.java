@@ -21,7 +21,7 @@ package freerails.move.generator;
 import freerails.model.player.Player;
 import freerails.model.track.NoTrackException;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.util.geometry.IntPoint2D;
@@ -38,7 +38,7 @@ import java.io.Serial;
  * @param player the upgrading player
  */
 public record UpgradeTrackMoveGenerator(IntPoint2D location, int trackTypeId, Player player)
-        implements ClientMoveGenerator {
+        implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;

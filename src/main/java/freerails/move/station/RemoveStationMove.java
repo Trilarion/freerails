@@ -25,6 +25,8 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
+
 /**
  * Removes the specified station from the world.
  *
@@ -32,6 +34,9 @@ import org.jetbrains.annotations.NotNull;
  * @param stationId the identifier of the removed station
  */
 public record RemoveStationMove(@NotNull Player player, int stationId) implements Move {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * Checks whether this move can be applied to the supplied world.

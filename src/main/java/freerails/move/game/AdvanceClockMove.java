@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 package freerails.move.game;
 
 import freerails.model.player.Player;
@@ -26,49 +27,29 @@ import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
+import java.util.Objects;
 
 /**
  * Advances the time within the world object.
+ *
+ * @param player the player advancing the clock; only {@link Player#AUTHORITATIVE} may
  */
-public class AdvanceClockMove implements Move {
+public record AdvanceClockMove(@NotNull Player player) implements Move {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final Player player;
 
     /**
-     * Creates an advance clock move from the supplied values.
+     * Creates a move that advances the clock.
      *
-     * @param player the player
+     * @param player the player advancing the clock
      */
-    public AdvanceClockMove(@NotNull Player player) {
-        this.player = player;
+    public AdvanceClockMove {
+        Objects.requireNonNull(player);
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        return obj instanceof AdvanceClockMove other && player.equals(other.player);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return player.hashCode();
-    }
-
-    /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the authoritative player advances the clock.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied

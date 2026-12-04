@@ -149,7 +149,8 @@ public final class TrainStop {
     /**
      * Decides again for a train that waits for a full load at a station: it may change its
      * wagons, loads any waiting cargo, and stops waiting when it is full or its order no longer
-     * says to wait.
+     * says to wait. If the train becomes longer, a stop motion with the new length and the
+     * resulting state is planned; the train then continues in its next update.
      *
      * @return {@code true} if the train keeps waiting
      * @throws IllegalStateException if the train is not at a station
@@ -174,13 +175,6 @@ public final class TrainStop {
         if (order.hasSpecifiedConsist() && !resultingConfiguration.wagonTypes().equals(order.getConsist())) {
             resultingConfiguration = resultingConfiguration.withWagonTypes(order.getConsist());
             changes.add(new ConsistChange(order.getConsist()));
-            // Has the train become longer? Then its motion must hold the longer train.
-            if (resultingConfiguration.getLength() > oldLength) {
-                waitingForFullLoad = TrainLoading.isWaitingForFullLoad(
-                        world, resultingSchedule, resultingCargo, resultingConfiguration.wagonTypes());
-                changes.add(new MotionChange(TrainMovement.stopMotion(world, train.getLastMotion(),
-                        resultingConfiguration.getLength(), 0, waitingForFullLoad)));
-            }
         }
 
         // Add any cargo that is waiting.
@@ -191,11 +185,17 @@ public final class TrainStop {
                 || TrainLoading.isTrainFull(world, resultingCargo, resultingConfiguration.wagonTypes())) {
             updateSchedule();
             waitingForFullLoad = false;
-            return false;
+        } else {
+            waitingForFullLoad = true;
         }
 
-        waitingForFullLoad = true;
-        return true;
+        // Has the train become longer? Then its motion must hold the longer train. The train
+        // stops for this update with the state it ends in, and continues in the next one.
+        if (resultingConfiguration.getLength() > oldLength) {
+            changes.add(new MotionChange(TrainMovement.stopMotion(world, train.getLastMotion(),
+                    resultingConfiguration.getLength(), 0, waitingForFullLoad)));
+        }
+        return waitingForFullLoad;
     }
 
     /**

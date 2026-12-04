@@ -139,7 +139,7 @@ packages are combined only in `move.generator`. Each package may depend only on 
 packages listed for it:
 
 - `move` (root): what a move and a move generator are (`Move`, `MoveGenerator`, and
-  their client-sendable variants `ClientMove` and `ClientMoveGenerator`), how moves are
+  the client-sendable variant of a move, `ClientMove`), how moves are
   combined and checked (`CompositeMove`, `CheckMove`, `ContainerMove`), the result of a
   check (`MoveStatus`), refused actions (`RefusedMove`), and the move sink
   (`MoveReceiver`); nothing.
@@ -253,14 +253,16 @@ status. The server answers in the order it received the messages, which is how
 the client matches each answer to the move it sent.
 
 The server never trusts player identity supplied by a client. It accepts from
-clients only moves that implement `ClientMove` and move generators that
-implement `ClientMoveGenerator`, and rejects everything else, such as moves
-only the server makes. Before it checks or applies one, it replaces every
+clients only moves that implement `ClientMove` and move generators, and rejects
+everything else, such as moves only the server makes. Every `MoveGenerator` may
+be sent by a client; the server creates its own moves with helpers that are not
+move generators (`AdvanceTrainMoves`, `BuildTrainMoves`, and `CityGrowthMoves`),
+and it only ever sends moves to clients, never generators. Before it checks or applies one, it replaces every
 player reference in it, including in contained moves, with the player of the
 connection the message arrived on (`withPlayer`). The moves it forwards to
 other clients are the rebound ones, so a player stored in an accepted move can
-be trusted. A new type that clients may send must implement one of these
-interfaces and declare its own `withPlayer`; `ClientMoveTest` checks this.
+be trusted. A new type that clients may send must implement `ClientMove` or
+`MoveGenerator` and declare its own `withPlayer`; `ClientMoveTest` checks this.
 Owner IDs inside track pieces describe the world, not the sender, and are not
 rebound; the track rules check them against the acting player.
 
@@ -270,7 +272,7 @@ costs money is a move generator that runs on the server (track building,
 removal and upgrades, stations, engine shops, industries, share trades, and
 bonds), and every cost a player starts fails if the player cannot pay for it.
 Trains ordered at an engine shop are paid when the server builds them
-(`BuildTrainMoveGenerator`). The server builds a shop's ordered trains in order
+(`BuildTrainMoves`). The server builds a shop's ordered trains in order
 while the money lasts and then clears all the shop's orders; a train the player
 cannot afford is not built and not kept for later. The player gets one message
 per shop about the trains that were not built (`FullServerGameModel.buildTrains`).

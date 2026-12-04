@@ -33,7 +33,7 @@ import freerails.model.construction.PlacementRules;
 import freerails.model.operations.StationNames;
 import freerails.model.operations.StationCargoSupply;
 import freerails.move.station.AddStationMove;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
@@ -60,7 +60,7 @@ import java.util.Optional;
  * yearly maintenance and the balance sheet; removing the station refunds half the
  * station type's purchasing price for the removed length.
  */
-public class BuildStationMoveGenerator implements ClientMoveGenerator {
+public class BuildStationMoveGenerator implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -145,7 +145,7 @@ public class BuildStationMoveGenerator implements ClientMoveGenerator {
         Station station = new Station(stationId, location, stationName, CargoBatchBundle.EMPTY);
         StationCargoSupply.calculateCargoSupplyRateAtStation(world, ruleNumber, station);
 
-        Move addStationMove = new AddStationMove(player, station);
+        Move addStationMove = AddStationMove.of(player, station);
 
         Move move = CompositeMove.of(upgradeTrackMove, addStationMove);
         return TrackCharges.addTo(move, world, player);

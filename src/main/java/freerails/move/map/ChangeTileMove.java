@@ -16,23 +16,6 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- * FreeRails
- * Copyright (C) 2000-2026 The FreeRails Team
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
 
 package freerails.move.map;
 
@@ -55,55 +38,29 @@ import java.util.Optional;
  * <p>The move never adds, changes or removes track; it is refused when the kept track is not
  * allowed on the new terrain. A terrain change that has to remove track, such as a flood turning
  * land into water, combines the track removal moves with this move.
+ *
+ * @param location the tile to change
+ * @param after    the tile afterwards, with the same track as before
  */
-public class ChangeTileMove implements MapUpdateMove {
+public record ChangeTileMove(@NotNull IntPoint2D location, @NotNull TerrainTile after) implements MapUpdateMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private final IntPoint2D location;
-    private final TerrainTile after;
 
     /**
-     * Creates a move to replace a map tile at the specified location.
+     * Creates a move that changes a tile.
      *
-     * @param after the terrain tile to place at the location
-     * @param location the map location of the tile
+     * @param location the tile to change
+     * @param after    the tile afterwards, with the same track as before
      */
-    public ChangeTileMove(@NotNull TerrainTile after, @NotNull IntPoint2D location) {
-        this.location = location;
-        this.after = after;
+    public ChangeTileMove {
+        Objects.requireNonNull(location);
+        Objects.requireNonNull(after);
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof ChangeTileMove changeTileMove)) return false;
-
-        if (!location.equals(changeTileMove.location)) return false;
-        return after.equals(changeTileMove.after);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        int result;
-        result = location.hashCode();
-        result = 29 * result + after.hashCode();
-        return result;
-    }
-
-    /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the tile is clear terrain that may change to the new terrain with its track,
+     * and that the track stays the same.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
@@ -133,7 +90,9 @@ public class ChangeTileMove implements MapUpdateMove {
     }
 
     /**
-     * @return the bounds of the tile updated by this move
+     * Returns the changed tile.
+     *
+     * @return the rectangle of the changed tile
      */
     @Override
     public IntRectangle getUpdatedTiles() {

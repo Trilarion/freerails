@@ -20,6 +20,7 @@ package freerails.move;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -27,6 +28,9 @@ import java.util.Objects;
  * Records the status or failure of, among other things, an attempt to execute a move.
  */
 public class MoveStatus implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     public static final MoveStatus OK = new MoveStatus(true, null);
     private final boolean success;

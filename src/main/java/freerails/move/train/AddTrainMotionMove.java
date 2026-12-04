@@ -28,6 +28,8 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
+
 /**
  * Appends the next motion to a train's timeline of motions; this is the move
  * that moves trains.
@@ -44,6 +46,9 @@ import org.jetbrains.annotations.NotNull;
  * @param motion  motion to append
  */
 public record AddTrainMotionMove(@NotNull Player player, int trainId, @NotNull TrainMotion motion) implements Move {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * Checks whether this move can be applied to the supplied world, which

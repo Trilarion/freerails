@@ -139,7 +139,9 @@ public final class AdvanceTrainMoves {
 
                 boolean waitingForfullLoad = stopsHandler.refreshWaitingForFullLoad();
                 List<Move> cargoMoves = stopsHandler.getMoves();
-                if (!waitingForfullLoad) {
+                // A train that became longer stops with its new length in this update and
+                // continues in the next one, so it gets only one motion per update.
+                if (!waitingForfullLoad && !TrainStopMoves.changesMotion(cargoMoves)) {
                     List<Move> moves = new ArrayList<>();
                     moves.add(moveTrain(world, occupiedTracks));
                     moves.addAll(cargoMoves);

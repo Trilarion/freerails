@@ -31,26 +31,26 @@ import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
-import freerails.model.train.*;
+import freerails.model.cargo.ImmutableCargoBatchBundle;
+import freerails.model.train.TrainConfiguration;
 import freerails.model.map.PathOnTiles;
 import freerails.model.operations.TrainMovement;
 import freerails.move.train.AddTrainMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
-import freerails.move.MoveGenerator;
 
 import java.util.Objects;
-import java.io.Serial;
 import java.util.List;
 
 /**
- * Creates a move that adds a train with the selected engine, wagons, and schedule.
+ * Creates the move that adds a train with the selected engine, wagons, and schedule.
+ * <p>
+ * Only the server creates this move, when an engine shop builds a train. Clients cannot buy
+ * trains this way, so this is not a {@link freerails.move.MoveGenerator}.
  */
-public class BuildTrainMoveGenerator implements MoveGenerator {
+public final class BuildTrainMoves {
 
-    @Serial
-    private static final long serialVersionUID = 1L;
     private final int engineId;
     private final List<Integer> wagons;
     private final IntPoint2D point;
@@ -58,7 +58,7 @@ public class BuildTrainMoveGenerator implements MoveGenerator {
     private final UnmodifiableSchedule schedule;
 
     /**
-     * Creates a generator for adding a train with the specified consist and schedule.
+     * Creates the moves for adding a train with the specified consist and schedule.
      *
      * @param engineId the identifier of the engine for the new train
      * @param wagons the wagon type identifiers for the new train
@@ -66,45 +66,12 @@ public class BuildTrainMoveGenerator implements MoveGenerator {
      * @param player the player who owns or performs the operation
      * @param schedule the stop schedule for the new train
      */
-    public BuildTrainMoveGenerator(int engineId, List<Integer> wagons, IntPoint2D p, Player player, UnmodifiableSchedule schedule) {
+    public BuildTrainMoves(int engineId, List<Integer> wagons, IntPoint2D p, Player player, UnmodifiableSchedule schedule) {
         this.engineId = engineId;
         this.wagons = Objects.requireNonNull(wagons);
         point = Objects.requireNonNull(p);
         this.player = Objects.requireNonNull(player);
         this.schedule = Objects.requireNonNull(schedule);
-    }
-
-    /**
-     * Returns whether this object is equal to the specified object.
-     *
-     * @param obj the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (!(obj instanceof BuildTrainMoveGenerator other)) return false;
-
-        if (engineId != other.engineId) return false;
-        if (!point.equals(other.point)) return false;
-        if (!player.equals(other.player)) return false;
-        if (!schedule.equals(other.schedule)) return false;
-        return wagons.equals(other.wagons);
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        int result;
-        result = engineId;
-        result = 29 * result + point.hashCode();
-        result = 29 * result + player.hashCode();
-        result = 29 * result + schedule.hashCode();
-        return result;
     }
 
     /**
@@ -117,18 +84,17 @@ public class BuildTrainMoveGenerator implements MoveGenerator {
      * <li>Init. the trains position and motion</li>
      * <li>Checks that the player can afford the train</li>
      * </ol>
+     *
+     * @param world the world the train is added to
+     * @return the move
      */
-    @Override
-    public Move generate(UnmodifiableWorld world) {
-        // Add train to train list.
+    public Move createMove(UnmodifiableWorld world) {
+        // Add train to train list, with its position.
         int id = world.allocateTrainId(player);
-        Train train = new Train(id, new TrainConfiguration(engineId, wagons));
-        train.getRuntimeState().setSchedule(schedule);
-        // add train position.
         PathOnTiles path = TrainMovement.initPositionTrainGetPath(world, point, engineId, wagons);
         TrainMotion motion = TrainMovement.initPositionTrainGetMotion(path, engineId, wagons);
-        train.getRuntimeState().addActivity(motion);
-        AddTrainMove addTrain = new AddTrainMove(player, train);
+        AddTrainMove addTrain = new AddTrainMove(player, id, new TrainConfiguration(engineId, wagons),
+                ImmutableCargoBatchBundle.EMPTY, schedule, List.of(motion));
 
         // Pay for the train.
         // Determine the price of the train.
@@ -137,5 +103,4 @@ public class BuildTrainMoveGenerator implements MoveGenerator {
 
         return CompositeMove.of(addTrain, AddTransactionMove.affordable(player, transaction));
     }
-
 }

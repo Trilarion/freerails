@@ -16,71 +16,84 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+
 package freerails.move.station;
 
-import freerails.util.IdentifiableUtils;
+import freerails.model.cargo.ImmutableCargoBatchBundle;
+import freerails.model.cargo.UnmodifiableCargoBatchBundle;
+import freerails.model.construction.PlacementRules;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
+import freerails.model.station.StationDemand;
+import freerails.model.station.StationSupply;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
+import freerails.util.IdentifiableUtils;
+import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Adds a station owned by the specified player to the world.
+ * <p>
+ * The move holds the data of the station, not a {@link Station}: it builds a new station each
+ * time it is applied, so the move never shares a station with a world.
+ *
+ * @param player    the owner of the station
+ * @param stationId the identifier of the station
+ * @param location  the tile of the station
+ * @param name      the name of the station
+ * @param supply    the cargo the station supplies
+ * @param demand    the cargo the station demands
+ * @param cargo     the cargo waiting at the station
  */
-public class AddStationMove implements Move {
+public record AddStationMove(@NotNull Player player, int stationId, @NotNull IntPoint2D location,
+                             @NotNull String name, @NotNull StationSupply supply, @NotNull StationDemand demand,
+                             @NotNull UnmodifiableCargoBatchBundle cargo) implements Move {
 
-    private final Player player;
-    private final Station station;
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
-     * Creates an add station move from the supplied values.
+     * Creates a move that adds a station with the supplied data.
      *
-     * @param player the player
-     * @param station the station
+     * @param player    the owner of the station
+     * @param stationId the identifier of the station
+     * @param location  the tile of the station
+     * @param name      the name of the station
+     * @param supply    the cargo the station supplies
+     * @param demand    the cargo the station demands
+     * @param cargo     the cargo waiting at the station
      */
-    public AddStationMove(@NotNull Player player, @NotNull Station station) {
-        this.player = player;
-        this.station = new Station(station);
+    public AddStationMove {
+        Objects.requireNonNull(player);
+        Objects.requireNonNull(location);
+        Objects.requireNonNull(name);
+        Objects.requireNonNull(supply);
+        Objects.requireNonNull(demand);
+        cargo = new ImmutableCargoBatchBundle(Objects.requireNonNull(cargo));
     }
 
     /**
-     * Returns whether this object is equal to the specified object.
+     * Returns the move that adds a station like the supplied one.
      *
-     * @param o the object to compare with this object
-     * @return true if this object is equal to the specified object, otherwise false
+     * @param player  the owner of the station
+     * @param station the station whose data the move holds
+     * @return the move
      */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof AddStationMove other)) return false;
-
-        return player.equals(other.player)
-                && station.getId() == other.station.getId()
-                && Objects.equals(station.getLocation(), other.station.getLocation())
-                && Objects.equals(station.getStationName(), other.station.getStationName())
-                && Objects.equals(station.getSupply(), other.station.getSupply())
-                && Objects.equals(station.getDemandForCargo(), other.station.getDemandForCargo())
-                && Objects.equals(station.getCargoBatchBundle(), other.station.getCargoBatchBundle());
-    }
-
-    /**
-     * Returns a hash code for this object.
-     *
-     * @return the hash code for this object
-     */
-    @Override
-    public int hashCode() {
-        return Objects.hash(player, station.getId(), station.getLocation(), station.getStationName(),
+    public static AddStationMove of(@NotNull Player player, @NotNull Station station) {
+        return new AddStationMove(player, station.getId(), station.getLocation(), station.getStationName(),
                 station.getSupply(), station.getDemandForCargo(), station.getCargoBatchBundle());
     }
 
     /**
-     * Checks whether this move can be applied to the supplied world.
+     * Checks that the station may be placed at its location and that its identifier is not used
+     * yet.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
@@ -88,8 +101,11 @@ public class AddStationMove implements Move {
     @NotNull
     @Override
     public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
-        // check if station with id is already existing
-        if (IdentifiableUtils.containsId(station.getId(), world.getStations(player))) {
+        Optional<String> refusal = PlacementRules.checkStationPlacement(world, location);
+        if (refusal.isPresent()) {
+            return MoveStatus.fail(refusal.get());
+        }
+        if (IdentifiableUtils.containsId(stationId, world.getStations(player))) {
             return MoveStatus.fail("Station with id already existing");
         }
         return MoveStatus.OK;
@@ -102,6 +118,9 @@ public class AddStationMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
-        world.addStation(player, new Station(station));
+        Station station = new Station(stationId, location, name, cargo);
+        station.setSupply(supply);
+        station.setDemandForCargo(demand);
+        world.addStation(player, station);
     }
 }

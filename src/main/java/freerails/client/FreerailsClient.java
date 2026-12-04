@@ -20,7 +20,6 @@ package freerails.client;
 
 import freerails.move.Move;
 import freerails.move.MoveStatus;
-import freerails.network.MoveGeneratorReply;
 import freerails.move.MoveGenerator;
 import freerails.network.*;
 import freerails.network.command.*;
@@ -268,12 +267,8 @@ public class FreerailsClient implements ClientControlInterface, ServerBoundMoveR
                 moveChainFork.process(move);
             }
             case MoveStatus status -> movePrecommitter.fromServer(status);
-            case MoveGenerator moveGenerator -> {
-                Move move = movePrecommitter.fromServer(moveGenerator);
-                moveChainFork.process(move);
-            }
             case MoveGeneratorReply reply -> movePrecommitter.fromServer(reply);
-            default -> logger.debug(message.toString());
+            default -> logger.warn("Unexpected message from the server: " + message);
         }
     }
 

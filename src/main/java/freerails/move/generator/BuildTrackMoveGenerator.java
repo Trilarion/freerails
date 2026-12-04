@@ -21,7 +21,7 @@ package freerails.move.generator;
 import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.Move;
 import freerails.util.geometry.IntPoint2D;
 import org.jetbrains.annotations.NotNull;
@@ -39,7 +39,7 @@ import java.io.Serial;
  * @param player the building player
  */
 public record BuildTrackMoveGenerator(IntPoint2D from, TileTransition direction, int trackTypeA, int trackTypeB,
-                                      Player player) implements ClientMoveGenerator {
+                                      Player player) implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;

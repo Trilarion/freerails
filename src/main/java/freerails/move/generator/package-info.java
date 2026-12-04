@@ -22,7 +22,8 @@
  * <p>
  * The {@link freerails.move.MoveGenerator}s are sent by clients and run on the
  * client and the server. The server creates its own moves with
- * {@link freerails.move.generator.AdvanceTrainMoves} and
+ * {@link freerails.move.generator.AdvanceTrainMoves},
+ * {@link freerails.move.generator.BuildTrainMoves}, and
  * {@link freerails.move.generator.CityGrowthMoves}. {@link freerails.move.generator.TrackMoves}
  * is the public helper for track moves; the other helpers, such as the track charges, the
  * cargo transfer, and the train stops, are package-private.

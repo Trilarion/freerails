@@ -49,6 +49,8 @@ import freerails.model.train.motion.TrainState;
 import freerails.model.operations.TrainMovement;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
+import freerails.move.train.AddTrainMotionMove;
+import freerails.move.ContainerMove;
 import freerails.move.MoveStatus;
 
 import java.util.ArrayList;
@@ -138,9 +140,9 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         schedule = schedule.addOrder(order1);
 
         IntPoint2D start = new IntPoint2D(10, 10);
-        BuildTrainMoveGenerator generator = new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0),
+        BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0),
                 start, player, schedule);
-        Move move = generator.generate(world);
+        Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
@@ -443,6 +445,41 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         assertTrue(trainMotion.getInitialPosition() >= train.getLength());
         // The whole train must fit on the path.
         assertNotNull(trainMotion.getStateAtTime(0));
+    }
+
+    /**
+     * Tests that a train waiting for a full load that is ordered to add wagons and to stop
+     * waiting gets one motion in the update: it stops with the longer train, and continues with
+     * it in the next update.
+     */
+    public void testLengtheningTrainThatStopsWaitingForFullLoad() {
+        putTrainAtStationWaiting4FullLoad();
+
+        // Order more wagons and no longer wait for a full load.
+        List<Integer> newConsist = Arrays.asList(0, 0, 0, 0, 0, 0);
+        TrainOrder order0 = TrainOrder.specifiedConsist(2, newConsist, false);
+        Train train = world.getTrain(player, 0);
+        ScheduleState schedule = new ScheduleState(train.getSchedule());
+        schedule = schedule.setOrder(0, order0);
+        train.setSchedule(schedule);
+
+        incrementTime(world, player);
+        Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world)).createMove(world);
+        long motions = ContainerMove.leaves(move).stream().filter(AddTrainMotionMove.class::isInstance).count();
+        assertEquals("One update adds one motion to the train", 1, motions);
+        MoveStatus status = move.applicable(world);
+        assertTrue(status.getMessage(), status.isSuccess());
+        move.apply(world);
+
+        train = world.getTrain(player, 0);
+        TrainMotion trainMotion = train.findCurrentMotion(Integer.MAX_VALUE);
+        assertEquals(6, train.getNumberOfWagons());
+        assertEquals(train.getLength(), trainMotion.getTrainLength());
+        assertEquals(TrainState.STOPPED_AT_STATION, trainMotion.getTrainState());
+
+        trainMotion = moveTrain();
+        assertEquals(train.getLength(), trainMotion.getTrainLength());
+        assertEquals(TrainState.READY, trainMotion.getTrainState());
     }
 
     /**

@@ -29,9 +29,9 @@ import freerails.model.track.TrackType;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.CompositeMove;
+import freerails.move.Move;
 import freerails.move.map.ChangeTrackPieceMove;
 import freerails.move.map.DemolishStationMove;
-import freerails.move.map.MapUpdateMove;
 import freerails.move.map.RequireTrackConnectionMove;
 import freerails.move.station.RemoveStationMove;
 import freerails.move.train.UpdateTrainMove;
@@ -85,8 +85,8 @@ public final class TrackMoves {
      * @throws IllegalStateException if the removal would remove another player's station
      */
     public static CompositeMove removeTrack(IntPoint2D from, TileTransition direction, UnmodifiableWorld world, Player player) {
-        MapUpdateMove a = removeTrackOnTile(from, direction, world, player);
-        MapUpdateMove b = removeTrackOnTile(direction.createRelocatedPoint(from), direction.getOpposite(), world, player);
+        Move a = removeTrackOnTile(from, direction, world, player);
+        Move b = removeTrackOnTile(direction.createRelocatedPoint(from), direction.getOpposite(), world, player);
 
         return new CompositeMove(List.of(a, b));
     }
@@ -163,7 +163,7 @@ public final class TrackMoves {
      * Returns the change that removes a connection on one tile; for station track
      * this is the complete station demolition.
      */
-    private static MapUpdateMove removeTrackOnTile(IntPoint2D location, TransitionMask direction, UnmodifiableWorld world, Player player) {
+    private static Move removeTrackOnTile(IntPoint2D location, TransitionMask direction, UnmodifiableWorld world, Player player) {
         TrackPiece before = world.boundsContain(location) ? world.getTile(location).trackPiece() : null;
         if (before == null) {
             // Fix for bug [ 948670 ] Removing non-existent track

@@ -26,7 +26,7 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.station.EngineShop;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.station.AddEngineShopMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
@@ -48,7 +48,7 @@ import java.util.Optional;
  * @param player the player who builds and pays for the engine shop
  */
 public record BuildEngineShopMoveGenerator(@NotNull IntPoint2D location, @NotNull Player player)
-        implements ClientMoveGenerator {
+        implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;

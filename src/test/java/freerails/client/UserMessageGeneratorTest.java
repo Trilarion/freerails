@@ -37,7 +37,7 @@ import freerails.model.simulation.Time;
 import freerails.model.map.TileTransition;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.world.World;
-import freerails.move.generator.BuildTrainMoveGenerator;
+import freerails.move.generator.BuildTrainMoves;
 import freerails.move.generator.AdvanceTrainMoves;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.finance.AddTransactionMove;
@@ -97,8 +97,8 @@ public class UserMessageGeneratorTest extends TestCase {
                 .addOrder(TrainOrder.keepConsist(2))
                 .addOrder(TrainOrder.keepConsist(0));
         int engineId = world.getEngines().iterator().next().getId();
-        Move addTrain = new BuildTrainMoveGenerator(engineId, Arrays.asList(0, 0), new IntPoint2D(10, 10), player,
-                schedule).generate(world);
+        Move addTrain = new BuildTrainMoves(engineId, Arrays.asList(0, 0), new IntPoint2D(10, 10), player,
+                schedule).createMove(world);
         assertTrue(addTrain.applicable(world).isSuccess());
         addTrain.apply(world);
 

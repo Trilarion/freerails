@@ -22,7 +22,7 @@ import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.track.NoTrackException;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.move.ClientMoveGenerator;
+import freerails.move.MoveGenerator;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.util.geometry.IntPoint2D;
@@ -40,7 +40,7 @@ import java.io.Serial;
  * @param player the removing player
  */
 public record RemoveTrackMoveGenerator(IntPoint2D from, TileTransition direction, Player player)
-        implements ClientMoveGenerator {
+        implements MoveGenerator {
 
     @Serial
     private static final long serialVersionUID = 1L;

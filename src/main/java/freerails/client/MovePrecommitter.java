@@ -180,19 +180,6 @@ public class MovePrecommitter {
     }
 
     /**
-     * Generates a move from the current world and passes it through server-move precommit handling.
-     *
-     * @param moveGenerator the move generator
-     * @return the from server
-     */
-    public Move fromServer(MoveGenerator moveGenerator) {
-        Move generatedMove = moveGenerator.generate(world);
-        fromServer(generatedMove);
-
-        return generatedMove;
-    }
-
-    /**
      * Indicates that the server has processed a move generator we sent.
      *
      * @param reply the server's verdict on the generated move

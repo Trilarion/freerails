@@ -42,7 +42,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         TerrainTile tile = world.getTile(p);
         assertTrue(tile.terrainTypeId() != 5);
 
-        ChangeTileMove move = new ChangeTileMove(new TerrainTile(5, world.getTile(p).trackPiece()), p);
+        ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(5, world.getTile(p).trackPiece()));
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
@@ -55,7 +55,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
      */
     public void testMove2() {
         IntPoint2D p = new IntPoint2D(10, 10);
-        ChangeTileMove move = new ChangeTileMove(new TerrainTile(5, world.getTile(p).trackPiece()), p);
+        ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(5, world.getTile(p).trackPiece()));
         assertSurvivesSerialisation(move);
     }
 
@@ -67,7 +67,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         TrackPiece track = placeTrackOnCountryTile(p);
         int industry = terrainOf(TerrainCategory.INDUSTRY);
 
-        ChangeTileMove move = new ChangeTileMove(new TerrainTile(industry, track), p);
+        ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(industry, track));
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
@@ -84,7 +84,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         TrackPiece track = placeTrackOnCountryTile(p);
         TerrainTile before = world.getTile(p);
 
-        ChangeTileMove move = new ChangeTileMove(new TerrainTile(terrainOf(TerrainCategory.OCEAN), track), p);
+        ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(terrainOf(TerrainCategory.OCEAN), track));
         MoveStatus status = move.applicable(world);
 
         assertFalse(status.isSuccess());

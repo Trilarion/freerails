@@ -32,7 +32,6 @@ import freerails.move.MoveStatus;
 import freerails.move.train.UpdateTrainMove;
 import org.jetbrains.annotations.NotNull;
 
-import freerails.util.geometry.IntRectangle;
 import java.io.Serial;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,7 +51,7 @@ import java.util.Optional;
  * location, and every train of the owner that stops at the station gets exactly the
  * schedule without those stops, with no other change.
  */
-public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
+public final class DemolishStationMove implements ContainerMove {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -61,7 +60,6 @@ public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
     private final ChangeTrackPieceMove trackChange;
     private final RemoveStationMove stationRemoval;
     private final List<UpdateTrainMove> scheduleUpdates;
-    private final IntRectangle rectangle;
 
     /**
      * Creates a remove station composite move from the supplied values.
@@ -77,7 +75,6 @@ public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
         this.trackChange = trackChange;
         this.stationRemoval = stationRemoval;
         this.scheduleUpdates = List.copyOf(scheduleUpdates);
-        rectangle = trackChange.getUpdatedTiles();
     }
 
     /**
@@ -109,18 +106,12 @@ public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
     }
 
     /**
+     * Returns the change that removes the station track.
+     *
      * @return the change that removes the station track
      */
     public ChangeTrackPieceMove trackChange() {
         return trackChange;
-    }
-
-    /**
-     * @return the bounds of the map tiles updated by station removal
-     */
-    @Override
-    public IntRectangle getUpdatedTiles() {
-        return rectangle;
     }
 
     /**
@@ -176,8 +167,8 @@ public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
     private MoveStatus checkScheduleUpdates(UnmodifiableWorld world, Player owner, int stationId) {
         Map<Integer, UpdateTrainMove> updatesByTrainId = new HashMap<>();
         for (UpdateTrainMove update : scheduleUpdates) {
-            if (!update.getPlayer().equals(owner) || !update.changesOnlySchedule()
-                    || updatesByTrainId.put(update.getTrainId(), update) != null) {
+            if (!update.player().equals(owner) || !update.changesOnlySchedule()
+                    || updatesByTrainId.put(update.trainId(), update) != null) {
                 return MoveStatus.fail("A station removal may only update the schedules of the owner's trains.");
             }
             MoveStatus status = update.applicable(world);
@@ -196,7 +187,7 @@ public final class DemolishStationMove implements ContainerMove, MapUpdateMove {
                 }
                 continue;
             }
-            if (update == null || !expected.equals(update.getSchedule())) {
+            if (update == null || !expected.equals(update.schedule())) {
                 return MoveStatus.fail("A station removal must remove the station from every schedule that stops at it.");
             }
         }

@@ -64,7 +64,7 @@ public final class CityGrowthMoves {
         List<Move> moves = new ArrayList<>();
         plan.forEach((location, terrainTypeId) -> {
             TerrainTile before = world.getTile(location);
-            moves.add(new ChangeTileMove(new TerrainTile(terrainTypeId, before.trackPiece()), location));
+            moves.add(new ChangeTileMove(location, new TerrainTile(terrainTypeId, before.trackPiece())));
         });
         return Optional.of(CompositeMove.of(moves));
     }

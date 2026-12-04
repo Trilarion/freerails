@@ -18,8 +18,6 @@
 
 package freerails.move.train;
 
-import freerails.util.IdentifiableUtils;
-import freerails.model.station.Station;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.player.Player;
@@ -74,16 +72,7 @@ public record ChangeTrainScheduleMove(Player player, int trainId, UnmodifiableSc
      */
     @Override
     public @NotNull MoveStatus applicable(@NotNull UnmodifiableWorld world) {
-        if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
-            return MoveStatus.fail("Unknown train");
-        }
-        for (int i = 0; i < schedule.getNumberOfOrders(); i++) {
-            int stationId = schedule.getOrder(i).getStationId();
-            if (world.getStations(player).stream().map(Station::getId).noneMatch(id -> id == stationId)) {
-                return MoveStatus.fail("A train may only stop at its owner's stations.");
-            }
-        }
-        return MoveStatus.OK;
+        return toUpdate().applicable(world);
     }
 
     /**
@@ -93,6 +82,15 @@ public record ChangeTrainScheduleMove(Player player, int trainId, UnmodifiableSc
      */
     @Override
     public void apply(@NotNull World world) {
-        new UpdateTrainMove(player, trainId, null, null, schedule).apply(world);
+        toUpdate().apply(world);
+    }
+
+    /**
+     * Returns the train update that changes only the schedule.
+     *
+     * @return the update
+     */
+    private UpdateTrainMove toUpdate() {
+        return new UpdateTrainMove(player, trainId, null, null, schedule);
     }
 }

@@ -89,6 +89,17 @@ class TrainStopMoves {
     }
 
     /**
+     * Tells whether the moves of a train stop add a motion to the train. Such a stop motion is
+     * the train's motion for this update, so no other motion may be added to it.
+     *
+     * @param moves the moves returned by {@link #getMoves()}
+     * @return {@code true} if one of the moves adds a motion
+     */
+    static boolean changesMotion(List<Move> moves) {
+        return moves.stream().anyMatch(AddTrainMotionMove.class::isInstance);
+    }
+
+    /**
      * Returns the train's wagons after the planned changes.
      *
      * @return the resulting configuration

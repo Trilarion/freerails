@@ -29,6 +29,7 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.Serial;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -43,6 +44,9 @@ import java.util.stream.Collectors;
  */
 public record UpdateStationCargoPolicyMove(@NotNull Player player, int stationId, @NotNull StationSupply supply,
                                            @NotNull StationDemand demand) implements Move {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates a move that updates the cargo policy of a station.

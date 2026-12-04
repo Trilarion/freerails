@@ -21,7 +21,9 @@
  */
 package freerails.move;
 
+import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
+import org.jetbrains.annotations.NotNull;
 
 import java.io.Serializable;
 
@@ -29,8 +31,22 @@ import java.io.Serializable;
  * Defines a method that generates a move based on the state of the world
  * object. The state of a move is often a function of the state of the world
  * object and some other input.
+ * <p>
+ * A client sends move generators to the server. Like a {@link ClientMove}, a generator is
+ * rebound to the player of the sending connection before the server generates the move.
+ * The server's own moves are created by helpers in {@code freerails.move.generator}, not by
+ * move generators.
  */
 public interface MoveGenerator extends Serializable {
+
+    /**
+     * Returns this generator acting for the supplied player: every player
+     * reference is replaced by {@code player}.
+     *
+     * @param player the player the generated move acts for
+     * @return the rebound generator
+     */
+    @NotNull MoveGenerator withPlayer(@NotNull Player player);
 
     /**
      * Generates a move using the supplied read-only world state.

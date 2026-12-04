@@ -93,8 +93,8 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         schedule = schedule.addOrder(order1);
 
         IntPoint2D start = new IntPoint2D(10, 10);
-        BuildTrainMoveGenerator generator = new BuildTrainMoveGenerator(validEngineId, Arrays.asList(0, 0), start, player, schedule);
-        Move move = generator.generate(world);
+        BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), start, player, schedule);
+        Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);
@@ -241,9 +241,9 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
 
         TrainOrder[] orders = {};
         UnmodifiableSchedule schedule = new ScheduleState(orders, orders.length == 0 ? -1 : 0);
-        BuildTrainMoveGenerator addTrain = new BuildTrainMoveGenerator(validEngineId, new ArrayList<>(), from, player, schedule);
+        BuildTrainMoves addTrain = new BuildTrainMoves(validEngineId, new ArrayList<>(), from, player, schedule);
 
-        Move move = addTrain.generate(world);
+        Move move = addTrain.createMove(world);
         status = move.applicable(world);
         assertTrue(status.isSuccess());
         move.apply(world);

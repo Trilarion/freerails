@@ -18,6 +18,7 @@
 
 package freerails.client;
 
+import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
@@ -26,6 +27,7 @@ import freerails.move.MoveStatus;
 import freerails.network.MoveGeneratorReply;
 import freerails.util.collections.Pair;
 import junit.framework.TestCase;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -273,6 +275,11 @@ public class MovePrecommitterTest extends TestCase {
         @Override
         public Move generate(UnmodifiableWorld world) {
             return move;
+        }
+
+        @Override
+        public @NotNull MoveGenerator withPlayer(@NotNull Player player) {
+            return this;
         }
     }
 

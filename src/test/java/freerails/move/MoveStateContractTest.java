@@ -18,6 +18,10 @@
 
 package freerails.move;
 
+import java.util.List;
+import freerails.move.train.AddTrainMove;
+import freerails.model.train.schedule.UnmodifiableSchedule;
+import freerails.model.train.schedule.TrainOrder;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
@@ -141,7 +145,7 @@ public class MoveStateContractTest extends TestCase {
         Train playerTrain = world.getTrain(player, 4);
         Train otherTrain = world.getTrain(otherPlayer, 8);
         ChangeTileMove move = new ChangeTileMove(
-                new TerrainTile(5, tileBefore.trackPiece()), TILE_TO_CHANGE);
+                TILE_TO_CHANGE, new TerrainTile(5, tileBefore.trackPiece()));
 
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
@@ -208,7 +212,7 @@ public class MoveStateContractTest extends TestCase {
     public void testAddStationMoveSnapshotsStationCargo() {
         Station station = station(12, 5);
         station.setCargoBatchBundle(cargo(6));
-        AddStationMove move = new AddStationMove(player, station);
+        AddStationMove move = AddStationMove.of(player, station);
         station.setCargoBatchBundle(cargo(20));
 
         move.apply(world);
@@ -280,6 +284,50 @@ public class MoveStateContractTest extends TestCase {
         assertRejectedWithoutMutation(AddTransactionMove.affordable(player, transaction(-1_000_000_000_000L)));
         assertRejectedWithoutMutation(new ChangeTrackPieceMove(player, null, null, new IntPoint2D(-1, 0)));
         assertRejectedWithoutMutation(new ChangeTrackPieceMove(player, before, otherOwner, TILE_TO_CHANGE));
+
+        int engineId = world.getEngines().iterator().next().getId();
+        assertRejectedWithoutMutation(addTrain(new TrainConfiguration(9_999, List.of()), ScheduleState.EMPTY));
+        assertRejectedWithoutMutation(addTrain(new TrainConfiguration(engineId, List.of(0, 0, 0, 0, 0, 0, 0)),
+                ScheduleState.EMPTY));
+        assertRejectedWithoutMutation(addTrain(new TrainConfiguration(engineId, List.of()),
+                new ScheduleState().addOrder(TrainOrder.autoConsist(999))));
+        assertRejectedWithoutMutation(new UpdateTrainMove(player, 4, null, List.of(0, 0, 0, 0, 0, 0, 0), null));
+        assertRejectedWithoutMutation(new UpdateTrainMove(player, 4, null, null,
+                new ScheduleState().addOrder(TrainOrder.autoConsist(999))));
+        // There is no track where this station would be.
+        assertRejectedWithoutMutation(AddStationMove.of(player, station(30, 20)));
+    }
+
+    /**
+     * Tests that a train with a known engine, known wagons, and the player's stations may be added.
+     */
+    public void testAddTrainMoveAcceptsAValidTrain() {
+        int engineId = world.getEngines().iterator().next().getId();
+        AddTrainMove move = addTrain(new TrainConfiguration(engineId, List.of(0, 0)),
+                new ScheduleState().addOrder(TrainOrder.autoConsist(10)).addOrder(TrainOrder.autoConsist(11)));
+        assertApplicableWithoutMutation(move, true);
+        World second = copyWorld();
+
+        move.apply(world);
+
+        Train train = world.getTrain(player, 20);
+        assertEquals(move.configuration(), train.getConfiguration());
+        assertEquals(move.schedule(), train.getSchedule());
+
+        // The move shares no train with the world: changing the world's train leaves the move as it was.
+        train.setSchedule(ScheduleState.EMPTY);
+        move.apply(second);
+        assertEquals(move.schedule(), second.getTrain(player, 20).getSchedule());
+    }
+
+    /**
+     * Returns the move that adds a train 20 to the player.
+     * @param configuration the engine and wagons of the train.
+     * @param schedule the schedule of the train.
+     * @return the move.
+     */
+    private AddTrainMove addTrain(TrainConfiguration configuration, UnmodifiableSchedule schedule) {
+        return new AddTrainMove(player, 20, configuration, ImmutableCargoBatchBundle.EMPTY, schedule, List.of());
     }
 
     /**
