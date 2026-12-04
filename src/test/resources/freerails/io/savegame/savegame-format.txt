@@ -1,4 +1,4 @@
-formatVersion=8
+formatVersion=9
 
 class freerails.model.cargo.Cargo extends freerails.util.Identifiable
   unitWeight: int
@@ -295,13 +295,13 @@ class freerails.model.world.World hooks readObject
   trains: java.util.Map<java.lang.Integer, java.util.List<freerails.model.train.Train>>
   transactions: java.util.Map<java.lang.Integer, java.util.List<freerails.model.economy.transaction.Transaction>>
 
-record freerails.server.persistence.PlayerAccount
+record freerails.server.storage.PlayerAccount
   username: java.lang.String
   password: java.lang.String
 
-record freerails.server.persistence.SavedGame
+record freerails.server.storage.SavedGame
   world: freerails.model.world.World
-  accounts: java.util.List<freerails.server.persistence.PlayerAccount>
+  accounts: java.util.List<freerails.server.storage.PlayerAccount>
 
 class freerails.util.Identifiable
   id: int

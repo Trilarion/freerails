@@ -31,8 +31,8 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
-import freerails.server.persistence.PlayerAccount;
-import freerails.server.persistence.SavedGame;
+import freerails.server.storage.PlayerAccount;
+import freerails.server.storage.SavedGame;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
@@ -47,7 +47,7 @@ import java.util.*;
 import java.util.stream.Stream;
 
 /**
- * Guards {@link FullSaveGameManager#FORMAT_VERSION}: describes the serialized structure of every
+ * Guards {@link FileSavedGameStore#FORMAT_VERSION}: describes the serialized structure of every
  * FreeRails class that can end up in a save game and compares it with a golden file. When the
  * structure changes, the test fails until the format version is bumped and the golden file is
  * regenerated with {@code ./gradlew test --tests freerails.io.savegame.SaveGameFormatTest
@@ -91,9 +91,9 @@ public class SaveGameFormatTest extends TestCase {
         String expected = Files.readString(GOLDEN_FILE, StandardCharsets.UTF_8).replace("\r\n", "\n");
         String expectedHeader = expected.lines().findFirst().orElse("");
         String message = formatHeader().equals(expectedHeader)
-                ? "Save-game structure changed. Bump FullSaveGameManager.FORMAT_VERSION and regenerate "
+                ? "Save-game structure changed. Bump FileSavedGameStore.FORMAT_VERSION and regenerate "
                         + GOLDEN_FILE + " with -D" + UPDATE_PROPERTY + "=true."
-                : "FullSaveGameManager.FORMAT_VERSION changed. Regenerate " + GOLDEN_FILE
+                : "FileSavedGameStore.FORMAT_VERSION changed. Regenerate " + GOLDEN_FILE
                         + " with -D" + UPDATE_PROPERTY + "=true.";
         assertEquals(message, expected, actual);
     }
@@ -113,7 +113,7 @@ public class SaveGameFormatTest extends TestCase {
     }
 
     private static String formatHeader() {
-        return "formatVersion=" + FullSaveGameManager.FORMAT_VERSION;
+        return "formatVersion=" + FileSavedGameStore.FORMAT_VERSION;
     }
 
     private static String describeFormat() throws Exception {

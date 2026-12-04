@@ -37,6 +37,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -114,14 +115,39 @@ public class ScenarioDataLoaderTest extends TestCase {
     public void testClasspathScenarioSourceLoadsAndInitializesScenario() throws Exception {
         ClasspathScenarioSource source = new ClasspathScenarioSource();
 
-        assertEquals("South America", source.getAvailableScenarioNames()[0]);
-        assertEquals("Small South America", source.getAvailableScenarioNames()[1]);
+        assertEquals("South America", source.names().get(0));
+        assertEquals("Small South America", source.names().get(1));
 
-        ScenarioData scenario = source.loadScenario("Small South America");
+        ScenarioData scenario = source.load("Small South America");
         World world = ScenarioWorldInitializer.createWorld(scenario);
 
         assertEquals(scenario.terrainMap().getWidth(), world.getMapSize().x());
         assertEquals(scenario.terrainMap().getHeight(), world.getMapSize().y());
+    }
+
+    /**
+     * Tests that a new game's world gets a player for each name, in order and with the starting
+     * finances of a new player, and that names differing only in case are refused.
+     * @throws Exception if a built-in scenario cannot be loaded.
+     */
+    public void testCreateWorldAddsThePlayers() throws Exception {
+        ScenarioData scenario = new ClasspathScenarioSource().load("Small South America");
+
+        World world = ScenarioWorldInitializer.createWorld(scenario, List.of("Anna", "Bert"));
+
+        assertEquals(2, world.getPlayers().size());
+        assertEquals("Anna", world.getPlayer(0).getName());
+        assertEquals(1, world.getPlayer(1).getId());
+        assertEquals("Bert", world.getPlayer(1).getName());
+        assertFalse("New players start with their starting transactions.",
+                world.getTransactions(world.getPlayer(1)).isEmpty());
+
+        try {
+            ScenarioWorldInitializer.createWorld(scenario, List.of("Anna", "ANNA"));
+            fail("Names that differ only in case are refused.");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
     }
 
     /**
@@ -145,7 +171,7 @@ public class ScenarioDataLoaderTest extends TestCase {
 
             ScenarioData expected = ScenarioDataLoader.load(scenarioDirectory(), "small_south_america");
             try (URLClassLoader jarOnly = new URLClassLoader(new URL[]{jar.toUri().toURL()}, null)) {
-                ScenarioData loaded = new ClasspathScenarioSource(jarOnly).loadScenario("Small South America");
+                ScenarioData loaded = new ClasspathScenarioSource(jarOnly).load("Small South America");
                 assertEquals(expected, loaded);
             }
         } finally {

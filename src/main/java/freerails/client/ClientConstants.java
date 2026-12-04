@@ -158,10 +158,6 @@ public final class ClientConstants {
     public static final int SPACING = 3;
     public static final int MAX_HEIGHT = 5 * (WAGON_IMAGE_HEIGHT + SPACING);
     public static final int MAX_WIDTH = 80;
-    /**
-     * server sleeping time in ms (1000/SERVERUPDATE is the frame rate)
-     */
-    public static final int SERVERUPDATE = 50;
 
     public static final int TILE_PIXEL_SIZE = TileSetMetadata.loadDefault().tilePixelSize();
     public static final IntPoint2D TILE_SIZE = new IntPoint2D(TILE_PIXEL_SIZE, TILE_PIXEL_SIZE);

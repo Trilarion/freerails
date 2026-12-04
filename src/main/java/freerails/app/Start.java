@@ -18,29 +18,25 @@
 
 package freerails.app;
 
-import freerails.network.ConnectionToClient;
 import freerails.client.ClientConstants;
 import freerails.client.Settings;
 import freerails.client.launcher.GameCatalog;
 import freerails.client.launcher.JavaFxLauncher;
 import freerails.client.launcher.LauncherServices;
-import freerails.io.savegame.FullSaveGameManager;
+import freerails.io.savegame.FileSavedGameStore;
 import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.util.net.ServerSocketAcceptor;
-import freerails.server.FreerailsGameServer;
-import freerails.server.FullServerGameModel;
-import freerails.server.persistence.SaveGamesManager;
-import freerails.server.persistence.ScenarioSource;
+import freerails.server.GameServer;
+import freerails.server.ServerHost;
+import freerails.server.simulation.StandardSimulation;
+import freerails.server.storage.SavedGameStore;
+import freerails.server.storage.ScenarioSource;
 import org.tinylog.Logger;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.Objects;
-import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Consumer;
 
 /**
@@ -72,7 +68,7 @@ public final class Start {
         System.setProperty("tinylog.writerFile.file", Settings.LOG_FILE.getAbsolutePath());
         Settings.load();
         ScenarioSource scenarios = new ClasspathScenarioSource();
-        SaveGamesManager saveGames = new FullSaveGameManager(
+        SavedGameStore saveGames = new FileSavedGameStore(
                 Settings.SAVE_GAME_FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
         GameCatalog catalog = new LocalGameCatalog(scenarios, saveGames);
         LauncherServices services = null;
@@ -163,7 +159,7 @@ public final class Start {
      * @param scenarios the scenario source
      * @param saveGames the saved-game store
      */
-    private record LocalGameCatalog(ScenarioSource scenarios, SaveGamesManager saveGames)
+    private record LocalGameCatalog(ScenarioSource scenarios, SavedGameStore saveGames)
             implements GameCatalog {
 
         /**
@@ -173,7 +169,7 @@ public final class Start {
          */
         @Override
         public String[] getScenarioNames() {
-            return scenarios.getAvailableScenarioNames();
+            return scenarios.names().toArray(String[]::new);
         }
 
         /**
@@ -183,7 +179,7 @@ public final class Start {
          */
         @Override
         public String[] getSaveGameNames() {
-            return saveGames.getSaveGameNames();
+            return saveGames.names().toArray(String[]::new);
         }
     }
 
@@ -191,83 +187,26 @@ public final class Start {
     private static final class LocalServerServices implements LauncherServices {
 
         private final Role role;
-        private final FreerailsGameServer server;
+        private final GameServer server;
+        private final ServerHost host;
         private final CopyOnWriteArrayList<Consumer<String[]>> playerListeners = new CopyOnWriteArrayList<>();
-        private final BlockingQueue<Socket> sockets = new LinkedBlockingQueue<>();
-        private ServerSocketAcceptor acceptor;
-        private int listeningPort = -1;
 
         /**
-         * Creates the local server and starts its update, connection, and acceptor threads.
+         * Creates the local server, starts its updates, and lets clients connect to it.
          *
          * @param role the application role
          * @param scenarios the scenario source used by the server
          * @param saveGames the saved-game store used by the server
          * @throws IOException if the local server cannot bind its listening socket
          */
-        private LocalServerServices(Role role, ScenarioSource scenarios, SaveGamesManager saveGames)
+        private LocalServerServices(Role role, ScenarioSource scenarios, SavedGameStore saveGames)
                 throws IOException {
             this.role = Objects.requireNonNull(role, "role");
-            server = new FreerailsGameServer(scenarios, saveGames);
-            server.setServerGameModel(new FullServerGameModel());
-            server.addPropertyChangeListener(event -> notifyPlayerListeners());
-            startServerUpdates();
-            startConnectionDispatcher();
+            server = new GameServer(scenarios, saveGames, new StandardSimulation());
+            server.addConnectedPlayersListener(names -> notifyPlayerListeners());
+            host = new ServerHost(server);
+            host.startUpdates();
             startHosting(Settings.port);
-        }
-
-        /** Runs server updates at the configured interval on a daemon thread. */
-        private void startServerUpdates() {
-            Thread serverThread = new Thread(() -> {
-                while (!Thread.currentThread().isInterrupted()) {
-                    long startTime = System.currentTimeMillis();
-                    server.update();
-                    long elapsed = System.currentTimeMillis() - startTime;
-                    if (elapsed < ClientConstants.SERVERUPDATE) {
-                        try {
-                            Thread.sleep(ClientConstants.SERVERUPDATE - elapsed);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                        }
-                    }
-                }
-            }, "FreerailsGameServer");
-            serverThread.setDaemon(true);
-            serverThread.start();
-        }
-
-        /**
-         * Dispatches accepted sockets to the game server on a daemon thread. Each socket gets its
-         * own virtual thread, so a client that is slow to log on does not keep others from joining.
-         */
-        private void startConnectionDispatcher() {
-            Thread connectionThread = new Thread(() -> {
-                while (!Thread.currentThread().isInterrupted()) {
-                    try {
-                        Socket socket = sockets.take();
-                        Thread.ofVirtual().name("Client Log-on").start(() -> addConnection(socket));
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                }
-            }, "Server Connection Dispatcher");
-            connectionThread.setDaemon(true);
-            connectionThread.start();
-        }
-
-        /**
-         * Hands an accepted socket to the game server, which logs the client on.
-         *
-         * @param socket the accepted socket
-         */
-        private void addConnection(Socket socket) {
-            try {
-                server.addConnection(ConnectionToClient.accept(socket));
-            } catch (IOException e) {
-                Logger.tag("Start").warn(e, "Could not establish an accepted client connection.");
-            } catch (RuntimeException e) {
-                Logger.tag("Start").error(e, "Could not add an accepted client connection.");
-            }
         }
 
         /**
@@ -278,22 +217,13 @@ public final class Start {
          * @throws IOException if the server socket cannot be opened
          */
         @Override
-        public synchronized int startHosting(int port) throws IOException {
-            if (acceptor != null && listeningPort == port && acceptor.isOpen()) {
-                return acceptor.getLocalPort();
-            }
-            if (acceptor != null) {
-                acceptor.close();
-            }
-            acceptor = new ServerSocketAcceptor(serverSocketAddress(role, port), sockets);
-            listeningPort = port;
-            int actualPort = acceptor.getLocalPort();
-            Logger.tag("Start").info("Server started on port " + actualPort + ".");
-            return actualPort;
+        public int startHosting(int port) throws IOException {
+            return host.listen(serverSocketAddress(role, port));
         }
 
         /**
-         * Loads a saved game and refreshes connected-player listeners.
+         * Loads a saved game. The server tells the player listeners if the logged-on players
+         * change.
          *
          * @param saveGameName the saved game to load
          * @throws IOException if the saved game cannot be loaded
@@ -301,18 +231,16 @@ public final class Start {
         @Override
         public void loadGame(String saveGameName) throws IOException {
             server.loadGame(saveGameName);
-            notifyPlayerListeners();
         }
 
         /**
-         * Starts a scenario on the local server and refreshes connected-player listeners.
+         * Starts a scenario on the local server. Starting a game does not change who is logged on.
          *
          * @param scenarioName the scenario to start
          */
         @Override
         public void startServerGame(String scenarioName) {
             server.newGame(scenarioName);
-            notifyPlayerListeners();
         }
 
         /**
@@ -322,7 +250,7 @@ public final class Start {
          */
         @Override
         public String[] getPlayerNames() {
-            return server.getConnectedPlayerNames();
+            return server.getConnectedPlayerNames().toArray(String[]::new);
         }
 
         /**

@@ -17,7 +17,8 @@
  */
 
 /**
- * Persists complete server game models. The savegame file format, its versioning and the
+ * Stores saved games in files ({@link freerails.io.savegame.FileSavedGameStore}). The savegame
+ * file format, its versioning and the
  * {@code SaveGameFormatTest} workflow are described in {@code docs/development.md} under
  * "Savegame compatibility".
  */

@@ -19,9 +19,10 @@
 package freerails.io.scenario;
 
 import freerails.model.scenario.ScenarioData;
-import freerails.server.persistence.ScenarioSource;
+import freerails.server.storage.ScenarioSource;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -32,7 +33,7 @@ import java.util.Objects;
  */
 public final class ClasspathScenarioSource implements ScenarioSource {
 
-    private static final String[] SCENARIO_NAMES = {"South America", "Small South America"};
+    private static final List<String> SCENARIO_NAMES = List.of("South America", "Small South America");
     private static final String SCENARIO_RESOURCE_PATH = "freerails/data/scenario/";
 
     private final ClassLoader classLoader;
@@ -60,21 +61,21 @@ public final class ClasspathScenarioSource implements ScenarioSource {
      * @return the available scenario names
      */
     @Override
-    public String[] getAvailableScenarioNames() {
-        return SCENARIO_NAMES.clone();
+    public List<String> names() {
+        return SCENARIO_NAMES;
     }
 
     /**
      * Loads a scenario by its displayed name.
      *
-     * @param scenarioName the scenario name, for example {@code South America}
+     * @param name the scenario name, for example {@code South America}
      * @return the loaded scenario configuration
      * @throws IOException if the resources cannot be located or loaded
      */
     @Override
-    public ScenarioData loadScenario(String scenarioName) throws IOException {
-        String mapName = scenarioName.toLowerCase(Locale.ROOT).replace(' ', '_');
+    public ScenarioData load(String name) throws IOException {
+        String mapName = name.toLowerCase(Locale.ROOT).replace(' ', '_');
         return ScenarioDataLoader.load(
-                name -> classLoader.getResourceAsStream(SCENARIO_RESOURCE_PATH + name), mapName);
+                resource -> classLoader.getResourceAsStream(SCENARIO_RESOURCE_PATH + resource), mapName);
     }
 }

@@ -34,7 +34,7 @@ import java.net.InetSocketAddress;
 import java.util.List;
 
 /**
- * A client for FreerailsGameServer.
+ * A client for the game server ({@code freerails.server.GameServer}).
  */
 public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandReceiver {
 

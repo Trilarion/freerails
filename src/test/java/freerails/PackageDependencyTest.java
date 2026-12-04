@@ -55,7 +55,10 @@ public class PackageDependencyTest extends TestCase {
 
     /**
      * Allowed dependencies between top-level packages. An entry allows a package and its
-     * subpackages; an entry starting with {@code =} allows that package alone.
+     * subpackages; an entry starting with {@code =} allows that package alone. A key may also
+     * name a subpackage, such as {@code server.simulation}; its rule then applies to that
+     * subpackage and its subpackages instead of the rule of the top-level package, and should
+     * allow less.
      */
     private static final Map<String, List<String>> TOP_LEVEL_RULES = new LinkedHashMap<>();
 
@@ -73,7 +76,9 @@ public class PackageDependencyTest extends TestCase {
         TOP_LEVEL_RULES.put("move", List.of("model", "util"));
         TOP_LEVEL_RULES.put("network", List.of("model", "move", "util"));
         TOP_LEVEL_RULES.put("server", List.of("model", "move", "network", "util"));
-        TOP_LEVEL_RULES.put("io", List.of("model", "server.persistence", "util"));
+        // The simulation knows nothing about connections.
+        TOP_LEVEL_RULES.put("server.simulation", List.of("model", "move", "util"));
+        TOP_LEVEL_RULES.put("io", List.of("model", "server.storage", "util"));
         TOP_LEVEL_RULES.put("client", List.of("model", "move", "network", "util", "=io"));
         TOP_LEVEL_RULES.put("app", List.of("client", "io", "model", "move", "network", "server", "util"));
 
@@ -137,7 +142,18 @@ public class PackageDependencyTest extends TestCase {
         move.put("map", List.of("", "station", "train"));
         // Moves of different packages are combined in move generators.
         move.put("generator", List.of("", "finance", "train", "station", "map"));
+        // The moves only the server makes; clients may not send them.
+        move.put("automation", List.of("", "finance", "train", "station", "map"));
         INNER_RULES.put("move", move);
+
+        Map<String, List<String>> server = new LinkedHashMap<>();
+        // What the server needs from storage; the I/O layer implements it.
+        server.put("storage", List.of());
+        // The simulation that advances a running game.
+        server.put("simulation", List.of());
+        // The game server, which uses both.
+        server.put("", List.of("storage", "simulation"));
+        INNER_RULES.put("server", server);
     }
 
     /** A fully qualified FreeRails class name or wildcard; group 1 is the package name. */
@@ -265,7 +281,7 @@ public class PackageDependencyTest extends TestCase {
         String sourceTop = topLevel(sourceRelative);
         String targetTop = topLevel(targetRelative);
         if (!sourceTop.equals(targetTop)) {
-            List<String> allowed = TOP_LEVEL_RULES.get(sourceTop);
+            List<String> allowed = crossRuleFor(sourceRelative);
             if (allowed == null) {
                 return "no rule for top-level package " + sourceTop;
             }
@@ -289,6 +305,28 @@ public class PackageDependencyTest extends TestCase {
             return "no rule for package " + source;
         }
         return allowed.contains(inner(targetRelative)) ? null : "not allowed for " + source;
+    }
+
+    /**
+     * Returns the rule for dependencies on other top-level packages that applies to a package:
+     * the rule of the longest key that is the package or one of its parent packages.
+     *
+     * @param relative a package name relative to the root package
+     * @return the allowed packages, or {@code null} if no rule applies
+     */
+    private static List<String> crossRuleFor(String relative) {
+        String key = relative;
+        while (true) {
+            List<String> rule = TOP_LEVEL_RULES.get(key);
+            if (rule != null) {
+                return rule;
+            }
+            int dot = key.lastIndexOf('.');
+            if (dot < 0) {
+                return null;
+            }
+            key = key.substring(0, dot);
+        }
     }
 
     /**

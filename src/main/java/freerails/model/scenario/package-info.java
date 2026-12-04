@@ -17,7 +17,8 @@
  */
 
 /**
- * Scenario configuration and its conversion into the initial world state.
+ * Scenario configuration and its conversion into the initial world state, including the players
+ * a new game starts with ({@link freerails.model.scenario.PlayerSetup}).
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

@@ -28,7 +28,8 @@ import freerails.network.message.MessageToClient;
 import freerails.network.message.ShowMessageCommandToClient;
 import freerails.network.message.SetGameListsCommandToClient;
 import freerails.network.message.SetWorldCommandToClient;
-import freerails.server.FullServerGameModel;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.server.GameServerInspector;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -48,12 +49,12 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
     public void testLogon() {
         try {
             // Test 1 : connecting a client.
-            assertEquals("No client connected yet.", 0, server.getNumberOpenConnections());
+            assertEquals("No client connected yet.", 0, GameServerInspector.openConnections(server));
 
             FreerailsClient client = new FreerailsClient();
             LogOnResponse response = client.connect(getIpAddress(), getPort(),"name", "password");
             assertTrue(response.success());
-            assertEquals(1, server.getNumberOpenConnections());
+            assertEquals(1, GameServerInspector.openConnections(server));
 
             assertMapsAndSaveGamesReceived(client);
             assertConnectClientsEquals(client, Arrays.asList("name"));
@@ -62,13 +63,13 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
             FreerailsClient client2 = new FreerailsClient();
             response = client2.connect(getIpAddress(), getPort(), "name","password");
             assertFalse("The player is already logged on.", response.success());
-            assertEquals(1, server.getNumberOpenConnections());
+            assertEquals(1, GameServerInspector.openConnections(server));
 
             // Test 3 : connecting a client.
             FreerailsClient client3 = new FreerailsClient();
             response = client3.connect(getIpAddress(), getPort(), "name3","password");
             assertTrue(response.success());
-            assertEquals(2, server.getNumberOpenConnections());
+            assertEquals(2, GameServerInspector.openConnections(server));
 
             // read list of connected clients.
             assertConnectClientsEquals(client, Arrays.asList("name", "name3"));
@@ -78,7 +79,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
             // Test 4 : disconnect the client from test 1.
             client.disconnect();
             Thread.sleep(50);
-            assertEquals(1, server.getNumberOpenConnections());
+            assertEquals(1, GameServerInspector.openConnections(server));
 
             // The remaining client is told who is still connected.
             server.update();
@@ -100,10 +101,8 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         assertMapsAndSaveGamesReceived(client);
         assertConnectClientsEquals(client, Arrays.asList("name"));
 
-        FullServerGameModel serverGameModel = new FullServerGameModel();
-        server.setServerGameModel(serverGameModel);
-        server.newGame(new ClasspathScenarioSource().getAvailableScenarioNames()[0]);
-        World serverWorld = serverGameModel.getWorld();
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+        UnmodifiableWorld serverWorld = GameServerInspector.world(server);
 
         MessageToClient message = client.read();
         assertTrue(message instanceof SetWorldCommandToClient);
@@ -132,8 +131,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         assertMapsAndSaveGamesReceived(client);
         assertConnectClientsEquals(client, Arrays.asList("name"));
 
-        server.setServerGameModel(new FullServerGameModel());
-        server.newGame(new ClasspathScenarioSource().getAvailableScenarioNames()[0]);
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
         updateUntil(client, () -> client.worlds == 1);
 
         // Applicable locally, but the server refuses moves only it may make.
@@ -239,7 +237,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         assertTrue(message instanceof SetGameListsCommandToClient);
         client.processMessage(message);
 
-        assertEquals(List.of(new ClasspathScenarioSource().getAvailableScenarioNames()), client.getScenarioNames());
+        assertEquals(new ClasspathScenarioSource().names(), client.getScenarioNames());
         assertNotNull(client.getSavedGameNames());
     }
 }

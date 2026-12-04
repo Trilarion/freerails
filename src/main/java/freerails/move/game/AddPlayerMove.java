@@ -18,9 +18,8 @@
 
 package freerails.move.game;
 
-import freerails.model.economy.transaction.Transaction;
-import freerails.model.finance.Broker;
 import freerails.model.player.Player;
+import freerails.model.scenario.PlayerSetup;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.Move;
@@ -31,7 +30,7 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Adds a player to the world, with the starting finances of {@link Broker#startingTransactions}.
+ * Adds a player to the world, with the starting finances of a new player (see {@link PlayerSetup#addPlayer}).
  * <p>
  * This is not a record: {@link Player} equality compares only the identifier, but two moves
  * that add players with different names are different moves.
@@ -85,7 +84,7 @@ public class AddPlayerMove implements Move {
     @NotNull
     @Override
     public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
-        if (isAlreadyASimilarPlayer(world, player))
+        if (PlayerSetup.hasSimilarPlayer(world, player.getName()))
             return MoveStatus.fail("There is already a player with the same name.");
 
         return MoveStatus.OK;
@@ -98,26 +97,6 @@ public class AddPlayerMove implements Move {
      */
     @Override
     public void apply(@NotNull World world) {
-        int playerId = world.addPlayer(player);
-        for (Transaction transaction : Broker.startingTransactions(playerId, world.getClock().getCurrentTime())) {
-            world.addTransaction(player, transaction);
-        }
-    }
-
-    /**
-     * Checks whether a player with a case-insensitively matching name is
-     * already present in the world.
-     *
-     * @param world world to search
-     * @param playerToAdd player whose name is checked
-     * @return {@code true} if a player with the same name exists
-     */
-    private static boolean isAlreadyASimilarPlayer(UnmodifiableWorld world, Player playerToAdd) {
-        for (Player player: world.getPlayers()) {
-            if (player.getName().equalsIgnoreCase(playerToAdd.getName())) {
-                return true;
-            }
-        }
-        return false;
+        PlayerSetup.addPlayer(world, player);
     }
 }

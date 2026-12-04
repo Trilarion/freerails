@@ -18,30 +18,26 @@
 
 package freerails.network;
 
-import freerails.server.FreerailsGameServer;
+import freerails.server.GameServer;
 import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.server.TestSaveGamesManager;
-import freerails.util.net.Connection;
-import freerails.util.net.ServerSocketAcceptor;
+import freerails.server.InMemorySavedGameStore;
+import freerails.server.ServerHost;
+import freerails.server.simulation.StandardSimulation;
 import junit.framework.TestCase;
 
-import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.Socket;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.LinkedBlockingQueue;
 
 /**
- * Test cases that use FreerailsGameServer <b>and</b> connect over the Internet
- * should extend this class.
+ * Test cases that use the {@link GameServer} <b>and</b> connect over the Internet
+ * should extend this class. Clients can connect to the server, but it is not updated on its
+ * own: the tests call {@link GameServer#update()} themselves.
  */
 public abstract class AbstractFreerailsServerTestCase extends TestCase {
 
     private static final int PORT = 13856;
-    public FreerailsGameServer server;
-    private ServerSocketAcceptor acceptor;
+    public GameServer server;
+    private ServerHost host;
 
     /**
      * Initializes the fixture before each test.
@@ -51,42 +47,9 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
     protected synchronized void setUp() throws Exception {
         super.setUp();
 
-        FreerailsGameServer result;
-        FreerailsGameServer server1 = new FreerailsGameServer(new ClasspathScenarioSource(), new TestSaveGamesManager());
-        Thread t = new Thread(server1);
-        t.start();
-
-        try {
-            // Wait for the server to start before returning.
-            CountDownLatch status = server1.getStatus();
-            status.await();
-
-            result = server1;
-        } catch (InterruptedException e) {
-            throw new IllegalStateException();
-        }
-        server = result;
-
-        InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT);
-
-        BlockingQueue<Socket> sockets = new LinkedBlockingQueue<>();
-        try {
-            acceptor = new ServerSocketAcceptor(address, sockets);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        Thread bridgeThread = new Thread(() -> {
-            while (true) {
-                try {
-                    Socket socket = sockets.take();
-                    server.addConnection(ConnectionToClient.accept(socket));
-                } catch (IOException | InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }, "Server Connection Acceptor");
-        bridgeThread.start();
+        server = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(), new StandardSimulation());
+        host = new ServerHost(server);
+        host.listen(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT));
     }
 
     /**
@@ -96,7 +59,7 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
     @Override
     protected synchronized void tearDown() throws Exception {
         super.tearDown();
-        acceptor.close();
+        host.close();
     }
 
     /**

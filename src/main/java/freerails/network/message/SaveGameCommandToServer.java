@@ -24,9 +24,9 @@ import java.util.Objects;
 /**
  * Asks the server to save the current game.
  *
- * @param filename saved-game name or path understood by the server
+ * @param name the name of the saved game
  */
-public record SaveGameCommandToServer(String filename) implements CommandToServer {
+public record SaveGameCommandToServer(String name) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -34,10 +34,10 @@ public record SaveGameCommandToServer(String filename) implements CommandToServe
     /**
      * Creates the command.
      *
-     * @param filename saved-game name or path understood by the server
+     * @param name the name of the saved game
      * @throws NullPointerException if the value is null
      */
     public SaveGameCommandToServer {
-        Objects.requireNonNull(filename, "filename");
+        Objects.requireNonNull(name, "name");
     }
 }

@@ -57,18 +57,26 @@ infrastructure:
   package to do only its own job, such as building moves, scheduling them,
   transferring, storing, or presenting.
 - `freerails.move` represents player actions as moves that can be checked and
-  applied to the world, and the move generators that produce them.
+  applied to the world, and the move generators that produce them. The moves only
+  the server makes as the game runs (building ordered trains, moving trains, and the
+  month-end and year-end changes) are created in `move.automation`.
 - `freerails.network` contains the client/server protocol: the log-on types, the
   two kinds of connection (`ConnectionToServer` and `ConnectionToClient`), the
   messages in `network.message`, and `NetworkLimits`, the deserialization filter
   and log-on timeout for the messages that client and server exchange over a
   `util.net.Connection`.
-- `freerails.server` processes game actions, maintains the authoritative game
-  state, and owns game-start orchestration. What it needs from storage is defined
-  in `server.persistence`: `ScenarioSource`, `SaveGamesManager`, `SavedGame`, and
-  the `PlayerAccount`s it contains.
+- `freerails.server` holds the authoritative world in its `GameServer`, which
+  processes game actions and starts, loads, and saves games. Its `PlayerRegistry`
+  keeps the players' accounts and who is logged on, and decides log-ons;
+  `ConnectedClients` keeps the connections of the logged-on players and sends
+  messages to them. `ServerHost` runs a server: it updates it at a fixed interval
+  and lets clients connect over the network. `server.simulation` advances a running game: its
+  `GameSimulation` decides which of the server's own moves are due and hands them
+  to the server, which applies them; it never changes the world itself. What the
+  server needs from storage is defined in `server.storage`: `ScenarioSource`,
+  `SavedGameStore`, `SavedGame`, and the `PlayerAccount`s it contains.
 - `freerails.io` contains JSON serialization and resource loading, and the
-  implementations of `server.persistence` (`io.scenario`, `io.savegame`).
+  implementations of `server.storage` (`io.scenario`, `io.savegame`).
 - `freerails.client` coordinates the desktop application: the launcher, the
   JavaFX views, rendering, the controllers in `client.controller` that turn user
   input into moves, presentation helpers such as image and sound managers in
@@ -85,8 +93,10 @@ Each package may depend only on the packages listed for it:
 - `freerails.model`: `util`.
 - `freerails.move`: `model`, `util`.
 - `freerails.network`: `model`, `move`, `util`.
-- `freerails.server`: `model`, `move`, `network`, `util`.
-- `freerails.io`: `model`, `server.persistence`, `util`; nothing else in `server`.
+- `freerails.server`: `model`, `move`, `network`, `util`. Within it, `server.storage`
+  uses no other `server` package, `server.simulation` uses neither another `server`
+  package nor `network`, and the `server` root may use both.
+- `freerails.io`: `model`, `server.storage`, `util`; nothing else in `server`.
 - `freerails.client`: `model`, `move`, `network`, `util`, and the `io` root package
   for JSON and resource loading; not `server`, `io.scenario`, or `io.savegame`.
 - `freerails.app`: everything. No other package may depend on it.
@@ -138,8 +148,8 @@ the world. Each package may depend only on the packages listed for it:
   - `scenario` (scenario data and the initial world): all other activities.
 
 Within `move`, simple moves are grouped by the state they change, and moves of different
-packages are combined only in `move.generator`. Each package may depend only on the
-packages listed for it:
+packages are combined only in `move.generator` and `move.automation`. Each package may
+depend only on the packages listed for it:
 
 - `move` (root): what a move and a move generator are (`Move`, `MoveGenerator`, and
   the client-sendable variant of a move, `ClientMove`), how moves are
@@ -159,6 +169,8 @@ packages listed for it:
 - `move.generator` (move generators and their helpers): the `move` root and all simple
   move packages it combines: `move.finance`, `move.train`, `move.station`, and
   `move.map`.
+- `move.automation` (the moves only the server makes; none of them are move generators,
+  and clients may not send them): the same as `move.generator`.
 
 How client and server exchange moves is not part of `move`: the client's pre-commitment
 (`MovePrecommitter`) and `MoveExecutor` are in `client`, and the messages that carry moves,
@@ -173,8 +185,8 @@ types inside the client.
 
 There are no cycles between these packages. Code in `src/test` and `src/tools` may use
 any package. `freerails.PackageDependencyTest` checks the rules of this section on the
-sources in `src/main/java`: the dependencies between top-level packages and within `util`
-and `model`, the use of JavaFX and AWT, and the libraries `util` uses. A reference counts
+sources in `src/main/java`: the dependencies between top-level packages and within `util`,
+`model`, `move`, and `server`, the use of JavaFX and AWT, and the libraries `util` uses. A reference counts
 when code names a class fully qualified, including imports, or a Javadoc `@link`, `@see`,
 or `@throws` does. The test holds its own copy of these lists, so change both together,
 and fix new violations rather than extending the lists.
@@ -203,11 +215,14 @@ Scenario configuration is represented by `freerails.model.scenario.ScenarioData`
 aggregates the definition data and terrain map, and converts explicitly to and from
 `World.Builder` and a world's terrain-only configuration.
 `freerails.model.scenario.ScenarioWorldInitializer` builds the initial world from that
-data. Scenario JSON layout and classpath resource access belong to
+data, with a player for each name it is given; `PlayerSetup` adds a player with the
+starting finances of a new player, and `AddPlayerMove` uses it too. Player names, like
+usernames on the server, must differ in more than case. Scenario JSON layout and
+classpath resource access belong to
 `freerails.io.scenario`; the server requests scenarios through its `ScenarioSource`
 interface, implemented by the I/O layer and wired by `freerails.app.Start`. Save-game
 persistence implementations belong to `freerails.io.savegame`, while the server-facing
-`SaveGamesManager` contract remains in `freerails.server.persistence`. Player-specific live
+`SavedGameStore` contract remains in `freerails.server.storage`. Player-specific live
 state remains outside
 scenario configuration and is handled by game setup or save-game persistence.
 
@@ -259,8 +274,8 @@ the client matches each answer to the move it sent.
 The server never trusts player identity supplied by a client. It accepts from
 clients only moves that implement `ClientMove` and move generators, and rejects
 everything else, such as moves only the server makes. Every `MoveGenerator` may
-be sent by a client; the server creates its own moves with helpers that are not
-move generators (`AdvanceTrainMoves`, `BuildTrainMoves`, and `CityGrowthMoves`),
+be sent by a client; the server creates its own moves with the helpers in
+`move.automation`, which are not move generators,
 and it only ever sends moves to clients, never generators. Before it checks or applies one, it replaces every
 player reference in it, including in contained moves, with the player of the
 connection the message arrived on (`withPlayer`). The moves it forwards to
@@ -278,8 +293,9 @@ bonds), and every cost a player starts fails if the player cannot pay for it.
 Trains ordered at an engine shop are paid when the server builds them
 (`BuildTrainMoves`). The server builds a shop's ordered trains in order
 while the money lasts and then clears all the shop's orders; a train the player
-cannot afford is not built and not kept for later. The player gets one message
-per shop about the trains that were not built (`FullServerGameModel.buildTrains`).
+cannot afford is not built and not kept for later (`TrainProduction`). The player
+gets one message per shop about the trains that were not built
+(`StandardSimulation.buildTrains`).
 The share and bond rules live in `Broker`, which the broker dialog also uses.
 The few moves clients send directly check their own content:
 `ChangeEngineShopProductionMove` checks the train templates,
@@ -293,7 +309,7 @@ Besides moves, client and server exchange commands (`CommandToServer`,
 Commands control the session: starting, loading, and saving games, updating
 the lists of connected clients, scenarios, and saved games, replacing a
 client's whole world, and showing one player a message from the server
-(`ShowMessageCommandToClient`). The server game model reports such messages
+(`ShowMessageCommandToClient`). The game simulation reports such messages
 through a `PlayerMessageReceiver`, and the server sends them only to that
 player's connection; a player who is not logged on does not get them.
 Commands are not moves, because they may act on state
@@ -306,11 +322,12 @@ failure and shows the reason to that client's player with a
 A connection starts with the log-on: the client sends a `LogOnRequest`, and the
 server answers with a `LogOnResponse`. The server waits for the request without
 holding its lock, so a client that connects but does not log on cannot hold up
-the game or other clients, and `Start` hands each accepted socket to the server
+the game or other clients, and `ServerHost` hands each accepted socket to the server
 on its own virtual thread. Each side waits at most `NetworkLimits.LOG_ON_TIMEOUT`
 for the other's part. A log-on that times out, or a client that sends anything
-else first, only closes that one connection. The server keeps a `PlayerAccount`
-for each player who has logged on; the accounts are saved with the game.
+else first, only closes that one connection. The server's `PlayerRegistry` keeps
+a `PlayerAccount` for each player who has logged on; the accounts are saved with
+the game.
 
 The two sides hold different kinds of connection: the client a
 `ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a
@@ -322,7 +339,7 @@ After log-on, everything client and server exchange is a message of
 `network.message`: a client sends only `MessageToServer`s and the server only
 `MessageToClient`s. Both interfaces are sealed, and the messages are plain
 records without behavior: commands do not execute themselves. Each side handles
-what it receives in one exhaustive `switch` (`FreerailsGameServer.handle`,
+what it receives in one exhaustive `switch` (`GameServer.handle`,
 `FreerailsClient.processMessage`), so a new kind of message does not compile
 until both sides handle it. Moves travel wrapped: `MoveToServer` and
 `MoveGeneratorToServer` from a client, `MoveToClient` from the server, which
@@ -385,9 +402,10 @@ the logged warnings of a game session to see how often such moves occur.
 
 ## Persistence and game-state contracts
 
-The default on-disk save-game manager lists, loads, and writes `.sav` files in
-the user's `FreeRails User Data` folder. A save-game file contains a `SavedGame`: the
-world and the players' accounts (`PlayerAccount`). The server game model itself is not saved.
+The default on-disk saved-game store (`FileSavedGameStore`) lists, loads, and writes `.sav`
+files in the user's `FreeRails User Data` folder. A save-game file contains a `SavedGame`: the
+world and the players' accounts (`PlayerAccount`). The game simulation holds no state that
+needs saving.
 
 ### Savegame compatibility
 
@@ -395,7 +413,7 @@ FreeRails is currently in active development. Changes to persisted game state do
 to support pre-existing savegames; development should always assume that no pre-existing
 savegames need to be loaded.
 
-Instead, incompatible savegames must be rejected cleanly. `FullSaveGameManager` writes a
+Instead, incompatible savegames must be rejected cleanly. `FileSavedGameStore` writes a
 gzipped Java object stream containing a magic number, the `FORMAT_VERSION`, the build
 version that wrote the file (informational only), and the `SavedGame`. Loading rejects
 files with a different magic number or format version with an `IOException` that names
@@ -405,7 +423,7 @@ save never damages an existing savegame.
 `SaveGameFormatTest` describes the serialized structure of every FreeRails class that can
 be stored in a savegame and compares it with
 `src/test/resources/freerails/io/savegame/savegame-format.txt`. When it fails, the
-savegame structure changed: bump `FullSaveGameManager.FORMAT_VERSION` and regenerate the
+savegame structure changed: bump `FileSavedGameStore.FORMAT_VERSION` and regenerate the
 golden file with
 `./gradlew test --tests freerails.io.savegame.SaveGameFormatTest -Dfreerails.updateSaveGameFormat=true`.
 Do not edit the golden file by hand or regenerate it without bumping the version. A class

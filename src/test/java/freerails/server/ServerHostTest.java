@@ -1,0 +1,144 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.server;
+
+import freerails.io.scenario.ClasspathScenarioSource;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.move.MoveReceiver;
+import freerails.network.LogOnRequest;
+import freerails.network.LogOnResponse;
+import freerails.network.NetworkLimits;
+import freerails.server.simulation.GameSimulation;
+import freerails.server.simulation.PlayerMessageReceiver;
+import freerails.util.net.Connection;
+import junit.framework.TestCase;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Tests {@link ServerHost}.
+ */
+public class ServerHostTest extends TestCase {
+
+    private static final InetSocketAddress ANY_LOOPBACK_PORT =
+            new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
+
+    private GameServer server;
+    private ServerHost host;
+
+    /**
+     * Creates a server and its host.
+     * @throws Exception if the set up operation fails.
+     */
+    @Override
+    protected void setUp() throws Exception {
+        super.setUp();
+        server = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(), new IdleSimulation());
+        host = new ServerHost(server);
+    }
+
+    /**
+     * Stops the host.
+     * @throws Exception if the tear down operation fails.
+     */
+    @Override
+    protected void tearDown() throws Exception {
+        host.close();
+        super.tearDown();
+    }
+
+    /**
+     * Tests that a client can log on through the host, and that listening again on the same
+     * address keeps the bound port.
+     * @throws Exception if the client cannot connect.
+     */
+    public void testClientLogsOnThroughTheHost() throws Exception {
+        int port = host.listen(ANY_LOOPBACK_PORT);
+        assertEquals("The same address keeps its socket.", port, host.listen(ANY_LOOPBACK_PORT));
+
+        Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+                NetworkLimits.MESSAGE_FILTER);
+        try {
+            client.sendObject(new LogOnRequest("Name", "password"));
+            assertTrue(((LogOnResponse) client.receiveObject()).success());
+            assertEquals(List.of("Name"), server.getConnectedPlayerNames());
+        } finally {
+            client.close();
+        }
+    }
+
+    /**
+     * Tests that the host stops listening when it is closed.
+     * @throws Exception if listening fails.
+     */
+    public void testCloseStopsListening() throws Exception {
+        int port = host.listen(ANY_LOOPBACK_PORT);
+        host.close();
+
+        try (Socket ignored = new Socket(InetAddress.getLoopbackAddress(), port)) {
+            fail("Nobody should listen on the port any more.");
+        } catch (IOException expected) {
+            // expected
+        }
+    }
+
+    /**
+     * Tests that the host updates the server once updates are started.
+     * @throws Exception if interrupted while waiting.
+     */
+    public void testStartUpdatesUpdatesTheServer() throws Exception {
+        CountDownLatch updated = new CountDownLatch(1);
+        GameServer updatingServer = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(),
+                new IdleSimulation() {
+                    @Override
+                    public void update(UnmodifiableWorld world, MoveReceiver moveReceiver,
+                                       PlayerMessageReceiver messageReceiver) {
+                        updated.countDown();
+                    }
+                });
+        updatingServer.newGame(new ClasspathScenarioSource().names().getFirst());
+        ServerHost updatingHost = new ServerHost(updatingServer);
+        try {
+            updatingHost.startUpdates();
+            assertTrue("The server is updated.", updated.await(2, TimeUnit.SECONDS));
+        } finally {
+            updatingHost.close();
+        }
+    }
+
+    /** A simulation that makes no moves. */
+    private static class IdleSimulation implements GameSimulation {
+
+        /** Does nothing. */
+        @Override
+        public void update(UnmodifiableWorld world, MoveReceiver moveReceiver, PlayerMessageReceiver messageReceiver) {
+        }
+
+        /** Does nothing. */
+        @Override
+        public void restart() {
+        }
+    }
+}

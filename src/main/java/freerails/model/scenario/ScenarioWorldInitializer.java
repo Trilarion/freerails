@@ -26,6 +26,7 @@ import freerails.model.world.World;
 import freerails.util.geometry.IntArray2D;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.citygrowth.CityInitializer;
+import freerails.model.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,27 @@ import java.util.List;
 public final class ScenarioWorldInitializer {
 
     private ScenarioWorldInitializer() {
+    }
+
+    /**
+     * Creates the world of a new game from a scenario, with a player for each name. The players
+     * get the ids 0, 1, ... in the order of the names and the starting finances of new players.
+     *
+     * @param scenario the scenario configuration
+     * @param playerNames the names of the players, in the order of their ids
+     * @return the initialized world
+     * @throws IllegalArgumentException if two names differ at most in case
+     */
+    public static World createWorld(ScenarioData scenario, List<String> playerNames) {
+        World world = createWorld(scenario);
+        for (int id = 0; id < playerNames.size(); id++) {
+            String name = playerNames.get(id);
+            if (PlayerSetup.hasSimilarPlayer(world, name)) {
+                throw new IllegalArgumentException("There is already a player named like " + name + ".");
+            }
+            PlayerSetup.addPlayer(world, new Player(id, name));
+        }
+        return world;
     }
 
     /**
