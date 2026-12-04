@@ -147,9 +147,11 @@ public final class AdvanceTrainMoves {
                     moves.addAll(cargoMoves);
                     return CompositeMove.of(moves);
                 }
-                // No timed wait needed: TrainMovement.isUpdateDue wakes a waiting train only when cargo or orders change.
-                // Such a wake-up always changes the train, so no moves means isUpdateDue and the cargo
-                // transfer disagree, and the train would be woken on every update without effect.
+                // The train keeps waiting, or it stops for this update with its new length. A train that
+                // has stopped waiting always has a motion change here. A waiting train needs no timed
+                // wait: TrainMovement.isUpdateDue wakes it only when cargo or orders change. Such a
+                // wake-up always changes the train, so no moves means isUpdateDue and the cargo transfer
+                // disagree, and the train would be woken on every update without effect.
                 if (cargoMoves.isEmpty()) {
                     throw new IllegalStateException("Train " + trainId
                             + " waiting for a full load was updated, but nothing changed.");

@@ -22,11 +22,9 @@ package freerails.move.train;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.train.TrainConfiguration;
-import freerails.model.train.motion.TrainConstants;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.MoveStatus;
-import freerails.util.IdentifiableUtils;
 
 import java.util.List;
 
@@ -46,15 +44,9 @@ final class TrainChecks {
      * @return the status of the check
      */
     static MoveStatus checkWagons(UnmodifiableWorld world, List<Integer> wagonTypes) {
-        if (!TrainConfiguration.hasAllowedNumberOfWagons(wagonTypes)) {
-            return MoveStatus.fail("A train has at most " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
-        }
-        for (int wagonTypeId : wagonTypes) {
-            if (!IdentifiableUtils.containsId(wagonTypeId, world.getCargos())) {
-                return MoveStatus.fail("Unknown wagon type ID " + wagonTypeId);
-            }
-        }
-        return MoveStatus.OK;
+        return TrainConfiguration.checkWagons(wagonTypes, world.getCargos())
+                .map(MoveStatus::fail)
+                .orElse(MoveStatus.OK);
     }
 
     /**

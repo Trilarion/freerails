@@ -259,8 +259,8 @@ public class BuildTrackController {
      * @param move a track move
      */
     private void propose(Move move) {
-        if (move instanceof CompositeMove section) {
-            for (Move component : section.moves()) {
+        if (move instanceof CompositeMove(List<Move> moves)) {
+            for (Move component : moves) {
                 if (!(component instanceof CheckMove)) {
                     propose(component);
                 }

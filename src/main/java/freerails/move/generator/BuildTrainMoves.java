@@ -75,15 +75,9 @@ public final class BuildTrainMoves {
     }
 
     /**
-     * Generates a move that does the following.
-     * <ol>
-     * <li>Adds the train</li>
-     * <li>Adds a cargo bundle to represent the cargo the train is carrying</li>
-     * <li>Adds a schedule for the train</li>
-     * <li>Adds transaction to pay for the train</li>
-     * <li>Init. the trains position and motion</li>
-     * <li>Checks that the player can afford the train</li>
-     * </ol>
+     * Creates the move that adds the train at the location, with its engine, wagons, and
+     * schedule and its first motion, and pays for it. The move fails if the player cannot afford
+     * the train.
      *
      * @param world the world the train is added to
      * @return the move

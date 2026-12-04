@@ -19,18 +19,24 @@
 package freerails.model.train;
 
 import freerails.model.train.motion.TrainConstants;
+import freerails.util.Identifiable;
+import freerails.util.IdentifiableUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Immutable engine and wagon configuration for a train.
  *
  * <p>{@code wagonTypes} is the ordered list of wagon type identifiers; in train
  * terminology, that ordered list is the consist.
+ *
+ * @param engineId   the identifier of the engine
+ * @param wagonTypes the wagon type identifiers, one per wagon, in order
  */
 public record TrainConfiguration(int engineId, List<Integer> wagonTypes) implements Serializable {
 
@@ -97,6 +103,27 @@ public record TrainConfiguration(int engineId, List<Integer> wagonTypes) impleme
      */
     public static boolean hasAllowedNumberOfWagons(Collection<?> wagonTypes) {
         return wagonTypes.size() <= TrainConstants.MAX_NUMBER_OF_WAGONS;
+    }
+
+    /**
+     * Checks the wagons of a train: not more than {@link TrainConstants#MAX_NUMBER_OF_WAGONS},
+     * and each of a known wagon type.
+     *
+     * @param wagonTypes      the train's wagon type identifiers, one element per wagon
+     * @param knownWagonTypes the wagon types that exist, which are the cargo types
+     * @return the reason why the wagons are not allowed, or empty if they are
+     */
+    public static Optional<String> checkWagons(@NotNull Collection<Integer> wagonTypes,
+                                               @NotNull Collection<? extends Identifiable> knownWagonTypes) {
+        if (!hasAllowedNumberOfWagons(wagonTypes)) {
+            return Optional.of("A train has at most " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
+        }
+        for (int wagonTypeId : wagonTypes) {
+            if (!IdentifiableUtils.containsId(wagonTypeId, knownWagonTypes)) {
+                return Optional.of("Unknown wagon type ID " + wagonTypeId);
+            }
+        }
+        return Optional.empty();
     }
 
     /**

@@ -25,7 +25,6 @@ import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.station.EngineShop;
 import freerails.model.train.TrainTemplate;
-import freerails.model.train.motion.TrainConstants;
 import freerails.model.train.TrainConfiguration;
 import freerails.move.ClientMove;
 import freerails.move.MoveStatus;
@@ -34,6 +33,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * This Move changes what is being built at an engine shop - when a client wants
@@ -87,13 +87,9 @@ public record ChangeEngineShopProductionMove(@NotNull Player player, int engineS
             if (!IdentifiableUtils.containsId(template.engineId(), world.getEngines())) {
                 return MoveStatus.fail("Unknown engine type ID " + template.engineId());
             }
-            if (!TrainConfiguration.hasAllowedNumberOfWagons(template.wagonTypes())) {
-                return MoveStatus.fail("A train has at most " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
-            }
-            for (int wagonType : template.wagonTypes()) {
-                if (!IdentifiableUtils.containsId(wagonType, world.getCargos())) {
-                    return MoveStatus.fail("Unknown wagon type ID " + wagonType);
-                }
+            Optional<String> refusal = TrainConfiguration.checkWagons(template.wagonTypes(), world.getCargos());
+            if (refusal.isPresent()) {
+                return MoveStatus.fail(refusal.get());
             }
         }
         return MoveStatus.OK;

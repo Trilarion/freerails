@@ -39,6 +39,18 @@ import java.util.*;
  * Scenario configuration, separate from the mutable game world. The map
  * contains terrain type IDs; generated track and player state are not part of
  * scenario configuration.
+ *
+ * @param engines            the engines
+ * @param cities             the cities
+ * @param cargos             the cargos
+ * @param terrainTypes       the terrain types
+ * @param trackTypes         the track types
+ * @param sentiments         the sentiments
+ * @param rules              the rules
+ * @param terrainMap         the terrain map
+ * @param clock              the clock
+ * @param currentSentimentId the identifier of the current sentiment
+ * @param cityGrowthEnabled  whether cities grow during the game
  */
 public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, SortedSet<Cargo> cargos, SortedSet<Terrain> terrainTypes,
                            SortedSet<TrackType> trackTypes, SortedSet<Sentiment> sentiments, Rules rules, IntArray2D terrainMap, Clock clock,

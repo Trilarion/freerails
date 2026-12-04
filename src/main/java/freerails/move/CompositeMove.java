@@ -41,6 +41,8 @@ import java.util.stream.Collectors;
  * A composite move has at least two components, none of them a composite move, and at
  * least one of them is not a check. Use {@link #of(List)} to combine moves that may be
  * fewer than two or composite moves themselves.
+ *
+ * @param moves the components, in application order
  */
 public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove {
 
@@ -80,8 +82,8 @@ public record CompositeMove(@NotNull List<Move> moves) implements ContainerMove 
     public static @NotNull Move of(@NotNull List<? extends Move> moves) {
         List<Move> flattened = new ArrayList<>();
         for (Move move : moves) {
-            if (Objects.requireNonNull(move) instanceof CompositeMove composite) {
-                flattened.addAll(composite.moves);
+            if (Objects.requireNonNull(move) instanceof CompositeMove(List<Move> moves1)) {
+                flattened.addAll(moves1);
             } else {
                 flattened.add(move);
             }

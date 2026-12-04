@@ -47,6 +47,12 @@ public class CityModel {
     private int stations = 0;
 
     /**
+     * Creates an empty city model; {@link #loadFromMap} fills it.
+     */
+    public CityModel() {
+    }
+
+    /**
      * Replaces a randomly selected available clear tile with the specified
      * urban, industry, or resource terrain type. A clear tile with track is only
      * available if the track may stay on the new terrain. Nothing is added if no
