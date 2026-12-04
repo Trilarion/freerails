@@ -21,19 +21,19 @@ package freerails.network;
 import junit.framework.TestCase;
 
 /**
- * Tests log on credentials behavior.
+ * Tests the log-on request.
  */
-public class LogOnCredentialsTest extends TestCase {
+public class LogOnRequestTest extends TestCase {
 
     /**
      * Tests string representation omits password behavior.
      */
     public void testStringRepresentationOmitsPassword() {
-        LogOnCredentials credentials = new LogOnCredentials("player", "secret");
+        LogOnRequest request = new LogOnRequest("player", "secret");
 
-        assertEquals("player", credentials.toString());
-        assertFalse(credentials.toString().contains("secret"));
-        assertEquals(credentials, new LogOnCredentials("player", "secret"));
-        assertFalse(credentials.equals(new LogOnCredentials("player", "different")));
+        assertEquals("player", request.toString());
+        assertFalse(request.toString().contains("secret"));
+        assertEquals(request, new LogOnRequest("player", "secret"));
+        assertFalse(request.equals(new LogOnRequest("player", "different")));
     }
 }

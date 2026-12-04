@@ -25,8 +25,10 @@ import java.io.*;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -227,11 +229,56 @@ public class Connection implements AutoCloseable {
      *                                message arrives or reading fails
      */
     public Serializable receiveObject() {
+        return waitForObject(Long.MAX_VALUE).orElseThrow();
+    }
+
+    /**
+     * Waits for the next message, but not longer than the given time.
+     *
+     * @param timeout the longest time to wait
+     * @return the next message, or empty if none arrived in time
+     * @throws NullPointerException if {@code timeout} is null
+     * @throws IllegalArgumentException if {@code timeout} is negative
+     * @throws IllegalStateException if the connection closes before another
+     *                                message arrives or reading fails
+     */
+    public Optional<Serializable> receiveObject(Duration timeout) {
+        Objects.requireNonNull(timeout, "timeout");
+        if (timeout.isNegative()) {
+            throw new IllegalArgumentException("The timeout must not be negative.");
+        }
+        long nanos;
+        try {
+            nanos = timeout.toNanos();
+        } catch (ArithmeticException e) {
+            nanos = Long.MAX_VALUE;
+        }
+        return waitForObject(nanos);
+    }
+
+    /**
+     * Waits for the next message.
+     *
+     * @param timeoutNanos the longest time to wait, in nanoseconds; {@link Long#MAX_VALUE} waits
+     *                     until a message arrives or the connection closes
+     * @return the next message, or empty if none arrived in time
+     * @throws IllegalStateException if the connection closes before another
+     *                                message arrives or reading fails
+     */
+    private Optional<Serializable> waitForObject(long timeoutNanos) {
+        long start = System.nanoTime();
         while (true) {
             try {
-                Serializable object = receivedObjects.poll(100, TimeUnit.MILLISECONDS);
+                long waited = System.nanoTime() - start;
+                if (timeoutNanos != Long.MAX_VALUE && waited >= timeoutNanos) {
+                    return Optional.ofNullable(receivedObjects.poll());
+                }
+                long pollNanos = timeoutNanos == Long.MAX_VALUE
+                        ? TimeUnit.MILLISECONDS.toNanos(100)
+                        : Math.min(TimeUnit.MILLISECONDS.toNanos(100), timeoutNanos - waited);
+                Serializable object = receivedObjects.poll(pollNanos, TimeUnit.NANOSECONDS);
                 if (object != null) {
-                    return object;
+                    return Optional.of(object);
                 }
                 if (!open) {
                     if (readerFailure != null) {

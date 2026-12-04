@@ -80,8 +80,7 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
             while (true) {
                 try {
                     Socket socket = sockets.take();
-                    Connection connection = Connection.make(socket, NetworkLimits.MESSAGE_FILTER);
-                    server.addConnection(connection);
+                    server.addConnection(ConnectionToClient.accept(socket));
                 } catch (IOException | InterruptedException e) {
                     throw new RuntimeException(e);
                 }

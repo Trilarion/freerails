@@ -1,7 +1,7 @@
 package freerails.util.net;
 
 import freerails.network.NetworkLimits;
-import freerails.network.LogOnCredentials;
+import freerails.network.LogOnRequest;
 import freerails.model.player.Player;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
@@ -22,9 +22,11 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -49,9 +51,31 @@ public class ConnectionTest extends TestCase {
         try {
             client.sendObject("ping");
             assertEquals("ping", client.receiveObject());
-            LogOnCredentials credentials = new LogOnCredentials("player", "secret");
-            client.sendObject(credentials);
-            assertEquals(credentials, client.receiveObject());
+            LogOnRequest request = new LogOnRequest("player", "secret");
+            client.sendObject(request);
+            assertEquals(request, client.receiveObject());
+        } finally {
+            client.close();
+            server.stopRunning();
+        }
+    }
+
+    /**
+     * Tests that a timed receive returns nothing when no message arrives in time and the message
+     * when one arrives.
+     * @throws Exception if the connection fails.
+     */
+    public void testTimedReceive() throws Exception {
+        EchoServer server = new EchoServer();
+        server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+        Connection client = Connection.make(new InetSocketAddress(
+                InetAddress.getLoopbackAddress(), server.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
+
+        try {
+            assertTrue(client.receiveObject(Duration.ofMillis(50)).isEmpty());
+            client.sendObject("ping");
+            assertEquals(Optional.of("ping"), client.receiveObject(Duration.ofSeconds(5)));
+            TestUtils.assertThrows(IllegalArgumentException.class, () -> client.receiveObject(Duration.ofMillis(-1)));
         } finally {
             client.close();
             server.stopRunning();

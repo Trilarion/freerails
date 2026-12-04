@@ -18,7 +18,7 @@
 
 package freerails.app;
 
-import freerails.network.NetworkLimits;
+import freerails.network.ConnectionToClient;
 import freerails.client.ClientConstants;
 import freerails.client.Settings;
 import freerails.client.launcher.GameCatalog;
@@ -26,7 +26,6 @@ import freerails.client.launcher.JavaFxLauncher;
 import freerails.client.launcher.LauncherServices;
 import freerails.io.savegame.FullSaveGameManager;
 import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.util.net.Connection;
 import freerails.util.net.ServerSocketAcceptor;
 import freerails.server.FreerailsGameServer;
 import freerails.server.FullServerGameModel;
@@ -237,17 +236,16 @@ public final class Start {
             serverThread.start();
         }
 
-        /** Dispatches accepted sockets to the game server on a daemon thread. */
+        /**
+         * Dispatches accepted sockets to the game server on a daemon thread. Each socket gets its
+         * own virtual thread, so a client that is slow to log on does not keep others from joining.
+         */
         private void startConnectionDispatcher() {
             Thread connectionThread = new Thread(() -> {
                 while (!Thread.currentThread().isInterrupted()) {
                     try {
                         Socket socket = sockets.take();
-                        try {
-                            server.addConnection(Connection.make(socket, NetworkLimits.MESSAGE_FILTER));
-                        } catch (IOException e) {
-                            Logger.tag("Start").warn(e, "Could not establish an accepted client connection.");
-                        }
+                        Thread.ofVirtual().name("Client Log-on").start(() -> addConnection(socket));
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
@@ -255,6 +253,21 @@ public final class Start {
             }, "Server Connection Dispatcher");
             connectionThread.setDaemon(true);
             connectionThread.start();
+        }
+
+        /**
+         * Hands an accepted socket to the game server, which logs the client on.
+         *
+         * @param socket the accepted socket
+         */
+        private void addConnection(Socket socket) {
+            try {
+                server.addConnection(ConnectionToClient.accept(socket));
+            } catch (IOException e) {
+                Logger.tag("Start").warn(e, "Could not establish an accepted client connection.");
+            } catch (RuntimeException e) {
+                Logger.tag("Start").error(e, "Could not add an accepted client connection.");
+            }
         }
 
         /**

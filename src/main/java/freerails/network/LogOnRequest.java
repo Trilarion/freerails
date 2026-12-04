@@ -16,38 +16,36 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
 package freerails.network;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Objects;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Objects;
 
 /**
- * Used by the server to store a player's username and password.
+ * The first message a client sends after it connected: the player who wants to log on and the
+ * password. The server answers with a {@link LogOnResponse}.
  *
- * @param username account name
- * @param password account password
+ * @param username the player's name
+ * @param password the player's password
  */
-public record LogOnCredentials(String username, String password) implements Serializable {
+public record LogOnRequest(String username, String password) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates credentials with non-null username and password values.
+     * Creates a log-on request.
      *
-     * @param username account name
-     * @param password account password
+     * @param username the player's name
+     * @param password the player's password
      * @throws NullPointerException if either value is null
      */
-    public LogOnCredentials(String username, String password) {
-        this.username = Objects.requireNonNull(username);
-        this.password = Objects.requireNonNull(password);
+    public LogOnRequest {
+        Objects.requireNonNull(username, "username");
+        Objects.requireNonNull(password, "password");
     }
 
     /**

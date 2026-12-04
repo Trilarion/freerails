@@ -19,7 +19,7 @@
 package freerails.io.savegame;
 
 import freerails.model.world.World;
-import freerails.network.LogOnCredentials;
+import freerails.server.persistence.PlayerAccount;
 import freerails.server.persistence.SavedGame;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
@@ -62,7 +62,7 @@ public class FullSaveGameManagerTest extends TestCase {
             assertEquals(saveGameName, manager.getSaveGameNames()[0]);
 
             SavedGame loadedGame = manager.loadGame(saveGameName);
-            assertEquals(savedGame.credentials(), loadedGame.credentials());
+            assertEquals(savedGame.accounts(), loadedGame.accounts());
             assertEquals(WorldGenerator.TEST_PLAYER.getName(), loadedGame.world().getPlayer(0).getName());
         } finally {
             TestUtils.deleteDirectory(parentDirectory);
@@ -124,7 +124,7 @@ public class FullSaveGameManagerTest extends TestCase {
 
             World failingWorld = new UnserializableWorld();
             failingWorld.addPlayer(WorldGenerator.TEST_PLAYER);
-            SavedGame failingGame = new SavedGame(failingWorld, List.of(credentials()));
+            SavedGame failingGame = new SavedGame(failingWorld, List.of(account()));
             TestUtils.assertThrows(NotSerializableException.class,
                     () -> manager.saveGame("game.sav", failingGame));
 
@@ -214,14 +214,14 @@ public class FullSaveGameManagerTest extends TestCase {
         }
     }
 
-    private static LogOnCredentials credentials() {
-        return new LogOnCredentials(WorldGenerator.TEST_PLAYER.getName(), "secret");
+    private static PlayerAccount account() {
+        return new PlayerAccount(WorldGenerator.TEST_PLAYER.getName(), "secret");
     }
 
     private static SavedGame createSavedGame() {
         World world = WorldGenerator.defaultWorld();
         world.addPlayer(WorldGenerator.TEST_PLAYER);
-        return new SavedGame(world, List.of(credentials()));
+        return new SavedGame(world, List.of(account()));
     }
 
     /** Writes the contents of a test save-game file. */

@@ -39,7 +39,7 @@ import java.util.zip.GZIPOutputStream;
 import java.util.zip.ZipException;
 
 /**
- * Loads and saves games (world and player credentials) in the configured save-game directory.
+ * Loads and saves games (world and player accounts) in the configured save-game directory.
  *
  * <p>A save-game file is a gzipped Java object stream containing, in order: the {@link #MAGIC}
  * number, the {@link #FORMAT_VERSION}, the build version that wrote the file (informational only),
@@ -53,7 +53,7 @@ public class FullSaveGameManager implements SaveGamesManager {
      * Version of the save-game structure. Bump it whenever {@code SaveGameFormatTest} reports that
      * the structure of the serialized classes changed, then regenerate the test's golden file.
      */
-    public static final int FORMAT_VERSION = 7;
+    public static final int FORMAT_VERSION = 8;
     /** Deserialization limits and class allowlist for save-game files. */
     private static final SerializationFilter INPUT_FILTER =
             new SerializationFilter(1_000, 50_000_000, 1024L * 1024 * 1024, 50_000_000, List.of("freerails."));
@@ -95,7 +95,7 @@ public class FullSaveGameManager implements SaveGamesManager {
      * file first and then moved into place, so an existing save game is never left half-written.
      *
      * @param path the save-game filename
-     * @param savedGame the world and player credentials to save
+     * @param savedGame the world and player accounts to save
      * @throws IOException if the operation cannot complete because of an input/output error
      */
     @Override
@@ -130,7 +130,7 @@ public class FullSaveGameManager implements SaveGamesManager {
      * Loads and decompresses a saved game from a save-game file.
      *
      * @param path the path of the save-game file
-     * @return the loaded world and player credentials
+     * @return the loaded world and player accounts
      * @throws IOException if the file is not a readable save game of the current format
      */
     @Override

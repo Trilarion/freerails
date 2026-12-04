@@ -20,6 +20,7 @@ package freerails.network;
 
 import freerails.util.serialization.SerializationFilter;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -31,6 +32,9 @@ public final class NetworkLimits {
     /** Deserialization limits and class allowlist, applied to each received message. */
     public static final SerializationFilter MESSAGE_FILTER =
             new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000, List.of("freerails."));
+
+    /** The longest time each side waits for the other side's part of the log-on handshake. */
+    public static final Duration LOG_ON_TIMEOUT = Duration.ofSeconds(10);
 
     /**
      * Prevents instantiation of this constants class.

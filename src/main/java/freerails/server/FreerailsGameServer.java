@@ -30,17 +30,16 @@ import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.world.World;
 import freerails.network.*;
 import freerails.network.message.*;
+import freerails.server.persistence.PlayerAccount;
 import freerails.server.persistence.SaveGamesManager;
 import freerails.server.persistence.SavedGame;
 import freerails.server.persistence.ScenarioSource;
-import freerails.util.net.Connection;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.io.IOException;
-import java.io.Serializable;
 import java.io.UncheckedIOException;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
@@ -54,7 +53,7 @@ import java.util.function.Function;
  * <p>Players are identified by their player id, which is their index in the
  * list of registered players and is returned to the client in
  * {@link LogOnResponse#id()}. Passwords are only checked in
- * {@link #logon(LogOnCredentials)}. All mutable state is guarded by this
+ * {@link #logon(LogOnRequest)}. All mutable state is guarded by this
  * server's monitor.
  */
 public class FreerailsGameServer implements GameServer, Runnable {
@@ -67,13 +66,13 @@ public class FreerailsGameServer implements GameServer, Runnable {
     // Ids of the players who are currently logged on.
     private final SortedSet<Integer> loggedOn = new TreeSet<>();
     // Client connections of logged-on players, keyed by player id.
-    private final SortedMap<Integer, Connection> connections = new TreeMap<>();
+    private final SortedMap<Integer, ConnectionToClient> connections = new TreeMap<>();
     private final PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(this);
     private final SaveGamesManager saveGamesManager;
     private final ScenarioSource scenarioSource;
     private final CountDownLatch status = new CountDownLatch(1);
     // Registered players; the index is the player id.
-    private List<LogOnCredentials> players = new ArrayList<>();
+    private List<PlayerAccount> players = new ArrayList<>();
     private ServerGameModel serverGameModel;
     private final MoveReceiver serverMoveReceiver = this::processServerMove;
 
@@ -89,30 +88,48 @@ public class FreerailsGameServer implements GameServer, Runnable {
     }
 
     /**
-     * Handles a new client connection, including authentication and initial state delivery.
+     * Handles a new client connection: waits for the client's log-on request, then logs the player
+     * on and sends the initial state. The server is not locked while it waits, so a client that
+     * does not log on cannot hold up the game or other clients; its connection is closed when the
+     * log-on fails or times out.
      *
      * @param connection the client connection to add to the server
      */
     @Override
-    public synchronized void addConnection(Connection connection) {
+    public void addConnection(ConnectionToClient connection) {
+        LogOnRequest request;
+        try {
+            request = connection.awaitLogOnRequest();
+        } catch (IOException e) {
+            logger.warn("A client did not log on: " + e.getMessage());
+            connection.close();
+            return;
+        }
+        logOn(connection, request);
+    }
+
+    /**
+     * Logs a player on through a connection, answers the request, and on success sends the
+     * initial state to the client and the new player list to all clients.
+     *
+     * @param connection the client connection
+     * @param request the client's log-on request
+     */
+    private synchronized void logOn(ConnectionToClient connection, LogOnRequest request) {
         String[] before = getConnectedPlayerNames();
-        logger.debug("Adding connection..");
-        logger.debug("Waiting for login details..");
+        logger.debug("Trying to login player: " + request.username());
 
         try {
-            LogOnCredentials request = (LogOnCredentials) connection.receiveObject();
-            logger.debug("Trying to login player: " + request.username());
-
             LogOnResponse response = logon(request);
             if (response.success()) {
                 connections.put(response.id(), connection);
             }
-            connection.sendObject(response);
+            connection.answerLogOn(response);
             if (response.success()) {
                 logger.debug("Login successful");
 
                 // Just send to the new client.
-                connection.sendObject(gameListsCommand());
+                connection.send(gameListsCommand());
 
                 /*
                  * If there is a game in progress, we need to send the client a
@@ -120,7 +137,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
                  */
                 if (isGameStarted()) {
                     MessageToClient command = new SetWorldCommandToClient(serverGameModel.getWorld());
-                    connection.sendObject(command);
+                    connection.send(command);
                 }
 
                 // Send to all clients.
@@ -156,7 +173,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
     @Override
     public synchronized int getNumberOpenConnections() {
         int numberOpenConnections = 0;
-        for (Connection connection : connections.values()) {
+        for (ConnectionToClient connection : connections.values()) {
             if (connection.isOpen()) {
                 numberOpenConnections++;
             }
@@ -228,13 +245,13 @@ public class FreerailsGameServer implements GameServer, Runnable {
         String[] before = getConnectedPlayerNames();
 
         SavedGame savedGame = saveGamesManager.loadGame(saveGameName);
-        List<LogOnCredentials> newPlayers = new ArrayList<>(savedGame.credentials());
+        List<PlayerAccount> newPlayers = new ArrayList<>(savedGame.accounts());
 
         SortedSet<Integer> newLoggedOn = new TreeSet<>();
-        SortedMap<Integer, Connection> newConnections = new TreeMap<>();
+        SortedMap<Integer, ConnectionToClient> newConnections = new TreeMap<>();
         for (int oldId : loggedOn) {
             int newId = newPlayers.indexOf(players.get(oldId));
-            Connection connection = connections.get(oldId);
+            ConnectionToClient connection = connections.get(oldId);
             if (newId < 0) {
                 // Not a participant in the loaded game.
                 if (connection != null && connection.isOpen()) {
@@ -269,22 +286,23 @@ public class FreerailsGameServer implements GameServer, Runnable {
     }
 
     /**
-     * Authenticates credentials and, on success, marks the player as logged on.
+     * Authenticates a log-on request and, on success, marks the player as logged on. A player who
+     * is not registered yet gets an account, unless a game is in progress.
      *
-     * @param credentials the credentials to authenticate
+     * @param request the log-on request to authenticate
      * @return the login response
      */
-    public synchronized LogOnResponse logon(LogOnCredentials credentials) {
-        int id = findPlayerId(credentials.username());
+    public synchronized LogOnResponse logon(LogOnRequest request) {
+        int id = findPlayerId(request.username());
 
         if (id < 0) {
             if (isGameStarted()) {
                 return LogOnResponse.failure("New logins not allowed.");
             }
-            players.add(credentials);
+            players.add(new PlayerAccount(request.username(), request.password()));
             id = players.size() - 1;
         } else {
-            if (!players.get(id).password().equals(credentials.password())) {
+            if (!players.get(id).password().equals(request.password())) {
                 return LogOnResponse.failure("Incorrect password.");
             }
             if (loggedOn.contains(id)) {
@@ -337,7 +355,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
      */
     private void disconnectPlayer(int player) {
         String[] before = getConnectedPlayerNames();
-        Connection connection = connections.remove(player);
+        ConnectionToClient connection = connections.remove(player);
         boolean wasLoggedOn = loggedOn.remove(player);
         if (connection == null && !wasLoggedOn) {
             return;
@@ -391,15 +409,15 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * Connections that fail are removed after the message has been sent to the
      * others.
      */
-    private void sendToAllExcept(Connection donotSend2, MessageToClient message) {
+    private void sendToAllExcept(ConnectionToClient donotSend2, MessageToClient message) {
         List<Integer> failed = new ArrayList<>();
 
-        for (Map.Entry<Integer, Connection> entry : connections.entrySet()) {
-            Connection connection = entry.getValue();
+        for (Map.Entry<Integer, ConnectionToClient> entry : connections.entrySet()) {
+            ConnectionToClient connection = entry.getValue();
 
             if (donotSend2 != connection) {
                 try {
-                    connection.sendObject(message);
+                    connection.send(message);
                 } catch (Exception e) {
                     failed.add(entry.getKey());
                 }
@@ -419,12 +437,12 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @param message the text to show
      */
     private void sendMessageToPlayer(Player player, String message) {
-        Connection connection = connections.get(player.getId());
+        ConnectionToClient connection = connections.get(player.getId());
         if (connection == null) {
             return;
         }
         try {
-            connection.sendObject(new ShowMessageCommandToClient(message));
+            connection.send(new ShowMessageCommandToClient(message));
         } catch (Exception e) {
             disconnectPlayer(player.getId());
         }
@@ -485,7 +503,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
 
         // Iterate over a snapshot: commands such as loading a game and failed
         // sends may change the connections while messages are processed.
-        for (Connection connection : List.copyOf(connections.values())) {
+        for (ConnectionToClient connection : List.copyOf(connections.values())) {
             try {
                 if (connection.isOpen()) {
                     processMessages(connection);
@@ -508,8 +526,8 @@ public class FreerailsGameServer implements GameServer, Runnable {
      *
      * @param connection the connection to remove
      */
-    private void removeConnection(Connection connection) {
-        for (Map.Entry<Integer, Connection> entry : connections.entrySet()) {
+    private void removeConnection(ConnectionToClient connection) {
+        for (Map.Entry<Integer, ConnectionToClient> entry : connections.entrySet()) {
             if (entry.getValue() == connection) {
                 disconnectPlayer(entry.getKey());
                 return;
@@ -527,12 +545,12 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @return the player logged on through the connection
      * @throws IllegalArgumentException if no player of the current game is logged on through it
      */
-    private Player senderOf(Connection connection) {
+    private Player senderOf(ConnectionToClient connection) {
         if (serverGameModel == null) {
             throw new IllegalArgumentException("There is no game in progress.");
         }
         World world = serverGameModel.getWorld();
-        for (Map.Entry<Integer, Connection> entry : connections.entrySet()) {
+        for (Map.Entry<Integer, ConnectionToClient> entry : connections.entrySet()) {
             if (entry.getValue() == connection) {
                 int playerId = entry.getKey();
                 return world.getPlayers().stream()
@@ -550,14 +568,9 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @param connection the client connection
      * @throws IOException if a reply cannot be sent
      */
-    private void processMessages(Connection connection) throws IOException {
-        for (Serializable received : connection.getReceivedObjects()) {
-            if (received instanceof MessageToServer message) {
-                handle(connection, message);
-            } else {
-                logger.warn("Ignored a message from a client that is not part of the protocol: "
-                        + received.getClass().getName());
-            }
+    private void processMessages(ConnectionToClient connection) throws IOException {
+        for (MessageToServer message : connection.receivedMessages()) {
+            handle(connection, message);
         }
     }
 
@@ -569,11 +582,11 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @param message the message
      * @throws IOException if a reply cannot be sent
      */
-    private void handle(Connection connection, MessageToServer message) throws IOException {
+    private void handle(ConnectionToClient connection, MessageToServer message) throws IOException {
         switch (message) {
-            case MoveToServer(Move move) -> connection.sendObject(MoveReplyToClient.forMove(
+            case MoveToServer(Move move) -> connection.send(MoveReplyToClient.forMove(
                     applyClientMove(connection, sender -> ClientMove.withPlayer(move, sender))));
-            case MoveGeneratorToServer(MoveGenerator generator) -> connection.sendObject(MoveReplyToClient.forGenerator(
+            case MoveGeneratorToServer(MoveGenerator generator) -> connection.send(MoveReplyToClient.forGenerator(
                     applyClientMove(connection, sender -> generator.withPlayer(sender).generate(serverGameModel.getWorld()))));
             case CommandToServer command -> executeCommand(connection, command);
         }
@@ -587,7 +600,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @param moveForSender creates the move for the player of the connection
      * @return the status of the move
      */
-    private MoveStatus applyClientMove(Connection connection, Function<Player, Move> moveForSender) {
+    private MoveStatus applyClientMove(ConnectionToClient connection, Function<Player, Move> moveForSender) {
         Move move;
         MoveStatus status;
         try {
@@ -616,7 +629,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @param command the command
      * @throws IOException if the failure cannot be sent to the client
      */
-    private void executeCommand(Connection connection, CommandToServer command) throws IOException {
+    private void executeCommand(ConnectionToClient connection, CommandToServer command) throws IOException {
         logger.debug(command.toString());
         try {
             switch (command) {
@@ -628,7 +641,7 @@ public class FreerailsGameServer implements GameServer, Runnable {
             }
         } catch (IOException | RuntimeException e) {
             logger.warn(e, "Could not execute a command from a client: " + command);
-            connection.sendObject(new ShowMessageCommandToClient(commandFailure(command, e)));
+            connection.send(new ShowMessageCommandToClient(commandFailure(command, e)));
         }
     }
 
@@ -640,9 +653,9 @@ public class FreerailsGameServer implements GameServer, Runnable {
      * @param connection the client connection
      * @throws IOException if the world cannot be sent
      */
-    private void sendWorldTo(Connection connection) throws IOException {
+    private void sendWorldTo(ConnectionToClient connection) throws IOException {
         if (isGameStarted()) {
-            connection.sendObject(new ResyncWorldCommandToClient(serverGameModel.getWorld()));
+            connection.send(new ResyncWorldCommandToClient(serverGameModel.getWorld()));
         } else {
             logger.debug("Ignored a world request before a game has started.");
         }

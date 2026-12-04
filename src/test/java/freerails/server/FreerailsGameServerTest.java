@@ -48,7 +48,8 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.server.persistence.ScenarioSource;
 import freerails.util.net.Connection;
 import freerails.model.economy.EconomyConstants;
-import freerails.network.LogOnCredentials;
+import freerails.network.ConnectionToClient;
+import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.NetworkLimits;
 import junit.framework.TestCase;
@@ -93,19 +94,19 @@ public class FreerailsGameServerTest extends TestCase {
         LogOnResponse response;
 
         // Test 1
-        LogOnCredentials request1 = new LogOnCredentials("Name", "password");
+        LogOnRequest request1 = new LogOnRequest("Name", "password");
         response = server.logon(request1);
         assertTrue("Simple case, should go through.", response.success());
         assertEquals("1st logon is player 0", 0, response.id());
 
         // Test 2
-        LogOnCredentials request2 = new LogOnCredentials("Name2", "password2");
+        LogOnRequest request2 = new LogOnRequest("Name2", "password2");
         response = server.logon(request2);
         assertTrue("Simple case, should go through.", response.success());
         assertEquals("2nd logon is player 1", 1, response.id());
 
         // Test 3: When player is already logged on.
-        LogOnCredentials request3 = new LogOnCredentials("Name", "password");
+        LogOnRequest request3 = new LogOnRequest("Name", "password");
         response = server.logon(request3);
         assertFalse("Player is already logged on.", response.success());
 
@@ -113,7 +114,7 @@ public class FreerailsGameServerTest extends TestCase {
         server.setServerGameModel(new TrackingServerGameModel());
         server.newGame(new ClasspathScenarioSource().getAvailableScenarioNames()[0]);
 
-        LogOnCredentials request4 = new LogOnCredentials("Name4", "password4");
+        LogOnRequest request4 = new LogOnRequest("Name4", "password4");
         response = server.logon(request4);
         assertFalse("New logons are not allowed.", response.success());
 
@@ -132,7 +133,7 @@ public class FreerailsGameServerTest extends TestCase {
          */
         server.logoff(0);
 
-        LogOnCredentials request6 = new LogOnCredentials("Name", "batman");
+        LogOnRequest request6 = new LogOnRequest("Name", "batman");
         response = server.logon(request6);
         assertFalse("Player 0 has logged off, but the password is wrong.", response.success());
     }
@@ -141,9 +142,9 @@ public class FreerailsGameServerTest extends TestCase {
      * Tests that loading a game restores the saved players and their passwords.
      * @throws Exception if loading the game fails.
      */
-    public void testLoadGameRestoresSavedCredentials() throws Exception {
-        LogOnCredentials first = new LogOnCredentials("Name", "password");
-        LogOnCredentials second = new LogOnCredentials("Name2", "password2");
+    public void testLoadGameRestoresSavedAccounts() throws Exception {
+        LogOnRequest first = new LogOnRequest("Name", "password");
+        LogOnRequest second = new LogOnRequest("Name2", "password2");
         server.setServerGameModel(new TrackingServerGameModel());
         assertTrue(server.logon(first).success());
         assertTrue(server.logon(second).success());
@@ -153,7 +154,7 @@ public class FreerailsGameServerTest extends TestCase {
         FreerailsGameServer otherServer = new FreerailsGameServer(new ClasspathScenarioSource(), saveGamesManager);
         TrackingServerGameModel otherModel = new TrackingServerGameModel();
         otherServer.setServerGameModel(otherModel);
-        assertTrue(otherServer.logon(new LogOnCredentials("Other", "other")).success());
+        assertTrue(otherServer.logon(new LogOnRequest("Other", "other")).success());
         otherServer.loadGame("game.sav");
 
         assertEquals(2, otherModel.getWorld().getPlayers().size());
@@ -161,8 +162,8 @@ public class FreerailsGameServerTest extends TestCase {
         LogOnResponse response = otherServer.logon(second);
         assertTrue(response.success());
         assertEquals(1, response.id());
-        assertFalse("Wrong password.", otherServer.logon(new LogOnCredentials("Name", "wrong")).success());
-        assertFalse("New players are not allowed.", otherServer.logon(new LogOnCredentials("New", "new")).success());
+        assertFalse("Wrong password.", otherServer.logon(new LogOnRequest("Name", "wrong")).success());
+        assertFalse("New players are not allowed.", otherServer.logon(new LogOnRequest("New", "new")).success());
     }
 
     /**
@@ -171,8 +172,8 @@ public class FreerailsGameServerTest extends TestCase {
      * @throws Exception if loading the game fails.
      */
     public void testLoadGameRemapsLoggedOnPlayers() throws Exception {
-        LogOnCredentials first = new LogOnCredentials("Name", "password");
-        LogOnCredentials second = new LogOnCredentials("Name2", "password2");
+        LogOnRequest first = new LogOnRequest("Name", "password");
+        LogOnRequest second = new LogOnRequest("Name2", "password2");
         server.setServerGameModel(new TrackingServerGameModel());
         assertTrue(server.logon(first).success());
         assertTrue(server.logon(second).success());
@@ -182,7 +183,7 @@ public class FreerailsGameServerTest extends TestCase {
         FreerailsGameServer otherServer = new FreerailsGameServer(new ClasspathScenarioSource(), saveGamesManager);
         otherServer.setServerGameModel(new TrackingServerGameModel());
         assertEquals(0, otherServer.logon(second).id());
-        assertEquals(1, otherServer.logon(new LogOnCredentials("Other", "other")).id());
+        assertEquals(1, otherServer.logon(new LogOnRequest("Other", "other")).id());
         otherServer.loadGame("game.sav");
 
         assertEquals(List.of("Name2"), Arrays.asList(otherServer.getConnectedPlayerNames()));
@@ -197,22 +198,90 @@ public class FreerailsGameServerTest extends TestCase {
     }
 
     /**
+     * Tests that a client that connects but does not log on does not hold up the server, and that
+     * its log-on fails when it disconnects.
+     * @throws Exception if the connection test fails.
+     */
+    public void testSilentClientDoesNotBlockTheServer() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newFixedThreadPool(2);
+            Future<ConnectionToClient> accepted = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
+            Connection silentClient = Connection.make(new InetSocketAddress(
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
+            ConnectionToClient serverSide = accepted.get(2, TimeUnit.SECONDS);
+            try {
+                Future<?> logOn = executor.submit(() -> server.addConnection(serverSide));
+
+                // The server keeps running while it waits for the log-on.
+                Future<?> update = executor.submit(server::update);
+                update.get(2, TimeUnit.SECONDS);
+                assertFalse("The log-on is still waiting.", logOn.isDone());
+
+                silentClient.close();
+                logOn.get(5, TimeUnit.SECONDS);
+                assertFalse(serverSide.isOpen());
+                assertEquals(0, server.getConnectedPlayerNames().length);
+            } finally {
+                silentClient.close();
+                serverSide.close();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Tests that a client that sends something else than a log-on request first is disconnected,
+     * and that other clients can still log on.
+     * @throws Exception if the connection test fails.
+     */
+    public void testWrongFirstMessageOnlyClosesThatConnection() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Connection[] clients = new Connection[2];
+            ConnectionToClient[] serverSides = new ConnectionToClient[2];
+            try {
+                for (int i = 0; i < 2; i++) {
+                    Future<ConnectionToClient> serverSide = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
+                    clients[i] = Connection.make(new InetSocketAddress(
+                            InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
+                    serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
+                }
+
+                clients[0].sendObject(new RefreshGameListsCommandToServer());
+                server.addConnection(serverSides[0]);
+                assertFalse(serverSides[0].isOpen());
+
+                clients[1].sendObject(new LogOnRequest("Name", "password"));
+                server.addConnection(serverSides[1]);
+                assertTrue(((LogOnResponse) clients[1].receiveObject()).success());
+                assertEquals(List.of("Name"), Arrays.asList(server.getConnectedPlayerNames()));
+            } finally {
+                for (int i = 0; i < 2; i++) {
+                    if (clients[i] != null) clients[i].close();
+                    if (serverSides[i] != null) serverSides[i].close();
+                }
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
      * Tests that a disconnected client is removed and not processed repeatedly.
      * @throws Exception if the connection test fails.
      */
     public void testDisconnectedClientIsRemovedAfterUpdate() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
-            Future<Connection> serverConnectionFuture = executor.submit(() ->
-                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
+            Future<ConnectionToClient> serverConnectionFuture = executor.submit(() ->
+                    ConnectionToClient.accept(listener.accept()));
             Connection clientConnection = Connection.make(new InetSocketAddress(
                     InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
-            Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
+            ConnectionToClient serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
             AtomicInteger connectionChangeEvents = new AtomicInteger();
             server.addPropertyChangeListener(event -> connectionChangeEvents.incrementAndGet());
 
             try {
-                clientConnection.sendObject(new LogOnCredentials("Name", "password"));
+                clientConnection.sendObject(new LogOnRequest("Name", "password"));
                 server.addConnection(serverConnection);
                 connectionChangeEvents.set(0);
 
@@ -247,14 +316,14 @@ public class FreerailsGameServerTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Connection[] clients = new Connection[2];
-            Connection[] serverSides = new Connection[2];
+            ConnectionToClient[] serverSides = new ConnectionToClient[2];
             try {
                 for (int i = 0; i < 2; i++) {
-                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
+                    Future<ConnectionToClient> serverSide = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
                     clients[i] = Connection.make(new InetSocketAddress(
                             InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                     serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
-                    clients[i].sendObject(new LogOnCredentials("Name" + i, "password" + i));
+                    clients[i].sendObject(new LogOnRequest("Name" + i, "password" + i));
                     server.addConnection(serverSides[i]);
                 }
                 TrackingServerGameModel gameModel = new TrackingServerGameModel();
@@ -322,14 +391,14 @@ public class FreerailsGameServerTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Connection[] clients = new Connection[2];
-            Connection[] serverSides = new Connection[2];
+            ConnectionToClient[] serverSides = new ConnectionToClient[2];
             try {
                 for (int i = 0; i < 2; i++) {
-                    Future<Connection> serverSide = executor.submit(() -> Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
+                    Future<ConnectionToClient> serverSide = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
                     clients[i] = Connection.make(new InetSocketAddress(
                             InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                     serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
-                    clients[i].sendObject(new LogOnCredentials("Name" + i, "password" + i));
+                    clients[i].sendObject(new LogOnRequest("Name" + i, "password" + i));
                     server.addConnection(serverSides[i]);
                 }
                 TrackingServerGameModel gameModel = new TrackingServerGameModel();
@@ -369,13 +438,13 @@ public class FreerailsGameServerTest extends TestCase {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Connection client = null;
-            Connection serverSide = null;
+            ConnectionToClient serverSide = null;
             try {
-                Future<Connection> accepted = executor.submit(() -> Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
+                Future<ConnectionToClient> accepted = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
                 client = Connection.make(new InetSocketAddress(
                         InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                 serverSide = accepted.get(2, TimeUnit.SECONDS);
-                client.sendObject(new LogOnCredentials("Name", "password"));
+                client.sendObject(new LogOnRequest("Name", "password"));
                 server.addConnection(serverSide);
                 server.setServerGameModel(new TrackingServerGameModel());
 

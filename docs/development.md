@@ -58,12 +58,15 @@ infrastructure:
   transferring, storing, or presenting.
 - `freerails.move` represents player actions as moves that can be checked and
   applied to the world, and the move generators that produce them.
-- `freerails.network` contains the client/server protocol: log-on types, the
+- `freerails.network` contains the client/server protocol: the log-on types, the
+  two kinds of connection (`ConnectionToServer` and `ConnectionToClient`), the
   messages in `network.message`, and `NetworkLimits`, the deserialization filter
-  for the messages that client and server exchange over a `util.net.Connection`.
+  and log-on timeout for the messages that client and server exchange over a
+  `util.net.Connection`.
 - `freerails.server` processes game actions, maintains the authoritative game
   state, and owns game-start orchestration. What it needs from storage is defined
-  in `server.persistence`: `ScenarioSource`, `SaveGamesManager`, and `SavedGame`.
+  in `server.persistence`: `ScenarioSource`, `SaveGamesManager`, `SavedGame`, and
+  the `PlayerAccount`s it contains.
 - `freerails.io` contains JSON serialization and resource loading, and the
   implementations of `server.persistence` (`io.scenario`, `io.savegame`).
 - `freerails.client` coordinates the desktop application: the launcher, the
@@ -300,18 +303,34 @@ from a client fails, such as loading or saving a game, the server logs the
 failure and shows the reason to that client's player with a
 `ShowMessageCommandToClient`; a failed command does not stop the server.
 
+A connection starts with the log-on: the client sends a `LogOnRequest`, and the
+server answers with a `LogOnResponse`. The server waits for the request without
+holding its lock, so a client that connects but does not log on cannot hold up
+the game or other clients, and `Start` hands each accepted socket to the server
+on its own virtual thread. Each side waits at most `NetworkLimits.LOG_ON_TIMEOUT`
+for the other's part. A log-on that times out, or a client that sends anything
+else first, only closes that one connection. The server keeps a `PlayerAccount`
+for each player who has logged on; the accounts are saved with the game.
+
+The two sides hold different kinds of connection: the client a
+`ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a
+`util.net.Connection`, apply `NetworkLimits.MESSAGE_FILTER`, carry out the
+log-on, and afterwards only send messages of their own direction and only
+return received messages of the other.
+
 After log-on, everything client and server exchange is a message of
 `network.message`: a client sends only `MessageToServer`s and the server only
 `MessageToClient`s. Both interfaces are sealed, and the messages are plain
 records without behavior: commands do not execute themselves. Each side handles
 what it receives in one exhaustive `switch` (`FreerailsGameServer.handle`,
-`FreerailsClient.handle`), so a new kind of message does not compile until both
-sides handle it. Moves travel wrapped: `MoveToServer` and `MoveGeneratorToServer`
-from a client, `MoveToClient` from the server, which answers each move and move
-generator of a client with a `MoveReplyToClient`. A received object that is not a
-message of its direction is logged and ignored. Records run their canonical
-constructor when they are deserialized, so the checks in those constructors also
-apply to every message received over the network.
+`FreerailsClient.processMessage`), so a new kind of message does not compile
+until both sides handle it. Moves travel wrapped: `MoveToServer` and
+`MoveGeneratorToServer` from a client, `MoveToClient` from the server, which
+answers each move and move generator of a client with a `MoveReplyToClient`. A
+received object that is not a message of its direction is logged and dropped by
+the connection. Records run their canonical constructor when they are
+deserialized, so the checks in those constructors also apply to every message
+received over the network.
 
 A `Connection` sends each message, move or command, as its own block: its
 length, then the message serialized by its own object stream. The receiver
@@ -368,7 +387,7 @@ the logged warnings of a game session to see how often such moves occur.
 
 The default on-disk save-game manager lists, loads, and writes `.sav` files in
 the user's `FreeRails User Data` folder. A save-game file contains a `SavedGame`: the
-world and the players' log-on credentials. The server game model itself is not saved.
+world and the players' accounts (`PlayerAccount`). The server game model itself is not saved.
 
 ### Savegame compatibility
 

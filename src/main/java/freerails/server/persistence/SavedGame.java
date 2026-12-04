@@ -19,7 +19,6 @@
 package freerails.server.persistence;
 
 import freerails.model.world.World;
-import freerails.network.LogOnCredentials;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -27,31 +26,31 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The content of a save-game file: the game world and the log-on credentials of its players.
+ * The content of a save-game file: the game world and the accounts of its players.
  *
  * @param world the game world
- * @param credentials the credentials of the players, where the list index is the player id
+ * @param accounts the accounts of the players, where the list index is the player id
  */
-public record SavedGame(World world, List<LogOnCredentials> credentials) implements Serializable {
+public record SavedGame(World world, List<PlayerAccount> accounts) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Validates that there is exactly one credential per player and that the usernames match the player names.
+     * Validates that there is exactly one account per player and that the usernames match the player names.
      */
     public SavedGame {
         Objects.requireNonNull(world, "world");
-        credentials = List.copyOf(Objects.requireNonNull(credentials, "credentials"));
-        if (credentials.size() != world.getPlayers().size()) {
+        accounts = List.copyOf(Objects.requireNonNull(accounts, "accounts"));
+        if (accounts.size() != world.getPlayers().size()) {
             throw new IllegalArgumentException("Expected " + world.getPlayers().size()
-                    + " credentials but got " + credentials.size());
+                    + " accounts but got " + accounts.size());
         }
-        for (int i = 0; i < credentials.size(); i++) {
+        for (int i = 0; i < accounts.size(); i++) {
             String playerName = world.getPlayer(i).getName();
-            String username = credentials.get(i).username();
+            String username = accounts.get(i).username();
             if (!playerName.equals(username)) {
-                throw new IllegalArgumentException("Credentials " + i + " are for " + username
+                throw new IllegalArgumentException("Account " + i + " is for " + username
                         + " but the player is " + playerName);
             }
         }

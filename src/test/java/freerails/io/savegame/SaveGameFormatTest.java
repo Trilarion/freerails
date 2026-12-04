@@ -31,7 +31,7 @@ import freerails.model.player.Player;
 import freerails.model.simulation.Time;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
-import freerails.network.LogOnCredentials;
+import freerails.server.persistence.PlayerAccount;
 import freerails.server.persistence.SavedGame;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
@@ -107,7 +107,7 @@ public class SaveGameFormatTest extends TestCase {
         Set<Class<?>> classes = saveGameClasses();
         assertTrue(classes.contains(SavedGame.class));
         assertTrue(classes.contains(World.class));
-        assertTrue(classes.contains(LogOnCredentials.class));
+        assertTrue(classes.contains(PlayerAccount.class));
         assertTrue(classes.contains(Train.class));
         assertTrue(classes.contains(Transaction.class));
     }
@@ -244,7 +244,7 @@ public class SaveGameFormatTest extends TestCase {
                 new PathOnTiles(IntPoint2D.ZERO, List.of(TileTransition.EAST, TileTransition.EAST)),
                 24, 20, TrainState.READY));
         world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(10), Time.ZERO));
-        return new SavedGame(world, List.of(new LogOnCredentials(player.getName(), "secret")));
+        return new SavedGame(world, List.of(new PlayerAccount(player.getName(), "secret")));
     }
 
     /**

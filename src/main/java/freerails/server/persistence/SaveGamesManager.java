@@ -36,7 +36,7 @@ public interface SaveGamesManager {
      * Writes a saved game to a named save-game file.
      *
      * @param path the path of the save-game file
-     * @param savedGame the world and player credentials to save
+     * @param savedGame the world and player accounts to save
      * @throws IOException if the operation cannot complete because of an input/output error
      */
     void saveGame(String path, SavedGame savedGame) throws IOException;
@@ -45,7 +45,7 @@ public interface SaveGamesManager {
      * Loads a saved game from a save-game file.
      *
      * @param path the path of the save-game file
-     * @return the loaded world and player credentials
+     * @return the loaded world and player accounts
      * @throws IOException if the operation cannot complete because of an input/output error
      */
     SavedGame loadGame(String path) throws IOException;

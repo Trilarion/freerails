@@ -26,12 +26,10 @@ import freerails.network.message.*;
 import freerails.client.receiver.MoveChainFork;
 import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.world.World;
-import freerails.util.net.Connection;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.io.IOException;
-import java.io.Serializable;
 import java.net.InetSocketAddress;
 import java.util.List;
 
@@ -42,7 +40,7 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
 
     private static final TaggedLogger logger = Logger.tag("FreerailsClient");
     private final MoveChainFork moveChainFork = new MoveChainFork();
-    protected Connection connectionToServer;
+    private ConnectionToServer connectionToServer;
     private World world;
     private List<String> scenarioNames = List.of();
     private List<String> savedGameNames = List.of();
@@ -66,27 +64,42 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
     }
 
     /**
-     * Connects this client to a remote server.
+     * Connects this client to a server and logs on. A server that does not answer the log-on
+     * within {@link NetworkLimits#LOG_ON_TIMEOUT} counts as a failed log-on.
+     *
+     * @param address the server's host name or address
+     * @param port the server's port
+     * @param username the player's name
+     * @param password the player's password
+     * @return the server's answer, or a failure that says why the log-on did not happen
      */
     public final LogOnResponse connect(String address, int port, String username, String password) {
         logger.debug("Connect to remote server.  " + address + ':' + port);
 
         try {
-            connectionToServer = Connection.make(new InetSocketAddress(address, port), NetworkLimits.MESSAGE_FILTER);
+            connectionToServer = ConnectionToServer.connect(new InetSocketAddress(address, port));
             readerFailureReported = false;
         } catch (IOException e) {
-            return LogOnResponse.failure(e.getMessage());
+            return LogOnResponse.failure(reason(e, "Could not connect to the server."));
         }
 
         try {
-            Serializable request = new LogOnCredentials(username, password);
-            connectionToServer.sendObject(request);
-
-            return (LogOnResponse) connectionToServer.receiveObject();
-        } catch (Exception e) {
+            return connectionToServer.logOn(new LogOnRequest(username, password));
+        } catch (IOException | RuntimeException e) {
             connectionToServer.close();
-            return LogOnResponse.failure(e.getMessage());
+            return LogOnResponse.failure(reason(e, "Could not log on to the server."));
         }
+    }
+
+    /**
+     * Returns the message of an exception, or a default text if it has none.
+     *
+     * @param e the exception
+     * @param fallback the text to use if the exception has no message
+     * @return the reason
+     */
+    private static String reason(Exception e, String fallback) {
+        return e.getMessage() == null || e.getMessage().isBlank() ? fallback : e.getMessage();
     }
 
     /**
@@ -212,11 +225,11 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
     }
 
     /**
-     * Reads the next object received from the server.
-     * @return the received object
+     * Waits for the next message from the server.
+     * @return the next message
      */
-    public final Serializable read() {
-        return connectionToServer.receiveObject();
+    public final MessageToClient read() {
+        return connectionToServer.awaitMessage();
     }
 
     /**
@@ -227,7 +240,7 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
      */
     private void send(MessageToServer message) {
         try {
-            connectionToServer.sendObject(message);
+            connectionToServer.send(message);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -238,9 +251,7 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
      */
     public final void update() {
         try {
-            List<Serializable> messages = connectionToServer.getReceivedObjects();
-
-            for (Serializable message : messages) {
+            for (MessageToClient message : connectionToServer.receivedMessages()) {
                 processMessage(message);
             }
 
@@ -266,7 +277,7 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
     final void requestWorldIfOutOfSync() throws IOException {
         if (movePrecommitter != null && movePrecommitter.isOutOfSync() && !worldRequested) {
             logger.info("The local world is out of sync with the server's; requesting the server's world.");
-            connectionToServer.sendObject(new RequestWorldCommandToServer());
+            connectionToServer.send(new RequestWorldCommandToServer());
             worldRequested = true;
         }
     }
@@ -288,25 +299,11 @@ public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandRe
     }
 
     /**
-     * Processes a message received from the server. Called by update(). Anything that is not a
-     * {@link MessageToClient} is not part of the protocol and is ignored.
-     *
-     * @param received the received message
-     */
-    public final void processMessage(Serializable received) {
-        if (received instanceof MessageToClient message) {
-            handle(message);
-        } else {
-            logger.warn("Ignored a message from the server that is not part of the protocol: " + received);
-        }
-    }
-
-    /**
-     * Handles one message from the server.
+     * Handles one message received from the server. Called by update().
      *
      * @param message the message
      */
-    private void handle(MessageToClient message) {
+    public final void processMessage(MessageToClient message) {
         switch (message) {
             case MoveToClient(Move move) -> {
                 movePrecommitter.fromServer(move);

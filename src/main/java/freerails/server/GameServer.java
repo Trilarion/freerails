@@ -18,7 +18,7 @@
 
 package freerails.server;
 
-import freerails.util.net.Connection;
+import freerails.network.ConnectionToClient;
 
 /**
  * Defines a server that can accept connections to clients.
@@ -26,11 +26,13 @@ import freerails.util.net.Connection;
 public interface GameServer {
 
     /**
-     * Adds a client connection to the server.
+     * Adds a client connection to the server. The client must log on first; until it does, or
+     * if it fails to, the server is not held up. The method returns once the log-on is done or
+     * has failed.
      *
      * @param connection the client connection to add to the server
      */
-    void addConnection(Connection connection);
+    void addConnection(ConnectionToClient connection);
 
     /**
      * Returns the number of open client connections.

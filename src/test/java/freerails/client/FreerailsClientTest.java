@@ -24,6 +24,7 @@ import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
 import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.LogOnResponse;
+import freerails.network.message.MessageToClient;
 import freerails.network.message.ShowMessageCommandToClient;
 import freerails.network.message.SetGameListsCommandToClient;
 import freerails.network.message.SetWorldCommandToClient;
@@ -104,7 +105,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         server.newGame(new ClasspathScenarioSource().getAvailableScenarioNames()[0]);
         World serverWorld = serverGameModel.getWorld();
 
-        Serializable message = client.read();
+        MessageToClient message = client.read();
         assertTrue(message instanceof SetWorldCommandToClient);
         client.processMessage(message);
 
@@ -178,10 +179,9 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
     }
 
     /**
-     * Tests that a message command from the server is shown to the player, and that a message that
-     * is not part of the protocol is ignored.
+     * Tests that a message command from the server is shown to the player.
      */
-    public void testShowsMessagesAndIgnoresUnknownMessages() {
+    public void testShowsMessages() {
         List<String> shown = new ArrayList<>();
         FreerailsClient client = new FreerailsClient() {
             @Override
@@ -191,7 +191,6 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
         };
 
         client.processMessage(new ShowMessageCommandToClient("Not built"));
-        client.processMessage("not a message");
 
         assertEquals(List.of("Not built"), shown);
     }
@@ -224,7 +223,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
      * @param expectedPlayerNames the expected player names to use in the test.
      */
     private void assertConnectClientsEquals(FreerailsClient client, List<String> expectedPlayerNames) {
-        Serializable message = client.read();
+        MessageToClient message = client.read();
         client.processMessage(message);
 
         assertEquals(expectedPlayerNames, client.getConnectedPlayerNames());
@@ -236,7 +235,7 @@ public class FreerailsClientTest extends AbstractFreerailsServerTestCase {
      */
     private void assertMapsAndSaveGamesReceived(FreerailsClient client) {
         // The server sends both lists in one command.
-        Serializable message = client.read();
+        MessageToClient message = client.read();
         assertTrue(message instanceof SetGameListsCommandToClient);
         client.processMessage(message);
 

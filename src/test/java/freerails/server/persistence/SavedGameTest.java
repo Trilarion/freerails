@@ -19,7 +19,7 @@
 package freerails.server.persistence;
 
 import freerails.model.world.World;
-import freerails.network.LogOnCredentials;
+
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
 import junit.framework.TestCase;
@@ -31,18 +31,18 @@ import java.util.List;
  */
 public class SavedGameTest extends TestCase {
 
-    /** Tests that matching credentials are accepted. */
-    public void testAcceptsOneCredentialPerPlayer() {
+    /** Tests that matching accounts are accepted. */
+    public void testAcceptsOneAccountPerPlayer() {
         World world = worldWithTestPlayer();
-        LogOnCredentials credentials = new LogOnCredentials(WorldGenerator.TEST_PLAYER.getName(), "secret");
+        PlayerAccount account = new PlayerAccount(WorldGenerator.TEST_PLAYER.getName(), "secret");
 
-        SavedGame savedGame = new SavedGame(world, List.of(credentials));
+        SavedGame savedGame = new SavedGame(world, List.of(account));
 
-        assertEquals(List.of(credentials), savedGame.credentials());
+        assertEquals(List.of(account), savedGame.accounts());
     }
 
-    /** Tests that the number of credentials must match the number of players. */
-    public void testRejectsCredentialCountMismatch() {
+    /** Tests that the number of accounts must match the number of players. */
+    public void testRejectsAccountCountMismatch() {
         World world = worldWithTestPlayer();
 
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new SavedGame(world, List.of()));
@@ -51,9 +51,9 @@ public class SavedGameTest extends TestCase {
     /** Tests that each username must match the name of the player with the same id. */
     public void testRejectsUsernameMismatch() {
         World world = worldWithTestPlayer();
-        List<LogOnCredentials> credentials = List.of(new LogOnCredentials("someone else", "secret"));
+        List<PlayerAccount> accounts = List.of(new PlayerAccount("someone else", "secret"));
 
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> new SavedGame(world, credentials));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> new SavedGame(world, accounts));
     }
 
     private static World worldWithTestPlayer() {

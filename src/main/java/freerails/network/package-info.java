@@ -17,11 +17,13 @@
  */
 
 /**
- * The protocol between client and server: the log-on request and response
- * ({@link freerails.network.LogOnCredentials}, {@link freerails.network.LogOnResponse}),
- * and the limits for received messages ({@link freerails.network.NetworkLimits}).
- * Everything client and server exchange after log-on is in {@link freerails.network.message}; game
- * actions are {@link freerails.move.Move}s and {@link freerails.move.MoveGenerator}s.
+ * The protocol between client and server: the two kinds of connection
+ * ({@link freerails.network.ConnectionToServer} on the client, one
+ * {@link freerails.network.ConnectionToClient} per client on the server), the log-on request and
+ * response ({@link freerails.network.LogOnRequest}, {@link freerails.network.LogOnResponse}),
+ * and the limits for received messages and the log-on ({@link freerails.network.NetworkLimits}).
+ * Everything client and server exchange after log-on is in {@link freerails.network.message};
+ * game actions are {@link freerails.move.Move}s and {@link freerails.move.MoveGenerator}s.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
