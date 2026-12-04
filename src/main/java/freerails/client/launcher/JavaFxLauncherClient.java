@@ -263,7 +263,7 @@ public final class JavaFxLauncherClient extends FreerailsClient {
      * @param message the text to show
      */
     @Override
-    public void showMessage(String message) {
+    protected void showMessage(String message) {
         JavaFxGameplayWindow window = gameplayWindow;
         if (window != null) {
             window.showTransientMessage(message, Duration.seconds(8));
@@ -359,7 +359,7 @@ public final class JavaFxLauncherClient extends FreerailsClient {
      * @param savedGameNames the names of the saved games available on the server
      */
     @Override
-    public void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
+    protected void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
         super.setGameLists(scenarioNames, savedGameNames);
         properties.setProperty(ModelRootProperty.SCENARIOS_LIST, getScenarioNames());
         properties.setProperty(ModelRootProperty.SAVED_GAMES_LIST, getSavedGameNames());

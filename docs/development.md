@@ -59,7 +59,7 @@ infrastructure:
 - `freerails.move` represents player actions as moves that can be checked and
   applied to the world, and the move generators that produce them.
 - `freerails.network` contains the client/server protocol: log-on types, the
-  commands in `network.command`, and `NetworkLimits`, the deserialization filter
+  messages in `network.message`, and `NetworkLimits`, the deserialization filter
   for the messages that client and server exchange over a `util.net.Connection`.
 - `freerails.server` processes game actions, maintains the authoritative game
   state, and owns game-start orchestration. What it needs from storage is defined
@@ -158,8 +158,9 @@ packages listed for it:
   `move.map`.
 
 How client and server exchange moves is not part of `move`: the client's pre-commitment
-(`MovePrecommitter`) and `MoveExecutor` are in `client`, and the server's answer to a move
-generator (`MoveGeneratorReply`) is in `network`.
+(`MovePrecommitter`) and `MoveExecutor` are in `client`, and the messages that carry moves,
+move generators, and the server's answers to them (`MoveReplyToClient`) are in
+`network.message`.
 
 JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
 `freerails.client`. No other package may use them, not even for simple value types such
@@ -298,6 +299,19 @@ which must bypass move pre-commitment. Commands get no reply. When a command
 from a client fails, such as loading or saving a game, the server logs the
 failure and shows the reason to that client's player with a
 `ShowMessageCommandToClient`; a failed command does not stop the server.
+
+After log-on, everything client and server exchange is a message of
+`network.message`: a client sends only `MessageToServer`s and the server only
+`MessageToClient`s. Both interfaces are sealed, and the messages are plain
+records without behavior: commands do not execute themselves. Each side handles
+what it receives in one exhaustive `switch` (`FreerailsGameServer.handle`,
+`FreerailsClient.handle`), so a new kind of message does not compile until both
+sides handle it. Moves travel wrapped: `MoveToServer` and `MoveGeneratorToServer`
+from a client, `MoveToClient` from the server, which answers each move and move
+generator of a client with a `MoveReplyToClient`. A received object that is not a
+message of its direction is logged and ignored. Records run their canonical
+constructor when they are deserialized, so the checks in those constructors also
+apply to every message received over the network.
 
 A `Connection` sends each message, move or command, as its own block: its
 length, then the message serialized by its own object stream. The receiver

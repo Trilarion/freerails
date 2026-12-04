@@ -16,15 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
-
-import java.io.Serializable;
+package freerails.network.message;
 
 /**
- * Defines a command sent from the server to the client.
+ * A command sent from the server to a client.
  *
  * <p>Commands control the session, for example updating the lists of connected
- * clients, scenarios, and saved games, or replacing the client's whole world.
+ * players, scenarios, and saved games, or replacing the client's whole world.
  * They are deliberately not moves: a {@link freerails.move.Move} is a checked
  * change to an existing world that clients can pre-commit, whereas a
  * command may act on state outside the world or replace the world itself.
@@ -33,12 +31,7 @@ import java.io.Serializable;
  *
  * @see CommandToServer
  */
-public interface CommandToClient extends Serializable {
-    /**
-     * Executes this command on a client.
-     *
-     * @param client client receiving the command
-     */
-    void execute(ClientCommandTarget client);
-
+public sealed interface CommandToClient extends MessageToClient
+        permits SetWorldCommandToClient, ResyncWorldCommandToClient, SetGameListsCommandToClient,
+        SetConnectedPlayersCommandToClient, ShowMessageCommandToClient {
 }

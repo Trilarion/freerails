@@ -16,20 +16,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
-package freerails.network.command;
+package freerails.network.message;
+
+import java.io.Serializable;
 
 /**
- * Defines a method that accepts a command to be sent to the server.
+ * A message that a client sends to the server after it logged on.
+ *
+ * <p>The server handles every kind of message in one exhaustive {@code switch} and ignores
+ * anything else it receives. Game actions travel as {@link MoveToServer} and
+ * {@link MoveGeneratorToServer}; everything else is a {@link CommandToServer}.
+ *
+ * @see MessageToClient
  */
-public interface ServerCommandReceiver {
-
-    /**
-     * Queues or transmits a command for execution by the server.
-     *
-     * @param message command to send
-     */
-    void sendCommand(CommandToServer message);
+public sealed interface MessageToServer extends Serializable
+        permits CommandToServer, MoveToServer, MoveGeneratorToServer {
 }

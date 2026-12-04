@@ -30,18 +30,19 @@ import freerails.move.finance.AddTransactionMove;
 import freerails.move.MoveReceiver;
 import freerails.move.MoveStatus;
 import freerails.move.game.ChangeGameSpeedMove;
-import freerails.network.MoveGeneratorReply;
 import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
-import freerails.network.command.ClientCommandTarget;
-import freerails.network.command.CommandToClient;
-import freerails.network.command.NewGameCommandToServer;
-import freerails.network.command.RefreshGameListsCommandToServer;
-import freerails.network.command.ResyncWorldCommandToClient;
-import freerails.network.command.RequestWorldCommandToServer;
-import freerails.network.command.SetGameListsCommandToClient;
-import freerails.network.command.SetWorldCommandToClient;
-import freerails.network.command.ShowMessageCommandToClient;
+import freerails.network.message.MoveGeneratorToServer;
+import freerails.network.message.MoveReplyToClient;
+import freerails.network.message.MoveToServer;
+import freerails.network.message.CommandToClient;
+import freerails.network.message.NewGameCommandToServer;
+import freerails.network.message.RefreshGameListsCommandToServer;
+import freerails.network.message.ResyncWorldCommandToClient;
+import freerails.network.message.RequestWorldCommandToServer;
+import freerails.network.message.SetGameListsCommandToClient;
+import freerails.network.message.SetWorldCommandToClient;
+import freerails.network.message.ShowMessageCommandToClient;
 import freerails.model.simulation.Speed;
 import freerails.util.geometry.IntPoint2D;
 import freerails.server.persistence.ScenarioSource;
@@ -266,7 +267,7 @@ public class FreerailsGameServerTest extends TestCase {
                 Money otherBalance = world.getCurrentBalance(other);
 
                 // Player 0 claims to be player 1 when issuing a bond.
-                clients[0].sendObject(new IssueBondMoveGenerator(other));
+                clients[0].sendObject(new MoveGeneratorToServer(new IssueBondMoveGenerator(other)));
                 assertTrue(awaitStatus(clients[0]).isSuccess());
 
                 assertEquals(Money.add(senderBalance, EconomyConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
@@ -274,27 +275,34 @@ public class FreerailsGameServerTest extends TestCase {
 
                 // Moves only the server may make are rejected, including hand-made transactions.
                 int playerCount = world.getPlayers().size();
-                clients[0].sendObject(new AddPlayerMove(new Player(playerCount, "Intruder")));
+                clients[0].sendObject(new MoveToServer(new AddPlayerMove(new Player(playerCount, "Intruder"))));
                 assertFalse(awaitStatus(clients[0]).isSuccess());
                 assertEquals(playerCount, world.getPlayers().size());
                 Transaction gift = new Transaction(
                         TransactionCategory.MISC_INCOME, new Money(1000), world.getClock().getCurrentTime());
-                clients[0].sendObject(new AddTransactionMove(sender, gift));
+                clients[0].sendObject(new MoveToServer(new AddTransactionMove(sender, gift)));
                 assertFalse(awaitStatus(clients[0]).isSuccess());
                 assertEquals(Money.add(senderBalance, EconomyConstants.BOND_VALUE_ISSUE), world.getCurrentBalance(sender));
 
                 // A generator that fails on the server is refused instead of ending the server update.
-                clients[0].sendObject(new BuildStationMoveGenerator(new IntPoint2D(0, 0), 0, sender));
+                clients[0].sendObject(new MoveGeneratorToServer(new BuildStationMoveGenerator(new IntPoint2D(0, 0), 0, sender)));
                 assertFalse(awaitStatus(clients[0]).isSuccess());
 
                 // Only the host may change the game speed.
                 Speed speed = world.getSpeed();
                 Speed otherSpeed = speed == Speed.FAST ? Speed.SLOW : Speed.FAST;
-                clients[1].sendObject(new ChangeGameSpeedMove(sender, otherSpeed));
+                clients[1].sendObject(new MoveToServer(new ChangeGameSpeedMove(sender, otherSpeed)));
                 assertFalse(awaitStatus(clients[1]).isSuccess());
                 assertEquals(speed, world.getSpeed());
-                clients[0].sendObject(new ChangeGameSpeedMove(sender, otherSpeed));
+                clients[0].sendObject(new MoveToServer(new ChangeGameSpeedMove(sender, otherSpeed)));
                 assertTrue(awaitStatus(clients[0]).isSuccess());
+                assertEquals(otherSpeed, world.getSpeed());
+
+                // A move that is not wrapped in a message is not part of the protocol: the server
+                // neither applies nor answers it, so the next reply is the one to the generator.
+                clients[0].sendObject(new ChangeGameSpeedMove(sender, speed));
+                clients[0].sendObject(new MoveGeneratorToServer(new IssueBondMoveGenerator(sender)));
+                assertTrue(awaitMessage(clients[0], MoveReplyToClient.class).forGenerator());
                 assertEquals(otherSpeed, world.getSpeed());
             } finally {
                 for (int i = 0; i < 2; i++) {
@@ -423,15 +431,11 @@ public class FreerailsGameServerTest extends TestCase {
             server.update();
             for (Serializable message : client.getReceivedObjects()) {
                 if (commandType.isInstance(message)) {
-                    CommandToClient command = (CommandToClient) message;
-                    World[] received = new World[1];
-                    command.execute(new ClientCommandTarget() {
-                        @Override
-                        public void setWorld(World world) {
-                            received[0] = world;
-                        }
-                    });
-                    return received[0];
+                    return switch (message) {
+                        case SetWorldCommandToClient(World world) -> world;
+                        case ResyncWorldCommandToClient(World world) -> world;
+                        default -> throw new AssertionError(commandType.getSimpleName() + " carries no world.");
+                    };
                 }
             }
             Thread.sleep(10);
@@ -447,20 +451,7 @@ public class FreerailsGameServerTest extends TestCase {
      * @throws InterruptedException if interrupted while waiting
      */
     private MoveStatus awaitStatus(Connection client) throws InterruptedException {
-        long deadline = System.currentTimeMillis() + 5_000;
-        while (System.currentTimeMillis() < deadline) {
-            server.update();
-            for (Serializable message : client.getReceivedObjects()) {
-                if (message instanceof MoveStatus status) {
-                    return status;
-                }
-                if (message instanceof MoveGeneratorReply reply) {
-                    return reply.status();
-                }
-            }
-            Thread.sleep(10);
-        }
-        throw new AssertionError("No move status received.");
+        return awaitMessage(client, MoveReplyToClient.class).status();
     }
 
     /**

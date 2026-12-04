@@ -16,40 +16,36 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
 
-import java.io.IOException;
+import freerails.model.world.World;
+
 import java.io.Serial;
 import java.util.Objects;
 
 /**
- * A request to save the game.
+ * Sent from the server to the client when (i) a new game is started, (ii) a
+ * game is loaded, or (iii) the client connects to a game in progress.
  *
- * @param filename saved-game name or path understood by the server
+ * <p>No defensive copy of the world is made: messages reach clients only
+ * through a socket {@link freerails.util.net.Connection}, which serializes the
+ * world while the server holds its lock. The client therefore always receives
+ * its own independent copy of the world.
+ *
+ * @param world world to deliver to the client
  */
-public record SaveGameCommandToServer(String filename) implements CommandToServer {
+public record SetWorldCommandToClient(World world) implements CommandToClient {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates a request to save the current game under the given name.
+     * Creates the command.
      *
-     * @param filename saved-game name or path understood by the server
-     * @throws NullPointerException if the filename is null
+     * @param world world to deliver to the client
+     * @throws NullPointerException if the world is null
      */
-    public SaveGameCommandToServer {
-        Objects.requireNonNull(filename, "filename");
-    }
-
-    /**
-     * Asks the server to save the current game.
-     *
-     * @param server server that performs the save
-     * @throws IOException if the game cannot be written
-     */
-    @Override
-    public void execute(ServerCommandTarget server) throws IOException {
-        server.saveGame(filename);
+    public SetWorldCommandToClient {
+        Objects.requireNonNull(world, "world");
     }
 }

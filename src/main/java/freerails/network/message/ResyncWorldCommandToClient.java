@@ -16,28 +16,38 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
 
 import freerails.model.world.World;
+
+import java.io.Serial;
+import java.util.Objects;
 
 /**
  * Sent from the server to one client in answer to its {@link RequestWorldCommandToServer}: the
  * server's world of the game in progress, which replaces the client's own. Unlike
  * {@link SetWorldCommandToClient}, the world belongs to the game the client already shows, so the
- * client can keep its views. As there, the world reaches the client as its own copy, because
- * commands are serialized on their way.
+ * client can keep its views.
+ *
+ * <p>No defensive copy of the world is made: messages reach clients only
+ * through a socket {@link freerails.util.net.Connection}, which serializes the
+ * world while the server holds its lock. The client therefore always receives
+ * its own independent copy of the world.
  *
  * @param world the server's world
  */
 public record ResyncWorldCommandToClient(World world) implements CommandToClient {
 
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     /**
-     * Replaces the client's world with the server's.
+     * Creates the command.
      *
-     * @param client client receiving the world
+     * @param world the server's world
+     * @throws NullPointerException if the world is null
      */
-    @Override
-    public void execute(ClientCommandTarget client) {
-        client.resyncWorld(world);
+    public ResyncWorldCommandToClient {
+        Objects.requireNonNull(world, "world");
     }
 }

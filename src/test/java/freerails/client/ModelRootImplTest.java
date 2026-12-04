@@ -26,8 +26,9 @@ import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
-import freerails.network.command.CommandToServer;
-import freerails.network.command.ServerCommandReceiver;
+import freerails.network.message.CommandToServer;
+import freerails.network.message.RefreshGameListsCommandToServer;
+import freerails.network.message.ServerCommandReceiver;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -95,7 +96,7 @@ public class ModelRootImplTest extends TestCase {
         ServerCommandReceiver receiver = sent::add;
         ModelRootImpl modelRoot = new ModelRootImpl(
                 new ClientProperties(), world, player, new TestMoveReceiver(world), receiver, new MoveChainFork());
-        CommandToServer command = server -> { };
+        CommandToServer command = new RefreshGameListsCommandToServer();
 
         modelRoot.sendCommand(command);
 

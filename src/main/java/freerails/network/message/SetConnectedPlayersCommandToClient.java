@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
 
 import java.io.Serial;
 import java.util.List;
@@ -40,14 +40,5 @@ public record SetConnectedPlayersCommandToClient(List<String> playerNames) imple
     public SetConnectedPlayersCommandToClient {
         playerNames = List.copyOf(playerNames);
     }
-
-    /**
-     * Gives the list to the client.
-     *
-     * @param client client receiving the list
-     */
-    @Override
-    public void execute(ClientCommandTarget client) {
-        client.setConnectedPlayers(playerNames);
-    }
 }
+

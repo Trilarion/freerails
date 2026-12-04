@@ -16,40 +16,35 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
 
-import java.io.IOException;
+import freerails.move.Move;
+
 import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Request to load a game.
+ * A move that a client wants the server to apply. The server accepts only a
+ * {@link freerails.move.ClientMove}, acts for the player of the connection it arrived on, and
+ * answers with a {@link MoveReplyToClient}.
  *
- * @param filename saved-game name or path understood by the server
+ * <p>The move is typed as {@link Move} rather than {@code ClientMove} on purpose: a move the
+ * client may not send must still arrive, so that the server can refuse it with a reply.
+ *
+ * @param move the move
  */
-public record LoadGameCommandToServer(String filename) implements CommandToServer {
+public record MoveToServer(Move move) implements MessageToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates a request to load the named saved game.
+     * Creates the message.
      *
-     * @param filename saved-game name or path understood by the server
-     * @throws NullPointerException if the filename is null
+     * @param move the move
+     * @throws NullPointerException if the move is null
      */
-    public LoadGameCommandToServer {
-        Objects.requireNonNull(filename, "filename");
-    }
-
-    /**
-     * Asks the server to load the requested saved game.
-     *
-     * @param server server that performs the load
-     * @throws IOException if the saved game cannot be read
-     */
-    @Override
-    public void execute(ServerCommandTarget server) throws IOException {
-        server.loadGame(filename);
+    public MoveToServer {
+        Objects.requireNonNull(move, "move");
     }
 }

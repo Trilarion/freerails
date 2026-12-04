@@ -16,38 +16,31 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
+
+import freerails.move.Move;
 
 import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Request to start a new game from a scenario.
+ * A move that the server applied to its world: one of its own, such as time passing, or one that
+ * another client sent.
  *
- * @param scenarioName scenario name understood by the server
+ * @param move the move
  */
-public record NewGameCommandToServer(String scenarioName) implements CommandToServer {
+public record MoveToClient(Move move) implements MessageToClient {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates a request to start a game from the named scenario.
+     * Creates the message.
      *
-     * @param scenarioName scenario name understood by the server
-     * @throws NullPointerException if the scenario name is null
+     * @param move the move
+     * @throws NullPointerException if the move is null
      */
-    public NewGameCommandToServer {
-        Objects.requireNonNull(scenarioName, "scenarioName");
-    }
-
-    /**
-     * Asks the server to create a game from the requested scenario.
-     *
-     * @param server server that creates the game
-     */
-    @Override
-    public void execute(ServerCommandTarget server) {
-        server.newGame(scenarioName);
+    public MoveToClient {
+        Objects.requireNonNull(move, "move");
     }
 }

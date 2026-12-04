@@ -24,7 +24,7 @@ import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.MoveGenerator;
 import freerails.move.MoveStatus;
-import freerails.network.MoveGeneratorReply;
+import freerails.network.message.MoveReplyToClient;
 import freerails.util.collections.Pair;
 import junit.framework.TestCase;
 import org.jetbrains.annotations.NotNull;
@@ -43,7 +43,7 @@ public class MovePrecommitterTest extends TestCase {
     public void testTryMoveStatusWithEmptyQueueDoesNotThrow() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
 
-        precommitter.fromServer(MoveGeneratorReply.OK);
+        precommitter.fromServer(MoveReplyToClient.forGenerator(MoveStatus.OK));
 
         assertTrue(precommitter.uncommitted().isEmpty());
         assertTrue(precommitter.precommitted().isEmpty());
@@ -55,7 +55,7 @@ public class MovePrecommitterTest extends TestCase {
     public void testStatusFailureWithoutQueuedMovesDoesNotThrow() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
 
-        precommitter.fromServer(MoveStatus.fail("rejected"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("rejected")));
 
         assertTrue(precommitter.uncommitted().isEmpty());
         assertTrue(precommitter.precommitted().isEmpty());
@@ -68,7 +68,7 @@ public class MovePrecommitterTest extends TestCase {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         precommitter.toServer(new TestMove(MoveStatus.OK));
 
-        precommitter.fromServer(MoveStatus.fail("rejected"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("rejected")));
 
         assertTrue(precommitter.precommitted().isEmpty());
     }
@@ -99,7 +99,7 @@ public class MovePrecommitterTest extends TestCase {
         CountingMove move = new CountingMove(true);
 
         precommitter.toServer(new TestMoveGenerator(move));
-        precommitter.fromServer(MoveGeneratorReply.OK);
+        precommitter.fromServer(MoveReplyToClient.forGenerator(MoveStatus.OK));
 
         assertEquals(1, move.applied);
         assertTrue(precommitter.uncommitted().isEmpty());
@@ -117,7 +117,7 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.toServer(failing);
         precommitter.toServer(later);
 
-        precommitter.fromServer(MoveStatus.fail("rejected"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("rejected")));
 
         assertEquals(0, failing.applied);
         assertEquals(1, later.applied);
@@ -136,7 +136,7 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.toServer(new TestMoveGenerator(move));
 
         move.applicable = true;
-        precommitter.fromServer(MoveGeneratorReply.OK);
+        precommitter.fromServer(MoveReplyToClient.forGenerator(MoveStatus.OK));
 
         assertEquals(1, move.applied);
         assertTrue(precommitter.uncommitted().isEmpty());
@@ -152,7 +152,7 @@ public class MovePrecommitterTest extends TestCase {
         CountingMove move = new CountingMove(false);
         precommitter.toServer(new TestMoveGenerator(move));
 
-        precommitter.fromServer(MoveGeneratorReply.OK);
+        precommitter.fromServer(MoveReplyToClient.forGenerator(MoveStatus.OK));
 
         assertEquals(0, move.applied);
         assertTrue(precommitter.uncommitted().isEmpty());
@@ -169,7 +169,7 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.toServer(new CountingMove(true));
         assertFalse(precommitter.isOutOfSync());
 
-        precommitter.fromServer(MoveStatus.fail("rejected"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("rejected")));
 
         assertTrue(precommitter.isOutOfSync());
     }
@@ -185,15 +185,15 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.toServer(new CountingMove(true));
         precommitter.toServer(new CountingMove(false));
 
-        precommitter.fromServer(MoveStatus.fail("too expensive"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("too expensive")));
         assertEquals(List.of("too expensive"), reasons);
 
-        precommitter.fromServer(MoveStatus.fail("blocked anyway"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("blocked anyway")));
         assertEquals("A blocked move is not reported.", List.of("too expensive"), reasons);
 
         MovePrecommitter next = precommitter.carryOverTo(null);
         next.toServer(new CountingMove(true));
-        next.fromServer(MoveStatus.fail("no money"));
+        next.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("no money")));
         assertEquals(List.of("too expensive", "no money"), reasons);
     }
 
@@ -205,7 +205,7 @@ public class MovePrecommitterTest extends TestCase {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         precommitter.toServer(new CountingMove(false));
 
-        precommitter.fromServer(MoveStatus.fail("rejected"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("rejected")));
 
         assertFalse(precommitter.isOutOfSync());
     }
@@ -225,7 +225,7 @@ public class MovePrecommitterTest extends TestCase {
         precommitter.toServer(generator);
         precommitter.toServer(blocked);
         precommitter.toServer(last);
-        precommitter.fromServer(MoveStatus.fail("rejected"));
+        precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("rejected")));
         assertTrue(precommitter.isOutOfSync());
 
         // On the server's world, the blocked move has become applicable.
@@ -243,9 +243,9 @@ public class MovePrecommitterTest extends TestCase {
         assertEquals(1, blocked.applied);
         assertEquals(1, last.applied);
 
-        next.fromServer(MoveGeneratorReply.OK);
-        next.fromServer(MoveStatus.OK);
-        next.fromServer(MoveStatus.OK);
+        next.fromServer(MoveReplyToClient.forGenerator(MoveStatus.OK));
+        next.fromServer(MoveReplyToClient.forMove(MoveStatus.OK));
+        next.fromServer(MoveReplyToClient.forMove(MoveStatus.OK));
 
         assertTrue(next.precommitted().isEmpty());
         assertTrue(next.uncommitted().isEmpty());

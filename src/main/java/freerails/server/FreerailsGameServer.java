@@ -29,7 +29,7 @@ import freerails.model.scenario.ScenarioData;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.world.World;
 import freerails.network.*;
-import freerails.network.command.*;
+import freerails.network.message.*;
 import freerails.server.persistence.SaveGamesManager;
 import freerails.server.persistence.SavedGame;
 import freerails.server.persistence.ScenarioSource;
@@ -44,6 +44,7 @@ import java.io.Serializable;
 import java.io.UncheckedIOException;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Function;
 
 /**
  * When executed by a thread, this class does the following: reads and executes
@@ -56,7 +57,7 @@ import java.util.concurrent.CountDownLatch;
  * {@link #logon(LogOnCredentials)}. All mutable state is guarded by this
  * server's monitor.
  */
-public class FreerailsGameServer implements ServerCommandTarget, GameServer, Runnable {
+public class FreerailsGameServer implements GameServer, Runnable {
 
     private static final TaggedLogger logger = Logger.tag("FreerailsGameServer");
     /**
@@ -118,7 +119,7 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
                  * copy of the world object.
                  */
                 if (isGameStarted()) {
-                    Serializable command = new SetWorldCommandToClient(serverGameModel.getWorld());
+                    MessageToClient command = new SetWorldCommandToClient(serverGameModel.getWorld());
                     connection.sendObject(command);
                 }
 
@@ -222,7 +223,6 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
      * @param saveGameName the name of the saved game to load
      * @throws IOException if the operation cannot complete because of an input/output error
      */
-    @Override
     public synchronized void loadGame(String saveGameName) throws IOException {
         logger.info("load game " + saveGameName);
         String[] before = getConnectedPlayerNames();
@@ -300,7 +300,6 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
      *
      * @param scenarioName the name of the scenario to load
      */
-    @Override
     public synchronized void newGame(String scenarioName) {
         World world;
         try {
@@ -371,7 +370,6 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
      * @param saveGameName the name of the saved game to load or save
      * @throws IOException if the game cannot be written
      */
-    @Override
     public synchronized void saveGame(String saveGameName) throws IOException {
         logger.info("save game as " + saveGameName);
 
@@ -384,7 +382,7 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
      *
      * @param message the message
      */
-    private void sendToAll(Serializable message) {
+    private void sendToAll(MessageToClient message) {
         sendToAllExcept(null, message);
     }
 
@@ -393,7 +391,7 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
      * Connections that fail are removed after the message has been sent to the
      * others.
      */
-    private void sendToAllExcept(Connection donotSend2, Serializable message) {
+    private void sendToAllExcept(Connection donotSend2, MessageToClient message) {
         List<Integer> failed = new ArrayList<>();
 
         for (Map.Entry<Integer, Connection> entry : connections.entrySet()) {
@@ -445,7 +443,7 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
     private void sendWorldUpdatedCommand() {
         // Send the world to the clients.
 
-        Serializable command = new SetWorldCommandToClient(serverGameModel.getWorld());
+        MessageToClient command = new SetWorldCommandToClient(serverGameModel.getWorld());
 
         sendToAll(command);
     }
@@ -469,7 +467,7 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
 
         if (status.isSuccess()) {
             move.apply(serverGameModel.getWorld());
-            sendToAll(move);
+            sendToAll(new MoveToClient(move));
         } else {
             logger.warn(status.getMessage());
         }
@@ -553,65 +551,100 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
      * @throws IOException if a reply cannot be sent
      */
     private void processMessages(Connection connection) throws IOException {
-        List<Serializable> messages = connection.getReceivedObjects();
-
-        for (Serializable message : messages) {
-            if (message instanceof RequestWorldCommandToServer) {
-                // Answered here because only this connection gets the world. The messages this
-                // client sent earlier are already handled, so the world includes their effects.
-                if (isGameStarted()) {
-                    connection.sendObject(new ResyncWorldCommandToClient(serverGameModel.getWorld()));
-                } else {
-                    logger.debug("Ignored a world request before a game has started.");
-                }
-            } else if (message instanceof CommandToServer command) {
-                logger.debug(command.toString());
-                try {
-                    command.execute(this);
-                } catch (IOException | RuntimeException e) {
-                    // A failed command must not end the server update; the sender learns why.
-                    logger.warn(e, "Could not execute a command from a client: " + command);
-                    connection.sendObject(new ShowMessageCommandToClient(commandFailure(command, e)));
-                }
-            } else if (message instanceof Move || message instanceof MoveGenerator) {
-                boolean isMove = message instanceof Move;
-                Move move = null;
-                MoveStatus mStatus;
-                try {
-                    // Never trust the player identity in a client's message: act for the
-                    // player of the connection it arrived on.
-                    Player sender = senderOf(connection);
-                    if (isMove) {
-                        move = ClientMove.withPlayer((Move) message, sender);
-                    } else {
-                        move = ((MoveGenerator) message).withPlayer(sender).generate(serverGameModel.getWorld());
-                    }
-                    mStatus = move.applicable(serverGameModel.getWorld());
-                } catch (RuntimeException e) {
-                    // Anything a client sends that the server cannot generate or check is refused,
-                    // rather than ending the server update.
-                    logger.warn("Rejected a move from a client: " + e.getMessage());
-                    mStatus = MoveStatus.fail(e.getMessage() == null ? "The move was rejected." : e.getMessage());
-                }
-
-                if (mStatus.isSuccess()) {
-                    move.apply(serverGameModel.getWorld());
-
-                    /*
-                     * We don't send the move to the client that
-                     * submitted it.
-                     */
-                    sendToAllExcept(connection, move);
-                }
-
-                if (isMove) {
-                    connection.sendObject(mStatus);
-                } else {
-                    connection.sendObject(MoveGeneratorReply.of(mStatus));
-                }
+        for (Serializable received : connection.getReceivedObjects()) {
+            if (received instanceof MessageToServer message) {
+                handle(connection, message);
             } else {
-                logger.debug(message.toString());
+                logger.warn("Ignored a message from a client that is not part of the protocol: "
+                        + received.getClass().getName());
             }
+        }
+    }
+
+    /**
+     * Handles one message from a client. Moves and move generators are answered with their
+     * status, in the order they arrived.
+     *
+     * @param connection the client connection the message arrived on
+     * @param message the message
+     * @throws IOException if a reply cannot be sent
+     */
+    private void handle(Connection connection, MessageToServer message) throws IOException {
+        switch (message) {
+            case MoveToServer(Move move) -> connection.sendObject(MoveReplyToClient.forMove(
+                    applyClientMove(connection, sender -> ClientMove.withPlayer(move, sender))));
+            case MoveGeneratorToServer(MoveGenerator generator) -> connection.sendObject(MoveReplyToClient.forGenerator(
+                    applyClientMove(connection, sender -> generator.withPlayer(sender).generate(serverGameModel.getWorld()))));
+            case CommandToServer command -> executeCommand(connection, command);
+        }
+    }
+
+    /**
+     * Checks a move of a client and, if it is applicable, applies it and sends it to all other
+     * clients. The sender does not get the move back; it already pre-committed it.
+     *
+     * @param connection the client connection the move arrived on
+     * @param moveForSender creates the move for the player of the connection
+     * @return the status of the move
+     */
+    private MoveStatus applyClientMove(Connection connection, Function<Player, Move> moveForSender) {
+        Move move;
+        MoveStatus status;
+        try {
+            // Never trust the player identity in a client's message: act for the
+            // player of the connection it arrived on.
+            move = moveForSender.apply(senderOf(connection));
+            status = move.applicable(serverGameModel.getWorld());
+        } catch (RuntimeException e) {
+            // Anything a client sends that the server cannot generate or check is refused,
+            // rather than ending the server update.
+            logger.warn("Rejected a move from a client: " + e.getMessage());
+            return MoveStatus.fail(e.getMessage() == null ? "The move was rejected." : e.getMessage());
+        }
+        if (status.isSuccess()) {
+            move.apply(serverGameModel.getWorld());
+            sendToAllExcept(connection, new MoveToClient(move));
+        }
+        return status;
+    }
+
+    /**
+     * Executes a command of a client. A command that fails does not end the server update; the
+     * failure is logged and shown to the player who sent the command.
+     *
+     * @param connection the client connection the command arrived on
+     * @param command the command
+     * @throws IOException if the failure cannot be sent to the client
+     */
+    private void executeCommand(Connection connection, CommandToServer command) throws IOException {
+        logger.debug(command.toString());
+        try {
+            switch (command) {
+                case LoadGameCommandToServer(String filename) -> loadGame(filename);
+                case SaveGameCommandToServer(String filename) -> saveGame(filename);
+                case NewGameCommandToServer(String scenarioName) -> newGame(scenarioName);
+                case RefreshGameListsCommandToServer() -> refreshGameLists();
+                case RequestWorldCommandToServer() -> sendWorldTo(connection);
+            }
+        } catch (IOException | RuntimeException e) {
+            logger.warn(e, "Could not execute a command from a client: " + command);
+            connection.sendObject(new ShowMessageCommandToClient(commandFailure(command, e)));
+        }
+    }
+
+    /**
+     * Sends the world of the game in progress to one client, which asked for it because its own
+     * may differ. The messages this client sent earlier are already handled, so the world includes
+     * their effects.
+     *
+     * @param connection the client connection
+     * @throws IOException if the world cannot be sent
+     */
+    private void sendWorldTo(Connection connection) throws IOException {
+        if (isGameStarted()) {
+            connection.sendObject(new ResyncWorldCommandToClient(serverGameModel.getWorld()));
+        } else {
+            logger.debug("Ignored a world request before a game has started.");
         }
     }
 
@@ -636,7 +669,6 @@ public class FreerailsGameServer implements ServerCommandTarget, GameServer, Run
     /**
      * Sends the current scenario and saved-game lists to all clients.
      */
-    @Override
     public synchronized void refreshGameLists() {
         sendToAll(gameListsCommand());
     }

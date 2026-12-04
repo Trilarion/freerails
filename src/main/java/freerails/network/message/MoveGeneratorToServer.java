@@ -16,26 +16,32 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
+
+import freerails.move.MoveGenerator;
 
 import java.io.Serial;
+import java.util.Objects;
 
 /**
- * Asks the server for its current lists of scenarios and saved games, for example after
- * saved games were added or removed.
+ * A move generator that a client wants the server to run. The server generates the move from its
+ * own world for the player of the connection it arrived on, and answers with a
+ * {@link MoveReplyToClient}.
+ *
+ * @param generator the move generator
  */
-public record RefreshGameListsCommandToServer() implements CommandToServer {
+public record MoveGeneratorToServer(MoveGenerator generator) implements MessageToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Asks the server to send its game lists.
+     * Creates the message.
      *
-     * @param server server that sends the lists
+     * @param generator the move generator
+     * @throws NullPointerException if the generator is null
      */
-    @Override
-    public void execute(ServerCommandTarget server) {
-        server.refreshGameLists();
+    public MoveGeneratorToServer {
+        Objects.requireNonNull(generator, "generator");
     }
 }

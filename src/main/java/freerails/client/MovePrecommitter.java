@@ -24,7 +24,7 @@ package freerails.client;
 import freerails.move.Move;
 import freerails.move.MoveGenerator;
 import freerails.move.MoveStatus;
-import freerails.network.MoveGeneratorReply;
+import freerails.network.message.MoveReplyToClient;
 import freerails.model.world.World;
 import freerails.util.collections.Pair;
 import org.tinylog.Logger;
@@ -45,7 +45,7 @@ import java.util.function.Consumer;
  * world with the server's (see {@link #carryOverTo(World)}). Note, this class
  * does not actually send or receive moves, instead you should call
  * {@code toServer(.)} when a move has been sent to the server and
- * {@code fromServer(.)} when a Move or MoveStatus has been received from
+ * {@code fromServer(.)} when a move or the reply to one has been received from
  * the server.
  */
 public class MovePrecommitter {
@@ -171,21 +171,12 @@ public class MovePrecommitter {
     }
 
     /**
-     * Indicates that the server has processed a move we sent.
+     * Indicates that the server has processed a move or move generator we sent.
      *
-     * @param status the server's verdict on the move
+     * @param reply the server's verdict on the move or the generated move
      */
-    public void fromServer(MoveStatus status) {
-        serverReplied(status, false);
-    }
-
-    /**
-     * Indicates that the server has processed a move generator we sent.
-     *
-     * @param reply the server's verdict on the generated move
-     */
-    public void fromServer(MoveGeneratorReply reply) {
-        serverReplied(reply.status(), true);
+    public void fromServer(MoveReplyToClient reply) {
+        serverReplied(reply.status(), reply.forGenerator());
     }
 
     /**

@@ -16,30 +16,21 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
-
-import java.io.IOException;
-import java.io.Serializable;
+package freerails.network.message;
 
 /**
- * Defines a command sent from a client to the server.
+ * A command sent from a client to the server.
  *
  * <p>Commands control the session, for example starting, loading, or saving a
  * game. They are deliberately not moves: changes to the game world are sent as
- * {@link freerails.move.Move}s, which the server checks and broadcasts.
+ * {@link MoveToServer} and {@link MoveGeneratorToServer}, which the server checks and broadcasts.
  *
  * <p>The server does not reply to a command. When a command fails, the server
  * logs the failure and shows it to the player who sent the command.
  *
  * @see CommandToClient
  */
-public interface CommandToServer extends Serializable {
-
-    /**
-     * Executes this command on the server.
-     *
-     * @param server server receiving the command
-     * @throws IOException if the command fails because of an input/output error
-     */
-    void execute(ServerCommandTarget server) throws IOException;
+public sealed interface CommandToServer extends MessageToServer
+        permits LoadGameCommandToServer, SaveGameCommandToServer, NewGameCommandToServer,
+        RefreshGameListsCommandToServer, RequestWorldCommandToServer {
 }

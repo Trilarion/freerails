@@ -21,7 +21,7 @@
  */
 package freerails.client;
 
-import freerails.network.command.CommandToServer;
+import freerails.network.message.CommandToServer;
 
 /**
  * Gives GUI classes access to a loaded game: the world, the local player, move execution and the

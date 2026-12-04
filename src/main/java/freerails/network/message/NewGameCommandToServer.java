@@ -16,40 +16,28 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
-
-import org.jetbrains.annotations.NotNull;
+package freerails.network.message;
 
 import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Tells one player something the server decided without the player's direct request, for
- * example that ordered trains could not be built. The message changes nothing in the world.
+ * Asks the server to start a new game from a scenario.
  *
- * @param message the text to show to the player
+ * @param scenarioName scenario name understood by the server
  */
-public record ShowMessageCommandToClient(@NotNull String message) implements CommandToClient {
+public record NewGameCommandToServer(String scenarioName) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates a command that shows a message to the player.
+     * Creates the command.
      *
-     * @param message the text to show to the player
+     * @param scenarioName scenario name understood by the server
+     * @throws NullPointerException if the value is null
      */
-    public ShowMessageCommandToClient {
-        Objects.requireNonNull(message);
-    }
-
-    /**
-     * Shows the message on the client.
-     *
-     * @param client the client to show the message on
-     */
-    @Override
-    public void execute(ClientCommandTarget client) {
-        client.showMessage(message);
+    public NewGameCommandToServer {
+        Objects.requireNonNull(scenarioName, "scenarioName");
     }
 }

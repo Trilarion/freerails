@@ -16,10 +16,17 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+package freerails.network.message;
+
+import java.io.Serial;
+
 /**
- * Defines serializable commands exchanged between client and server, together with
- * the interfaces used to execute them.
- *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * Asks the server for its current lists of scenarios and saved games, for example after
+ * saved games were added or removed. The server answers all clients with a
+ * {@link SetGameListsCommandToClient}.
  */
-package freerails.network.command;
+public record RefreshGameListsCommandToServer() implements CommandToServer {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+}

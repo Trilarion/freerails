@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.network.command;
+package freerails.network.message;
 
 import java.io.Serial;
 import java.util.List;
@@ -44,14 +44,5 @@ public record SetGameListsCommandToClient(List<String> scenarioNames, List<Strin
         scenarioNames = List.copyOf(scenarioNames);
         savedGameNames = List.copyOf(savedGameNames);
     }
-
-    /**
-     * Gives the lists to the client.
-     *
-     * @param client client receiving the lists
-     */
-    @Override
-    public void execute(ClientCommandTarget client) {
-        client.setGameLists(scenarioNames, savedGameNames);
-    }
 }
+

@@ -28,8 +28,8 @@ import freerails.move.Move;
 import freerails.move.MoveReceiver;
 import freerails.move.MoveStatus;
 import freerails.move.MoveGenerator;
-import freerails.network.command.CommandToServer;
-import freerails.network.command.ServerCommandReceiver;
+import freerails.network.message.CommandToServer;
+import freerails.network.message.ServerCommandReceiver;
 
 import java.util.Objects;
 

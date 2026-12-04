@@ -22,7 +22,7 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import freerails.move.MoveGenerator;
 import freerails.network.*;
-import freerails.network.command.*;
+import freerails.network.message.*;
 import freerails.client.receiver.MoveChainFork;
 import freerails.client.receiver.ServerBoundMoveReceiver;
 import freerails.model.world.World;
@@ -38,7 +38,7 @@ import java.util.List;
 /**
  * A client for FreerailsGameServer.
  */
-public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveReceiver, ServerCommandReceiver {
+public class FreerailsClient implements ServerBoundMoveReceiver, ServerCommandReceiver {
 
     private static final TaggedLogger logger = Logger.tag("FreerailsClient");
     private final MoveChainFork moveChainFork = new MoveChainFork();
@@ -105,8 +105,7 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
      *
      * @param world the world from the server
      */
-    @Override
-    public final void setWorld(World world) {
+    private void setWorld(World world) {
         installWorld(world);
         newWorld(world);
     }
@@ -118,8 +117,7 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
      *
      * @param world the world from the server
      */
-    @Override
-    public final void resyncWorld(World world) {
+    private void resyncWorld(World world) {
         installWorld(world);
         worldResynchronized(world);
     }
@@ -164,8 +162,7 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
      * @param scenarioNames the names of the scenarios available on the server
      * @param savedGameNames the names of the saved games available on the server
      */
-    @Override
-    public void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
+    protected void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
         this.scenarioNames = List.copyOf(scenarioNames);
         this.savedGameNames = List.copyOf(savedGameNames);
     }
@@ -175,10 +172,17 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
      *
      * @param playerNames the names of the logged-on players, ordered by player id
      */
-    @Override
-    public void setConnectedPlayers(List<String> playerNames) {
+    protected void setConnectedPlayers(List<String> playerNames) {
         connectedPlayerNames = List.copyOf(playerNames);
     }
+
+    /**
+     * Shows a message from the server to the player, such as that ordered trains could not be
+     * built. By default the message is not shown; clients with a user interface override this.
+     *
+     * @param message the text to show
+     */
+    protected void showMessage(String message) {}
 
     /**
      * Returns the names of the scenarios available on the server.
@@ -216,12 +220,14 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
     }
 
     /**
-     * Write.
-     * @param fs the fs
+     * Sends a message to the server.
+     *
+     * @param message the message
+     * @throws IllegalStateException if the message cannot be sent
      */
-    public final void write(Serializable fs) {
+    private void send(MessageToServer message) {
         try {
-            connectionToServer.sendObject(fs);
+            connectionToServer.sendObject(message);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -282,21 +288,42 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
     }
 
     /**
-     * Processes a message received from the server. Called by update().
+     * Processes a message received from the server. Called by update(). Anything that is not a
+     * {@link MessageToClient} is not part of the protocol and is ignored.
+     *
+     * @param received the received message
      */
-    public final void processMessage(Serializable message) throws IOException {
+    public final void processMessage(Serializable received) {
+        if (received instanceof MessageToClient message) {
+            handle(message);
+        } else {
+            logger.warn("Ignored a message from the server that is not part of the protocol: " + received);
+        }
+    }
+
+    /**
+     * Handles one message from the server.
+     *
+     * @param message the message
+     */
+    private void handle(MessageToClient message) {
         switch (message) {
-            case CommandToClient command -> {
-                command.execute(this);
-                logger.debug(command.toString());
-            }
-            case Move move -> {
+            case MoveToClient(Move move) -> {
                 movePrecommitter.fromServer(move);
                 moveChainFork.process(move);
             }
-            case MoveStatus status -> movePrecommitter.fromServer(status);
-            case MoveGeneratorReply reply -> movePrecommitter.fromServer(reply);
-            default -> logger.warn("Unexpected message from the server: " + message);
+            case MoveReplyToClient reply -> movePrecommitter.fromServer(reply);
+            case CommandToClient command -> {
+                logger.debug(command.toString());
+                switch (command) {
+                    case SetWorldCommandToClient(World newWorld) -> setWorld(newWorld);
+                    case ResyncWorldCommandToClient(World serverWorld) -> resyncWorld(serverWorld);
+                    case SetGameListsCommandToClient(List<String> scenarios, List<String> savedGames) ->
+                            setGameLists(scenarios, savedGames);
+                    case SetConnectedPlayersCommandToClient(List<String> playerNames) -> setConnectedPlayers(playerNames);
+                    case ShowMessageCommandToClient(String text) -> showMessage(text);
+                }
+            }
         }
     }
 
@@ -316,7 +343,7 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
     public final void process(Move move) {
         movePrecommitter.toServer(move);
         moveChainFork.process(move);
-        write(move);
+        send(new MoveToServer(move));
     }
 
     /**
@@ -334,7 +361,7 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
      */
     @Override
     public void sendCommand(CommandToServer message) {
-        write(message);
+        send(message);
     }
 
     /**
@@ -346,7 +373,7 @@ public class FreerailsClient implements ClientCommandTarget, ServerBoundMoveRece
         MoveStatus status = move.applicable(world);
         movePrecommitter.toServer(moveGenerator);
         moveChainFork.process(move);
-        write(moveGenerator);
+        send(new MoveGeneratorToServer(moveGenerator));
         return status;
     }
 
