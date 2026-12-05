@@ -204,4 +204,21 @@ public class TrainTest extends TestCase {
 
         assertEquals(20.0, train.getLastMotion().getStartTime(), 0.0);
     }
+
+    /**
+     * Tests that times before, between and after motions are clamped to the selected motion
+     * instead of failing.
+     */
+    public void testPositionAtClampsToCurrentMotion() {
+        Train train = new Train(1, 1);
+        train.addActivity(TestTrainMotion.of(10, 5));
+        train.addActivity(TestTrainMotion.of(20, 5));
+        TrainMotion first = train.findCurrentMotion(10);
+        TrainMotion second = train.getLastMotion();
+
+        assertEquals(first.getStateAtTime(0), train.positionAt(0));
+        assertEquals(first.getStateAtTime(5), train.positionAt(17));
+        assertEquals(second.getStateAtTime(0), train.positionAt(20));
+        assertEquals(second.getStateAtTime(5), train.positionAt(100));
+    }
 }

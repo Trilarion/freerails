@@ -22,14 +22,14 @@
 package freerails.client;
 
 /**
- * Receives notifications when a property of the client model root changes.
+ * Receives notifications when a property of the client game session changes.
  */
 public interface ModelRootListener {
 
     /**
      * Performs the property change operation.
      *
-     * @param modelRootProperty the model root property parameter
+     * @param modelRootProperty the game session property parameter
      * @param oldValue the old value parameter
      * @param newValue the new value parameter
      */

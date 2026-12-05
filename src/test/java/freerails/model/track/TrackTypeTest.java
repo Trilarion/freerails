@@ -24,6 +24,7 @@ import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -66,6 +67,31 @@ public class TrackTypeTest extends TestCase {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new TrackType(1, "single",
                 TrackCategory.TRACK, Set.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
                 Set.of(TerrainCategory.COUNTRY), Set.of("00000000")));
+    }
+
+    /**
+     * Tests that only station types are selected, in their original order.
+     */
+    public void testStationTypes() {
+        TrackType track = trackType(1, TrackCategory.TRACK);
+        TrackType terminal = trackType(2, TrackCategory.STATION);
+        TrackType bridge = trackType(3, TrackCategory.BRIDGE);
+        TrackType depot = trackType(4, TrackCategory.STATION);
+
+        assertEquals(List.of(terminal, depot), TrackType.stationTypes(List.of(track, terminal, bridge, depot)));
+        assertEquals(List.of(), TrackType.stationTypes(List.of(track, bridge)));
+    }
+
+    /**
+     * Creates a track type of a category.
+     *
+     * @param id the track type ID
+     * @param category the category
+     * @return the track type
+     */
+    private static TrackType trackType(int id, TrackCategory category) {
+        return new TrackType(id, "type" + id, category, Set.of(TrackProperty.SINGLE), Money.ZERO,
+                Money.ZERO, Money.ZERO, Set.of(TerrainCategory.COUNTRY), Set.of("00000001"));
     }
 
     /**

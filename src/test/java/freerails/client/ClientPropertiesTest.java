@@ -18,7 +18,7 @@
 
 package freerails.client;
 
-import freerails.client.controller.BuildMode;
+import freerails.client.service.construction.BuildMode;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
@@ -37,7 +37,6 @@ public class ClientPropertiesTest extends TestCase {
         ClientProperties properties = new ClientProperties();
 
         assertEquals(new IntPoint2D(), properties.getProperty(ModelRootProperty.CURSOR_POSITION));
-        assertEquals(ModelRootValue.BUILD_TRACK_CURSOR_MODE, properties.getProperty(ModelRootProperty.CURSOR_MODE));
         assertEquals(BuildMode.BUILD_TRACK, properties.getProperty(ModelRootProperty.TRACK_BUILDER_MODE));
         assertEquals(Boolean.TRUE, properties.getProperty(ModelRootProperty.PLAY_SOUNDS));
         assertNull(properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY));

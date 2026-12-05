@@ -21,14 +21,14 @@
  */
 package freerails.move.automation;
 
-import freerails.client.controller.TrackMoveProducer;
-import freerails.client.controller.StationBuilder;
+import freerails.client.service.construction.TrackBuilder;
+import freerails.client.service.construction.StationBuilder;
 import freerails.client.ClientProperties;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
-import freerails.client.MoveExecutor;
-import freerails.client.SimpleMoveExecutor;
+import freerails.client.session.MoveExecutor;
+import freerails.client.session.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
@@ -69,7 +69,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
         ClientProperties properties = new ClientProperties();
-        TrackMoveProducer trackBuilder = new TrackMoveProducer(moveExecutor, properties);
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, properties);
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.
@@ -170,7 +170,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
         ClientProperties properties = new ClientProperties();
-        TrackMoveProducer producer = new TrackMoveProducer(moveExecutor, properties);
+        TrackBuilder producer = new TrackBuilder(moveExecutor, properties);
         TileTransition[] trackPath = {TileTransition.EAST, TileTransition.SOUTH_EAST, TileTransition.SOUTH, TileTransition.SOUTH_WEST, TileTransition.WEST,
                 TileTransition.NORTH_WEST, TileTransition.NORTH, TileTransition.NORTH_EAST};
         IntPoint2D from = new IntPoint2D(5, 5);

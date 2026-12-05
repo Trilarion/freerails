@@ -20,7 +20,11 @@ package freerails.util.json;
 
 import freerails.util.IdentifiableUtils;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonIOException;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import freerails.util.Identifiable;
 
 import java.io.BufferedReader;
@@ -35,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
@@ -108,6 +113,59 @@ public final class JsonFiles {
      */
     public static <E> E load(Gson gson, File file, Type type) throws IOException {
         return fromFile(file, in -> load(gson, in, type));
+    }
+
+    /**
+     * Deserializes a JSON object into a value of the type of some defaults, such as a record,
+     * taking each property that the JSON lacks or sets to null from the defaults. Properties
+     * of the JSON that the type does not have are ignored. The stream is not closed.
+     *
+     * @param gson Gson instance to use
+     * @param in source of the JSON
+     * @param defaults the value whose properties are used where the JSON has none
+     * @param <E> result type
+     * @return deserialized value
+     * @throws IOException if the stream cannot be read
+     * @throws JsonParseException if the JSON is not an object or a property has the wrong
+     * type
+     */
+    public static <E> E loadWithDefaults(Gson gson, InputStream in, E defaults) throws IOException {
+        JsonElement read;
+        try {
+            read = JsonParser.parseReader(reader(in));
+        } catch (JsonIOException e) {
+            throw new IOException(e);
+        }
+        if (!read.isJsonObject()) {
+            throw new JsonParseException("Expected a JSON object.");
+        }
+        JsonObject merged = gson.toJsonTree(defaults).getAsJsonObject();
+        for (Map.Entry<String, JsonElement> property : read.getAsJsonObject().entrySet()) {
+            if (!property.getValue().isJsonNull()) {
+                merged.add(property.getKey(), property.getValue());
+            }
+        }
+        @SuppressWarnings("unchecked")
+        Class<E> type = (Class<E>) defaults.getClass();
+        return gson.fromJson(merged, type);
+    }
+
+    /**
+     * Deserializes a JSON file into a value of the type of some defaults, taking each property
+     * that the file lacks or sets to null from the defaults.
+     *
+     * @param gson Gson instance to use
+     * @param file source file
+     * @param defaults the value whose properties are used where the file has none
+     * @param <E> result type
+     * @return deserialized value
+     * @throws IOException if the file cannot be read
+     * @throws JsonParseException if the JSON is not an object or a property has the wrong
+     * type
+     * @see #loadWithDefaults(Gson, InputStream, Object)
+     */
+    public static <E> E loadWithDefaults(Gson gson, File file, E defaults) throws IOException {
+        return fromFile(file, in -> loadWithDefaults(gson, in, defaults));
     }
 
     /**

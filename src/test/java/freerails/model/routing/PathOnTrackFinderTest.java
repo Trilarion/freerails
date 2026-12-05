@@ -21,13 +21,13 @@
  */
 package freerails.model.routing;
 
+import freerails.client.service.construction.TrackBuilder;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
 import freerails.client.ClientProperties;
-import freerails.client.controller.*;
 import freerails.model.MapFixtureFactory2;
-import freerails.client.MoveExecutor;
-import freerails.client.SimpleMoveExecutor;
+import freerails.client.session.MoveExecutor;
+import freerails.client.session.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
@@ -40,7 +40,7 @@ import java.util.Arrays;
  */
 public class PathOnTrackFinderTest extends TestCase {
 
-    private TrackMoveProducer producer;
+    private TrackBuilder producer;
     private PathOnTrackFinder pathFinder;
 
     /**
@@ -53,7 +53,7 @@ public class PathOnTrackFinderTest extends TestCase {
         World world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         ClientProperties properties = new ClientProperties();
-        producer = new TrackMoveProducer(moveExecutor, properties);
+        producer = new TrackBuilder(moveExecutor, properties);
         pathFinder = new PathOnTrackFinder(world);
     }
 

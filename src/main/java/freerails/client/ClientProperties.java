@@ -18,7 +18,7 @@
 
 package freerails.client;
 
-import freerails.client.controller.BuildMode;
+import freerails.client.service.construction.BuildMode;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.ArrayList;
@@ -45,11 +45,7 @@ public class ClientProperties {
         properties.put(ModelRootProperty.SHOW_STATION_NAMES, Boolean.TRUE);
         properties.put(ModelRootProperty.SHOW_CARGO_AT_STATIONS, Boolean.TRUE);
         properties.put(ModelRootProperty.SHOW_STATION_BORDERS, Boolean.TRUE);
-        properties.put(ModelRootProperty.CURSOR_MODE, ModelRootValue.BUILD_TRACK_CURSOR_MODE);
-        properties.put(ModelRootProperty.PREVIOUS_CURSOR_MODE, ModelRootValue.BUILD_TRACK_CURSOR_MODE);
-        properties.put(ModelRootProperty.SERVER, "server details not set!");
         properties.put(ModelRootProperty.PLAY_SOUNDS, Boolean.TRUE);
-        properties.put(ModelRootProperty.IGNORE_KEY_EVENTS, Boolean.FALSE);
         properties.put(ModelRootProperty.TIME, 0.0d);
         properties.put(ModelRootProperty.TRACK_BUILDER_MODE, BuildMode.BUILD_TRACK);
         properties.put(ModelRootProperty.SAVED_GAMES_LIST, Collections.emptyList());

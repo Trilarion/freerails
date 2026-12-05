@@ -22,16 +22,16 @@
 package freerails.move.automation;
 
 import freerails.util.serialization.SerializationUtils;
-import freerails.client.controller.TrackMoveProducer;
-import freerails.client.controller.StationBuilder;
+import freerails.client.service.construction.TrackBuilder;
+import freerails.client.service.construction.StationBuilder;
 import freerails.client.ClientProperties;
 import freerails.model.train.motion.TrainMotion;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.schedule.TrainOrder;
-import freerails.client.MoveExecutor;
-import freerails.client.SimpleMoveExecutor;
+import freerails.client.session.MoveExecutor;
+import freerails.client.session.SimpleMoveExecutor;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.*;
@@ -108,7 +108,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
         ClientProperties properties = new ClientProperties();
-        TrackMoveProducer trackBuilder = new TrackMoveProducer(moveExecutor, properties);
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, properties);
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.

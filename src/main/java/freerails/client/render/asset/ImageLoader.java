@@ -1,0 +1,241 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/*
+ *
+ */
+package freerails.client.render.asset;
+
+import javax.imageio.ImageIO;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Loads and caches images from the class path. It returns images that are compatible with
+ * the current graphics configuration and whose transparency is set to
+ * TRANSLUCENT, the scaled images it returns are rendered with renderingHints
+ * set for quality.
+ */
+
+public class ImageLoader {
+    private final GraphicsConfiguration defaultConfiguration;
+    private final Map<String, Image> imageHashMap = new HashMap<>();
+    private final RenderingHints renderingHints;
+    private final Map<ScaledImageKey, Image> scaledImagesHashMap = new HashMap<>();
+    private final String pathToReadFrom;
+
+    /**
+     * Creates an image manager that reads resources beneath the given path.
+     *
+     * @param readPath resource path prefix
+     * @throws NullPointerException if {@code readPath} is null
+     */
+    public ImageLoader(String readPath) {
+        pathToReadFrom = Objects.requireNonNull(readPath, "readPath");
+        defaultConfiguration = GraphicsEnvironment.isHeadless()
+                ? null
+                : GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getDefaultScreenDevice().getDefaultConfiguration();
+        // Attempt to increase quality...
+        renderingHints = new RenderingHints(RenderingHints.KEY_ALPHA_INTERPOLATION, RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
+        renderingHints.put(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        renderingHints.put(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    }
+
+    /**
+     * Tests whether a filename is a safe relative resource path.
+     *
+     * @param s path to validate
+     * @return {@code true} if the path is non-empty, relative, and contains
+     * no parent-directory component or NUL character
+     */
+    public static boolean isValid(CharSequence s) {
+        return s != null && !s.isEmpty() && s.charAt(0) != '/'
+                && s.charAt(0) != '\\' && s.toString().indexOf('\0') < 0
+                && !hasParentDirectory(s);
+    }
+
+    /**
+     * Detects parent-directory components in a slash-normalized path.
+     *
+     * @param path path to inspect
+     * @return {@code true} if a component is exactly {@code ..}
+     */
+    private static boolean hasParentDirectory(CharSequence path) {
+        String normalized = path.toString().replace('\\', '/');
+        for (String part : normalized.split("/")) {
+            if (part.equals("..")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Normalizes and validates a resource filename for cache and lookup use.
+     *
+     * @param filename filename supplied by the caller
+     * @return validated filename with normalized separators
+     * @throws NullPointerException if {@code filename} is null
+     * @throws IllegalArgumentException if the filename is not a safe relative path
+     */
+    private static String normalizeFilename(String filename) {
+        Objects.requireNonNull(filename, "relativeFilename");
+        String normalized = filename.replace(' ', '_').replace('\\', '/');
+        if (!isValid(normalized)) {
+            throw new IllegalArgumentException(normalized + " must be a relative resource path.");
+        }
+        return normalized;
+    }
+
+    /**
+     * Loads and caches an image from the configured classpath resource path.
+     *
+     * @param relativeFilename relative resource filename
+     * @return loaded image
+     * @throws IOException if the resource is missing or cannot be decoded
+     */
+    public Image getImage(String relativeFilename) throws IOException {
+        String hashKey = normalizeFilename(relativeFilename);
+        Image compatibleImage = imageHashMap.get(hashKey);
+        if (compatibleImage != null) {
+            return compatibleImage;
+        }
+
+        String read = pathToReadFrom + hashKey;
+        read = read.replace(File.separatorChar, '/');
+
+        URL url = ImageLoader.class.getResource(read);
+
+        if (null == url) {
+            throw new IOException("Couldn't find: " + read);
+        }
+
+        Image tempImage = ImageIO.read(url);
+        if (null == tempImage) {
+            throw new IOException("Unsupported or unreadable image: " + read);
+        }
+        if (defaultConfiguration == null) {
+            compatibleImage = new BufferedImage(tempImage.getWidth(null), tempImage.getHeight(null),
+                    BufferedImage.TYPE_INT_ARGB);
+        } else {
+            compatibleImage = defaultConfiguration.createCompatibleImage(tempImage.getWidth(null),
+                    tempImage.getHeight(null), Transparency.TRANSLUCENT);
+        }
+        Graphics2D g = (Graphics2D) compatibleImage.getGraphics();
+        try {
+            g.drawImage(tempImage, 0, 0, null);
+        } finally {
+            g.dispose();
+        }
+        imageHashMap.put(hashKey, compatibleImage);
+
+        return compatibleImage;
+    }
+
+    /**
+     * Returns the specified image scaled so that its height is equal to the
+     * specified height.
+     *
+     * @param relativeFilename relative resource filename
+     * @param height target image height in pixels
+     * @return scaled image preserving the source aspect ratio
+     * @throws IOException if the source resource cannot be found or read
+     * @throws IllegalArgumentException if {@code height} is not positive
+     */
+    public Image getScaledImage(String relativeFilename, int height) throws IOException {
+        if (height <= 0) {
+            throw new IllegalArgumentException("height must be positive: " + height);
+        }
+        String normalizedFilename = normalizeFilename(relativeFilename);
+        ScaledImageKey hashKey = new ScaledImageKey(normalizedFilename, height);
+        Image compatibleImage = scaledImagesHashMap.get(hashKey);
+        if (compatibleImage != null) {
+            return compatibleImage;
+        }
+
+        Image i = getImage(normalizedFilename);
+        if (i.getHeight(null) == height) {
+            scaledImagesHashMap.put(hashKey, i);
+            return i;
+        }
+        int width = Math.max(1, (int) ((long) i.getWidth(null) * height / i.getHeight(null)));
+        compatibleImage = newBlankImage(height, width);
+        Graphics2D g = (Graphics2D) compatibleImage.getGraphics();
+        try {
+            g.setRenderingHints(renderingHints);
+            g.drawImage(i, 0, 0, width, height, null);
+        } finally {
+            g.dispose();
+        }
+        scaledImagesHashMap.put(hashKey, compatibleImage);
+
+        return compatibleImage;
+    }
+
+    /**
+     * Creates a blank translucent image.
+     *
+     * @param height image height in pixels
+     * @param width image width in pixels
+     * @return blank image compatible with the current graphics configuration,
+     * or an ARGB image in headless mode
+     * @throws IllegalArgumentException if either dimension is not positive
+     */
+    public Image newBlankImage(int height, int width) {
+        if (height <= 0 || width <= 0) {
+            throw new IllegalArgumentException("Image dimensions must be positive.");
+        }
+        return defaultConfiguration == null
+                ? new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+                : defaultConfiguration.createCompatibleImage(width, height, Transparency.TRANSLUCENT);
+    }
+
+    /**
+     * Stores an image in the cache and invalidates its scaled variants.
+     *
+     * @param relativeFilename relative resource filename
+     * @param i image to cache
+     * @throws NullPointerException if either argument is null
+     * @throws IllegalArgumentException if the image has non-positive dimensions
+     */
+    public void setImage(String relativeFilename, Image i) {
+        String key = normalizeFilename(relativeFilename);
+        Image image = Objects.requireNonNull(i, "image");
+        if (image.getWidth(null) <= 0 || image.getHeight(null) <= 0) {
+            throw new IllegalArgumentException("Image must have positive dimensions.");
+        }
+        imageHashMap.put(key, image);
+        scaledImagesHashMap.keySet().removeIf(scaledKey -> scaledKey.filename.equals(key));
+    }
+
+    /**
+     * Cache key identifying a source image and target scaled height.
+     *
+     * @param filename normalized source filename
+     * @param height target image height
+     */
+    private record ScaledImageKey(String filename, int height) {
+    }
+}

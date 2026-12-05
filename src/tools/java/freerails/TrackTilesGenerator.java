@@ -18,8 +18,8 @@
 
 package freerails;
 
-import freerails.client.TileSetMetadata;
-import freerails.client.renderer.track.TrackPieceRendererImpl;
+import freerails.client.render.asset.TileSetMetadata;
+import freerails.client.render.track.TrackPieceRendererImpl;
 import freerails.io.scenario.ScenarioJson;
 import freerails.model.track.TrackType;
 import freerails.model.track.TrackCategory;

@@ -82,13 +82,27 @@ infrastructure:
   save-game format (`FileSavedGameStore`). The root package is empty. Neither the server
   nor the client knows these formats: the server sees only `server.storage`, and the
   client has no dependency on `io`.
-- `freerails.client` coordinates the desktop application: the launcher, the
-  JavaFX views, rendering, the controllers in `client.controller` that turn user
-  input into moves, presentation helpers such as image and sound managers in
-  `client.util`, and the user's `Settings` and file locations.
+- `freerails.client` is the desktop application, split by layer:
+  - `client.view`: the JavaFX views, in `view.launcher` (the launcher wizard),
+    `view.game` (the game window, its shortcuts, and the client that runs a game),
+    `view.map` (the map view and its key bindings), and `view.dialog` (the game dialogs).
+  - `client.viewmodel`: the presentation of model values, in `viewmodel.format` (text
+    formats of money and game dates), `viewmodel.report` (the HTML report templates), and
+    `viewmodel.launcher` (the launch options).
+  - `client.service`: what the views ask of the game, in `service.construction` (planning
+    and building track and stations), `service.notification` (messages and sounds from
+    applied moves), `service.audio` (the sound service), and `service.host` (the host
+    operations and game catalog of a local server).
+  - `client.render`: Java2D drawing of the maps, with the tile-set graphics and tile
+    geometry in `render.asset`.
+  - `client.session`: the connection to the server and the local game: the
+    `ClientSession`, the `GameSession` that the other layers read, the pre-commitment of
+    moves, and the `MoveDispatcher` that hands applied moves to listeners.
+  - `client.controller` (the cursor controller), the root package with the client
+    properties, constants, and the user's `Settings` and file locations.
 - `freerails.app` holds the composition root `Start` and the generated build
   `Version`. `Start` alone creates the `io` implementations and the local server
-  and passes them to the client as `LauncherServices` (host operations) and
+  and passes them to the client as `HostServices` (host operations) and
   `GameCatalog` (scenario and saved-game names). The root `freerails` package
   holds no production code.
 
@@ -117,8 +131,11 @@ Within `util`, each package may depend only on the packages listed for it:
 - `util.io`: `FileUtils`; nothing.
 - `util.graph`: `Graph` (integer vertices, edges reported to a callback) and incremental A*
   search; nothing.
+- `util.concurrent`: `DirectExecutor`, `Subscription`, `Listeners` (listeners called on
+  their own executors), and `FixedRateLoop`; nothing.
 - `util.net`: socket `Connection` and `ServerSocketAcceptor`; `util.serialization`.
-- `util.json`: JSON files and Gson adapters; the `util` root and `util.color`.
+- `util.json`: JSON files, including values such as records whose missing properties
+  take defaults, and Gson adapters; the `util` root and `util.color`.
 
 Within `model`, the packages form three layers: game elements, which do not read the
 world; the world, which holds all game elements; and activities, which read and change
@@ -234,7 +251,10 @@ Economic value types belong under `freerails.model.economy` and transaction reco
 under `freerails.model.economy.transaction`. Calculations over the game world, such as
 the broker, maintenance, statistics, and stock prices, belong under
 `freerails.model.finance`, transaction aggregation in its `aggregator` subpackage, and
-financial report generators in its `reporting` subpackage.
+financial reports in its `reporting` subpackage. Reports are typed values, such as the
+`BalanceSheet` and `IncomeStatement` records, the `Leaderboard`, and the `NetWorthHistory`;
+they hold model values such as `Money`, not display text. Turning them into text or HTML
+is the client's job (`client.viewmodel`).
 The stock valuation formula and its share-count weighting are documented in the
 `StockPrice` class Javadoc; keep that as the reference when changing stock-pricing behavior.
 
@@ -243,7 +263,8 @@ Simulation-wide time primitives (`Clock`, `Time`, and `Speed`) belong to
 `freerails.model.game` package. Train activities and motion remain under
 `freerails.model.train`; their time offsets and durations use simulation
 ticks and may be fractional for smooth interpolation. `Time` represents whole tick
-boundaries.
+boundaries. `Clock` converts times to years and months but does not format
+dates; the client formats them for display (`GameDateFormatter`).
 
 Transport model state is in three packages: `freerails.model.train` holds engines and
 train consists, with schedules, activities, and motion in its subpackages;
@@ -344,7 +365,7 @@ After log-on, everything client and server exchange is a message of
 `MessageToClient`s. Both interfaces are sealed, and the messages are plain
 records without behavior: commands do not execute themselves. Each side handles
 what it receives in one exhaustive `switch` (`GameServer.handle`,
-`FreerailsClient.processMessage`), so a new kind of message does not compile
+`ClientSession.processMessage`), so a new kind of message does not compile
 until both sides handle it. Moves travel wrapped: `MoveToServer` and
 `MoveGeneratorToServer` from a client, `MoveToClient` from the server, which
 answers each move and move generator of a client with a `MoveReplyToClient`. A
@@ -377,10 +398,10 @@ in order (`MovePrecommitter.carryOverTo`). This applies to every world the
 server sends, including new and loaded games (`SetWorldCommandToClient`).
 When the server rejects a move the player already saw happen, the client also
 shows the server's reason in the status bar for a few seconds
-(`FreerailsClient.moveRejected`).
+(`ClientSession.moveRejected`).
 
-A resync swaps the world in place: views and controllers read the model root's
-world (`ModelRootImpl.getWorld`), a `ReplaceableWorld` that keeps its identity
+A resync swaps the world in place: views and controllers read the game session's
+world (`GameSessionImpl.getWorld`), a `ReplaceableWorld` that keeps its identity
 and reads from the client's current world, so they keep their state, such as
 the map position and the build mode. The client then
 reports every tile as changed, which redraws the maps and labels, and cancels a
@@ -391,7 +412,7 @@ renderers must fit it, the map size must be the same, and the local player
 must be in it; otherwise, and for new and loaded games, the client rebuilds
 its game views. So views may read data that is fixed for a game (the map size
 and the terrain, track, cargo, and engine types) once, at construction, but
-must read everything else from the model root's world when they need it.
+must read everything else from the game session's world when they need it.
 
 Not yet done: moves the server sends to a client (other players' moves and the
 server's own, such as time and trains) are checked on the client, but only to
@@ -504,8 +525,8 @@ consistent station removal, or when a client sends the move and it has a rule
 to enforce, such as `ChangeTrainScheduleMove`.
 
 Containers implement `ContainerMove`, which gives read-only access to the
-component moves. Code that inspects moves, such as the client's `MoveChainFork` and
-`UserMessageGenerator`, uses `ContainerMove.leaves` to look into nested containers
+component moves. Code that inspects moves, such as the client's `MoveDispatcher` and
+`GameEventNotifier`, uses `ContainerMove.leaves` to look into nested containers
 instead of checking for one container class. The client reports cargo
 deliveries from the `CargoDeliveryTransaction`s inside the train moves the server
 broadcasts, and plays a whistle when the player's train moves away from a station stop.
@@ -628,7 +649,7 @@ A crash feature needs:
 - One-time sound: play the crash sound once per crash event, for example when the
   client receives the move, not from the paint loop.
 - Rendering: a crash painter in `TrainRenderer` that loads the explosion frames
-  through `RendererRoot` and draws them along the train's position.
+  through `GraphicsAssets` and draws them along the train's position.
 - Consequences: decide what happens to a crashed train afterwards (removal,
   lost cargo, costs, a newspaper headline) and how players are notified.
 

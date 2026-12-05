@@ -19,10 +19,10 @@
 package freerails.server.simulation;
 
 import freerails.client.ClientProperties;
-import freerails.client.MoveExecutor;
-import freerails.client.SimpleMoveExecutor;
-import freerails.client.controller.StationBuilder;
-import freerails.client.controller.TrackMoveProducer;
+import freerails.client.session.MoveExecutor;
+import freerails.client.session.SimpleMoveExecutor;
+import freerails.client.service.construction.StationBuilder;
+import freerails.client.service.construction.TrackBuilder;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
@@ -158,7 +158,7 @@ public class StandardSimulationTest extends TestCase {
      */
     private static IntPoint2D buildStationWithTrack(World world, Player player) {
         MoveExecutor executor = new SimpleMoveExecutor(world, player);
-        TrackMoveProducer trackBuilder = new TrackMoveProducer(executor, new ClientProperties());
+        TrackBuilder trackBuilder = new TrackBuilder(executor, new ClientProperties());
         StationBuilder stationBuilder = new StationBuilder(executor);
         stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
         IntPoint2D location = new IntPoint2D(10, 10);

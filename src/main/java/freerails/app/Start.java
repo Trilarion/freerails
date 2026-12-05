@@ -18,11 +18,11 @@
 
 package freerails.app;
 
-import freerails.client.ClientConstants;
 import freerails.client.Settings;
-import freerails.client.launcher.GameCatalog;
-import freerails.client.launcher.JavaFxLauncher;
-import freerails.client.launcher.LauncherServices;
+import freerails.client.service.host.GameCatalog;
+import freerails.client.view.launcher.LauncherWizard;
+import freerails.client.viewmodel.launcher.LaunchMode;
+import freerails.client.service.host.HostServices;
 import freerails.io.savegame.FileSavedGameStore;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.server.GameServer;
@@ -71,7 +71,7 @@ public final class Start {
         SavedGameStore saveGames = new FileSavedGameStore(
                 Settings.USER_FOLDER.toPath(), Version.VERSION + " (" + Version.GIT_REVISION + ")");
         GameCatalog catalog = new LocalGameCatalog(scenarios, saveGames);
-        LauncherServices services = null;
+        HostServices services = null;
         if (role != Role.CLIENT) {
             try {
                 services = new LocalServerServices(role, scenarios, saveGames);
@@ -88,14 +88,14 @@ public final class Start {
             }
         }, "FreeRails shutdown logger"));
 
-        LauncherServices finalServices = services;
-        Integer forcedMode = switch (role) {
+        HostServices finalServices = services;
+        LaunchMode forcedMode = switch (role) {
             case BOTH -> null;
-            case CLIENT -> ClientConstants.MODE_JOIN_NETWORK_GAME;
-            case SERVER -> ClientConstants.MODE_SERVER_ONLY;
+            case CLIENT -> LaunchMode.JOIN_GAME;
+            case SERVER -> LaunchMode.SERVER_ONLY;
         };
         boolean allowServerOnly = role == Role.SERVER;
-        JavaFxLauncher.launch(
+        LauncherWizard.launch(
                 finalServices,
                 catalog,
                 forcedMode,
@@ -184,7 +184,7 @@ public final class Start {
     }
 
     /** Provides the local server operations used by the launcher. */
-    private static final class LocalServerServices implements LauncherServices {
+    private static final class LocalServerServices implements HostServices {
 
         private final Role role;
         private final GameServer server;

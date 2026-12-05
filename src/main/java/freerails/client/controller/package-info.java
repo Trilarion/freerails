@@ -17,9 +17,8 @@
  */
 
 /**
- * Provides the client presenters that translate user interactions into game actions, for example,
- * building track and stations. Changes are represented by {@link freerails.move.Move}
- * objects rather than being made directly by these controllers.
+ * Provides the cursor controller, which turns cursor keys and mouse input on the map into
+ * cursor moves and construction actions.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

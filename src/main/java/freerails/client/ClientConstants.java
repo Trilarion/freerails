@@ -18,164 +18,43 @@
 
 package freerails.client;
 
-import freerails.util.geometry.IntPoint2D;
-
-import java.awt.*;
-
 /**
- * Important constants
+ * Resource locations of the client: graphics and sounds.
  */
 public final class ClientConstants {
 
     /**
-     *
+     * Classpath folder of the client graphics.
      */
     public static final String GRAPHICS_PATH = "/freerails/client/graphics/";
-    /**
-     *
-     */
-    public static final int MODE_START_NETWORK_GAME = 0;
-    public static final int MODE_JOIN_NETWORK_GAME = 1;
-    public static final int MODE_SERVER_ONLY = 2;
 
     /**
-     *
-     */
-    private static final String PATH_SOUNDS = "/freerails/client/sounds/";
-
-    /**
-     *
-     */
-    private static final String PATH_VIEWS = "/freerails/client/view/";
-
-    /**
-     *
+     * Name of the icon folder inside {@link #GRAPHICS_PATH}.
      */
     public static final String ICONS_FOLDER_NAME = "icons";
 
-    /**
-     *
-     */
-    private static final String PATH_ICONS = GRAPHICS_PATH + ICONS_FOLDER_NAME + '/';
-
-    // Sound resource locations
+    private static final String PATH_SOUNDS = "/freerails/client/sounds/";
 
     /**
-     *
+     * Sound played for income from deliveries.
      */
     public static final String SOUND_CASH = PATH_SOUNDS + "cash.wav";
 
     /**
-     *
+     * Sound played when track is built.
      */
     public static final String SOUND_BUILD_TRACK = PATH_SOUNDS + "buildtrack.wav";
 
     /**
-     *
+     * Sound played when track is removed.
      */
     public static final String SOUND_REMOVE_TRACK = PATH_SOUNDS + "removetrack.wav";
 
     /**
-     *
+     * Sound played when a train leaves a station.
      */
     public static final String SOUND_WHISTLE = PATH_SOUNDS + "whistle.wav";
 
-    // View file locations
-
-    /**
-     *
-     */
-    public static final String VIEW_BALANCE_SHEET = PATH_VIEWS + "balance_sheet.htm";
-
-    /**
-     *
-     */
-    public static final String VIEW_BROKER = PATH_VIEWS + "Broker_Screen.html";
-
-    /**
-     *
-     */
-    public static final String VIEW_INCOME_STATEMENT = PATH_VIEWS + "income_statement.htm";
-
-    /**
-     *
-     */
-    public static final String ICON_FILE_EXTENSION = ".png";
-
-    // Icon file locations
-
-    /**
-     *
-     */
-    public static final String ICON_TERRAIN_INFO = PATH_ICONS + "terrain_info.png";
-
-    /**
-     *
-     */
-    public static final String ICON_NEW_TRACK = PATH_ICONS + "track_new.png";
-
-    /**
-     *
-     */
-    public static final String ICON_TRAIN_LIST = PATH_ICONS + "train_list.png";
-
-    /**
-     *
-     */
-    public static final String ICON_STATION_LIST = PATH_ICONS + "station_info.png";
-
-    /**
-     *
-     */
-    public static final String ICON_ERROR = PATH_ICONS + "error.gif";
-
-    /**
-     *
-     */
-    public static final String ICON_WARNING = PATH_ICONS + "warning.gif";
-
-    /**
-     *
-     */
-    public static final String ICON_INFO = PATH_ICONS + "info.gif";
-
-    /**
-     *
-     */
-    public static final String GRAPHIC_ARROW_SELECTED = GRAPHICS_PATH + "selected_arrow.png";
-
-    /**
-     *
-     */
-    public static final String GRAPHIC_ARROW_DESELECTED = GRAPHICS_PATH + "deselected_arrow.png";
-    public static final int FULL_SCREEN = 0;
-    public static final int WINDOWED_MODE = 1;
-    public static final int BIG_DOT_WIDTH = 12;
-    public static final int SMALL_DOT_WIDTH = 6;
-    public static final boolean LIMIT_FRAME_RATE = false;
-    public static final int TARGET_FPS = 40;
-    public static final int WAGON_IMAGE_HEIGHT = 10;
-    public static final int SPACING = 3;
-    public static final int MAX_HEIGHT = 5 * (WAGON_IMAGE_HEIGHT + SPACING);
-    public static final int MAX_WIDTH = 80;
-
-    public static final int TILE_PIXEL_SIZE = TileSetMetadata.loadDefault().tilePixelSize();
-    public static final IntPoint2D TILE_SIZE = new IntPoint2D(TILE_PIXEL_SIZE, TILE_PIXEL_SIZE);
-    /**
-     * Affects scroll direction and scroll speed relative to the cursor.
-     * Examples:
-     * <p>
-     * 1 := grab map, move 1:1
-     * <p>
-     * -2 := invert mouse, scroll twice as fast
-     */
-    public static final int MAP_SCROLL_SPEED = 2;
-    public static final Font USER_MESSAGE_FONT = new Font("Arial", Font.PLAIN, 12);
-    public static final Font LARGE_MESSAGE_FONT = new Font("Arial", Font.PLAIN, 24);
-
-    /**
-     * Creates a client constants instance.
-     */
     private ClientConstants() {
     }
 }

@@ -21,9 +21,6 @@ package freerails.model.simulation;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.Serializable;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -31,9 +28,6 @@ import java.util.Objects;
  * months.
  */
 public class Clock implements Serializable {
-
-    private static final DateTimeFormatter DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("MMM uuuu", Locale.ENGLISH);
 
     private final int startYear;
     private final int ticksPerYear;
@@ -178,25 +172,6 @@ public class Clock implements Serializable {
     public int getMonth(@NotNull Time time) {
         long ticksInYear = time.ticks() % ticksPerYear;
         return (int) (ticksInYear * 12 / ticksPerYear);
-    }
-
-    /**
-     * Converts the current date to the abbreviated format {@code "MMM YYYY"}.
-     *
-     * @return current month and year, for example {@code "Jan 1840"}
-     */
-    public String getCurrentDateAsString() {
-        return getDateAsString(currentTime);
-    }
-
-    /**
-     * Formats an arbitrary elapsed time as an abbreviated month and year.
-     *
-     * @param time elapsed time to format
-     * @return date in {@code "MMM YYYY"} format
-     */
-    public String getDateAsString(@NotNull Time time) {
-        return YearMonth.of(getYear(time), getMonth(time) + 1).format(DATE_FORMATTER);
     }
 
     /**

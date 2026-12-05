@@ -17,7 +17,8 @@
  */
 
 /**
- * Provides report generation and Java2D cursor rendering shared by the JavaFX client.
+ * The JavaFX views of the client: the launcher, the game window, the map view, and
+ * the game dialogs.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

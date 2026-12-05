@@ -91,6 +91,7 @@ public class PackageDependencyTest extends TestCase {
         util.put("serialization", List.of());
         util.put("io", List.of());
         util.put("graph", List.of());
+        util.put("concurrent", List.of());
         util.put("net", List.of("serialization"));
         util.put("json", List.of("", "color"));
         INNER_RULES.put("util", util);

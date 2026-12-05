@@ -24,6 +24,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.TrackSection;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.train.motion.TrainMotion;
+import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.util.geometry.IntPoint2D;
@@ -188,6 +189,23 @@ public class Train extends Identifiable {
      */
     public TrainMotion findCurrentMotion(double time) {
         return runtimeState.findCurrentMotion(time);
+    }
+
+    /**
+     * Returns where the train is at a time.
+     *
+     * <p>A time before the start of the current motion (a gap between two motions or a time
+     * before the first one) yields the motion's start position; a time after its end yields
+     * its end position.
+     *
+     * @param time game time in ticks, including the fraction since the last tick
+     * @return the train's position at that time
+     * @throws IllegalStateException if the train has no activities
+     */
+    public TrainPositionOnMap positionAt(double time) {
+        TrainMotion motion = findCurrentMotion(time);
+        double elapsed = Math.clamp(time - motion.getStartTime(), 0.0d, motion.getDuration());
+        return motion.getStateAtTime(elapsed);
     }
 
     /**

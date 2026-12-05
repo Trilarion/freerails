@@ -23,7 +23,9 @@ import freerails.model.economy.Money;
 import freerails.model.terrain.TerrainCategory;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -247,6 +249,16 @@ public final class TrackType extends Identifiable {
      */
     public boolean isStation() {
         return category.equals(TrackCategory.STATION);
+    }
+
+    /**
+     * Returns the station types among some track types.
+     *
+     * @param trackTypes the track types, for instance all of a world
+     * @return the station types, in the order of {@code trackTypes}
+     */
+    public static List<TrackType> stationTypes(Collection<TrackType> trackTypes) {
+        return trackTypes.stream().filter(TrackType::isStation).toList();
     }
 
     /**

@@ -21,12 +21,12 @@
  */
 package freerails.move.automation;
 
-import freerails.client.controller.TrackMoveProducer;
-import freerails.client.controller.StationBuilder;
+import freerails.client.service.construction.TrackBuilder;
+import freerails.client.service.construction.StationBuilder;
 import freerails.client.ClientProperties;
-import freerails.client.MoveExecutor;
+import freerails.client.session.MoveExecutor;
 import freerails.move.MoveStatus;
-import freerails.client.SimpleMoveExecutor;
+import freerails.client.session.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TilePosition;
@@ -56,7 +56,7 @@ public class AdvanceTrainMoves3RdTest extends TestCase {
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         ClientProperties properties = new ClientProperties();
-        TrackMoveProducer trackBuilder = new TrackMoveProducer(moveExecutor, properties);
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, properties);
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.

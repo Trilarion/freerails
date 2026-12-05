@@ -20,8 +20,13 @@ package freerails.model.economy.transaction;
 
 import freerails.model.economy.Money;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.SequencedMap;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
@@ -55,5 +60,32 @@ public record DeliverySummary(Money revenue, SortedMap<Integer, Integer> quantit
             quantities.merge(delivery.getCargoBatch().cargoTypeId(), delivery.getQuantity(), Integer::sum);
         }
         return new DeliverySummary(revenue, quantities);
+    }
+
+    /**
+     * Groups cargo deliveries by the train that made them and the station at which it made
+     * them, and adds up each group.
+     *
+     * @param deliveries the deliveries
+     * @return the totals of each train and station, in the order of each group's first delivery
+     */
+    public static SequencedMap<Stop, DeliverySummary> byStop(Collection<CargoDeliveryTransaction> deliveries) {
+        Map<Stop, List<CargoDeliveryTransaction>> groups = new LinkedHashMap<>();
+        for (CargoDeliveryTransaction delivery : deliveries) {
+            Stop stop = new Stop(delivery.getTrainId(), delivery.getStationId());
+            groups.computeIfAbsent(stop, key -> new ArrayList<>()).add(delivery);
+        }
+        SequencedMap<Stop, DeliverySummary> summaries = new LinkedHashMap<>();
+        groups.forEach((stop, group) -> summaries.put(stop, of(group)));
+        return Collections.unmodifiableSequencedMap(summaries);
+    }
+
+    /**
+     * A train's stop at a station, at which it delivered cargo.
+     *
+     * @param trainId the train's ID
+     * @param stationId the station's ID
+     */
+    public record Stop(int trainId, int stationId) {
     }
 }

@@ -18,10 +18,11 @@
 
 package freerails.client;
 
-import freerails.client.model.StationBuildModel;
-import freerails.client.renderer.RendererRoot;
-import freerails.client.controller.StationBuilder;
-import freerails.client.controller.TrackMoveProducer;
+import freerails.client.session.GameSessionImpl;
+import freerails.client.service.construction.StationPlacement;
+import freerails.client.render.asset.GraphicsAssets;
+import freerails.client.service.construction.StationBuilder;
+import freerails.client.service.construction.TrackBuilder;
 import freerails.model.world.UnmodifiableWorld;
 
 /**
@@ -29,8 +30,8 @@ import freerails.model.world.UnmodifiableWorld;
  */
 public class ActionRoot {
 
-    private StationBuildModel stationBuildModel;
-    private TrackMoveProducer trackMoveProducer;
+    private StationPlacement stationPlacement;
+    private TrackBuilder trackBuilder;
 
     /**
      * Creates an action root for the active game client.
@@ -42,8 +43,8 @@ public class ActionRoot {
      *
      * @return the station build model produced by this method
      */
-    public StationBuildModel getStationBuildModel() {
-        return stationBuildModel;
+    public StationPlacement getStationPlacement() {
+        return stationPlacement;
     }
 
     /**
@@ -51,19 +52,19 @@ public class ActionRoot {
      *
      * @return the track move producer produced by this method
      */
-    public TrackMoveProducer getTrackMoveProducer() {
-        return trackMoveProducer;
+    public TrackBuilder getTrackBuilder() {
+        return trackBuilder;
     }
 
     /**
      * Call this method when a new game is started or a game is loaded.
      */
-    public void setup(ModelRootImpl modelRoot, RendererRoot rendererRoot) {
-        UnmodifiableWorld world = modelRoot.getWorld();
+    public void setup(GameSessionImpl gameSession, GraphicsAssets graphicsAssets) {
+        UnmodifiableWorld world = gameSession.getWorld();
 
         if (!world.getTrackTypes().isEmpty()) {
-            trackMoveProducer = new TrackMoveProducer(modelRoot);
-            stationBuildModel = new StationBuildModel(new StationBuilder(modelRoot), modelRoot);
+            trackBuilder = new TrackBuilder(gameSession);
+            stationPlacement = new StationPlacement(new StationBuilder(gameSession), gameSession);
         }
     }
 

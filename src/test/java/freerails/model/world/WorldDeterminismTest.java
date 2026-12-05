@@ -21,7 +21,7 @@ package freerails.model.world;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.cargo.CargoBatchBundle;
-import freerails.model.finance.reporting.BalanceSheetGenerator;
+import freerails.model.finance.reporting.BalanceSheet;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
@@ -89,8 +89,8 @@ public class WorldDeterminismTest extends TestCase {
         Time currentTime = world.getClock().getCurrentTime();
         Set<?> expectedSections = new HashSet<>(train.occupiedTrackSection(currentTime));
         Money expectedBalance = world.getCurrentBalance(player);
-        var expectedTotal = new BalanceSheetGenerator(world, player).total;
-        var expectedYtd = new BalanceSheetGenerator(world, player).ytd;
+        var expectedTotal = BalanceSheet.of(world, player).total();
+        var expectedYtd = BalanceSheet.of(world, player).yearToDate();
 
         for (int query = 0; query < 5; query++) {
             assertEquals(TrainState.READY, train.findCurrentMotion(currentTime.ticks()).getTrainState());
@@ -102,11 +102,11 @@ public class WorldDeterminismTest extends TestCase {
             assertEquals(4, train.getCargoBatchBundle().getAmountOfType(train.getConsist().get(0)));
             assertEquals(expectedBalance, world.getCurrentBalance(player));
 
-            var report = new BalanceSheetGenerator(world, player);
-            assertEquals(expectedTotal.getLoans(), report.total.getLoans());
-            assertEquals(expectedTotal.getEquity(), report.total.getEquity());
-            assertEquals(expectedYtd.getLoans(), report.ytd.getLoans());
-            assertEquals(expectedYtd.getEquity(), report.ytd.getEquity());
+            var report = BalanceSheet.of(world, player);
+            assertEquals(expectedTotal.getLoans(), report.total().getLoans());
+            assertEquals(expectedTotal.getEquity(), report.total().getEquity());
+            assertEquals(expectedYtd.getLoans(), report.yearToDate().getLoans());
+            assertEquals(expectedYtd.getEquity(), report.yearToDate().getEquity());
         }
 
         assertEquals(beforeQueries, world);

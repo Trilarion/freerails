@@ -306,4 +306,19 @@ public interface UnmodifiableWorld extends Serializable {
      * @param speed speed to use
      */
     void setSpeed(@NotNull Speed speed);
+
+    /**
+     * Tests whether another world can take the place of this one for a player without changing
+     * the map geometry or losing the player: it has the same map size, and the player, with the
+     * same identity and name, takes part in it.
+     *
+     * @param replacement the world that would take the place of this one
+     * @param player the player who looks at the world
+     * @return {@code true} if the replacement fits
+     */
+    default boolean canBeReplacedBy(@NotNull UnmodifiableWorld replacement, @NotNull Player player) {
+        return getMapSize().equals(replacement.getMapSize())
+                && replacement.getPlayers().stream()
+                .anyMatch(candidate -> candidate.equals(player) && candidate.getName().equals(player.getName()));
+    }
 }

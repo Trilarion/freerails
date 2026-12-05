@@ -18,9 +18,11 @@
 
 package freerails.client.controller;
 
+import freerails.client.service.construction.BuildMode;
+import freerails.client.service.construction.TrackBuilder;
 import java.util.Objects;
 
-import freerails.client.ModelRoot;
+import freerails.client.session.GameSession;
 import freerails.client.ModelRootProperty;
 import freerails.model.map.TileTransition;
 import freerails.model.construction.BuildTrackStrategy;
@@ -38,15 +40,15 @@ import freerails.util.geometry.IntPoint2D;
  */
 public class CursorController {
 
-    private final ModelRoot modelRoot;
+    private final GameSession gameSession;
 
     /**
      * Creates a cursor controller for the supplied client model.
      *
-     * @param modelRoot the client model holding the cursor position
+     * @param gameSession the client model holding the cursor position
      */
-    public CursorController(ModelRoot modelRoot) {
-        this.modelRoot = Objects.requireNonNull(modelRoot);
+    public CursorController(GameSession gameSession) {
+        this.gameSession = Objects.requireNonNull(gameSession);
     }
 
     /**
@@ -58,22 +60,22 @@ public class CursorController {
      * @param producer the track builder, or {@code null} if there is none yet
      * @return true if the cursor moved; false if the move would leave the map
      */
-    public boolean moveCursor(TileTransition direction, boolean mayBuildTrack, TrackMoveProducer producer) {
-        IntPoint2D current = (IntPoint2D) modelRoot.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
+    public boolean moveCursor(TileTransition direction, boolean mayBuildTrack, TrackBuilder producer) {
+        IntPoint2D current = (IntPoint2D) gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
         if (current == null) {
             current = IntPoint2D.ZERO;
         }
         IntPoint2D next = IntPoint2D.add(current, direction.getD());
-        if (!modelRoot.getWorld().boundsContain(next)) {
+        if (!gameSession.getWorld().boundsContain(next)) {
             return false;
         }
-        modelRoot.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, next);
+        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, next);
 
         if (mayBuildTrack && producer != null && producer.getTrackBuilderMode() == BuildMode.BUILD_TRACK) {
             producer.setBuildTrackStrategy(
-                    (BuildTrackStrategy) modelRoot.getProperties().getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY));
+                    (BuildTrackStrategy) gameSession.getProperties().getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY));
             MoveStatus status = producer.buildTrack(current, direction);
-            modelRoot.getProperties().setProperty(ModelRootProperty.CURSOR_MESSAGE, status.isSuccess() ? null : status.getMessage());
+            gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_MESSAGE, status.isSuccess() ? null : status.getMessage());
         }
         return true;
     }

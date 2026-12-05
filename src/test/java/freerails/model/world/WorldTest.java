@@ -1066,4 +1066,25 @@ public class WorldTest extends TestCase {
         return new Train(trainId, engineId);
     }
 
+    /**
+     * Tests that a world can be replaced by one with the same map size in which the player, with
+     * the same name, takes part.
+     */
+    public void testCanBeReplacedBy() {
+        Player player = new Player(0, "player");
+        World current = WorldGenerator.minimalWorld(new IntPoint2D(20, 20));
+        current.addPlayer(player);
+        World same = WorldGenerator.minimalWorld(new IntPoint2D(20, 20));
+        same.addPlayer(player);
+        World otherSize = WorldGenerator.minimalWorld(new IntPoint2D(30, 20));
+        otherSize.addPlayer(player);
+        World renamed = WorldGenerator.minimalWorld(new IntPoint2D(20, 20));
+        renamed.addPlayer(new Player(0, "renamed"));
+        World withoutPlayer = WorldGenerator.minimalWorld(new IntPoint2D(20, 20));
+
+        assertTrue(current.canBeReplacedBy(same, player));
+        assertFalse(current.canBeReplacedBy(otherSize, player));
+        assertFalse(current.canBeReplacedBy(renamed, player));
+        assertFalse(current.canBeReplacedBy(withoutPlayer, player));
+    }
 }

@@ -44,10 +44,10 @@ public class ClockTest extends TestCase {
      */
     public void testGetYearAndMonth() {
         Clock clock = new Clock(1900, 12, Time.ZERO);
-        assertEquals("Jan 1900", clock.getDateAsString(new Time(0)));
-        assertEquals("Feb 1900", clock.getDateAsString(new Time(1)));
-        assertEquals("Mar 1900", clock.getDateAsString(new Time(2)));
-        assertEquals("Mar 1901", clock.getDateAsString(new Time(14)));
+        assertDate(clock, 0, 1900, 0);
+        assertDate(clock, 1, 1900, 1);
+        assertDate(clock, 2, 1900, 2);
+        assertDate(clock, 14, 1901, 2);
     }
 
     /**
@@ -59,8 +59,8 @@ public class ClockTest extends TestCase {
 
         assertEquals(0, clock.getMonth(new Time(0)));
         assertEquals(10, clock.getMonth(new Time(9)));
-        assertEquals("Nov 1900", clock.getDateAsString(new Time(9)));
-        assertEquals("Jan 1901", clock.getDateAsString(new Time(10)));
+        assertDate(clock, 9, 1900, 10);
+        assertDate(clock, 10, 1901, 0);
 
         clock = new Clock(1900, 10, new Time(9));
         assertTrue(clock.isLastTickOfMonth());
@@ -95,5 +95,18 @@ public class ClockTest extends TestCase {
         clock.advanceTimeTo(newTime);
         assertEquals(newTime, clock.getCurrentTime());
         assertTrue(newTime.compareTo(clock.getCurrentTime())== 0);
+    }
+
+    /**
+     * Asserts the year and the zero-based month of a time.
+     *
+     * @param clock the clock
+     * @param ticks the time in ticks
+     * @param year the expected year
+     * @param month the expected month, from 0 for January
+     */
+    private static void assertDate(Clock clock, int ticks, int year, int month) {
+        assertEquals(year, clock.getYear(new Time(ticks)));
+        assertEquals(month, clock.getMonth(new Time(ticks)));
     }
 }

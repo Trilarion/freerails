@@ -23,16 +23,20 @@
 
 package freerails.model.construction;
 
+import freerails.model.map.TileTransition;
 import freerails.model.terrain.Terrain;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.track.TrackCategory;
 import freerails.model.track.TrackType;
+import freerails.util.geometry.IntPoint2D;
 
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Maps terrain IDs to the track type to use when constructing or upgrading track.
@@ -107,6 +111,50 @@ public class BuildTrackStrategy {
         return rules.getOrDefault(terrainId, -1);
     }
 
+
+    /**
+     * Returns the track types this strategy selects for the two tiles of a track section.
+     *
+     * @param world world supplying the terrain of both tiles
+     * @param from the tile at which the section starts
+     * @param direction the direction from {@code from} to the other tile
+     * @return the selected track type IDs, each {@code -1} when no rule exists for its terrain
+     */
+    public SectionTrackTypes getSectionRules(UnmodifiableWorld world, IntPoint2D from, TileTransition direction) {
+        IntPoint2D to = IntPoint2D.add(from, direction.getD());
+        return new SectionTrackTypes(
+                getRule(world.getTile(from).terrainTypeId()),
+                getRule(world.getTile(to).terrainTypeId()));
+    }
+
+    /**
+     * Checks whether this strategy selects a track type for both tiles of a track section.
+     *
+     * @param world world supplying the terrain of both tiles
+     * @param from the tile at which the section starts
+     * @param direction the direction from {@code from} to the other tile
+     * @return the reason why no track can be built on a tile, or empty if both tiles have a
+     *         track type
+     */
+    public Optional<String> checkSection(UnmodifiableWorld world, IntPoint2D from, TileTransition direction) {
+        for (IntPoint2D tile : List.of(from, IntPoint2D.add(from, direction.getD()))) {
+            int terrainId = world.getTile(tile).terrainTypeId();
+            if (getRule(terrainId) == -1) {
+                return Optional.of("None of the selected track types can be built on "
+                        + world.getTerrain(terrainId).getName());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The track types selected for the two tiles of a track section.
+     *
+     * @param fromTrackTypeId the track type ID for the start tile, or {@code -1} if there is none
+     * @param toTrackTypeId the track type ID for the end tile, or {@code -1} if there is none
+     */
+    public record SectionTrackTypes(int fromTrackTypeId, int toTrackTypeId) {
+    }
 
     /**
      * Finds the ID of the least expensive track type in a category.

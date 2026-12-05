@@ -17,8 +17,10 @@
  */
 
 /**
- * Provides JavaFX client application coordination, client-side state, game actions,
- * and rendering support.
+ * The JavaFX desktop client, split by layer: the views in {@code view}, their
+ * presentation state and formatting in {@code viewmodel}, the operations on the game in
+ * {@code service}, the Java2D drawing of the map in {@code render}, and the connection to
+ * the server with the local copy of the game in {@code session}.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
