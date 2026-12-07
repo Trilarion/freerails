@@ -18,7 +18,8 @@
 
 /**
  * Contains the application entry point {@link freerails.app.Start}, which composes the client,
- * server, and I/O implementations, and the generated build {@link freerails.app.Version}. Every
+ * server, and I/O implementations, the {@link freerails.app.UserDataFolder} with the user's files,
+ * and the generated build {@link freerails.app.Version}. Every
  * other package may be used from here; no other package uses this one.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>

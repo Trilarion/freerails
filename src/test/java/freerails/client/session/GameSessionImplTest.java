@@ -18,11 +18,8 @@
 
 package freerails.client.session;
 
-import freerails.client.ClientProperties;
-import freerails.client.ModelRootProperty;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
-import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
@@ -52,31 +49,25 @@ public class GameSessionImplTest extends TestCase {
     }
 
     /**
-     * Tests that the constructor exposes its parts and sets the default build track strategy.
+     * Tests that the constructor exposes its parts.
      */
-    public void testConstructionSetsWorldDependentState() {
-        ClientProperties properties = new ClientProperties();
+    public void testConstructionExposesParts() {
         GameSessionImpl gameSession = new GameSessionImpl(
-                properties, world, player, new TestMoveReceiver(world), message -> {
+                world, player, new TestMoveReceiver(world), message -> {
                 }, new MoveDispatcher());
 
         assertEquals(world.getMapSize(), gameSession.getWorld().getMapSize());
         assertSame(player, gameSession.getPlayer());
-        assertSame(properties, gameSession.getProperties());
-        assertTrue(properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY) instanceof BuildTrackStrategy);
     }
 
     /**
-     * Tests that replacing the world keeps the world object and the client properties, and reads
-     * from the new world.
+     * Tests that replacing the world keeps the world object and reads from the new world.
      */
-    public void testReplaceWorldKeepsWorldObjectAndProperties() {
-        ClientProperties properties = new ClientProperties();
+    public void testReplaceWorldKeepsWorldObject() {
         GameSessionImpl gameSession = new GameSessionImpl(
-                properties, world, player, new TestMoveReceiver(world), message -> {
+                world, player, new TestMoveReceiver(world), message -> {
                 }, new MoveDispatcher());
         UnmodifiableWorld view = gameSession.getWorld();
-        Object strategy = properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY);
         World replacement = MapFixtureFactory2.getCopy();
         int players = replacement.getPlayers().size();
         new AddPlayerMove(new Player(players, "other")).apply(replacement);
@@ -85,7 +76,6 @@ public class GameSessionImplTest extends TestCase {
 
         assertSame(view, gameSession.getWorld());
         assertEquals(players + 1, gameSession.getWorld().getPlayers().size());
-        assertSame(strategy, properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY));
     }
 
     /**
@@ -95,7 +85,7 @@ public class GameSessionImplTest extends TestCase {
         List<CommandToServer> sent = new ArrayList<>();
         ServerCommandReceiver receiver = sent::add;
         GameSessionImpl gameSession = new GameSessionImpl(
-                new ClientProperties(), world, player, new TestMoveReceiver(world), receiver, new MoveDispatcher());
+                world, player, new TestMoveReceiver(world), receiver, new MoveDispatcher());
         CommandToServer command = new RefreshGameListsCommandToServer();
 
         gameSession.sendCommand(command);
@@ -107,18 +97,16 @@ public class GameSessionImplTest extends TestCase {
      * Tests that the constructor rejects every missing part.
      */
     public void testRejectsMissingParts() {
-        ClientProperties properties = new ClientProperties();
         TestMoveReceiver moveReceiver = new TestMoveReceiver(world);
         ServerCommandReceiver commandReceiver = message -> {
         };
         MoveDispatcher fork = new MoveDispatcher();
 
-        assertRejected(() -> new GameSessionImpl(null, world, player, moveReceiver, commandReceiver, fork));
-        assertRejected(() -> new GameSessionImpl(properties, null, player, moveReceiver, commandReceiver, fork));
-        assertRejected(() -> new GameSessionImpl(properties, world, null, moveReceiver, commandReceiver, fork));
-        assertRejected(() -> new GameSessionImpl(properties, world, player, null, commandReceiver, fork));
-        assertRejected(() -> new GameSessionImpl(properties, world, player, moveReceiver, null, fork));
-        assertRejected(() -> new GameSessionImpl(properties, world, player, moveReceiver, commandReceiver, null));
+        assertRejected(() -> new GameSessionImpl(null, player, moveReceiver, commandReceiver, fork));
+        assertRejected(() -> new GameSessionImpl(world, null, moveReceiver, commandReceiver, fork));
+        assertRejected(() -> new GameSessionImpl(world, player, null, commandReceiver, fork));
+        assertRejected(() -> new GameSessionImpl(world, player, moveReceiver, null, fork));
+        assertRejected(() -> new GameSessionImpl(world, player, moveReceiver, commandReceiver, null));
     }
 
     /**

@@ -23,7 +23,7 @@ package freerails.move.automation;
 
 import freerails.client.service.construction.TrackBuilder;
 import freerails.client.service.construction.StationBuilder;
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.operations.TrainMovement;
 import freerails.model.train.motion.TrainMotion;
@@ -68,8 +68,8 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         validEngineId = world.getEngines().iterator().next().getId();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
-        ClientProperties properties = new ClientProperties();
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, properties);
+        BuildSettings settings = BuildSettings.forWorld(world);
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, settings);
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.
@@ -231,8 +231,8 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
-        ClientProperties properties = new ClientProperties();
-        TrackBuilder producer = new TrackBuilder(moveExecutor, properties);
+        BuildSettings settings = BuildSettings.forWorld(world);
+        TrackBuilder producer = new TrackBuilder(moveExecutor, settings);
         TileTransition[] trackPath = {TileTransition.EAST, TileTransition.SOUTH_EAST, TileTransition.SOUTH, TileTransition.SOUTH_WEST, TileTransition.WEST,
                 TileTransition.NORTH_WEST, TileTransition.NORTH, TileTransition.NORTH_EAST};
         IntPoint2D from = new IntPoint2D(5, 5);

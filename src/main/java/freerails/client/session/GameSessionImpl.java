@@ -18,10 +18,7 @@
 
 package freerails.client.session;
 
-import freerails.client.ModelRootProperty;
-import freerails.client.ClientProperties;
 import freerails.model.player.Player;
-import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.WorldMapListener;
 import freerails.move.Move;
@@ -35,7 +32,7 @@ import java.util.Objects;
 
 /**
  * One loaded game as seen by the client: the world, the local player, the receivers that moves and
- * server commands are sent to, and the long-lived client properties. All parts are fixed at
+ * server commands are sent to, and the dispatcher of applied moves. All parts are fixed at
  * construction except the world: when the server's world of the same game replaces the client's
  * (a resync), {@link #replaceWorld(UnmodifiableWorld)} swaps it in place, so the views and
  * controllers that use this game session keep their state. When a new game is started or loaded,
@@ -43,7 +40,6 @@ import java.util.Objects;
  */
 public class GameSessionImpl implements GameSession {
 
-    private final ClientProperties properties;
     private final ReplaceableWorld world;
     private final Player player;
     private final ServerBoundMoveReceiver moveReceiver;
@@ -51,10 +47,8 @@ public class GameSessionImpl implements GameSession {
     private final MoveDispatcher moveFork;
 
     /**
-     * Creates the game session for a loaded game and resets the world-dependent client properties
-     * (currently the build track strategy) to their defaults for this world.
+     * Creates the game session for a loaded game.
      *
-     * @param properties long-lived client properties
      * @param world the loaded game world
      * @param player the local player
      * @param moveReceiver receives the moves this client tries and applies
@@ -62,19 +56,16 @@ public class GameSessionImpl implements GameSession {
      * @param moveFork distributes committed moves to registered listeners
      */
     public GameSessionImpl(
-            ClientProperties properties,
             UnmodifiableWorld world,
             Player player,
             ServerBoundMoveReceiver moveReceiver,
             ServerCommandReceiver serverCommandReceiver,
             MoveDispatcher moveFork) {
-        this.properties = Objects.requireNonNull(properties, "properties");
         this.world = new ReplaceableWorld(Objects.requireNonNull(world, "world"));
         this.player = Objects.requireNonNull(player, "player");
         this.moveReceiver = Objects.requireNonNull(moveReceiver, "moveReceiver");
         this.serverCommandReceiver = Objects.requireNonNull(serverCommandReceiver, "serverCommandReceiver");
         this.moveFork = Objects.requireNonNull(moveFork, "moveFork");
-        properties.setProperty(ModelRootProperty.BUILD_TRACK_STRATEGY, BuildTrackStrategy.getDefault(world));
     }
 
     /**
@@ -179,8 +170,8 @@ public class GameSessionImpl implements GameSession {
     }
 
     /**
-     * Replaces the world with the server's world of the same game. Unlike a new game session, this
-     * keeps the client properties, including the build track strategy.
+     * Replaces the world with the server's world of the same game. The client state, such as the
+     * build settings, belongs to the views and stays as it is.
      *
      * @param newWorld the server's world
      */
@@ -189,13 +180,12 @@ public class GameSessionImpl implements GameSession {
     }
 
     /**
-     * Returns the long-lived client properties.
+     * Returns when the last game tick arrived, by the system clock.
      *
-     * @return the client properties
+     * @return the time of the last tick in milliseconds
      */
-    @Override
-    public ClientProperties getProperties() {
-        return properties;
+    public long getLastTickTime() {
+        return moveFork.getLastTickTime();
     }
 
     /**

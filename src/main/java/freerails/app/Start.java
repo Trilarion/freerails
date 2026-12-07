@@ -18,9 +18,9 @@
 
 package freerails.app;
 
-import freerails.client.Settings;
+import freerails.client.ClientApplication;
 import freerails.client.service.host.GameCatalog;
-import freerails.client.view.launcher.LauncherWizard;
+import freerails.client.settings.SettingsStore;
 import freerails.client.viewmodel.launcher.LaunchMode;
 import freerails.client.service.host.HostServices;
 import freerails.io.savegame.FileSavedGameStore;
@@ -63,18 +63,17 @@ public final class Start {
      */
     public static void main(String[] args) {
         Role role = parseRole(args);
-        // Prepare the user's settings before starting the selected services.
-        Settings.createUserFolder();
-        System.setProperty("tinylog.writerFile.file", Settings.LOG_FILE.getAbsolutePath());
-        Settings.load();
+        UserDataFolder.create();
+        System.setProperty("tinylog.writerFile.file", UserDataFolder.LOG_FILE.toAbsolutePath().toString());
         ScenarioSource scenarios = new ClasspathScenarioSource();
         SavedGameStore saveGames = new FileSavedGameStore(
-                Settings.USER_FOLDER.toPath(), Version.VERSION + " (" + Version.GIT_REVISION + ")");
+                UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
         GameCatalog catalog = new LocalGameCatalog(scenarios, saveGames);
         HostServices services = null;
         if (role != Role.CLIENT) {
+            int port = SettingsStore.load(UserDataFolder.SETTINGS_FILE).serverPort();
             try {
-                services = new LocalServerServices(role, scenarios, saveGames);
+                services = new LocalServerServices(role, scenarios, saveGames, port);
             } catch (IOException e) {
                 throw new IllegalStateException("Could not start the local server.", e);
             }
@@ -88,25 +87,13 @@ public final class Start {
             }
         }, "FreeRails shutdown logger"));
 
-        HostServices finalServices = services;
         LaunchMode forcedMode = switch (role) {
             case BOTH -> null;
             case CLIENT -> LaunchMode.JOIN_GAME;
             case SERVER -> LaunchMode.SERVER_ONLY;
         };
-        boolean allowServerOnly = role == Role.SERVER;
-        LauncherWizard.launch(
-                finalServices,
-                catalog,
-                forcedMode,
-                allowServerOnly,
-                () -> {
-                    if (role != Role.SERVER) {
-                        Logger.tag("Start").info("Client started.");
-                    }
-                    Settings.save();
-                },
-                Settings::save);
+        ClientApplication.launch(services, catalog, forcedMode, role == Role.SERVER,
+                UserDataFolder.SETTINGS_FILE);
     }
 
     /**
@@ -197,16 +184,17 @@ public final class Start {
          * @param role the application role
          * @param scenarios the scenario source used by the server
          * @param saveGames the saved-game store used by the server
+         * @param port the port to listen on, or zero to choose an available port
          * @throws IOException if the local server cannot bind its listening socket
          */
-        private LocalServerServices(Role role, ScenarioSource scenarios, SavedGameStore saveGames)
+        private LocalServerServices(Role role, ScenarioSource scenarios, SavedGameStore saveGames, int port)
                 throws IOException {
             this.role = Objects.requireNonNull(role, "role");
             server = new GameServer(scenarios, saveGames, new StandardSimulation());
             server.addConnectedPlayersListener(names -> notifyPlayerListeners());
             host = new ServerHost(server);
             host.startUpdates();
-            startHosting(Settings.port);
+            startHosting(port);
         }
 
         /**

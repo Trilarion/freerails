@@ -33,6 +33,11 @@ import java.util.Map;
 public interface GraphicsAssets {
 
     /**
+     * Classpath folder of the client graphics.
+     */
+    String GRAPHICS_PATH = "/freerails/client/graphics/";
+
+    /**
      * Returns the tile renderers for the terrain types.
      *
      * @return the tile renderer list

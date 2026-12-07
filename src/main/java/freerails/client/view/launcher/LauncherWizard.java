@@ -23,7 +23,7 @@ import freerails.client.service.host.HostServices;
 import freerails.client.view.game.GameClient;
 import freerails.client.view.game.GameWindow;
 import freerails.client.viewmodel.launcher.LaunchMode;
-import freerails.client.Settings;
+import freerails.client.settings.ClientSettings;
 import freerails.network.LogOnResponse;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -51,6 +51,7 @@ import java.net.InetAddress;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Hosts the JavaFX setup wizard and hands completed games to the JavaFX gameplay window.
@@ -99,17 +100,20 @@ public final class LauncherWizard extends Application {
     private boolean serverOnlyReady;
     private boolean serverRunning;
     private MessageKind currentStatusKind;
+    private ClientSettings settings;
 
     /** Prevents construction outside the JavaFX application lifecycle. */
     public LauncherWizard() {}
 
     /**
-     * Starts JavaFX with launcher services, role restrictions, and lifecycle callbacks.
+     * Starts JavaFX with launcher services, role restrictions, settings, and lifecycle callbacks.
      *
      * @param services application services supplied to the launcher, or {@code null} for a client-only role
      * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode the launcher mode required by the selected role, or {@code null}
      * @param allowServerOnly whether the server-only launcher mode is available
+     * @param settings the user's settings the launcher starts with
+     * @param settingsChanged receives the settings whenever the user changes them
      * @param onStarted runs after the JavaFX launcher is displayed
      * @param onStopped runs when the JavaFX application shuts down
      */
@@ -118,6 +122,8 @@ public final class LauncherWizard extends Application {
             GameCatalog catalog,
             LaunchMode forcedMode,
             boolean allowServerOnly,
+            ClientSettings settings,
+            Consumer<ClientSettings> settingsChanged,
             Runnable onStarted,
             Runnable onStopped) {
         launchRequest = new LaunchRequest(
@@ -125,6 +131,8 @@ public final class LauncherWizard extends Application {
                 Objects.requireNonNull(catalog, "catalog"),
                 forcedMode,
                 allowServerOnly,
+                Objects.requireNonNull(settings, "settings"),
+                Objects.requireNonNull(settingsChanged, "settingsChanged"),
                 Objects.requireNonNull(onStarted, "onStarted"),
                 Objects.requireNonNull(onStopped, "onStopped"));
         Application.launch(LauncherWizard.class);
@@ -199,6 +207,8 @@ public final class LauncherWizard extends Application {
      * @param request the active launcher request
      */
     private void configureControls(LaunchRequest request) {
+        settings = request.settings();
+        ClientSettings initial = settings;
         startNetworkButton.setToggleGroup(gameTypeGroup);
         joinNetworkButton.setToggleGroup(gameTypeGroup);
         serverOnlyButton.setToggleGroup(gameTypeGroup);
@@ -233,16 +243,16 @@ public final class LauncherWizard extends Application {
             }
             refreshNextButton();
         });
-        serverPortField.setText(String.valueOf(Settings.port));
+        serverPortField.setText(String.valueOf(initial.serverPort()));
         serverPortField.setPromptText("Port (0-65535)");
         serverPortField.textProperty().addListener((observable, oldValue, newValue) -> {
             persistOptions();
             refreshNextButton();
         });
 
-        playerNameField.setText(Settings.name);
-        remoteHostField.setText(Settings.ip);
-        remotePortField.setText(String.valueOf(Settings.port));
+        playerNameField.setText(initial.playerName());
+        remoteHostField.setText(initial.serverHost());
+        remotePortField.setText(String.valueOf(initial.serverPort()));
         remoteHostField.textProperty().addListener((observable, oldValue, newValue) -> {
             persistOptions();
             refreshNextButton();
@@ -264,7 +274,7 @@ public final class LauncherWizard extends Application {
         ToggleGroup screenModeGroup = new ToggleGroup();
         windowedButton.setToggleGroup(screenModeGroup);
         fullScreenButton.setToggleGroup(screenModeGroup);
-        boolean fullscreen = Settings.fullScreen;
+        boolean fullscreen = initial.fullScreen();
         windowedButton.setSelected(!fullscreen);
         fullScreenButton.setSelected(fullscreen);
         windowedButton.selectedProperty().addListener((observable, oldValue, newValue) -> persistOptions());
@@ -547,7 +557,7 @@ public final class LauncherWizard extends Application {
             return null;
         }, ignored -> {
             client.start();
-            gameplayWindow.show(client);
+            gameplayWindow.show();
             stage.close();
         });
     }
@@ -595,7 +605,7 @@ public final class LauncherWizard extends Application {
             return newClient;
         }, connectedClient -> {
             client = connectedClient;
-            gameplayWindow = new GameWindow(fullScreen, connectedClient.getSession());
+            gameplayWindow = new GameWindow(fullScreen, connectedClient);
             connectedClient.attachGameplayWindow(gameplayWindow);
             showStep(Step.CONNECTED_PLAYERS);
             showStatus("Connected to the local server. Start when ready.", MessageKind.INFO);
@@ -621,10 +631,10 @@ public final class LauncherWizard extends Application {
             return newClient;
         }, connectedClient -> {
             client = connectedClient;
-            gameplayWindow = new GameWindow(fullScreen, connectedClient.getSession());
+            gameplayWindow = new GameWindow(fullScreen, connectedClient);
             connectedClient.attachGameplayWindow(gameplayWindow);
             connectedClient.start();
-            gameplayWindow.show(connectedClient);
+            gameplayWindow.show();
             showStatus("Logged on and waiting for the game to start.", MessageKind.INFO);
             stage.close();
         });
@@ -922,25 +932,31 @@ public final class LauncherWizard extends Application {
     }
 
     /**
-     * Persists currently valid JavaFX control values into the shared options object.
+     * Takes the currently valid control values into the settings and reports the changed
+     * settings to the launch request.
      */
     private void persistOptions() {
+        ClientSettings changed = settings;
         String name = selectedPlayerName();
         if (name != null && !name.isEmpty()) {
-            Settings.name = name;
+            changed = changed.withPlayerName(name);
         }
         String host = remoteHostField.getText();
         if (host != null && !host.isEmpty()) {
-            Settings.ip = host;
+            changed = changed.withServerHost(host);
         }
         String portText = switch (selectedMode()) {
             case HOST_GAME, SERVER_ONLY -> serverPortField.getText();
             case JOIN_GAME -> remotePortField.getText();
         };
         if (isValidPort(portText)) {
-            Settings.port = parsePort(portText);
+            changed = changed.withServerPort(parsePort(portText));
         }
-        Settings.fullScreen = fullScreenButton.isSelected();
+        changed = changed.withFullScreen(fullScreenButton.isSelected());
+        if (!changed.equals(settings)) {
+            settings = changed;
+            launchRequest.settingsChanged().accept(changed);
+        }
     }
 
     /**
@@ -1066,6 +1082,8 @@ public final class LauncherWizard extends Application {
      * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode required launcher mode, if any
      * @param allowServerOnly whether server-only mode is available
+     * @param settings the user's settings the launcher starts with
+     * @param settingsChanged receives the settings whenever the user changes them
      * @param onStarted runs after the JavaFX launcher is displayed
      * @param onStopped runs when JavaFX shuts down
      */
@@ -1074,6 +1092,8 @@ public final class LauncherWizard extends Application {
             GameCatalog catalog,
             LaunchMode forcedMode,
             boolean allowServerOnly,
+            ClientSettings settings,
+            Consumer<ClientSettings> settingsChanged,
             Runnable onStarted,
             Runnable onStopped) {}
 

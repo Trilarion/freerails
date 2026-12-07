@@ -18,9 +18,6 @@
 
 package freerails.client.service.construction;
 
-import freerails.client.ClientProperties;
-import freerails.client.session.GameSession;
-import freerails.client.ModelRootProperty;
 import freerails.client.session.MoveExecutor;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.MoveGenerator;
@@ -42,28 +39,18 @@ import java.util.Optional;
  */
 public class TrackBuilder {
 
-    private final ClientProperties properties;
+    private final BuildSettings settings;
     private final MoveExecutor executor;
 
     /**
      * Creates a track move producer instance.
      *
      * @param executor executes the generated moves and provides the world and player
-     * @param properties the client properties that hold the build strategy and build mode
+     * @param settings the build mode and track types, shared with the other construction services
      */
-    public TrackBuilder(MoveExecutor executor, ClientProperties properties) {
+    public TrackBuilder(MoveExecutor executor, BuildSettings settings) {
         this.executor = Objects.requireNonNull(executor);
-        this.properties = Objects.requireNonNull(properties);
-        setBuildTrackStrategy(BuildTrackStrategy.getDefault(executor.getWorld()));
-    }
-
-    /**
-     * Creates a track move producer instance.
-     *
-     * @param gameSession the loaded game, used as move executor and for its client properties
-     */
-    public TrackBuilder(GameSession gameSession) {
-        this(gameSession, gameSession.getProperties());
+        this.settings = Objects.requireNonNull(settings);
     }
 
     /**
@@ -193,7 +180,7 @@ public class TrackBuilder {
      * @return the build track strategy
      */
     private BuildTrackStrategy getBuildTrackStrategy() {
-        return (BuildTrackStrategy) properties.getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY);
+        return settings.trackStrategy();
     }
 
     /**
@@ -203,7 +190,7 @@ public class TrackBuilder {
      */
     public void setBuildTrackStrategy(BuildTrackStrategy buildTrackStrategy) {
 
-        properties.setProperty(ModelRootProperty.BUILD_TRACK_STRATEGY, buildTrackStrategy);
+        settings.setTrackStrategy(buildTrackStrategy);
     }
 
     /**
@@ -212,7 +199,7 @@ public class TrackBuilder {
      * @return the build mode produced by this method
      */
     private BuildMode getBuildMode() {
-        return (BuildMode) properties.getProperty(ModelRootProperty.TRACK_BUILDER_MODE);
+        return settings.mode();
     }
 
     /**
@@ -221,7 +208,7 @@ public class TrackBuilder {
      * @param buildMode the build mode parameter
      */
     private void setBuildMode(BuildMode buildMode) {
-        properties.setProperty(ModelRootProperty.TRACK_BUILDER_MODE, buildMode);
+        settings.setMode(buildMode);
     }
 
 }

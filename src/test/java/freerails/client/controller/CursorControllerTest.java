@@ -22,7 +22,8 @@ import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.TrackBuilder;
 import freerails.client.session.GameSessionImpl;
 import freerails.client.session.TestGameSessions;
-import freerails.client.ModelRootProperty;
+import freerails.client.service.construction.BuildSettings;
+import freerails.client.viewmodel.map.MapCursor;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
 import freerails.model.world.TerrainTile;
@@ -46,6 +47,7 @@ public class CursorControllerTest extends TestCase {
     private GameSessionImpl gameSession;
     private TrackBuilder producer;
     private CursorController cursorController;
+    private MapCursor cursor;
 
     /**
      * Initializes the fixture before each test.
@@ -57,9 +59,10 @@ public class CursorControllerTest extends TestCase {
         world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
         gameSession = TestGameSessions.create(world, player);
-        producer = new TrackBuilder(new SimpleMoveExecutor(world, player), gameSession.getProperties());
-        cursorController = new CursorController(gameSession);
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, START);
+        producer = new TrackBuilder(new SimpleMoveExecutor(world, player), BuildSettings.forWorld(world));
+        cursor = new MapCursor();
+        cursorController = new CursorController(gameSession, cursor);
+        cursor.setPosition(START);
     }
 
     /**
@@ -70,10 +73,10 @@ public class CursorControllerTest extends TestCase {
 
         assertTrue(cursorController.moveCursor(TileTransition.EAST, true, producer));
 
-        assertEquals(EAST, gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION));
+        assertEquals(EAST, cursor.position());
         assertTrue(world.getTile(START).trackPiece().trackConfiguration().contains(TileTransition.EAST));
         assertTrue(world.getTile(EAST).trackPiece().trackConfiguration().contains(TileTransition.WEST));
-        assertNull(gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_MESSAGE));
+        assertNull(cursor.message());
     }
 
     /**
@@ -84,7 +87,7 @@ public class CursorControllerTest extends TestCase {
 
         assertTrue(cursorController.moveCursor(TileTransition.EAST, false, producer));
 
-        assertEquals(EAST, gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION));
+        assertEquals(EAST, cursor.position());
         assertFalse(world.getTile(START).hasTrack());
         assertFalse(world.getTile(EAST).hasTrack());
     }
@@ -100,11 +103,11 @@ public class CursorControllerTest extends TestCase {
 
         for (BuildMode mode : new BuildMode[]{BuildMode.UPGRADE_TRACK, BuildMode.REMOVE_TRACK, BuildMode.INSPECT}) {
             producer.setTrackBuilderMode(mode);
-            gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, START);
+            cursor.setPosition(START);
 
             assertTrue(cursorController.moveCursor(TileTransition.EAST, true, producer));
 
-            assertEquals(mode.toString(), EAST, gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION));
+            assertEquals(mode.toString(), EAST, cursor.position());
             assertEquals(mode.toString(), startTrack, world.getTile(START).trackPiece());
             assertEquals(mode.toString(), eastTrack, world.getTile(EAST).trackPiece());
         }
@@ -115,11 +118,11 @@ public class CursorControllerTest extends TestCase {
      */
     public void testMoveOffTheMapChangesNothing() {
         producer.setTrackBuilderMode(BuildMode.BUILD_TRACK);
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, IntPoint2D.ZERO);
+        cursor.setPosition(IntPoint2D.ZERO);
 
         assertFalse(cursorController.moveCursor(TileTransition.NORTH, true, producer));
 
-        assertEquals(IntPoint2D.ZERO, gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION));
+        assertEquals(IntPoint2D.ZERO, cursor.position());
         assertFalse(world.getTile(IntPoint2D.ZERO).hasTrack());
     }
 
@@ -130,12 +133,12 @@ public class CursorControllerTest extends TestCase {
         producer.setTrackBuilderMode(BuildMode.BUILD_TRACK);
         // Track that is already there cannot be built again.
         assertTrue(cursorController.moveCursor(TileTransition.EAST, true, producer));
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, START);
+        cursor.setPosition(START);
 
         assertTrue(cursorController.moveCursor(TileTransition.EAST, true, producer));
 
-        assertEquals(EAST, gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION));
-        assertNotNull(gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_MESSAGE));
+        assertEquals(EAST, cursor.position());
+        assertNotNull(cursor.message());
     }
 
     /**
@@ -144,7 +147,7 @@ public class CursorControllerTest extends TestCase {
     public void testMoveWithoutTrackBuilder() {
         assertTrue(cursorController.moveCursor(TileTransition.EAST, true, null));
 
-        assertEquals(EAST, gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION));
+        assertEquals(EAST, cursor.position());
         assertFalse(world.getTile(START).hasTrack());
     }
 }

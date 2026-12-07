@@ -24,7 +24,7 @@ package freerails.model.routing;
 import freerails.client.service.construction.TrackBuilder;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
 import freerails.model.MapFixtureFactory2;
 import freerails.client.session.MoveExecutor;
 import freerails.client.session.SimpleMoveExecutor;
@@ -52,8 +52,8 @@ public class PathOnTrackFinderTest extends TestCase {
         super.setUp();
         World world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        ClientProperties properties = new ClientProperties();
-        producer = new TrackBuilder(moveExecutor, properties);
+        BuildSettings settings = BuildSettings.forWorld(world);
+        producer = new TrackBuilder(moveExecutor, settings);
         pathFinder = new PathOnTrackFinder(world);
     }
 

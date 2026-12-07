@@ -19,8 +19,8 @@
 package freerails.client.render.map.detail;
 
 import freerails.client.render.asset.TileGeometry;
-import freerails.client.ClientProperties;
-import freerails.client.ModelRootProperty;
+import freerails.client.render.map.MapOverlay;
+import freerails.client.render.map.Painter;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.world.TerrainTile;
@@ -34,22 +34,19 @@ import java.awt.geom.RoundRectangle2D;
  * Renders the spheres of influence of all stations on the game map. Station names are shown
  * by the JavaFX map view.
  */
-public class StationBorderRenderer {
+public class StationBorderRenderer implements Painter {
 
     private static final float[] dash1 = {5.0f};
     private static final Stroke dashed = new BasicStroke(1.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10.0f, dash1, 0.0f);
     private final UnmodifiableWorld world;
-    private final ClientProperties properties;
 
     /**
      * Creates a station border renderer.
      *
      * @param world the game world being queried
-     * @param properties the client properties
      */
-    public StationBorderRenderer(UnmodifiableWorld world, ClientProperties properties) {
+    public StationBorderRenderer(UnmodifiableWorld world) {
         this.world = world;
-        this.properties = properties;
     }
 
     /**
@@ -57,9 +54,11 @@ public class StationBorderRenderer {
      *
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle the visible area to render, or {@code null} for all of the map
+     * @param overlay tells whether the borders are shown
      */
-    public void paintStationBorders(Graphics2D g, Rectangle newVisibleRectangle) {
-        if (!Boolean.TRUE.equals(properties.getProperty(ModelRootProperty.SHOW_STATION_BORDERS))) {
+    @Override
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+        if (!overlay.showStationBorders()) {
             return;
         }
         int tileSize = TileGeometry.TILE_PIXEL_SIZE;

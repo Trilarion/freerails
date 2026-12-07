@@ -20,10 +20,12 @@ package freerails.client;
 
 import freerails.client.session.GameSessionImpl;
 import freerails.client.service.construction.StationPlacement;
-import freerails.client.render.asset.GraphicsAssets;
+import freerails.client.service.construction.BuildSettings;
 import freerails.client.service.construction.StationBuilder;
 import freerails.client.service.construction.TrackBuilder;
 import freerails.model.world.UnmodifiableWorld;
+
+import java.util.function.Consumer;
 
 /**
  * Provides toolkit-independent access to game actions and build workflows.
@@ -58,13 +60,18 @@ public class ActionRoot {
 
     /**
      * Call this method when a new game is started or a game is loaded.
+     *
+     * @param gameSession the loaded game
+     * @param settings the build settings of the game
+     * @param cursorMessages receives the message to show at the cursor after building
      */
-    public void setup(GameSessionImpl gameSession, GraphicsAssets graphicsAssets) {
+    public void setup(GameSessionImpl gameSession, BuildSettings settings, Consumer<String> cursorMessages) {
         UnmodifiableWorld world = gameSession.getWorld();
 
         if (!world.getTrackTypes().isEmpty()) {
-            trackBuilder = new TrackBuilder(gameSession);
-            stationPlacement = new StationPlacement(new StationBuilder(gameSession), gameSession);
+            trackBuilder = new TrackBuilder(gameSession, settings);
+            stationPlacement = new StationPlacement(
+                    new StationBuilder(gameSession), gameSession, settings, cursorMessages);
         }
     }
 

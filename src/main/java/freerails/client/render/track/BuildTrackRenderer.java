@@ -19,17 +19,15 @@
 package freerails.client.render.track;
 
 import freerails.client.render.asset.TileGeometry;
-import freerails.client.ModelRootProperty;
 import freerails.client.render.asset.GraphicsAssets;
+import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
-import freerails.client.session.GameSession;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackPiece;
 
 import java.awt.*;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -40,51 +38,31 @@ public class BuildTrackRenderer implements Painter {
     /** Diameter, in pixels, of the dots that mark planned track and the cursor. */
     public static final int SMALL_DOT_WIDTH = 6;
 
-    private final GameSession gameSession;
+    private final UnmodifiableWorld world;
     private final GraphicsAssets graphicsAssets;
 
     /**
      * Creates a build track renderer instance.
      *
-     * @param trackPieceViewList the track piece view list parameter
-     * @param gameSession the client model that provides current game state
+     * @param graphicsAssets the track piece views
+     * @param world the world, whose track the planned track is compared with
      */
-    public BuildTrackRenderer(GraphicsAssets trackPieceViewList, GameSession gameSession) {
-        this.gameSession = gameSession;
-        graphicsAssets = trackPieceViewList;
+    public BuildTrackRenderer(GraphicsAssets graphicsAssets, UnmodifiableWorld world) {
+        this.graphicsAssets = graphicsAssets;
+        this.world = world;
     }
 
     /**
      * Paints the proposed track and dots to distinguish the proposed track from
      * any existing track.
+     *
+     * @param g the graphics context used for drawing
+     * @param newVisibleRectangle not used; the planned track is always drawn
+     * @param overlay holds the planned track
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle) {
-
-        if (gameSession == null) {
-            return;
-        }
-        Object proposedTrackProperty = gameSession.getProperties().getProperty(ModelRootProperty.PROPOSED_TRACK);
-        if (proposedTrackProperty == null) {
-            return;
-        }
-        if (!(proposedTrackProperty instanceof Map<?, ?> proposedTrackValues)) {
-            throw new IllegalStateException("Proposed track property is not a map.");
-        }
-        Map<IntPoint2D, TrackPiece> proposedTrack = new LinkedHashMap<>();
-
-        for (Map.Entry<?, ?> entry : proposedTrackValues.entrySet()) {
-            if (!(entry.getKey() instanceof IntPoint2D point)) {
-                throw new IllegalStateException("Proposed track map contains a non-position key.");
-            }
-            if (entry.getValue() == null) {
-                proposedTrack.put(point, null);
-            } else if (entry.getValue() instanceof TrackPiece trackPiece) {
-                proposedTrack.put(point, trackPiece);
-            } else {
-                throw new IllegalStateException("Proposed track map contains a non-track value.");
-            }
-        }
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+        Map<IntPoint2D, TrackPiece> proposedTrack = overlay.proposedTrack();
 
         for (Map.Entry<IntPoint2D, TrackPiece> entry : proposedTrack.entrySet()) {
             IntPoint2D point = entry.getKey();
@@ -99,7 +77,6 @@ public class BuildTrackRenderer implements Painter {
             }
         }
 
-        UnmodifiableWorld world = gameSession.getWorld();
         /*
          * Draw small dots for each tile whose track has changed. The dots
          * are white if track has been added or upgraded and red if it has

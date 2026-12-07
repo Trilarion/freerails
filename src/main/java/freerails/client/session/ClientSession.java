@@ -24,12 +24,15 @@ import freerails.move.MoveGenerator;
 import freerails.network.*;
 import freerails.network.message.*;
 import freerails.model.world.World;
+import freerails.util.concurrent.Listeners;
+import freerails.util.concurrent.Subscription;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * A client for the game server ({@code freerails.server.GameServer}).
@@ -40,8 +43,9 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
     private final MoveDispatcher moveDispatcher = new MoveDispatcher();
     private ConnectionToServer connectionToServer;
     private World world;
-    private List<String> scenarioNames = List.of();
-    private List<String> savedGameNames = List.of();
+    private final Listeners<Runnable> gameListListeners = new Listeners<>();
+    private volatile List<String> scenarioNames = List.of();
+    private volatile List<String> savedGameNames = List.of();
     private List<String> connectedPlayerNames = List.of();
     private MovePrecommitter movePrecommitter;
     private boolean readerFailureReported;
@@ -167,15 +171,29 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
     }
 
     /**
-     * Keeps the scenarios and saved games available on the server. Subclasses that override
-     * this must call it.
+     * Keeps the scenarios and saved games available on the server and tells the game-list
+     * listeners.
      *
      * @param scenarioNames the names of the scenarios available on the server
      * @param savedGameNames the names of the saved games available on the server
      */
-    protected void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
+    private void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
         this.scenarioNames = List.copyOf(scenarioNames);
         this.savedGameNames = List.copyOf(savedGameNames);
+        gameListListeners.fire(Runnable::run);
+    }
+
+    /**
+     * Subscribes a listener that is called whenever the server sends its lists of scenarios
+     * and saved games.
+     *
+     * @param listener the listener; it reads the lists with {@link #getScenarioNames()} and
+     *                 {@link #getSavedGameNames()}
+     * @param executor the executor on which the listener is called
+     * @return the subscription
+     */
+    public final Subscription subscribeGameLists(Runnable listener, Executor executor) {
+        return gameListListeners.subscribe(listener, executor);
     }
 
     /**

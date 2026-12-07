@@ -19,7 +19,9 @@
 package freerails.client.view.dialog;
 
 import freerails.client.session.GameSessionImpl;
-import freerails.client.ModelRootProperty;
+import freerails.client.service.notification.GameMessages;
+import freerails.client.session.ClientSession;
+import freerails.client.viewmodel.map.MapCursor;
 import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.construction.PlacementRules;
 import freerails.model.station.EngineShop;
@@ -99,6 +101,9 @@ public final class GameDialogs {
 
     private final Stage owner;
     private final GameSessionImpl gameSession;
+    private final ClientSession lists;
+    private final MapCursor cursor;
+    private final GameMessages messages;
     private final Object updateLock;
     private final Consumer<String> showError;
     private ListView<String> savedGamesList;
@@ -108,14 +113,21 @@ public final class GameDialogs {
      * Creates JavaFX dialogs for the active game client.
      *
      * @param owner gameplay window
-     * @param gameSession game state and client properties
+     * @param gameSession game state
+     * @param lists the client session, which holds the server's scenarios and saved games
+     * @param cursor the map cursor, whose tile industries are built on
+     * @param messages receives the messages to the player
      * @param updateLock synchronizes access to game state
      * @param showError displays recoverable errors
      */
     public GameDialogs(
-            Stage owner, GameSessionImpl gameSession, Object updateLock, Consumer<String> showError) {
+            Stage owner, GameSessionImpl gameSession, ClientSession lists, MapCursor cursor,
+            GameMessages messages, Object updateLock, Consumer<String> showError) {
         this.owner = Objects.requireNonNull(owner, "owner");
         this.gameSession = Objects.requireNonNull(gameSession, "gameSession");
+        this.lists = Objects.requireNonNull(lists, "lists");
+        this.cursor = Objects.requireNonNull(cursor, "cursor");
+        this.messages = Objects.requireNonNull(messages, "messages");
         this.updateLock = Objects.requireNonNull(updateLock, "updateLock");
         this.showError = Objects.requireNonNull(showError, "showError");
     }
@@ -136,7 +148,7 @@ public final class GameDialogs {
                 return;
             }
             synchronized (updateLock) {
-                gameSession.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, "Saving game " + trimmed);
+                messages.showQuickMessage("Saving game " + trimmed);
             }
             gameSession.sendCommand(new SaveGameCommandToServer(trimmed));
         });
@@ -184,10 +196,7 @@ public final class GameDialogs {
      * Lets the player choose a scenario and asks the server to start a new game with it.
      */
     public void showNewGame() {
-        List<String> scenarios = readServerNames(ModelRootProperty.SCENARIOS_LIST, "scenario");
-        if (scenarios == null) {
-            return;
-        }
+        List<String> scenarios = lists.getScenarioNames();
         if (scenarios.isEmpty()) {
             showError.accept("No scenarios are available.");
             return;
@@ -279,7 +288,7 @@ public final class GameDialogs {
             MoveStatus status;
             synchronized (updateLock) {
                 // The server checks the tile and charges the industry's cost.
-                IntPoint2D location = (IntPoint2D) gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
+                IntPoint2D location = cursor.position();
                 status = gameSession.applyMoveGenerator(new BuildIndustryMoveGenerator(
                         location, options.get(index).getId(), gameSession.getPlayer()));
             }
@@ -1095,42 +1104,13 @@ public final class GameDialogs {
     }
 
     /**
-     * Reads and displays the saved-game property with strict type validation.
+     * Shows the saved games the server listed last.
      */
     private void updateSavedGamesList() {
-        List<String> names = readServerNames(ModelRootProperty.SAVED_GAMES_LIST, "saved-game");
-        if (names == null) {
-            return;
-        }
+        List<String> names = lists.getSavedGameNames();
         savedGamesList.getItems().setAll(names);
         if (loadButton != null) {
             loadButton.setDisable(savedGamesList.getSelectionModel().getSelectedItem() == null);
-        }
-    }
-
-    /**
-     * Reads a list of names sent by the server, with strict type validation.
-     *
-     * @param property the client property holding the list
-     * @param kind what the names identify, used in error messages
-     * @return the names, or {@code null} after reporting an invalid list
-     */
-    private List<String> readServerNames(ModelRootProperty property, String kind) {
-        synchronized (updateLock) {
-            Object value = gameSession.getProperties().getProperty(property);
-            if (!(value instanceof List<?> values)) {
-                showError.accept("The server returned an invalid " + kind + " list.");
-                return null;
-            }
-            List<String> names = new ArrayList<>(values.size());
-            for (Object item : values) {
-                if (!(item instanceof String name)) {
-                    showError.accept("The server returned an invalid " + kind + " entry.");
-                    return null;
-                }
-                names.add(name);
-            }
-            return names;
         }
     }
 

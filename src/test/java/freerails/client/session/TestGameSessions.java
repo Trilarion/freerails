@@ -18,7 +18,6 @@
 
 package freerails.client.session;
 
-import freerails.client.ClientProperties;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 
@@ -32,7 +31,7 @@ public final class TestGameSessions {
     }
 
     /**
-     * Creates a game session with fresh client properties for a world and player.
+     * Creates a game session for a world and player.
      *
      * @param world the world that moves are applied to
      * @param player the local player
@@ -40,7 +39,7 @@ public final class TestGameSessions {
      */
     public static GameSessionImpl create(World world, Player player) {
         return new GameSessionImpl(
-                new ClientProperties(), world, player, new TestMoveReceiver(world), message -> {
+                world, player, new TestMoveReceiver(world), message -> {
                 }, new MoveDispatcher());
     }
 }

@@ -18,7 +18,6 @@
 
 package freerails.client.render.asset;
 
-import freerails.client.ClientConstants;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
@@ -30,7 +29,7 @@ import java.util.Properties;
  */
 public record TileSetMetadata(int tilePixelSize) {
 
-    private static final String DEFAULT_RESOURCE = ClientConstants.GRAPHICS_PATH + "tile-set.properties";
+    private static final String DEFAULT_RESOURCE = GraphicsAssets.GRAPHICS_PATH + "tile-set.properties";
 
     /**
      * Creates a tile set metadata instance.

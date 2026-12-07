@@ -21,13 +21,12 @@ package freerails.client.view.game;
 import freerails.client.view.dialog.GameDialogs;
 import freerails.client.view.map.MapView;
 import freerails.client.ActionRoot;
-import freerails.client.ClientConstants;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.session.GameSessionImpl;
-import freerails.client.ModelRootProperty;
-import freerails.client.ModelRootListener;
+import freerails.client.service.construction.BuildSettings;
+import freerails.client.viewmodel.game.DisplayOptions;
 import freerails.client.render.map.MapRenderer;
-import freerails.client.render.map.detail.CursorRenderer;
+import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.TrackPlanner;
 import freerails.client.viewmodel.format.GameDateFormatter;
@@ -38,6 +37,7 @@ import freerails.model.track.TrackType;
 import freerails.model.train.Train;
 import freerails.model.simulation.Speed;
 import freerails.move.game.ChangeGameSpeedMove;
+import freerails.util.concurrent.DirectExecutor;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.cargo.WagonLoad;
 import freerails.model.operations.StationCargoSummary;
@@ -77,12 +77,16 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
  * JavaFX gameplay shell matching the current main-map and sidebar arrangement.
  */
 public final class GameWindow {
+
+    /** Classpath folder of the gameplay icons. */
+    private static final String ICONS_PATH = "/freerails/client/graphics/icons/";
 
     private final Stage stage = new Stage();
     private final boolean fullScreen;
@@ -106,9 +110,9 @@ public final class GameWindow {
     private final ComboBox<TrackType> bridgeSelector = new ComboBox<>();
     private final ComboBox<TrackType> tunnelSelector = new ComboBox<>();
     private final ComboBox<TrackType> stationSelector = new ComboBox<>();
-    private final ModelRootListener modelRootListener = this::modelPropertyChanged;
+    private final GameClient client;
     private MapView mapView;
-    private GameClient client;
+    private BuildSettings buildSettings;
     private GameSessionImpl gameSession;
     private final Object updateLock;
     private GameDialogs dialogs;
@@ -117,11 +121,19 @@ public final class GameWindow {
      * Creates the JavaFX gameplay stage on the JavaFX application thread.
      *
      * @param fullScreen whether the window is shown full screen
-     * @param session shared game session used for synchronization
+     * @param gameClient the client whose games this window shows
      */
-    public GameWindow(boolean fullScreen, GameSessionLock session) {
+    public GameWindow(boolean fullScreen, GameClient gameClient) {
         this.fullScreen = fullScreen;
-        this.updateLock = Objects.requireNonNull(session, "session").updateLock();
+        this.client = Objects.requireNonNull(gameClient, "gameClient");
+        this.updateLock = client.getSession().updateLock();
+        client.getCursor().subscribe(
+                () -> Platform.runLater(this::refreshContextTabs), DirectExecutor.INSTANCE);
+        client.subscribeGameLists(() -> Platform.runLater(() -> {
+            if (dialogs != null) {
+                dialogs.savedGamesChanged();
+            }
+        }), DirectExecutor.INSTANCE);
         MenuBar menuBar = createMenuBar();
         BorderPane root = new BorderPane();
         root.setTop(menuBar);
@@ -160,11 +172,8 @@ public final class GameWindow {
 
     /**
      * Displays the JavaFX gameplay window and connects its close lifecycle.
-     *
-     * @param gameClient active network and game client
      */
-    public void show(GameClient gameClient) {
-        client = Objects.requireNonNull(gameClient, "gameClient");
+    public void show() {
         if (fullScreen) {
             stage.setFullScreen(true);
         }
@@ -175,23 +184,24 @@ public final class GameWindow {
     /**
      * Creates map renderers and wires the JavaFX map controls for a new world.
      *
-     * @param newGameSession game state and client properties
+     * @param newGameSession game state
      * @param mainRenderer detailed map renderer
      * @param overviewRenderer overview map renderer
-     * @param cursor map cursor painter
      * @param actionRoot existing game action services
      * @param trackPlanner asynchronous track preview controller
+     * @param newBuildSettings the build settings of the new game
      * @param title title for the player session
      */
     public void setup(
             GameSessionImpl newGameSession,
-            MapRenderer mainRenderer,
+            DetailMapRenderer mainRenderer,
             MapRenderer overviewRenderer,
-            CursorRenderer cursor,
             ActionRoot actionRoot,
             TrackPlanner trackPlanner,
+            BuildSettings newBuildSettings,
             String title) {
         Objects.requireNonNull(newGameSession, "gameSession");
+        Objects.requireNonNull(newBuildSettings, "newBuildSettings");
         Platform.runLater(() -> {
             String date;
             String cash;
@@ -199,15 +209,14 @@ public final class GameWindow {
                 if (mapView != null) {
                     mapView.close();
                 }
-                if (gameSession != null) {
-                    gameSession.getProperties().removePropertyChangeListener(modelRootListener);
-                }
                 gameSession = newGameSession;
-                gameSession.getProperties().addPropertyChangeListener(modelRootListener);
-                dialogs = new GameDialogs(stage, gameSession, updateLock, this::showError);
+                buildSettings = newBuildSettings;
+                dialogs = new GameDialogs(stage, gameSession, client, client.getCursor(),
+                        client.getMessages(), updateLock, this::showError);
                 mapView = new MapView(
-                        gameSession, mainRenderer, overviewRenderer,
-                        cursor, actionRoot, trackPlanner, updateLock, this::showError);
+                        gameSession, mainRenderer, overviewRenderer, actionRoot, trackPlanner,
+                        buildSettings, client.getCursor(), client.getDisplayOptions(),
+                        client.getMessages(), updateLock, this::showError);
                 mapHolder.getChildren().setAll(mapView.getMainView());
                 overviewHolder.getChildren().setAll(mapView.getOverviewView());
                 configureBuildSelectors();
@@ -381,7 +390,7 @@ public final class GameWindow {
         buildModeButtons.get(BuildMode.BUILD_TRACK).setSelected(true);
         stationSelector.setPromptText("Select station type");
         stationSelector.setOnAction(event -> {
-            if (client != null && stationSelector.getValue() != null) {
+            if (stationSelector.getValue() != null) {
                 var stationPlacement = client.getActionRoot().getStationPlacement();
                 if (stationPlacement != null) {
                     synchronized (updateLock) {
@@ -606,8 +615,7 @@ public final class GameWindow {
      * @return a consistently sized image view
      */
     private ImageView createIcon(String iconName) {
-        String resource = ClientConstants.GRAPHICS_PATH + ClientConstants.ICONS_FOLDER_NAME
-                + '/' + iconName;
+        String resource = ICONS_PATH + iconName;
         var imageUrl = Objects.requireNonNull(
                 GameWindow.class.getResource(resource), "Missing gameplay icon: " + resource);
         ImageView imageView = new ImageView(new Image(imageUrl.toExternalForm()));
@@ -627,7 +635,7 @@ public final class GameWindow {
             return;
         }
         synchronized (updateLock) {
-            gameSession.getProperties().setProperty(ModelRootProperty.TRACK_BUILDER_MODE, mode);
+            buildSettings.setMode(mode);
             stationSelector.setDisable(mode != BuildMode.BUILD_STATION);
             trackSelector.setDisable(mode == BuildMode.BUILD_STATION
                     || mode == BuildMode.INSPECT);
@@ -636,16 +644,9 @@ public final class GameWindow {
             tunnelSelector.setDisable(mode == BuildMode.BUILD_STATION
                     || mode == BuildMode.INSPECT);
             if (mode != BuildMode.BUILD_STATION) {
-                var stationPlacement = client == null
-                        ? null : client.getActionRoot().getStationPlacement();
+                var stationPlacement = client.getActionRoot().getStationPlacement();
                 if (stationPlacement != null) {
                     stationPlacement.cancelStationPlacement();
-                }
-            }
-            if (client != null) {
-                var producer = client.getActionRoot().getTrackBuilder();
-                if (producer != null) {
-                    producer.setTrackBuilderMode(mode);
                 }
             }
         }
@@ -723,13 +724,15 @@ public final class GameWindow {
                 () -> gameplayTabs.getSelectionModel().select(trainTab));
         MenuItem trainOrdersItem = createMenuItem("Train Orders", Command.TRAIN_ORDERS,
                 this::showSelectedTrainOrders);
-        CheckMenuItem cargo = createDisplayToggle(
-                "Show cargo at stations", ModelRootProperty.SHOW_CARGO_AT_STATIONS);
-        CheckMenuItem names = createDisplayToggle(
-                "Show station names", ModelRootProperty.SHOW_STATION_NAMES);
-        CheckMenuItem borders = createDisplayToggle(
-                "Show station influence", ModelRootProperty.SHOW_STATION_BORDERS);
-        CheckMenuItem sounds = createDisplayToggle("Play sounds", ModelRootProperty.PLAY_SOUNDS);
+        DisplayOptions options = client.getDisplayOptions();
+        CheckMenuItem cargo = createDisplayToggle("Show cargo at stations",
+                options::showCargoAtStations, options::setShowCargoAtStations);
+        CheckMenuItem names = createDisplayToggle("Show station names",
+                options::showStationNames, options::setShowStationNames);
+        CheckMenuItem borders = createDisplayToggle("Show station influence",
+                options::showStationBorders, options::setShowStationBorders);
+        CheckMenuItem sounds = createDisplayToggle("Play sounds",
+                options::playSounds, options::setPlaySounds);
         display.getItems().setAll(terrainInfoItem, stationInfoItem, trainListItem, trainOrdersItem,
                 new javafx.scene.control.SeparatorMenuItem(), cargo, names, borders, sounds);
         return display;
@@ -785,22 +788,18 @@ public final class GameWindow {
     }
 
     /**
-     * Creates a model-backed display option.
+     * Creates a menu toggle for a display option, initialized from the option.
      *
      * @param text visible option name
-     * @param property model property controlled by this option
+     * @param value reads the option
+     * @param setter changes the option
      * @return the initialized display toggle
      */
-    private CheckMenuItem createDisplayToggle(String text, ModelRootProperty property) {
+    private static CheckMenuItem createDisplayToggle(
+            String text, BooleanSupplier value, Consumer<Boolean> setter) {
         CheckMenuItem item = new CheckMenuItem(text);
-        item.setSelected(property != ModelRootProperty.PLAY_SOUNDS);
-        item.setOnAction(event -> {
-            if (gameSession != null) {
-                synchronized (updateLock) {
-                    gameSession.getProperties().setProperty(property, item.isSelected());
-                }
-            }
-        });
+        item.setSelected(value.getAsBoolean());
+        item.setOnAction(event -> setter.accept(item.isSelected()));
         return item;
     }
 
@@ -870,27 +869,6 @@ public final class GameWindow {
     }
 
     /**
-     * Formats terrain and station details after cursor position changes.
-     *
-     * @param property changed model property
-     * @param oldValue previous property value
-     * @param newValue new property value
-     */
-    private void modelPropertyChanged(ModelRootProperty property, Object oldValue, Object newValue) {
-        if (property == ModelRootProperty.CURSOR_POSITION
-                || property == ModelRootProperty.SAVED_GAMES_LIST) {
-            Platform.runLater(() -> {
-                if (property == ModelRootProperty.CURSOR_POSITION) {
-                    refreshContextTabs();
-                }
-                if (dialogs != null && property == ModelRootProperty.SAVED_GAMES_LIST) {
-                    dialogs.savedGamesChanged();
-                }
-            });
-        }
-    }
-
-    /**
      * Refreshes the contextual tabs while holding the game-state lock.
      */
     private void refreshContextTabs() {
@@ -906,7 +884,7 @@ public final class GameWindow {
      * Builds terrain and station information from one consistent world snapshot.
      */
     private void refreshContextTabsLocked() {
-        IntPoint2D position = (IntPoint2D) gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
+        IntPoint2D position = client.getCursor().position();
         if (position == null || !gameSession.getWorld().boundsContain(position)) {
             terrainInfo.setText("Move the map cursor over a tile to see terrain details.");
             stationInfo.setText("Move the map cursor over a station to see its cargo details.");
@@ -1034,7 +1012,7 @@ public final class GameWindow {
             ruleIds.add(trackSelector.getValue().getId());
             ruleIds.add(bridgeSelector.getValue() == null ? null : bridgeSelector.getValue().getId());
             ruleIds.add(tunnelSelector.getValue() == null ? null : tunnelSelector.getValue().getId());
-            gameSession.getProperties().setProperty(ModelRootProperty.BUILD_TRACK_STRATEGY,
+            buildSettings.setTrackStrategy(
                     BuildTrackStrategy.getMultipleRuleInstance(ruleIds, gameSession.getWorld()));
         }
     }
@@ -1069,9 +1047,7 @@ public final class GameWindow {
      * Stops the client and releases map rendering when the stage closes.
      */
     private void closeGame() {
-        if (client != null) {
-            client.stop();
-        }
+        client.stop();
         if (mapView != null) {
             mapView.close();
         }

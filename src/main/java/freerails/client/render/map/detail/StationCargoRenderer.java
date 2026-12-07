@@ -19,12 +19,11 @@
 package freerails.client.render.map.detail;
 
 import freerails.client.render.asset.TileGeometry;
-import freerails.client.ModelRootProperty;
+import freerails.client.render.map.MapOverlay;
 import freerails.client.render.asset.GraphicsAssets;
 import freerails.model.cargo.*;
 import freerails.model.world.*;
 import freerails.client.render.map.Painter;
-import freerails.client.session.GameSession;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.operations.CargoHandling;
@@ -47,7 +46,7 @@ public class StationCargoRenderer implements Painter {
     private final UnmodifiableWorld world;
     private static final Color BACKGROUND_COLOR = new Color(0, 0, 200, 60);
     private final int wagonImageWidth;
-    private final GameSession gameSession;
+    private final Player player;
     private final Image[] cargoImages;
 
     /**
@@ -55,11 +54,11 @@ public class StationCargoRenderer implements Painter {
      *
      * @param world the game world being queried
      * @param graphicsAssets the tile-set graphics
-     * @param gameSession the client model that provides current game state
+     * @param player the player whose stations are drawn
      */
-    public StationCargoRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, GameSession gameSession) {
+    public StationCargoRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, Player player) {
         this.world = world;
-        this.gameSession = gameSession;
+        this.player = player;
 
         // How wide will the wagon images be if we scale them so their height is WAGON_IMAGE_HEIGHT?
         int firstCargoId = world.getCargoAtIndex(0).getId();
@@ -85,14 +84,13 @@ public class StationCargoRenderer implements Painter {
      *
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle the new visible rectangle parameter
+     * @param overlay tells whether the cargo is shown
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle) {
-        Boolean showCargoWaiting = (Boolean) gameSession.getProperties().getProperty(ModelRootProperty.SHOW_CARGO_AT_STATIONS);
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
 
-        if (showCargoWaiting) {
+        if (overlay.showCargoAtStations()) {
             // We only show the station boxes for the current player.
-            Player player = gameSession.getPlayer();
             for (Station station: world.getStations(player)) {
                 // position of station box (below station)
                 int tileSize = TileGeometry.TILE_PIXEL_SIZE;

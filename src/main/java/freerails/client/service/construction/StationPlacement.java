@@ -19,33 +19,41 @@
 package freerails.client.service.construction;
 
 import freerails.client.session.GameSession;
-import freerails.client.ModelRootProperty;
 import freerails.model.track.TrackType;
 import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.HashSet;
+import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Coordinates station selection, placement, and cancellation independently of the UI toolkit.
+ * The chosen station type is kept in the {@link BuildSettings}.
  */
 public class StationPlacement {
 
     private final StationBuilder stationBuilder;
-    private final GameSession gameSession;
+    private final BuildSettings settings;
+    private final Consumer<String> cursorMessages;
     private final Set<Integer> stationTypeIds = new HashSet<>();
-    private boolean stationTypeSelected;
 
     /**
      * Creates a station build model for the current world.
      *
      * @param stationBuilder builds stations in the current world
      * @param gameSession provides the current game model
+     * @param settings holds the chosen station type
+     * @param cursorMessages receives the message to show at the cursor after building, or
+     *                       {@code null} for none
      */
-    public StationPlacement(StationBuilder stationBuilder, GameSession gameSession) {
-        this.stationBuilder = stationBuilder;
-        this.gameSession = gameSession;
+    public StationPlacement(StationBuilder stationBuilder, GameSession gameSession, BuildSettings settings,
+                            Consumer<String> cursorMessages) {
+        this.stationBuilder = Objects.requireNonNull(stationBuilder, "stationBuilder");
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.cursorMessages = Objects.requireNonNull(cursorMessages, "cursorMessages");
         for (TrackType stationType : TrackType.stationTypes(gameSession.getWorld().getTrackTypes())) {
             stationTypeIds.add(stationType.getId());
         }
@@ -61,8 +69,7 @@ public class StationPlacement {
         if (!stationTypeIds.contains(ruleId)) {
             throw new IllegalArgumentException("Unknown station track type: " + ruleId);
         }
-        stationBuilder.setStationType(ruleId);
-        stationTypeSelected = true;
+        settings.setStationType(OptionalInt.of(ruleId));
     }
 
     /**
@@ -72,15 +79,15 @@ public class StationPlacement {
      * @return the station build status
      */
     public MoveStatus buildStationAt(IntPoint2D location) {
-        if (!stationTypeSelected) {
+        OptionalInt stationType = settings.stationType();
+        if (stationType.isEmpty()) {
             return MoveStatus.fail("Select a station type before building a station.");
         }
+        stationBuilder.setStationType(stationType.getAsInt());
         MoveStatus status = stationBuilder.buildStation(location);
-        gameSession.getProperties().setProperty(
-                ModelRootProperty.CURSOR_MESSAGE,
-                status.isSuccess() ? null : status.getMessage());
+        cursorMessages.accept(status.isSuccess() ? null : status.getMessage());
         if (status.isSuccess()) {
-            stationTypeSelected = false;
+            settings.setStationType(OptionalInt.empty());
         }
         return status;
     }
@@ -89,7 +96,7 @@ public class StationPlacement {
      * Cancels station placement and clears its active build state.
      */
     public void cancelStationPlacement() {
-        stationTypeSelected = false;
+        settings.setStationType(OptionalInt.empty());
     }
 
     /**
@@ -98,6 +105,6 @@ public class StationPlacement {
      * @return whether the model has an active station type
      */
     public boolean isStationTypeSelected() {
-        return stationTypeSelected;
+        return settings.stationType().isPresent();
     }
 }

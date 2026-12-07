@@ -23,7 +23,7 @@ package freerails.client.service.construction;
 
 import freerails.client.session.GameSessionImpl;
 import freerails.client.session.TestGameSessions;
-import freerails.client.ModelRootProperty;
+import freerails.client.service.audio.SoundService;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.track.TrackType;
@@ -51,6 +51,11 @@ public class TrackPlannerTest extends TestCase {
     private GameSessionImpl gameSession;
     private TrackPlanner trackPlanner;
     private TrackBuilder trackBuilder;
+    private BuildSettings settings;
+    /** The cursor tile, where planned track starts. */
+    private IntPoint2D cursor = IntPoint2D.ZERO;
+    /** The last message the planner showed at the cursor. */
+    private String cursorMessage;
     private int singleTrackRuleID = -1;
     private int doubleTrackRuleID = -1;
 
@@ -64,9 +69,10 @@ public class TrackPlannerTest extends TestCase {
         world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
         gameSession = TestGameSessions.create(world, player);
-        trackPlanner = new TrackPlanner(world, gameSession);
+        settings = BuildSettings.forWorld(world);
+        trackPlanner = new TrackPlanner(world, gameSession, settings, message -> cursorMessage = message);
         MoveExecutor executor = new SimpleMoveExecutor(world, player);
-        trackBuilder = new TrackBuilder(executor, gameSession.getProperties());
+        trackBuilder = new TrackBuilder(executor, settings);
 
         for (TrackType trackType: world.getTrackTypes()) {
             if (trackType.getName().equals("standard track")) {
@@ -80,7 +86,16 @@ public class TrackPlannerTest extends TestCase {
         assertFalse(doubleTrackRuleID == -1);
 
         // unit tests should be silent!
-        gameSession.getProperties().setProperty(ModelRootProperty.PLAY_SOUNDS, false);
+        SoundService.getInstance().setPlayingSounds(false);
+    }
+
+    /**
+     * Turns the sounds back on for the other tests.
+     */
+    @Override
+    protected void tearDown() throws Exception {
+        SoundService.getInstance().setPlayingSounds(true);
+        super.tearDown();
     }
 
     /**
@@ -88,16 +103,16 @@ public class TrackPlannerTest extends TestCase {
      */
     public void testBuildTrack() {
         IntPoint2D from = new IntPoint2D(10, 10);
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, from);
+        cursor = from;
         IntPoint2D to = new IntPoint2D(20, 10);
-        trackPlanner.setProposedTrack(to, trackBuilder);
+        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
         // See if any track has actually been built.
         TerrainTile tile = world.getTile(new IntPoint2D(10, 10));
         assertFalse(tile.hasTrack());
-        trackPlanner.updateWorld(trackBuilder);
+        trackPlanner.updateWorld(cursor, trackBuilder);
         tile = world.getTile(new IntPoint2D(10, 10));
         assertTrue(tile.hasTrack());
         tile = world.getTile(new IntPoint2D(20, 10));
@@ -118,12 +133,12 @@ public class TrackPlannerTest extends TestCase {
         trackBuilder.setTrackBuilderMode(BuildMode.UPGRADE_TRACK);
 
         // Upgrade part of the track.
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, new IntPoint2D(15, 10));
-        trackPlanner.setProposedTrack(new IntPoint2D(20, 10), trackBuilder);
+        cursor = new IntPoint2D(15, 10);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
-        trackPlanner.updateWorld(trackBuilder);
+        trackPlanner.updateWorld(cursor, trackBuilder);
 
         TerrainTile tile = world.getTile(new IntPoint2D(10, 10));
         assertEquals(singleTrackRuleID, tile.trackPiece().trackType().getId());
@@ -148,15 +163,15 @@ public class TrackPlannerTest extends TestCase {
         // Then remove some of it.
         trackBuilder.setTrackBuilderMode(BuildMode.REMOVE_TRACK);
         IntPoint2D from = new IntPoint2D(15, 10);
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, from);
+        cursor = from;
 
         IntPoint2D to = new IntPoint2D(20, 10);
-        trackPlanner.setProposedTrack(to, trackBuilder);
+        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
 
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
-        trackPlanner.updateWorld(trackBuilder);
+        trackPlanner.updateWorld(cursor, trackBuilder);
     }
 
     /**
@@ -164,19 +179,19 @@ public class TrackPlannerTest extends TestCase {
      * builds on the pieces proposed by the steps before it.
      */
     public void testPreviewBuildsOnEarlierStepsWithoutChangingTheWorld() {
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, new IntPoint2D(10, 10));
-        trackPlanner.setProposedTrack(new IntPoint2D(20, 10), trackBuilder);
+        cursor = new IntPoint2D(10, 10);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
-        Map<?, ?> proposed = (Map<?, ?>) gameSession.getProperties().getProperty(ModelRootProperty.PROPOSED_TRACK);
+        Map<IntPoint2D, TrackPiece> proposed = trackPlanner.proposedTrack();
         for (int x = 10; x <= 20; x++) {
             IntPoint2D location = new IntPoint2D(x, 10);
             assertFalse(world.getTile(location).hasTrack());
             assertTrue(proposed.containsKey(location));
         }
         // A middle tile carries the connections of both sections it belongs to.
-        TrackPiece middle = (TrackPiece) proposed.get(new IntPoint2D(15, 10));
+        TrackPiece middle = proposed.get(new IntPoint2D(15, 10));
         assertTrue(middle.trackConfiguration().contains(TileTransition.EAST));
         assertTrue(middle.trackConfiguration().contains(TileTransition.WEST));
     }
@@ -189,18 +204,18 @@ public class TrackPlannerTest extends TestCase {
         world = MapFixtureFactory2.getCopy(new Rules(false, true));
         Player player = world.getPlayer(0);
         gameSession = TestGameSessions.create(world, player);
-        gameSession.getProperties().setProperty(ModelRootProperty.PLAY_SOUNDS, false);
-        trackPlanner = new TrackPlanner(world, gameSession);
-        trackBuilder = new TrackBuilder(new SimpleMoveExecutor(world, player), gameSession.getProperties());
+        settings = BuildSettings.forWorld(world);
+        trackPlanner = new TrackPlanner(world, gameSession, settings, message -> cursorMessage = message);
+        trackBuilder = new TrackBuilder(new SimpleMoveExecutor(world, player), settings);
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), TileTransition.EAST).isSuccess());
 
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, new IntPoint2D(30, 30));
-        trackPlanner.setProposedTrack(new IntPoint2D(33, 30), trackBuilder);
+        cursor = new IntPoint2D(30, 30);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(33, 30), trackBuilder);
         // The refused step abandons the search, which must then be over.
         completeSearch();
 
         assertFalse(trackPlanner.isBuildTrackSuccessful());
-        assertEquals("Must connect to existing track", gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_MESSAGE));
+        assertEquals("Must connect to existing track", cursorMessage);
     }
 
     /**
@@ -211,8 +226,8 @@ public class TrackPlannerTest extends TestCase {
 
         // There is no track to follow, so a removal preview finds no path.
         trackBuilder.setTrackBuilderMode(BuildMode.REMOVE_TRACK);
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, new IntPoint2D(10, 10));
-        trackPlanner.setProposedTrack(new IntPoint2D(20, 10), trackBuilder);
+        cursor = new IntPoint2D(10, 10);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
         completeSearch();
 
         assertFalse(trackPlanner.isBuildTrackSuccessful());
@@ -232,12 +247,12 @@ public class TrackPlannerTest extends TestCase {
         int stations = world.getStations(world.getPlayer(0)).size();
 
         trackBuilder.setTrackBuilderMode(BuildMode.REMOVE_TRACK);
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, new IntPoint2D(14, 10));
-        trackPlanner.setProposedTrack(new IntPoint2D(16, 10), trackBuilder);
+        cursor = new IntPoint2D(14, 10);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(16, 10), trackBuilder);
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
-        Map<?, ?> proposed = (Map<?, ?>) gameSession.getProperties().getProperty(ModelRootProperty.PROPOSED_TRACK);
+        Map<IntPoint2D, TrackPiece> proposed = trackPlanner.proposedTrack();
         assertTrue(proposed.containsKey(stationLocation));
         assertNull(proposed.get(stationLocation));
         assertTrue(proposed.containsKey(new IntPoint2D(16, 10)));

@@ -86,25 +86,37 @@ infrastructure:
   - `client.view`: the JavaFX views, in `view.launcher` (the launcher wizard),
     `view.game` (the game window, its shortcuts, and the client that runs a game),
     `view.map` (the map view and its key bindings), and `view.dialog` (the game dialogs).
-  - `client.viewmodel`: the presentation of model values, in `viewmodel.format` (text
-    formats of money and game dates), `viewmodel.report` (the HTML report templates), and
-    `viewmodel.launcher` (the launch options).
+  - `client.viewmodel`: the presentation of model values and the state of the views, in
+    `viewmodel.format` (text formats of money and game dates), `viewmodel.report` (the
+    HTML report templates), `viewmodel.launcher` (the launch options), `viewmodel.game`
+    (the display options), and `viewmodel.map` (the map cursor).
   - `client.service`: what the views ask of the game, in `service.construction` (planning
-    and building track and stations), `service.notification` (messages and sounds from
-    applied moves), `service.audio` (the sound service), and `service.host` (the host
-    operations and game catalog of a local server).
+    and building track and stations, and the `BuildSettings` they share),
+    `service.notification` (messages and sounds from applied moves, and the
+    `GameMessages` the map shows), `service.audio` (the sound service and the `Sound`s of
+    the game), and `service.host` (the host operations and game catalog of a local
+    server).
   - `client.render`: Java2D drawing of the maps, with the tile-set graphics and tile
-    geometry in `render.asset`.
+    geometry in `render.asset`. The detail map draws everything that is not part of the
+    world, such as the cursor, the planned track, and the messages, from one immutable
+    `MapOverlay` per frame, so the renderers read no client state of their own.
   - `client.session`: the connection to the server and the local game: the
     `ClientSession`, the `GameSession` that the other layers read, the pre-commitment of
     moves, and the `MoveDispatcher` that hands applied moves to listeners.
-  - `client.controller` (the cursor controller), the root package with the client
-    properties, constants, and the user's `Settings` and file locations.
-- `freerails.app` holds the composition root `Start` and the generated build
-  `Version`. `Start` alone creates the `io` implementations and the local server
-  and passes them to the client as `HostServices` (host operations) and
-  `GameCatalog` (scenario and saved-game names). The root `freerails` package
-  holds no production code.
+  - `client.settings`: the user's `ClientSettings` and the `SettingsStore` that reads
+    and writes them as JSON.
+  - `client.controller` (the cursor controller), and the root package with the
+    composition root `ClientApplication`, which loads the settings and starts the
+    launcher, and `ActionRoot`, which creates the construction services of a game.
+
+  Each piece of client state has one owner that tells its listeners about changes
+  through `util.concurrent.Listeners`.
+- `freerails.app` holds the composition root `Start`, the `UserDataFolder` (the
+  settings, log, and saved-game locations), and the generated build `Version`. `Start`
+  alone creates the `io` implementations and the local server and passes them to
+  `ClientApplication.launch` as `HostServices` (host operations) and `GameCatalog`
+  (scenario and saved-game names). The root `freerails` package holds no production
+  code.
 
 Each package may depend only on the packages listed for it:
 

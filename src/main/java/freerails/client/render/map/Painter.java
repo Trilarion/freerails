@@ -21,7 +21,7 @@ package freerails.client.render.map;
 import java.awt.*;
 
 /**
- * Paints a layer of the map view.
+ * Paints a layer of the map view that changes from frame to frame.
  */
 public interface Painter {
 
@@ -30,6 +30,7 @@ public interface Painter {
      *
      * @param g graphics context to draw with
      * @param newVisibleRectangle visible area to repaint
+     * @param overlay what to draw on top of the world in this frame
      */
-    void paint(Graphics2D g, Rectangle newVisibleRectangle);
+    void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay);
 }

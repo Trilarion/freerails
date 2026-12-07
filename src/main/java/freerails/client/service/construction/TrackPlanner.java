@@ -20,9 +20,8 @@ package freerails.client.service.construction;
 
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
-import freerails.client.ClientConstants;
+import freerails.client.service.audio.Sound;
 import freerails.client.session.GameSession;
-import freerails.client.ModelRootProperty;
 import freerails.model.track.TrackType;
 import freerails.model.world.ProposedTrackWorld;
 import freerails.model.track.NoTrackException;
@@ -50,7 +49,9 @@ import org.tinylog.TaggedLogger;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Provides methods to change the proposed track and save it to the real world.
@@ -64,6 +65,8 @@ public class TrackPlanner {
 
     private static final TaggedLogger logger = Logger.tag("TrackPlanner");
     private final GameSession gameSession;
+    private final BuildSettings settings;
+    private final Consumer<String> cursorMessages;
     private final TrackPathFinder trackPathFinder;
     private final PathOnTrackFinder pathOnTrackFinder;
     private final Player player;
@@ -79,42 +82,63 @@ public class TrackPlanner {
     private boolean visible = false;
 
     /**
-     * BuildTrackRenderer
+     * Creates a track planner for a world.
      *
-     * @param unmodifiableWorld ReadOnlyWorld
+     * @param unmodifiableWorld the world the track is planned in
+     * @param gameSession the loaded game
+     * @param settings the build mode and track types, shared with the other construction services
+     * @param cursorMessages receives the message to show at the cursor, or {@code null} for none
      */
-    public TrackPlanner(UnmodifiableWorld unmodifiableWorld, GameSession gameSession) {
+    public TrackPlanner(UnmodifiableWorld unmodifiableWorld, GameSession gameSession, BuildSettings settings,
+                        Consumer<String> cursorMessages) {
         preview = new ProposedTrackWorld(unmodifiableWorld);
         this.unmodifiableWorld = unmodifiableWorld;
         trackPathFinder = new TrackPathFinder(unmodifiableWorld, gameSession.getPlayer());
         pathOnTrackFinder = new PathOnTrackFinder(unmodifiableWorld);
         this.gameSession = gameSession;
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.cursorMessages = Objects.requireNonNull(cursorMessages, "cursorMessages");
         player = gameSession.getPlayer();
-        this.gameSession.getProperties().setProperty(ModelRootProperty.PROPOSED_TRACK, preview.getProposedTrack());
     }
 
     /**
-     * Utility method that gets the BuildTrackStrategy from the game session.
+     * Returns the track types to build.
      */
     private BuildTrackStrategy getBuildTrackStrategy() {
-        BuildTrackStrategy buildTrackStrategy = (BuildTrackStrategy) gameSession.getProperties().getProperty(ModelRootProperty.BUILD_TRACK_STRATEGY);
-        return Objects.requireNonNull(buildTrackStrategy);
+        return Objects.requireNonNull(settings.trackStrategy());
     }
 
     /**
-     * Utility method that gets the cursor position from the game session.
+     * Checks that a tile is on the map.
+     *
+     * @param point the tile
+     * @return the tile
+     * @throws IllegalStateException if the tile is outside the map
      */
-    private IntPoint2D getCursorPosition() {
-        IntPoint2D point = (IntPoint2D) gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
-
-        // Check for null & make a defensive copy
-        point = null == point ? new IntPoint2D() : point;
-
+    private IntPoint2D requireOnMap(IntPoint2D point) {
         if (!gameSession.getWorld().boundsContain(point)) {
             throw new IllegalStateException(String.valueOf(point));
         }
-
         return point;
+    }
+
+    /**
+     * Returns the planned track while it is shown.
+     *
+     * @return the planned track pieces by tile, a null piece for removed track; empty when no
+     *         track is shown
+     */
+    public Map<IntPoint2D, TrackPiece> proposedTrack() {
+        return visible ? preview.getProposedTrack() : Map.of();
+    }
+
+    /**
+     * Returns the tile the track is planned to.
+     *
+     * @return the target tile, or {@code null} if no track is planned
+     */
+    public IntPoint2D targetPoint() {
+        return targetPoint;
     }
 
     /**
@@ -144,21 +168,25 @@ public class TrackPlanner {
     }
 
     /**
-     * Moves the cursor and plans the track along the path in the preview.
+     * Plans the track along the path in the preview.
+     *
+     * @param from the tile the path starts from
+     * @param track the tiles of the path
      */
-    private void moveCursorMoreTiles(List<IntPoint2D> track) {
-        moveCursorMoreTiles(track, null);
+    private void moveCursorMoreTiles(IntPoint2D from, List<IntPoint2D> track) {
+        moveCursorMoreTiles(from, track, null);
     }
 
     /**
      * Builds the track along the path with {@code trackBuilder} if it is not null;
      * otherwise plans it in the preview (see {@link #planBuildingTrack}).
      *
-     * @param track        List
+     * @param from         the tile the path starts from
+     * @param track        the tiles of the path
      * @param trackBuilder TrackBuilder
      */
-    private MoveStatus moveCursorMoreTiles(List<IntPoint2D> track, TrackBuilder trackBuilder) {
-        IntPoint2D oldPosition = getCursorPosition();
+    private MoveStatus moveCursorMoreTiles(IntPoint2D from, List<IntPoint2D> track, TrackBuilder trackBuilder) {
+        IntPoint2D oldPosition = requireOnMap(from);
 
         if (!TileTransition.checkValidity(oldPosition, track.getFirst())) {
             throw new IllegalStateException(oldPosition + " and " + track.getFirst().toString());
@@ -166,10 +194,6 @@ public class TrackPlanner {
 
         MoveStatus status = null;
         int piecesOfNewTrack = 0;
-
-        if (null != trackBuilder) {
-            trackBuilder.setBuildTrackStrategy(getBuildTrackStrategy());
-        }
 
         for (IntPoint2D point : track) {
             logger.debug("point" + point);
@@ -223,7 +247,7 @@ public class TrackPlanner {
         // If track has actually been built, play the build track sound.
         if (trackBuilder != null && status.isSuccess()) {
             if (trackBuilder.getTrackBuilderMode() == BuildMode.BUILD_TRACK) {
-                SoundService.getInstance().playSound(ClientConstants.SOUND_BUILD_TRACK, 0);
+                SoundService.getInstance().play(Sound.BUILD_TRACK, 0);
             }
         }
 
@@ -296,19 +320,23 @@ public class TrackPlanner {
     }
 
     /**
-     * Utility method that sets the CURSOR_MESSAGE property on the game session.
+     * Reports the message to show at the cursor.
+     *
+     * @param s the message, or {@code null} or empty for none
      */
     private void setCursorMessage(String s) {
-        gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_MESSAGE, s);
+        cursorMessages.accept(s);
     }
 
     /**
-     * Sets the proposed track: from the current cursor position to the
-     * specified point.
+     * Plans track from one tile to another. The search may take several {@link #update()}
+     * calls; the track is shown once it is found.
+     *
+     * @param from the tile the track starts at, usually the cursor tile
+     * @param to the tile the track goes to
+     * @param trackBuilder the track builder, whose build mode selects what is planned
      */
-    public void setProposedTrack(IntPoint2D to, TrackBuilder trackBuilder) {
-
-        IntPoint2D from = getCursorPosition();
+    public void setProposedTrack(IntPoint2D from, IntPoint2D to, TrackBuilder trackBuilder) {
 
         assert trackBuilder.getTrackBuilderMode() != BuildMode.INSPECT;
         assert trackBuilder.getTrackBuilderMode() != BuildMode.BUILD_STATION;
@@ -366,7 +394,6 @@ public class TrackPlanner {
      */
     private void setTargetPoint(IntPoint2D newTargetPoint) {
         targetPoint = newTargetPoint;
-        gameSession.getProperties().setProperty(ModelRootProperty.THINKING_POINT, newTargetPoint);
     }
 
     /**
@@ -376,11 +403,6 @@ public class TrackPlanner {
     private void setVisible(boolean show) {
         if (show == visible) {
             return;
-        }
-        if (show) {
-            gameSession.getProperties().setProperty(ModelRootProperty.PROPOSED_TRACK, preview.getProposedTrack());
-        } else {
-            gameSession.getProperties().setProperty(ModelRootProperty.PROPOSED_TRACK, null);
         }
         visible = show;
     }
@@ -428,7 +450,7 @@ public class TrackPlanner {
         if (result == PathFinderStatus.PATH_FOUND) {
             if (buildNewTrack) {
                 builtTrack = trackPathFinder.pathAsPoints();
-                moveCursorMoreTiles(builtTrack);
+                moveCursorMoreTiles(startPoint, builtTrack);
             } else {
                 boolean okSoFar = true;
                 path = pathOnTrackFinder.pathAsVectors();
@@ -519,20 +541,23 @@ public class TrackPlanner {
      * @return the build mode
      */
     private BuildMode getBuildMode() {
-        BuildMode mode;
-        mode = (BuildMode) gameSession.getProperties().getProperty(ModelRootProperty.TRACK_BUILDER_MODE);
-        return mode;
+        return settings.mode();
     }
 
     /**
-     * Saves track into real world
+     * Builds the planned track in the real world.
+     *
+     * @param from the tile the planned track starts at, usually the cursor tile
+     * @param trackBuilder builds the track
+     * @return the tile the cursor moves to: the end of the track if it was built, otherwise
+     *         {@code from}
      */
-    public IntPoint2D updateWorld(TrackBuilder trackBuilder) {
-        IntPoint2D actPoint = getCursorPosition();
+    public IntPoint2D updateWorld(IntPoint2D from, TrackBuilder trackBuilder) {
+        IntPoint2D actPoint = requireOnMap(from);
 
         if (buildNewTrack) {
             if (!builtTrack.isEmpty()) {
-                MoveStatus status = moveCursorMoreTiles(builtTrack, trackBuilder);
+                MoveStatus status = moveCursorMoreTiles(actPoint, builtTrack, trackBuilder);
 
                 // Note, reset() will have been called if moveStatus.success == false
                 if (status.isSuccess()) {
@@ -541,16 +566,15 @@ public class TrackPlanner {
                 }
             }
         } else {
-            trackBuilder.setBuildTrackStrategy(getBuildTrackStrategy());
             MoveStatus status = trackBuilder.buildTrack(actPoint, path);
 
             if (status.isSuccess()) {
                 actPoint = targetPoint;
                 setCursorMessage("");
                 if (BuildMode.REMOVE_TRACK == getBuildMode()) {
-                    SoundService.getInstance().playSound(ClientConstants.SOUND_REMOVE_TRACK, 0);
+                    SoundService.getInstance().play(Sound.REMOVE_TRACK, 0);
                 } else {
-                    SoundService.getInstance().playSound(ClientConstants.SOUND_BUILD_TRACK, 0);
+                    SoundService.getInstance().play(Sound.BUILD_TRACK, 0);
                 }
             } else {
                 setCursorMessage(status.getMessage());

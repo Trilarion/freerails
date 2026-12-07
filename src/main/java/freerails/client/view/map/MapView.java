@@ -19,12 +19,18 @@
 package freerails.client.view.map;
 
 import freerails.client.session.GameSessionImpl;
-import freerails.client.ModelRootListener;
-import freerails.client.ModelRootProperty;
+import freerails.client.render.map.MapOverlay;
+import freerails.client.render.map.detail.DetailMapRenderer;
+import freerails.client.service.construction.BuildSettings;
+import freerails.client.service.notification.GameMessages;
+import freerails.client.viewmodel.game.DisplayOptions;
+import freerails.client.viewmodel.map.MapCursor;
+import freerails.model.world.UnmodifiableWorld;
+import freerails.util.concurrent.DirectExecutor;
+import freerails.util.concurrent.Subscription;
 import freerails.client.ActionRoot;
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.MapRenderer;
-import freerails.client.render.map.detail.CursorRenderer;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.TrackPlanner;
 import freerails.client.controller.CursorController;
@@ -56,7 +62,6 @@ import javafx.util.Duration;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
-import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -72,17 +77,19 @@ import java.util.function.Consumer;
 /**
  * JavaFX map and overview controls backed by the existing Java2D renderers.
  */
-public final class MapView implements ModelRootListener, WorldMapListener, AutoCloseable {
+public final class MapView implements WorldMapListener, AutoCloseable {
 
-    private static final java.awt.Font USER_MESSAGE_FONT = new java.awt.Font("Arial", java.awt.Font.PLAIN, 12);
-    private static final java.awt.Font LARGE_MESSAGE_FONT = new java.awt.Font("Arial", java.awt.Font.PLAIN, 24);
 
     private static final TaggedLogger LOGGER = Logger.tag("MapView");
     private static final int BACKGROUND_OVERSCAN = 768;
     private final GameSessionImpl gameSession;
-    private final MapRenderer mainRenderer;
+    private final DetailMapRenderer mainRenderer;
     private final MapRenderer overviewRenderer;
-    private final CursorRenderer cursor;
+    private final BuildSettings buildSettings;
+    private final MapCursor mapCursor;
+    private final DisplayOptions displayOptions;
+    private final GameMessages messages;
+    private final Subscription displaySubscription;
     private final ActionRoot actionRoot;
     private final TrackPlanner trackPlanner;
     private final CursorController cursorController;
@@ -123,37 +130,45 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
     private double panStartVerticalValue;
     private boolean panning;
     private volatile RenderViewport renderViewport = new RenderViewport(1, 1, 0, 0);
-    private volatile long quickMessageExpiresAt;
     private Rectangle cachedBackgroundBounds;
 
     /**
      * Creates JavaFX controls for the detailed and overview maps.
      *
-     * @param gameSession game properties and world state
+     * @param gameSession game state
      * @param mainRenderer detailed map renderer
      * @param overviewRenderer overview map renderer
-     * @param cursor map cursor painter
      * @param actionRoot source of existing map actions
      * @param trackPlanner asynchronous track preview controller
+     * @param buildSettings the build mode, which selects the cursor image
+     * @param mapCursor the map cursor
+     * @param displayOptions what the map shows
+     * @param messages the messages to the player drawn on the map
      * @param updateLock synchronizes game, render, and input access
      * @param onRenderFailure displays render failures to the player
      */
     public MapView(
             GameSessionImpl gameSession,
-            MapRenderer mainRenderer,
+            DetailMapRenderer mainRenderer,
             MapRenderer overviewRenderer,
-            CursorRenderer cursor,
             ActionRoot actionRoot,
             TrackPlanner trackPlanner,
+            BuildSettings buildSettings,
+            MapCursor mapCursor,
+            DisplayOptions displayOptions,
+            GameMessages messages,
             Object updateLock,
             Consumer<String> onRenderFailure) {
         this.gameSession = Objects.requireNonNull(gameSession, "gameSession");
         this.mainRenderer = Objects.requireNonNull(mainRenderer, "mainRenderer");
         this.overviewRenderer = Objects.requireNonNull(overviewRenderer, "overviewRenderer");
-        this.cursor = Objects.requireNonNull(cursor, "cursor");
         this.actionRoot = Objects.requireNonNull(actionRoot, "actionRoot");
         this.trackPlanner = Objects.requireNonNull(trackPlanner, "trackPlanner");
-        this.cursorController = new CursorController(gameSession);
+        this.buildSettings = Objects.requireNonNull(buildSettings, "buildSettings");
+        this.mapCursor = Objects.requireNonNull(mapCursor, "mapCursor");
+        this.displayOptions = Objects.requireNonNull(displayOptions, "displayOptions");
+        this.messages = Objects.requireNonNull(messages, "messages");
+        this.cursorController = new CursorController(gameSession, mapCursor);
         this.updateLock = Objects.requireNonNull(updateLock, "updateLock");
         this.onRenderFailure = Objects.requireNonNull(onRenderFailure, "onRenderFailure");
 
@@ -202,7 +217,10 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
             centerOnTile(new IntPoint2D((int) tileX, (int) tileY));
         });
 
-        gameSession.getProperties().addPropertyChangeListener(this);
+        displaySubscription = displayOptions.subscribe(() -> Platform.runLater(() -> {
+            stationLabels.setVisible(displayOptions.showStationNames());
+            requestRender();
+        }), DirectExecutor.INSTANCE);
         gameSession.addMapListener(this);
         refreshMapLabels();
         animation = new Timeline(new KeyFrame(Duration.millis(40), event -> requestRender()));
@@ -278,32 +296,6 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
     }
 
     /**
-     * Schedules a redraw when map-visible client properties change.
-     *
-     * @param property changed property
-     * @param oldValue previous property value
-     * @param newValue updated property value
-     */
-    @Override
-    public void propertyChange(ModelRootProperty property, Object oldValue, Object newValue) {
-        if (property == ModelRootProperty.QUICK_MESSAGE) {
-            quickMessageExpiresAt = newValue == null ? 0 : System.currentTimeMillis() + 5_000;
-        }
-        if (property == ModelRootProperty.SHOW_STATION_NAMES) {
-            Platform.runLater(() ->
-                    stationLabels.setVisible(Boolean.TRUE.equals(newValue)));
-        }
-        switch (property) {
-            case CURSOR_POSITION, CURSOR_MESSAGE, PERMANENT_MESSAGE, QUICK_MESSAGE,
-                    TRACK_BUILDER_MODE, PROPOSED_TRACK, THINKING_POINT,
-                    SHOW_CARGO_AT_STATIONS, SHOW_STATION_NAMES,
-                    SHOW_STATION_BORDERS -> requestRender();
-            default -> {
-            }
-        }
-    }
-
-    /**
      * Stops animation and rendering resources when the gameplay window closes.
      */
     @Override
@@ -311,7 +303,7 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
         closed.set(true);
         animation.stop();
         synchronized (updateLock) {
-            gameSession.getProperties().removePropertyChangeListener(this);
+            displaySubscription.close();
             gameSession.removeMapListener(this);
         }
         renderExecutor.shutdownNow();
@@ -421,8 +413,7 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
         }
         cityLabels.getChildren().setAll(cities);
         stationLabels.getChildren().setAll(stations);
-        stationLabels.setVisible(Boolean.TRUE.equals(
-                gameSession.getProperties().getProperty(ModelRootProperty.SHOW_STATION_NAMES)));
+        stationLabels.setVisible(displayOptions.showStationNames());
     }
 
     /**
@@ -503,10 +494,7 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
             Graphics2D graphics = dynamicImage.createGraphics();
             try {
                 graphics.translate(-x, -y);
-                mainRenderer.paintDynamicRect(graphics, visible);
-                cursor.paintCursor(graphics,
-                        new Dimension(TileGeometry.TILE_PIXEL_SIZE, TileGeometry.TILE_PIXEL_SIZE));
-                paintMessages(graphics, visible);
+                mainRenderer.paintDynamicRect(graphics, visible, currentOverlay());
             } finally {
                 graphics.dispose();
             }
@@ -609,31 +597,19 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
     }
 
     /**
-     * Draws transient and permanent user messages into the visible map image.
+     * Takes what is drawn on top of the world in this frame. Called with the update lock held.
      *
-     * @param graphics detailed map graphics context
-     * @param visible visible map bounds
+     * @return the overlay
      */
-    private void paintMessages(Graphics2D graphics, java.awt.Rectangle visible) {
-        String quickMessage = (String) gameSession.getProperties().getProperty(ModelRootProperty.QUICK_MESSAGE);
-        String permanentMessage = (String) gameSession.getProperties().getProperty(ModelRootProperty.PERMANENT_MESSAGE);
-        graphics.setColor(java.awt.Color.WHITE);
-        graphics.setFont(USER_MESSAGE_FONT);
-        if (quickMessage != null && System.currentTimeMillis() < quickMessageExpiresAt) {
-            int line = 0;
-            for (String text : quickMessage.split("\\R")) {
-                graphics.drawString(text, visible.x + 50, visible.y + 50 + line++ * 20);
-            }
-        }
-        if (permanentMessage != null) {
-            graphics.setFont(LARGE_MESSAGE_FONT);
-            int textWidth = graphics.getFontMetrics().stringWidth(permanentMessage);
-            int textHeight = graphics.getFontMetrics().getHeight();
-            graphics.setColor(java.awt.Color.LIGHT_GRAY);
-            graphics.drawString(permanentMessage,
-                    visible.x + (visible.width - textWidth) / 2,
-                    visible.y + (visible.height - textHeight) / 2);
-        }
+    private MapOverlay currentOverlay() {
+        UnmodifiableWorld world = gameSession.getWorld();
+        double time = MapOverlay.interpolatedTime(world.getClock().getCurrentTime().ticks(),
+                world.getSpeed().getTicksPerSecond(), gameSession.getLastTickTime(),
+                System.currentTimeMillis());
+        return new MapOverlay(mapCursor.position(), mapCursor.message(), buildSettings.mode(),
+                trackPlanner.proposedTrack(), trackPlanner.targetPoint(),
+                displayOptions.showCargoAtStations(), displayOptions.showStationBorders(),
+                messages.quickMessage(), messages.permanentMessage(), time);
     }
 
     /**
@@ -643,7 +619,7 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
      */
     private void moveCursor(IntPoint2D tile) {
         if (gameSession.getWorld().boundsContain(tile)) {
-            gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, tile);
+            mapCursor.setPosition(tile);
             requestRender();
         }
     }
@@ -728,7 +704,7 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
                 TrackBuilder producer = actionRoot.getTrackBuilder();
                 if (producer != null && canPreviewTrack(producer.getTrackBuilderMode())
                         && !destination.equals(dragStart)) {
-                    trackPlanner.setProposedTrack(destination, producer);
+                    trackPlanner.setProposedTrack(mapCursor.position(), destination, producer);
                 }
             }
         }
@@ -754,8 +730,8 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
                     stationPlacement.buildStationAt(destination);
                 } else if (trackPlanner.isBuilding()
                         && trackPlanner.isBuildTrackSuccessful()) {
-                    IntPoint2D result = trackPlanner.updateWorld(actionRoot.getTrackBuilder());
-                    gameSession.getProperties().setProperty(ModelRootProperty.CURSOR_POSITION, result);
+                    IntPoint2D result = trackPlanner.updateWorld(mapCursor.position(), actionRoot.getTrackBuilder());
+                    mapCursor.setPosition(result);
                 } else {
                     trackPlanner.hide();
                 }
@@ -801,8 +777,7 @@ public final class MapView implements ModelRootListener, WorldMapListener, AutoC
      * @return current cursor tile
      */
     private IntPoint2D cursorPosition() {
-        IntPoint2D position = (IntPoint2D) gameSession.getProperties().getProperty(ModelRootProperty.CURSOR_POSITION);
-        return position == null ? IntPoint2D.ZERO : position;
+        return mapCursor.position();
     }
 
     /**

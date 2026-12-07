@@ -20,17 +20,20 @@ package freerails.client.render.map.detail;
 
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.MapBackgroundRenderer;
+import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.SquareTileBackgroundRenderer;
 import freerails.client.render.asset.GraphicsAssets;
 import freerails.client.render.map.MapLayerRenderer;
 import freerails.client.render.map.MapRenderer;
 import freerails.client.render.track.BuildTrackRenderer;
 import freerails.client.render.map.Painter;
-import freerails.client.session.GameSession;
+import freerails.model.player.Player;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 
 import java.awt.*;
+import java.io.IOException;
+import java.util.List;
 
 /**
  * Draws the main map, that is the terrain, track, trains, station names etc.
@@ -39,30 +42,32 @@ public class DetailMapRenderer implements MapRenderer {
 
     private final MapLayerRenderer background;
     private final IntPoint2D mapSizeInPixels;
-    private final TrainLayerRenderer trainsView;
-    private final StationBorderRenderer stationNames;
-    private final BuildTrackRenderer buildTrackRenderer;
-    private final Painter stationBoxes;
+    /** The layers painted over the background, bottom first. */
+    private final List<Painter> overlays;
 
     /**
      * Creates a detail map renderer instance.
      *
      * @param world the game world being queried
      * @param graphicsAssets the tile-set graphics
-     * @param gameSession the client model that provides current game state
+     * @param player the local player, whose station cargo is drawn
+     * @throws IOException if a cursor image cannot be loaded
      */
-    public DetailMapRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, GameSession gameSession) {
-        trainsView = new TrainLayerRenderer(world, graphicsAssets, gameSession.getProperties());
-
+    public DetailMapRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, Player player)
+            throws IOException {
         MapBackgroundRenderer mapBackgroundRenderer = new MapBackgroundRenderer(world, graphicsAssets);
         background = new SquareTileBackgroundRenderer(mapBackgroundRenderer);
 
         IntPoint2D mapSize = world.getMapSize();
         mapSizeInPixels = IntPoint2D.multiply(mapSize, TileGeometry.TILE_SIZE);
 
-        stationNames = new StationBorderRenderer(world, gameSession.getProperties());
-        buildTrackRenderer = new BuildTrackRenderer(graphicsAssets, gameSession);
-        stationBoxes = new StationCargoRenderer(world, graphicsAssets, gameSession);
+        overlays = List.of(
+                new TrainLayerRenderer(world, graphicsAssets),
+                new StationBorderRenderer(world),
+                new StationCargoRenderer(world, graphicsAssets, player),
+                new BuildTrackRenderer(graphicsAssets, world),
+                new CursorRenderer(graphicsAssets),
+                new MessageRenderer());
     }
 
     /**
@@ -107,17 +112,16 @@ public class DetailMapRenderer implements MapRenderer {
     }
 
     /**
-     * Paints trains and other dynamic overlays for the visible map region.
+     * Paints the trains, stations, planned track, cursor, and messages over the background.
      *
      * @param g the graphics context used for drawing
      * @param visibleRect the visible area to render
+     * @param overlay what to draw on top of the world in this frame
      */
-    @Override
-    public void paintDynamicRect(Graphics g, Rectangle visibleRect) {
-        trainsView.paint((Graphics2D) g, visibleRect);
-        stationNames.paintStationBorders((Graphics2D) g, visibleRect);
-        stationBoxes.paint((Graphics2D) g, visibleRect);
-        buildTrackRenderer.paint((Graphics2D) g, null);
+    public void paintDynamicRect(Graphics2D g, Rectangle visibleRect, MapOverlay overlay) {
+        for (Painter painter : overlays) {
+            painter.paint(g, visibleRect, overlay);
+        }
     }
 
     /**

@@ -21,12 +21,11 @@
  */
 package freerails.client.session;
 
-import freerails.client.ClientProperties;
 import freerails.network.message.CommandToServer;
 
 /**
- * Gives GUI classes access to a loaded game: the world, the local player, move execution and the
- * client properties. An instance only exists once a world and a player are known.
+ * Gives GUI classes access to a loaded game: the world, the local player, move execution and
+ * commands to the server. An instance only exists once a world and a player are known.
  */
 public interface GameSession extends MoveExecutor {
 
@@ -36,12 +35,5 @@ public interface GameSession extends MoveExecutor {
      * @param message the message parameter
      */
     void sendCommand(CommandToServer message);
-
-    /**
-     * Returns the client-side GUI properties, which outlive this game session.
-     *
-     * @return the client properties
-     */
-    ClientProperties getProperties();
 
 }

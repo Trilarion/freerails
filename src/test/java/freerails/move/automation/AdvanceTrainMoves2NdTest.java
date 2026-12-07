@@ -24,7 +24,7 @@ package freerails.move.automation;
 import freerails.util.serialization.SerializationUtils;
 import freerails.client.service.construction.TrackBuilder;
 import freerails.client.service.construction.StationBuilder;
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
 import freerails.model.train.motion.TrainMotion;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
@@ -107,8 +107,8 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         int validEngineId = world.getEngines().iterator().next().getId();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
-        ClientProperties properties = new ClientProperties();
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, properties);
+        BuildSettings settings = BuildSettings.forWorld(world);
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, settings);
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.

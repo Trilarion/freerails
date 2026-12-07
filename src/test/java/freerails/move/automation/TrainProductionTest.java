@@ -18,7 +18,7 @@
 
 package freerails.move.automation;
 
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
 import freerails.client.session.MoveExecutor;
 import freerails.client.session.SimpleMoveExecutor;
 import freerails.client.service.construction.StationBuilder;
@@ -103,7 +103,7 @@ public class TrainProductionTest extends TestCase {
      */
     static IntPoint2D buildStationWithTrack(World world, Player player) {
         MoveExecutor executor = new SimpleMoveExecutor(world, player);
-        TrackBuilder trackBuilder = new TrackBuilder(executor, new ClientProperties());
+        TrackBuilder trackBuilder = new TrackBuilder(executor, BuildSettings.forWorld(world));
         StationBuilder stationBuilder = new StationBuilder(executor);
         stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
         IntPoint2D location = new IntPoint2D(10, 10);

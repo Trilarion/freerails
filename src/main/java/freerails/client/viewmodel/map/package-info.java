@@ -16,23 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-/*
- *
- */
-package freerails.client;
-
 /**
- * Receives notifications when a property of the client game session changes.
+ * The state of the map view that is not part of the game: the map cursor.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-public interface ModelRootListener {
-
-    /**
-     * Performs the property change operation.
-     *
-     * @param modelRootProperty the game session property parameter
-     * @param oldValue the old value parameter
-     * @param newValue the new value parameter
-     */
-    void propertyChange(ModelRootProperty modelRootProperty, Object oldValue, Object newValue);
-
-}
+package freerails.client.viewmodel.map;

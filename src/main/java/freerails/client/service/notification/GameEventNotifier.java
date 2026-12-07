@@ -18,8 +18,7 @@
 
 package freerails.client.service.notification;
 
-import freerails.client.ClientConstants;
-import freerails.client.ModelRootProperty;
+import freerails.client.service.audio.Sound;
 import freerails.client.session.GameSession;
 import freerails.util.IdentifiableUtils;
 import freerails.model.economy.Money;
@@ -54,25 +53,29 @@ public class GameEventNotifier implements MoveReceiver {
     private static final long REVENUE_PER_CASH_SOUND_LOOP = 4000;
 
     private final GameSession gameSession;
-    private final ObjIntConsumer<String> soundPlayer;
+    private final GameMessages messages;
+    private final ObjIntConsumer<Sound> soundPlayer;
 
     /**
      * Creates a user message generator instance that plays sounds with the {@link SoundService}.
      *
      * @param gameSession the client model that provides current game state
+     * @param messages receives the messages to the player
      */
-    public GameEventNotifier(GameSession gameSession) {
-        this(gameSession, SoundService.getInstance()::playSound);
+    public GameEventNotifier(GameSession gameSession, GameMessages messages) {
+        this(gameSession, messages, SoundService.getInstance()::play);
     }
 
     /**
      * Creates a user message generator instance with the supplied sound player.
      *
      * @param gameSession the client model that provides current game state
+     * @param messages receives the messages to the player
      * @param soundPlayer plays the named sound with the given number of extra loops
      */
-    GameEventNotifier(GameSession gameSession, ObjIntConsumer<String> soundPlayer) {
+    GameEventNotifier(GameSession gameSession, GameMessages messages, ObjIntConsumer<Sound> soundPlayer) {
         this.gameSession = Objects.requireNonNull(gameSession);
+        this.messages = Objects.requireNonNull(messages);
         this.soundPlayer = Objects.requireNonNull(soundPlayer);
     }
 
@@ -116,20 +119,20 @@ public class GameEventNotifier implements MoveReceiver {
         }
 
         UnmodifiableWorld world = gameSession.getWorld();
-        List<String> messages = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
         Money revenue = Money.ZERO;
         for (Map.Entry<DeliverySummary.Stop, DeliverySummary> entry : DeliverySummary.byStop(deliveries).entrySet()) {
-            messages.add(deliveryMessage(world, player, entry.getKey(), entry.getValue()));
+            lines.add(deliveryMessage(world, player, entry.getKey(), entry.getValue()));
             revenue = Money.add(revenue, entry.getValue().revenue());
         }
 
         // Keep the pause message alone on screen, as logSpeed does.
         if (world.getSpeed() != Speed.PAUSE) {
-            gameSession.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, String.join("\n", messages));
+            messages.showQuickMessage(String.join("\n", lines));
         }
         // The greater the revenue, the more loops of the sample are played.
         int loops = Math.clamp(revenue.amount() / REVENUE_PER_CASH_SOUND_LOOP, 0, Integer.MAX_VALUE);
-        soundPlayer.accept(ClientConstants.SOUND_CASH, loops);
+        soundPlayer.accept(Sound.CASH, loops);
     }
 
     /**
@@ -177,7 +180,7 @@ public class GameEventNotifier implements MoveReceiver {
         UnmodifiableWorld world = gameSession.getWorld();
         for (int trainId : movingTrains) {
             if (world.getTrain(player, trainId).latestMovementLeavesStation()) {
-                soundPlayer.accept(ClientConstants.SOUND_WHISTLE, 0);
+                soundPlayer.accept(Sound.WHISTLE, 0);
             }
         }
     }
@@ -190,15 +193,15 @@ public class GameEventNotifier implements MoveReceiver {
         Speed speed = world.getSpeed();
 
         if (speed == Speed.PAUSE) {
-            gameSession.getProperties().setProperty(ModelRootProperty.PERMANENT_MESSAGE, "Game is paused.");
+            messages.setPermanentMessage("Game is paused.");
 
             /*
              * Also hide any other message. It looks silly if it says "Game is
              * paused." and "Game speed: fast" on screen at the same time!
              */
-            gameSession.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, "");
+            messages.showQuickMessage("");
         } else {
-            gameSession.getProperties().setProperty(ModelRootProperty.PERMANENT_MESSAGE, null);
+            messages.setPermanentMessage(null);
 
             String gameSpeedDesc = switch (speed) {
                 case SLOW -> "Slow";
@@ -206,7 +209,7 @@ public class GameEventNotifier implements MoveReceiver {
                 case FAST -> "Fast";
                 case PAUSE -> throw new IllegalStateException("Paused speed was handled above.");
             };
-            gameSession.getProperties().setProperty(ModelRootProperty.QUICK_MESSAGE, "Game speed: " + gameSpeedDesc);
+            messages.showQuickMessage("Game speed: " + gameSpeedDesc);
         }
     }
 }

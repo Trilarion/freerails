@@ -18,7 +18,6 @@
 
 package freerails.client.view.game;
 
-import freerails.client.ClientProperties;
 import freerails.client.session.GameSessionImpl;
 import freerails.client.session.MoveDispatcher;
 import freerails.client.session.TestMoveReceiver;
@@ -48,7 +47,7 @@ public class GameClientTest extends TestCase {
     @Override
     protected void setUp() {
         world = MapFixtureFactory2.getCopy();
-        gameSession = new GameSessionImpl(new ClientProperties(), world, world.getPlayer(0),
+        gameSession = new GameSessionImpl(world, world.getPlayer(0),
                 new TestMoveReceiver(world), message -> {
                 }, new MoveDispatcher());
     }

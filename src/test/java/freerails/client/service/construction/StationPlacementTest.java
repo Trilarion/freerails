@@ -39,7 +39,9 @@ public class StationPlacementTest extends TestCase {
     protected void setUp() {
         world = MapFixtureFactory2.getCopy();
         GameSessionImpl gameSession = TestGameSessions.create(world, world.getPlayer(0));
-        stationPlacement = new StationPlacement(new StationBuilder(gameSession), gameSession);
+        stationPlacement = new StationPlacement(new StationBuilder(gameSession), gameSession,
+                BuildSettings.forWorld(world), message -> {
+                });
     }
 
     /** Requires a valid station type before enabling placement. */

@@ -19,10 +19,13 @@
 package freerails.client.view.game;
 
 import freerails.client.ActionRoot;
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
+import freerails.client.service.notification.GameMessages;
+import freerails.client.viewmodel.game.DisplayOptions;
+import freerails.client.viewmodel.map.MapCursor;
+import freerails.util.concurrent.DirectExecutor;
 import freerails.client.session.ClientSession;
 import freerails.client.session.GameSessionImpl;
-import freerails.client.ModelRootProperty;
 import freerails.client.service.notification.GameEventNotifier;
 import freerails.client.render.asset.GraphicsAssets;
 import freerails.client.render.asset.TileSetGraphicsAssets;
@@ -32,7 +35,6 @@ import freerails.client.service.construction.TrackPlanner;
 import freerails.client.viewmodel.format.GameDateFormatter;
 import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.player.Player;
-import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.client.service.audio.SoundService;
@@ -42,7 +44,6 @@ import org.tinylog.TaggedLogger;
 
 import java.awt.Dimension;
 import java.io.IOException;
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -56,7 +57,9 @@ public final class GameClient extends ClientSession {
     private final GameSessionLock session = new GameSessionLock();
     private final AtomicBoolean running = new AtomicBoolean();
     private final AtomicBoolean closed = new AtomicBoolean();
-    private final ClientProperties properties = new ClientProperties();
+    private final MapCursor cursor = new MapCursor();
+    private final DisplayOptions displayOptions = new DisplayOptions();
+    private final GameMessages messages = new GameMessages();
     private final ActionRoot actionRoot = new ActionRoot();
     private volatile GameSessionImpl gameSession;
     private GameEventNotifier gameEventNotifier;
@@ -72,12 +75,42 @@ public final class GameClient extends ClientSession {
      */
     public GameClient(String playerName) {
         this.playerName = Objects.requireNonNull(playerName, "playerName");
-        properties.addPropertyChangeListener((property, oldValue, newValue) -> {
-            if (property == ModelRootProperty.PLAY_SOUNDS) {
-                SoundService.getInstance().setPlayingSounds((Boolean) newValue);
-            }
-        });
-        properties.setProperty(ModelRootProperty.PLAY_SOUNDS, Boolean.FALSE);
+        displayOptions.subscribe(this::applySoundOption, DirectExecutor.INSTANCE);
+        applySoundOption();
+    }
+
+    /**
+     * Turns the sounds on or off as the display options say.
+     */
+    private void applySoundOption() {
+        SoundService.getInstance().setPlayingSounds(displayOptions.playSounds());
+    }
+
+    /**
+     * Returns the map cursor, which outlives the games of this client.
+     *
+     * @return the map cursor
+     */
+    public MapCursor getCursor() {
+        return cursor;
+    }
+
+    /**
+     * Returns the display options, which outlive the games of this client.
+     *
+     * @return the display options
+     */
+    public DisplayOptions getDisplayOptions() {
+        return displayOptions;
+    }
+
+    /**
+     * Returns the messages the map shows to the player.
+     *
+     * @return the game messages
+     */
+    public GameMessages getMessages() {
+        return messages;
     }
 
     /**
@@ -117,7 +150,7 @@ public final class GameClient extends ClientSession {
     }
 
     /**
-     * Updates sub-tick time and delegates gradual build-path searches.
+     * Continues gradual build-path searches and refreshes the status bar and train list.
      */
     @Override
     protected void clientUpdates() {
@@ -134,12 +167,6 @@ public final class GameClient extends ClientSession {
         UnmodifiableWorld world = currentGameSession.getWorld();
 
         long currentTime = System.currentTimeMillis();
-        double ticks = world.getClock().getCurrentTime().ticks();
-        Speed speed = world.getSpeed();
-        if (speed.getTicksPerSecond() > 0) {
-            ticks += Math.min(currentTime - getLastTickTime(), 1.0d);
-        }
-        properties.setProperty(ModelRootProperty.TIME, ticks);
 
         if (currentTime - lastStatusUpdate >= 250) {
             lastStatusUpdate = currentTime;
@@ -208,22 +235,24 @@ public final class GameClient extends ClientSession {
                     .orElseThrow(() -> new IllegalStateException(
                             "The connected game does not contain player " + playerName + "."));
             GameSessionImpl newGameSession = new GameSessionImpl(
-                    properties, world, localPlayer, this, this, getMoveFork());
+                    world, localPlayer, this, this, getMoveFork());
             if (gameEventNotifier != null) {
                 newGameSession.removeCompleteMoveReceiver(gameEventNotifier);
             }
-            gameEventNotifier = new GameEventNotifier(newGameSession);
+            gameEventNotifier = new GameEventNotifier(newGameSession, messages);
             newGameSession.addCompleteMoveReceiver(gameEventNotifier);
             gameSession = newGameSession;
-            actionRoot.setup(newGameSession, currentGraphicsAssets);
+            // A new game starts with the default track types of its world; a resync keeps them.
+            BuildSettings buildSettings = BuildSettings.forWorld(world);
+            cursor.setMessage(null);
+            actionRoot.setup(newGameSession, buildSettings, cursor::setMessage);
 
             // Views and controllers read the game session's world, which a resync can replace in place.
             UnmodifiableWorld clientWorld = newGameSession.getWorld();
-            TrackPlanner controller = new TrackPlanner(clientWorld, newGameSession);
+            TrackPlanner controller = new TrackPlanner(clientWorld, newGameSession, buildSettings, cursor::setMessage);
             trackPlanner = controller;
-            DetailMapRenderer mainMap = new DetailMapRenderer(clientWorld, currentGraphicsAssets, newGameSession);
+            DetailMapRenderer mainMap = new DetailMapRenderer(clientWorld, currentGraphicsAssets, localPlayer);
             var overviewMap = OverviewMapRenderer.create(clientWorld, new Dimension(200, 200), currentGraphicsAssets.getTerrainColors());
-            var cursor = new freerails.client.render.map.detail.CursorRenderer(properties, currentGraphicsAssets);
 
             GameWindow window = Objects.requireNonNull(
                     gameplayWindow, "JavaFX gameplay window must be attached before starting the client.");
@@ -231,9 +260,9 @@ public final class GameClient extends ClientSession {
                     newGameSession,
                     mainMap,
                     overviewMap,
-                    cursor,
                     actionRoot,
                     controller,
+                    buildSettings,
                     localPlayer.getName() + " - Freerails");
         } catch (Exception e) {
             LOGGER.error(e, "Could not initialize JavaFX gameplay for the new world.");
@@ -347,18 +376,5 @@ public final class GameClient extends ClientSession {
             }
             running.set(false);
         }
-    }
-
-    /**
-     * Shows the scenarios and saved games available on the server in the game dialogs.
-     *
-     * @param scenarioNames the names of the scenarios available on the server
-     * @param savedGameNames the names of the saved games available on the server
-     */
-    @Override
-    protected void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
-        super.setGameLists(scenarioNames, savedGameNames);
-        properties.setProperty(ModelRootProperty.SCENARIOS_LIST, getScenarioNames());
-        properties.setProperty(ModelRootProperty.SAVED_GAMES_LIST, getSavedGameNames());
     }
 }

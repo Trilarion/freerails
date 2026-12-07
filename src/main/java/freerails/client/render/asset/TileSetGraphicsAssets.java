@@ -24,7 +24,6 @@ import freerails.client.render.tile.SpecialTileRenderer;
 import freerails.client.render.tile.StandardTileRenderer;
 import freerails.client.render.tile.TileRenderer;
 import freerails.client.render.tile.TileRendererList;
-import freerails.client.ClientConstants;
 import freerails.util.color.ARGBColor;
 import freerails.model.cargo.Cargo;
 import freerails.model.terrain.Terrain;
@@ -64,7 +63,7 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
      * @throws IOException if the requested I/O operation cannot be completed.
      */
     public TileSetGraphicsAssets(UnmodifiableWorld world) throws IOException {
-        imageLoader = new ImageLoader(ClientConstants.GRAPHICS_PATH);
+        imageLoader = new ImageLoader(GraphicsAssets.GRAPHICS_PATH);
         tileRendererList = loadNewTileViewList(world);
         terrainColors = loadTerrainColors(world);
 

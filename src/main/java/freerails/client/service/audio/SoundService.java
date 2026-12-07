@@ -18,7 +18,6 @@
 
 package freerails.client.service.audio;
 
-import freerails.client.ClientConstants;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -80,7 +79,7 @@ public class SoundService implements LineListener {
      * @throws IOException if the resource is missing, empty, or cannot be read
      * @throws UnsupportedAudioFileException if the resource format is unsupported
      */
-    public synchronized void addClip(String s) throws IOException, UnsupportedAudioFileException {
+    synchronized void addClip(String s) throws IOException, UnsupportedAudioFileException {
         if (samples.containsKey(s)) {
             return;
         }
@@ -100,14 +99,37 @@ public class SoundService implements LineListener {
         }
     }
 
-/**     * Loads the sounds of the game, so that their first playback is not delayed. A sound that     * cannot be loaded is logged and skipped; it is tried again when it is played.     */    public void preloadGameSounds() {        for (String sound : new String[]{ClientConstants.SOUND_BUILD_TRACK, ClientConstants.SOUND_CASH,                ClientConstants.SOUND_REMOVE_TRACK, ClientConstants.SOUND_WHISTLE}) {            try {                addClip(sound);            } catch (IOException | UnsupportedAudioFileException e) {                logger.warn(e, "Could not load sound " + sound);            }        }    }
+    /**
+     * Loads the sounds of the game, so that their first playback is not delayed. A sound that
+     * cannot be loaded is logged and skipped; it is tried again when it is played.
+     */
+    public void preloadGameSounds() {
+        for (Sound sound : Sound.values()) {
+            try {
+                addClip(sound.resource());
+            } catch (IOException | UnsupportedAudioFileException e) {
+                logger.warn(e, "Could not load sound " + sound.resource());
+            }
+        }
+    }
+
+    /**
+     * Plays a sound of the game.
+     *
+     * @param sound the sound
+     * @param loops number of repetitions as interpreted by {@link Clip#loop(int)}
+     */
+    public void play(Sound sound, int loops) {
+        playSound(sound.resource(), loops);
+    }
+
     /**
      * Plays a sound, reusing an available audio line when necessary.
      *
      * @param s classpath resource path of the sound
      * @param loops number of repetitions as interpreted by {@link Clip#loop(int)}
      */
-    public synchronized void playSound(String s, int loops) {
+    synchronized void playSound(String s, int loops) {
         if (!playingSounds) {
             return;
         }

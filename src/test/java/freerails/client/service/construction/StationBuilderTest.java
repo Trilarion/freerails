@@ -21,7 +21,7 @@
  */
 package freerails.client.service.construction;
 
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
 import freerails.client.session.MoveExecutor;
 import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
@@ -48,8 +48,8 @@ public class StationBuilderTest extends TestCase {
         super.setUp();
         World world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        ClientProperties properties = new ClientProperties();
-        trackBuilder = new TrackBuilder(moveExecutor, properties);
+        BuildSettings settings = BuildSettings.forWorld(world);
+        trackBuilder = new TrackBuilder(moveExecutor, settings);
         stationBuilder = new StationBuilder(moveExecutor);
     }
 

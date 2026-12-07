@@ -18,11 +18,11 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.track.BuildTrackRenderer;
-import freerails.client.ModelRootProperty;
 import freerails.client.render.asset.GraphicsAssets;
-import freerails.client.service.construction.BuildMode;
-import freerails.client.ClientProperties;
+import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.map.MapOverlay;
+import freerails.client.render.map.Painter;
+import freerails.client.render.track.BuildTrackRenderer;
 import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
@@ -31,18 +31,18 @@ import java.awt.font.TextLayout;
 import java.io.IOException;
 
 /**
- * Paints the cursor on the map, note the cursor's position is stored on the
- * client properties under the key CURSOR_POSITION.
+ * Paints the cursor of the overlay on the map, with its message below it and a dot at the
+ * tile track is planned to.
  */
-public class CursorRenderer {
+public class CursorRenderer implements Painter {
 
     private static final int BIG_DOT_WIDTH = 12;
+    private static final Font MESSAGE_FONT = new Font("Arial", Font.PLAIN, 12);
 
     private final Image buildTrack, upgradeTrack, removeTrack, infoMode;
-    private final ClientProperties properties;
 
     /**
-     * The location of the cursor last time paintCursor(.) was called.
+     * The location of the cursor last time the cursor was painted.
      */
     private IntPoint2D lastCursorPosition = new IntPoint2D();
 
@@ -53,10 +53,11 @@ public class CursorRenderer {
 
     /**
      * Creates a new CursorRenderer.
+     *
+     * @param graphicsAssets provides the cursor images
+     * @throws IOException if a cursor image cannot be loaded
      */
-    public CursorRenderer(ClientProperties properties, GraphicsAssets graphicsAssets) throws IOException {
-        this.properties = properties;
-        this.properties.setProperty(ModelRootProperty.CURSOR_MESSAGE, null);
+    public CursorRenderer(GraphicsAssets graphicsAssets) throws IOException {
         buildTrack = graphicsAssets.getImage("cursor/buildtrack.png");
         upgradeTrack = graphicsAssets.getImage("cursor/upgradetrack.png");
         removeTrack = graphicsAssets.getImage("cursor/removetrack.png");
@@ -64,18 +65,16 @@ public class CursorRenderer {
     }
 
     /**
-     * Paints the cursor. The method calculates position to paint it based on
-     * the tile size and the cursor's map position.
+     * Paints the cursor. The cursor blinks once it has stayed on a tile.
      *
-     * @param g        The graphics object to paint the cursor on.
-     * @param tileSize The dimensions of a tile.
+     * @param g the graphics object to paint the cursor on
+     * @param newVisibleRectangle not used; the cursor is always painted
+     * @param overlay holds the cursor, its message, the build mode, and the target tile
      */
-    public void paintCursor(Graphics g, Dimension tileSize) {
-        Graphics2D g2 = (Graphics2D) g;
-
-        BuildMode buildMode = (BuildMode) properties.getProperty(ModelRootProperty.TRACK_BUILDER_MODE);
-
-        IntPoint2D cursorMapPosition = (IntPoint2D) properties.getProperty(ModelRootProperty.CURSOR_POSITION);
+    @Override
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+        int tileSize = TileGeometry.TILE_PIXEL_SIZE;
+        IntPoint2D cursorMapPosition = overlay.cursor();
 
         // Has the cursor moved since we last painted it?
         if (!cursorMapPosition.equals(lastCursorPosition)) {
@@ -83,10 +82,10 @@ public class CursorRenderer {
             timeArrived = System.currentTimeMillis();
         }
 
-        int x = cursorMapPosition.x() * tileSize.width;
-        int y = cursorMapPosition.y() * tileSize.height;
+        int x = cursorMapPosition.x() * tileSize;
+        int y = cursorMapPosition.y() * tileSize;
 
-        Image cursor = switch (buildMode) {
+        Image cursor = switch (overlay.buildMode()) {
             case BUILD_TRACK, BUILD_STATION -> buildTrack;
             case REMOVE_TRACK -> removeTrack;
             case UPGRADE_TRACK -> upgradeTrack;
@@ -96,42 +95,31 @@ public class CursorRenderer {
         long time = System.currentTimeMillis() - timeArrived;
         boolean show = (time / 500) % 2 == 0;
         if (show) {
-            g.drawImage(cursor, x, y, tileSize.width, tileSize.height, null);
+            g.drawImage(cursor, x, y, tileSize, tileSize, null);
         }
 
         // Second, draw a message below the cursor if appropriate.
-        String message = (String) properties.getProperty(ModelRootProperty.CURSOR_MESSAGE);
-
+        String message = overlay.cursorMessage();
         if (null != message && !message.isEmpty()) {
-            int fontSize = 12;
-            Font font = new Font("Arial", Font.PLAIN, fontSize);
-            FontRenderContext frc = g2.getFontRenderContext();
-            TextLayout layout = new TextLayout(message, font, frc);
+            FontRenderContext frc = g.getFontRenderContext();
+            TextLayout layout = new TextLayout(message, MESSAGE_FONT, frc);
 
             // We want the message to be centered below the cursor.
             float visibleAdvance = layout.getVisibleAdvance();
-            float textX = x + (float) tileSize.width / 2 - visibleAdvance / 2;
-            float textY = y + tileSize.height + fontSize + 5;
-            g.setColor(java.awt.Color.white);
-            layout.draw(g2, textX, textY);
+            float textX = x + (float) tileSize / 2 - visibleAdvance / 2;
+            float textY = y + tileSize + MESSAGE_FONT.getSize() + 5;
+            g.setColor(Color.white);
+            layout.draw(g, textX, textY);
         }
 
         // Draw a big white dot at the target point.
-        IntPoint2D targetPoint = (IntPoint2D) properties.getProperty(ModelRootProperty.THINKING_POINT);
+        IntPoint2D targetPoint = overlay.targetPoint();
         if (null != targetPoint) {
             time = System.currentTimeMillis();
-            int dotSize;
-
-            if (time % 500 > 250) {
-                dotSize = BIG_DOT_WIDTH;
-            } else {
-                dotSize = BuildTrackRenderer.SMALL_DOT_WIDTH;
-            }
-
+            int dotSize = time % 500 > 250 ? BIG_DOT_WIDTH : BuildTrackRenderer.SMALL_DOT_WIDTH;
             g.setColor(Color.WHITE);
-
-            x = targetPoint.x() * tileSize.width + (tileSize.width - dotSize) / 2;
-            y = targetPoint.y() * tileSize.width + (tileSize.height - dotSize) / 2;
+            x = targetPoint.x() * tileSize + (tileSize - dotSize) / 2;
+            y = targetPoint.y() * tileSize + (tileSize - dotSize) / 2;
             g.fillOval(x, y, dotSize, dotSize);
         }
     }

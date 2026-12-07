@@ -18,8 +18,8 @@
 
 package freerails.client.service.notification;
 
-import freerails.client.ClientConstants;
-import freerails.client.ModelRootProperty;
+import freerails.client.service.audio.Sound;
+import freerails.client.service.construction.BuildSettings;
 import freerails.client.session.GameSessionImpl;
 import freerails.client.session.MoveExecutor;
 import freerails.client.session.SimpleMoveExecutor;
@@ -73,7 +73,8 @@ public class GameEventNotifierTest extends TestCase {
     private Player player;
     private GameSessionImpl gameSession;
     private GameEventNotifier generator;
-    private final List<String> sounds = new ArrayList<>();
+    private final List<Sound> sounds = new ArrayList<>();
+    private final GameMessages messages = new GameMessages();
 
     /**
      * Builds the track, the stations and the train, and the generator under test.
@@ -89,7 +90,7 @@ public class GameEventNotifierTest extends TestCase {
         gameSession = TestGameSessions.create(world, player);
 
         // Build the track and the stations.
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, gameSession.getProperties());
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, BuildSettings.forWorld(world));
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
         stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
         TileTransition[] track = new TileTransition[20];
@@ -109,7 +110,7 @@ public class GameEventNotifierTest extends TestCase {
         assertTrue(addTrain.applicable(world).isSuccess());
         addTrain.apply(world);
 
-        generator = new GameEventNotifier(gameSession, (sound, loops) -> sounds.add(sound));
+        generator = new GameEventNotifier(gameSession, messages, (sound, loops) -> sounds.add(sound));
     }
 
     /**
@@ -118,11 +119,11 @@ public class GameEventNotifierTest extends TestCase {
     public void testWhistlesWhenNewTrainFirstDeparts() {
         TrainMotion motion = moveTrain();
         assertTrue(motion.isMovement());
-        assertEquals(List.of(ClientConstants.SOUND_WHISTLE), sounds);
+        assertEquals(List.of(Sound.WHISTLE), sounds);
 
         motion = moveTrain();
         assertTrue(motion.isMovement());
-        assertEquals(List.of(ClientConstants.SOUND_WHISTLE), sounds);
+        assertEquals(List.of(Sound.WHISTLE), sounds);
     }
 
     /**
@@ -140,10 +141,10 @@ public class GameEventNotifierTest extends TestCase {
 
         motion = moveTrain();
         assertEquals(STATION_1_X + 1, motion.getFinalPosition().getLocation().x());
-        assertEquals(List.of(ClientConstants.SOUND_WHISTLE), sounds);
+        assertEquals(List.of(Sound.WHISTLE), sounds);
 
         moveTrain();
-        assertEquals(List.of(ClientConstants.SOUND_WHISTLE), sounds);
+        assertEquals(List.of(Sound.WHISTLE), sounds);
     }
 
     /**
@@ -165,12 +166,12 @@ public class GameEventNotifierTest extends TestCase {
         TrainMotion motion = moveTrain();
         assertEquals(TrainState.STOPPED_AT_STATION, motion.getTrainState());
 
-        String message = (String) gameSession.getProperties().getProperty(ModelRootProperty.QUICK_MESSAGE);
+        String message = messages.quickMessage();
         String[] lines = message.split("\n");
         assertEquals("Train 0 delivers at " + station2.getStationName(), lines[0]);
         assertEquals("80 " + world.getCargo(0).getName(), lines[1]);
         assertTrue(lines[2], lines[2].startsWith("Revenue "));
-        assertEquals(List.of(ClientConstants.SOUND_CASH), sounds);
+        assertEquals(List.of(Sound.CASH), sounds);
     }
 
     /**
@@ -181,13 +182,13 @@ public class GameEventNotifierTest extends TestCase {
 
         generator.process(move);
 
-        String message = (String) gameSession.getProperties().getProperty(ModelRootProperty.QUICK_MESSAGE);
+        String message = messages.quickMessage();
         String[] lines = message.split("\n");
         assertEquals("Train 0 delivers at " + world.getStation(player, 2).getStationName(), lines[0]);
         assertEquals("30 " + world.getCargo(0).getName(), lines[1]);
         assertEquals("Revenue " + MoneyFormatter.format(new Money(300)), lines[2]);
         assertEquals(3, lines.length);
-        assertEquals(List.of(ClientConstants.SOUND_CASH), sounds);
+        assertEquals(List.of(Sound.CASH), sounds);
     }
 
     /**
@@ -197,7 +198,7 @@ public class GameEventNotifierTest extends TestCase {
         Player other = world.getPlayer(1);
         generator.process(new CompositeMove(List.of(delivery(other, 10, 100), delivery(other, 20, 200))));
 
-        assertNull(gameSession.getProperties().getProperty(ModelRootProperty.QUICK_MESSAGE));
+        assertNull(messages.quickMessage());
         assertEquals(List.of(), sounds);
     }
 

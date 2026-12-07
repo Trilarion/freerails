@@ -18,8 +18,7 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.ClientProperties;
-import freerails.client.ModelRootProperty;
+import freerails.client.render.map.MapOverlay;
 import freerails.client.render.asset.GraphicsAssets;
 import freerails.client.render.asset.TileGeometry;
 import freerails.model.train.Train;
@@ -38,19 +37,16 @@ public class TrainLayerRenderer implements Painter {
 
     private final TrainRenderer trainPainter;
     private final UnmodifiableWorld world;
-    private final ClientProperties properties;
 
     /**
      * Creates an overhead train view.
      *
      * @param world the game world being queried
      * @param graphicsAssets provides the engine and wagon images
-     * @param properties the client properties holding the current sub-tick time
      */
-    public TrainLayerRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, ClientProperties properties) {
+    public TrainLayerRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets) {
         this.world = world;
         trainPainter = new TrainRenderer(graphicsAssets);
-        this.properties = properties;
     }
 
     /**
@@ -58,10 +54,11 @@ public class TrainLayerRenderer implements Painter {
      *
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle the visible part of the map in pixels
+     * @param overlay holds the time at which the trains are drawn
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle) {
-        double time = (Double) properties.getProperty(ModelRootProperty.TIME);
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+        double time = overlay.time();
 
         for (Player player : world.getPlayers()) {
             for (Train train : world.getTrains(player)) {

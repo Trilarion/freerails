@@ -16,14 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.client;
-
 /**
- * Defines the available game session property values.
+ * The user's client settings and their JSON file.
+ *
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */
-public enum ModelRootProperty {
-
-    CURSOR_POSITION, TRACK_BUILDER_MODE, CURSOR_MESSAGE, QUICK_MESSAGE, PERMANENT_MESSAGE,
-    SHOW_STATION_NAMES, SHOW_CARGO_AT_STATIONS, SHOW_STATION_BORDERS, PLAY_SOUNDS,
-    BUILD_TRACK_STRATEGY, PROPOSED_TRACK, SAVED_GAMES_LIST, SCENARIOS_LIST, THINKING_POINT, TIME
-}
+package freerails.client.settings;

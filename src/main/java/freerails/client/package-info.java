@@ -19,8 +19,9 @@
 /**
  * The JavaFX desktop client, split by layer: the views in {@code view}, their
  * presentation state and formatting in {@code viewmodel}, the operations on the game in
- * {@code service}, the Java2D drawing of the map in {@code render}, and the connection to
- * the server with the local copy of the game in {@code session}.
+ * {@code service}, the Java2D drawing of the map in {@code render}, the connection to
+ * the server with the local copy of the game in {@code session}, and the user's settings in
+ * {@code settings}. {@link freerails.client.ClientApplication} composes them.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

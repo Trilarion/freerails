@@ -32,8 +32,8 @@ import java.awt.Rectangle;
  * <li>Cache invalidation: {@link #refreshTile(IntPoint2D)} and
  * {@link #refreshAll()} are called when the world changes.</li>
  * <li>Painting: {@link #paintBackgroundRect(Graphics, Rectangle)} paints the
- * cached imagery, {@link #paintDynamicRect(Graphics, Rectangle)} the
- * animated overlays on top of it.</li>
+ * cached imagery. The detail map also paints the animated overlays on top of it
+ * ({@code DetailMapRenderer.paintDynamicRect}).</li>
  * </ul>
  */
 public interface MapRenderer {
@@ -46,15 +46,6 @@ public interface MapRenderer {
      * @param visibleRect visible map area
      */
     void paintBackgroundRect(Graphics g, Rectangle visibleRect);
-
-    /**
-     * Paints dynamic map overlays above the cached map background.
-     *
-     * @param g graphics context
-     * @param visibleRect visible map area
-     */
-    default void paintDynamicRect(Graphics g, Rectangle visibleRect) {
-    }
 
     /**
      * Marks one tile as changed so that it is repainted from the world.

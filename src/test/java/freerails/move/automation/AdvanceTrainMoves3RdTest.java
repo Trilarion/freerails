@@ -23,7 +23,7 @@ package freerails.move.automation;
 
 import freerails.client.service.construction.TrackBuilder;
 import freerails.client.service.construction.StationBuilder;
-import freerails.client.ClientProperties;
+import freerails.client.service.construction.BuildSettings;
 import freerails.client.session.MoveExecutor;
 import freerails.move.MoveStatus;
 import freerails.client.session.SimpleMoveExecutor;
@@ -55,8 +55,8 @@ public class AdvanceTrainMoves3RdTest extends TestCase {
         super.setUp();
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        ClientProperties properties = new ClientProperties();
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, properties);
+        BuildSettings settings = BuildSettings.forWorld(world);
+        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, settings);
         StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.
