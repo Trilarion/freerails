@@ -167,7 +167,7 @@ public final class LauncherWizard extends Application {
     }
 
     /**
-     * Stops the game and reports that the application stopped.
+     * Stops the game, closes the sound service, and reports that the application stopped.
      */
     @Override
     public void stop() {
@@ -175,6 +175,7 @@ public final class LauncherWizard extends Application {
             viewModel.stop();
         }
         if (launchRequest != null) {
+            launchRequest.soundService().close();
             launchRequest.onStopped().run();
         }
     }

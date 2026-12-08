@@ -43,25 +43,23 @@ import java.util.Collection;
 import java.util.Objects;
 
 /**
- * The client's world as its views and controllers see it: a stable object that reads from the
+ * The client's world as its services and renderers see it: a stable object that reads from the
  * client's current world. When the server's world replaces the client's within the same game
- * (a resync), only the target changes, so views and controllers keep their state.
+ * (a resync), only the target changes, so services and renderers keep their state.
  *
  * <p>A replacement must keep the data that is fixed for a game: the map size and the terrain,
- * track, cargo, and engine types. Views may read these once, at construction; everything else
- * they read when they need it. This view is never serialized.
+ * track, cargo, and engine types. Services and renderers may read these once, at construction;
+ * everything else they read when they need it. This view is never serialized.
  *
- * <p>The client replaces the world on its update thread while holding the update lock, so code that
- * reads data that changes during a game must hold that lock too, as it must for moves. Code that
- * reads only data fixed for a game may read without the lock; the target is volatile, so it always
- * sees a complete world.
+ * <p>Like the session, the view is confined to the game thread, where the client replaces the
+ * world.
  */
 public final class ReplaceableWorld implements UnmodifiableWorld {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private volatile UnmodifiableWorld world;
+    private UnmodifiableWorld world;
 
     /**
      * Creates a view of the supplied world.

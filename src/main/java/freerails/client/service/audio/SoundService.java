@@ -22,7 +22,7 @@ package freerails.client.service.audio;
  * Plays the sounds of the game. {@link ClipSoundService} plays them with {@code javax.sound};
  * {@link #SILENT} plays nothing.
  */
-public interface SoundService {
+public interface SoundService extends AutoCloseable {
 
     /** A sound service that plays nothing, for tests and computers without sound. */
     SoundService SILENT = new SoundService() {
@@ -49,4 +49,12 @@ public interface SoundService {
      * @param enabled {@code true} to play sounds
      */
     void setEnabled(boolean enabled);
+
+    /**
+     * Stops the sounds that play and releases their lines; sounds played later are not played.
+     * The default does nothing.
+     */
+    @Override
+    default void close() {
+    }
 }

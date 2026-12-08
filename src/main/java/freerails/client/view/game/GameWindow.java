@@ -358,13 +358,13 @@ public final class GameWindow {
     }
 
     /**
-     * Stops the game and the map, and ends the application.
+     * Closes the map view, then stops the game, and ends the application.
      */
     private void closeGame() {
-        game.stop();
         if (mapView != null) {
             mapView.close();
         }
+        game.stop();
         Platform.exit();
     }
 }

@@ -30,15 +30,15 @@ import java.util.concurrent.Executor;
 /**
  * What the construction services build: the build mode, the track types chosen for each
  * terrain, and the station type chosen for placement. The services of one game share one
- * instance. Listeners are told whenever a setting changes. The values may be read from any
- * thread.
+ * instance. Listeners are told whenever a setting changes. Like the services, the settings
+ * are confined to the game thread.
  */
 public final class BuildSettings {
 
     private final Listeners<Runnable> listeners = new Listeners<>();
-    private volatile BuildMode mode = BuildMode.BUILD_TRACK;
-    private volatile BuildTrackStrategy trackStrategy;
-    private volatile OptionalInt stationType = OptionalInt.empty();
+    private BuildMode mode = BuildMode.BUILD_TRACK;
+    private BuildTrackStrategy trackStrategy;
+    private OptionalInt stationType = OptionalInt.empty();
 
     /**
      * Creates settings that build track with a strategy and have no station type chosen.

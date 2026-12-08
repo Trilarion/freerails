@@ -110,13 +110,14 @@ infrastructure:
     geometry in `render.asset`. The detail map draws everything that is not part of the
     world, such as the cursor, the planned track, and the messages, from one immutable
     `MapOverlay` per frame, so the renderers read no client state of their own.
-    `render.map.MapFrameRenderer` renders whole frames of both maps on its own thread
+    `render.map.MapFrameRenderer` renders whole frames of both maps on the game thread
     from a `MapFrameRequest` and returns their pixels as a `RenderedFrame`.
   - `client.session`: the connection to the server and the local game: the
     `ClientSession`, which tells `SessionListener`s about new worlds, rejections,
     messages, game lists, and a lost connection; the `GameSession` that the services
-    read; the `GameLoop` that updates the session every 25 ms; the pre-commitment of
-    moves; and the `MoveDispatcher` that hands applied moves to listeners.
+    read; the `GameThread` of a game and the `GameLoop` that updates the session on it
+    every 25 ms; the pre-commitment of moves; and the `MoveDispatcher` that hands applied
+    moves to listeners.
   - `client.concurrent`: the threading interfaces `UiExecutor` and `GameExecutor`; no
     other client package.
   - `client.settings`: the user's `ClientSettings` and the `SettingsStore` that reads
@@ -130,13 +131,17 @@ infrastructure:
   `viewmodel.format.MoneyFormatter`.
 
   Threads: the view models run on the JavaFX application thread and reach the game
-  only through the services, whose work runs on the `GameExecutor`. Until the game has
-  its own thread, the `GameExecutor` runs each task at once, holding the session's update
-  lock, which the game loop holds during each tick; only `client.session` knows the lock.
-  The game loop's tick participants (the track search and the refresh of the status bar,
-  train list, and tile texts) run under the lock too. The `MapFrameRenderer` renders on
-  its own thread and reads the world on the `GameExecutor`. Service results reach the
-  view models through the `UiExecutor`.
+  only through the services, whose work runs on the `GameExecutor`. Each game has one
+  `session.GameThread` ("FreeRails game", not a daemon), which is the `GameExecutor`
+  and runs the `GameLoop`; the session, its world, the pre-committed moves, the
+  services, the network sends, and the renderers are confined to it, so the client
+  needs no lock. A task submitted on the game thread itself runs at once. Each tick
+  updates the session and then runs the tick participants: the track search, the
+  refresh of the status bar, train list, and tile texts, and the rendering of the
+  newest map frame that `MapViewModel` requested from the `MapFrameRenderer`. Results
+  reach the view models through the `UiExecutor`; an exception in a tick stops the loop
+  and is shown in the status bar. A game ends in this order: the view closes, the loop
+  stops, the session disconnects, the game thread ends, and the sound service closes.
 - `freerails.app` holds the composition root `Start`, the `UserDataFolder` (the
   settings, log, and saved-game locations), and the generated build `Version`. `Start`
   alone creates the `io` implementations and the local server and passes them to

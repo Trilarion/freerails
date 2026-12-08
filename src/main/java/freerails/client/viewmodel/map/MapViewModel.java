@@ -35,6 +35,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -272,7 +273,8 @@ public final class MapViewModel {
 
     /**
      * Asks for a frame of the visible part of the map. While a frame is rendered, only the last
-     * request is kept and rendered afterwards. Once rendering failed, no more frames are rendered.
+     * request is kept and rendered afterwards. Once rendering failed, no more frames are rendered; a
+     * frame that the renderer dropped, because the game ended, is ignored.
      *
      * @param viewport the visible part of the map
      */
@@ -289,19 +291,22 @@ public final class MapViewModel {
         MapFrameRequest request = new MapFrameRequest(viewport.width(), viewport.height(),
                 viewport.horizontalValue(), viewport.verticalValue(), cursor.get(), cursorMessage.get(),
                 displayOptions.showCargoAtStationsProperty().get(), displayOptions.showStationBordersProperty().get());
-        UiResults.handle(frames.apply(request), ui, frame -> {
+        frames.apply(request).whenCompleteAsync((frame, error) -> {
             rendering = false;
+            if (error != null) {
+                if (!(error instanceof CancellationException || error.getCause() instanceof CancellationException)) {
+                    failed = true;
+                    errors.accept("Map rendering stopped: " + UiResults.message(error));
+                }
+                return;
+            }
             currentFrame.set(frame);
             MapViewport pending = pendingViewport;
             pendingViewport = null;
             if (pending != null) {
                 requestFrame(pending);
             }
-        }, message -> {
-            rendering = false;
-            failed = true;
-            errors.accept("Map rendering stopped: " + message);
-        });
+        }, ui);
     }
 
     /**

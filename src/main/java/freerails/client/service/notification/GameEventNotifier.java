@@ -52,7 +52,7 @@ import java.util.function.Consumer;
  * events that others report with {@link #publish(GameEvent)}, such as built track or messages
  * from the server.
  * <p>
- * Moves are processed on the thread that applies them, holding the session's update lock.
+ * Moves are processed on the game thread, which applies them.
  */
 public final class GameEventNotifier implements MoveReceiver {
 

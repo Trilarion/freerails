@@ -44,6 +44,7 @@ import java.net.InetAddress;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -620,9 +621,13 @@ public final class LauncherViewModel {
      */
     private CompletableFuture<GameViewModel> connect(String name, String host, int port, String failurePrefix) {
         GameViewModel newGame = gameFactory.apply(name);
-        return newGame.connect(host, port).thenApply(response -> {
+        return newGame.connect(host, port).handle((response, error) -> {
+            if (error != null) {
+                newGame.stop();
+                throw error instanceof CompletionException completion ? completion : new CompletionException(error);
+            }
             if (!response.success()) {
-                newGame.disconnect();
+                newGame.stop();
                 throw new IllegalStateException(failurePrefix + response.message());
             }
             return newGame;

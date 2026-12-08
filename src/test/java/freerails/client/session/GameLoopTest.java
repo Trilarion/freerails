@@ -20,106 +20,186 @@ package freerails.client.session;
 
 import junit.framework.TestCase;
 
-import java.util.concurrent.CountDownLatch;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.AbstractExecutorService;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Delayed;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Tests {@link GameLoop}: the order of each tick, and how the loop stops.
+ * Tests {@link GameLoop} with a scheduler that runs a tick only when the test says so: the order
+ * of each tick, and how the loop stops.
  */
 public class GameLoopTest extends TestCase {
 
-    private static final long TIMEOUT_SECONDS = 10;
-    private final Object lock = new Object();
+    private final ManualScheduler scheduler = new ManualScheduler();
 
-    /**
-     * Tests that each tick updates the session first and then runs the participants, holding the
-     * lock, until the loop is stopped.
-     */
-    public void testTickUpdatesThenRunsParticipants() throws InterruptedException {
-        AtomicInteger updates = new AtomicInteger();
-        AtomicReference<String> failure = new AtomicReference<>();
-        CountDownLatch ticks = new CountDownLatch(3);
-        AtomicInteger participantRuns = new AtomicInteger();
-        GameLoop loop = new GameLoop(lock, () -> {
-            updates.incrementAndGet();
-            return true;
-        }, exception -> failure.set(exception.getMessage()));
-        loop.addTickParticipant(() -> {
-            if (!Thread.holdsLock(lock)) {
-                failure.set("The participant ran without the lock.");
-            }
-            if (updates.get() != participantRuns.incrementAndGet()) {
-                failure.set("The participant ran before the update.");
-            }
-            ticks.countDown();
-        });
+    /** Tests that each tick updates the session first and then runs the participants. */
+    public void testTickUpdatesThenRunsParticipants() {
+        List<String> steps = new ArrayList<>();
+        GameLoop loop = new GameLoop(scheduler, () -> steps.add("update"), exception -> fail(exception.getMessage()));
+        loop.addTickParticipant(() -> steps.add("participant"));
 
         loop.start();
-        assertTrue(ticks.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-        loop.stop();
-        int afterStop = updates.get();
+        scheduler.tick();
+        scheduler.tick();
 
-        assertFalse(loop.isRunning());
-        assertNull(failure.get());
-        Thread.sleep(100);
-        assertEquals("No tick runs after stop returned.", afterStop, updates.get());
+        assertEquals(List.of("update", "participant", "update", "participant"), steps);
+        assertEquals(GameLoop.PERIOD.toNanos(), scheduler.periodNanos);
     }
 
-    /**
-     * Tests that the loop stops when the update says so, without running the participants.
-     */
-    public void testStopsWhenUpdateFails() throws InterruptedException {
-        CountDownLatch updated = new CountDownLatch(1);
+    /** Tests that no tick runs after the loop was stopped. */
+    public void testNoTickAfterStop() {
+        AtomicInteger updates = new AtomicInteger();
+        GameLoop loop = new GameLoop(scheduler, () -> updates.incrementAndGet() > 0,
+                exception -> fail(exception.getMessage()));
+        loop.start();
+        scheduler.tick();
+
+        loop.stop();
+        scheduler.tick();
+
+        assertFalse(loop.isRunning());
+        assertEquals(1, updates.get());
+        assertTrue(scheduler.cancelled);
+    }
+
+    /** Tests that the loop stops when the update says so, without running the participants. */
+    public void testStopsWhenUpdateFails() {
         AtomicInteger participantRuns = new AtomicInteger();
-        GameLoop loop = new GameLoop(lock, () -> {
-            updated.countDown();
-            return false;
-        }, exception -> fail(exception.getMessage()));
+        GameLoop loop = new GameLoop(scheduler, () -> false, exception -> fail(exception.getMessage()));
         loop.addTickParticipant(participantRuns::incrementAndGet);
 
         loop.start();
-        assertTrue(updated.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
-        waitUntilStopped(loop);
+        scheduler.tick();
 
+        assertFalse(loop.isRunning());
         assertEquals(0, participantRuns.get());
     }
 
-    /**
-     * Tests that an exception in a tick stops the loop and goes to the error handler.
-     */
-    public void testExceptionStopsLoopAndIsReported() throws InterruptedException {
+    /** Tests that an exception in a tick stops the loop and goes to the error handler. */
+    public void testExceptionStopsLoopAndIsReported() {
         AtomicReference<RuntimeException> reported = new AtomicReference<>();
-        CountDownLatch handled = new CountDownLatch(1);
-        GameLoop loop = new GameLoop(lock, () -> true, exception -> {
-            reported.set(exception);
-            handled.countDown();
-        });
+        GameLoop loop = new GameLoop(scheduler, () -> true, reported::set);
         IllegalStateException thrown = new IllegalStateException("broken");
         loop.addTickParticipant(() -> {
             throw thrown;
         });
 
         loop.start();
-        assertTrue(handled.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+        scheduler.tick();
 
         assertSame(thrown, reported.get());
         assertFalse(loop.isRunning());
     }
 
     /**
-     * Waits until the loop has stopped by itself.
-     *
-     * @param loop the loop
+     * A scheduler for one task at a fixed rate, which runs only when {@link #tick()} is called.
      */
-    private static void waitUntilStopped(GameLoop loop) throws InterruptedException {
-        long deadline = System.currentTimeMillis() + TIMEOUT_SECONDS * 1000;
-        while (loop.isRunning()) {
-            if (System.currentTimeMillis() > deadline) {
-                fail("The loop did not stop.");
+    private static final class ManualScheduler extends AbstractExecutorService implements ScheduledExecutorService {
+
+        private Runnable task;
+        private long periodNanos;
+        private boolean cancelled;
+
+        /** Runs the task once, unless it was cancelled. */
+        void tick() {
+            if (task != null && !cancelled) {
+                task.run();
             }
-            Thread.sleep(5);
+        }
+
+        @Override
+        public ScheduledFuture<?> scheduleAtFixedRate(Runnable command, long initialDelay, long period, TimeUnit unit) {
+            task = command;
+            periodNanos = unit.toNanos(period);
+            return new ScheduledFuture<Object>() {
+                @Override
+                public long getDelay(TimeUnit timeUnit) {
+                    return 0;
+                }
+
+                @Override
+                public int compareTo(Delayed other) {
+                    return 0;
+                }
+
+                @Override
+                public boolean cancel(boolean mayInterruptIfRunning) {
+                    cancelled = true;
+                    return true;
+                }
+
+                @Override
+                public boolean isCancelled() {
+                    return cancelled;
+                }
+
+                @Override
+                public boolean isDone() {
+                    return cancelled;
+                }
+
+                @Override
+                public Object get() {
+                    throw new UnsupportedOperationException();
+                }
+
+                @Override
+                public Object get(long timeout, TimeUnit timeUnit) {
+                    throw new UnsupportedOperationException();
+                }
+            };
+        }
+
+        @Override
+        public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public <V> ScheduledFuture<V> schedule(Callable<V> callable, long delay, TimeUnit unit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public ScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long initialDelay, long delay, TimeUnit unit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void shutdown() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public List<Runnable> shutdownNow() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean isShutdown() {
+            return false;
+        }
+
+        @Override
+        public boolean isTerminated() {
+            return false;
+        }
+
+        @Override
+        public boolean awaitTermination(long timeout, TimeUnit unit) {
+            return false;
+        }
+
+        @Override
+        public void execute(Runnable command) {
+            throw new UnsupportedOperationException();
         }
     }
 }

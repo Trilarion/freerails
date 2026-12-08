@@ -24,8 +24,8 @@ import java.util.function.Supplier;
 
 /**
  * Runs tasks that read or change the game: the client's world, the pre-committed moves, and the
- * construction services. Until the game has its own thread, the implementation runs each task at
- * once on the calling thread, holding the session's update lock.
+ * construction services. The game thread runs them one after another, between the ticks of the
+ * game loop; a task submitted on the game thread itself runs at once.
  */
 public interface GameExecutor extends Executor {
 

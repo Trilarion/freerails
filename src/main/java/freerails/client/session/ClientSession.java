@@ -18,7 +18,6 @@
 
 package freerails.client.session;
 
-import freerails.client.concurrent.GameExecutor;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
@@ -52,24 +51,23 @@ import java.util.concurrent.Executor;
  * name in every world the server sends, and decides whether a resynchronized world of the same
  * game replaces the current one in place or counts as a new game.
  * <p>
- * Until phase 9 of the client reorganization, the game loop, the renderers, and the services
- * share the session's world under its update lock.
+ * Except {@link #getPlayerName()} and {@link #subscribe}, the session is confined to the
+ * {@link GameThread}: the game loop updates it there, and every other caller goes through the game
+ * executor. The listeners are called there too.
  */
 public final class ClientSession implements GameSession {
 
     private static final TaggedLogger logger = Logger.tag("ClientSession");
     private final String playerName;
-    private final Object updateLock = new Object();
-    private final GameExecutor gameExecutor = new LockingGameExecutor(updateLock);
     private final MoveDispatcher moveDispatcher = new MoveDispatcher();
     private final Listeners<SessionListener> listeners = new Listeners<>();
     private ConnectionToServer connectionToServer;
     private World world;
-    private volatile ReplaceableWorld worldView;
-    private volatile Player player;
-    private volatile List<String> scenarioNames = List.of();
-    private volatile List<String> savedGameNames = List.of();
-    private volatile List<String> connectedPlayerNames = List.of();
+    private ReplaceableWorld worldView;
+    private Player player;
+    private List<String> scenarioNames = List.of();
+    private List<String> savedGameNames = List.of();
+    private List<String> connectedPlayerNames = List.of();
     private MovePrecommitter movePrecommitter;
     private boolean connectionLost;
     private boolean worldRequested;
@@ -90,26 +88,6 @@ public final class ClientSession implements GameSession {
      */
     public String getPlayerName() {
         return playerName;
-    }
-
-    /**
-     * Returns the executor for work on the game. Its tasks run holding the update lock, so they
-     * never run at the same time as a tick of the game loop.
-     *
-     * @return the game executor
-     */
-    public GameExecutor gameExecutor() {
-        return gameExecutor;
-    }
-
-    /**
-     * Returns the lock that the game loop holds while it updates the session. The game executor
-     * holds it too.
-     *
-     * @return the update lock
-     */
-    Object updateLock() {
-        return updateLock;
     }
 
     /**

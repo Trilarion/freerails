@@ -42,6 +42,7 @@ public final class ClipSoundService implements SoundService, LineListener {
     private int maxLines;
     private Mixer mixer;
     private volatile boolean enabled = true;
+    private boolean closed;
 
     /**
      * Selects an audio mixer capable of playing the sound format, and loads the sounds of the
@@ -123,7 +124,7 @@ public final class ClipSoundService implements SoundService, LineListener {
      * @param loops number of repetitions as interpreted by {@link Clip#loop(int)}
      */
     synchronized void playSound(String s, int loops) {
-        if (!enabled) {
+        if (!enabled || closed) {
             return;
         }
         if (mixer == null || maxLines == 0) {
@@ -182,6 +183,18 @@ public final class ClipSoundService implements SoundService, LineListener {
     @Override
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    /**
+     * Stops the sounds that play and releases their lines; later sounds are not played.
+     */
+    @Override
+    public synchronized void close() {
+        closed = true;
+        for (Clip clip : voices) {
+            clip.close();
+        }
+        voices.clear();
     }
 
     /**

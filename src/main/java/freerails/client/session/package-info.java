@@ -18,8 +18,8 @@
 
 /**
  * The client's connection to the server and its local copy of the game: the client session
- * and its listeners, the game loop, the pre-commitment of moves, the dispatch of moves to
- * listeners, and the replaceable world.
+ * and its listeners, the game thread and its game loop, the pre-commitment of moves, the
+ * dispatch of moves to listeners, and the replaceable world.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

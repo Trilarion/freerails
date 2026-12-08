@@ -39,6 +39,7 @@ import freerails.client.service.notification.GameMessages;
 import freerails.client.service.notification.SoundEffects;
 import freerails.client.session.ClientSession;
 import freerails.client.session.GameLoop;
+import freerails.client.session.GameThread;
 import freerails.client.session.SessionListener;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.map.MapGeometry;
@@ -66,12 +67,12 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Runs a game for the game window: it owns the {@link ClientSession} and its {@link GameLoop},
- * listens to the session, and creates the services, renderers, and view models of each new game
+ * Runs a game for the game window: it owns the {@link ClientSession}, its {@link GameThread} and
+ * its {@link GameLoop}, listens to the session on the game thread, and creates the services, renderers, and view models of each new game
  * as a {@link GameScreen}. Its properties are confined to the user interface thread.
  */
 public final class GameViewModel implements SessionListener {
@@ -81,7 +82,8 @@ public final class GameViewModel implements SessionListener {
     private static final TaggedLogger LOGGER = Logger.tag("GameViewModel");
 
     private final ClientSession session;
-    private final GameExecutor gameExecutor;
+    private final GameThread gameThread = new GameThread();
+    private final GameExecutor gameExecutor = gameThread;
     private final GameLoop loop;
     private final SoundService soundService;
     private final UiExecutor ui;
@@ -91,14 +93,14 @@ public final class GameViewModel implements SessionListener {
     private final GameActions actions;
     private final GameQueries queries;
     private final GameFilesViewModel files;
-    private final ExecutorService connector = Executors.newVirtualThreadPerTaskExecutor();
+    private final AtomicBoolean stopped = new AtomicBoolean();
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "Freerails");
     private final ReadOnlyObjectWrapper<StatusMessage> statusMessage = new ReadOnlyObjectWrapper<>(this, "statusMessage",
             new StatusMessage("Waiting for the game to start...", null));
     private final ReadOnlyObjectWrapper<GameScreen> screen = new ReadOnlyObjectWrapper<>(this, "screen");
     private final ReadOnlyObjectWrapper<Speed> speed = new ReadOnlyObjectWrapper<>(this, "speed");
     private final ReadOnlyBooleanWrapper host = new ReadOnlyBooleanWrapper(this, "host");
-    /** Confined to the game executor. */
+    /** Confined to the game thread. */
     private GraphicsAssets graphicsAssets;
     private ConstructionService construction;
     private MapFrameRenderer frameRenderer;
@@ -113,7 +115,6 @@ public final class GameViewModel implements SessionListener {
      */
     public GameViewModel(String playerName, SoundService soundService, UiExecutor ui) {
         session = new ClientSession(playerName);
-        gameExecutor = session.gameExecutor();
         this.soundService = Objects.requireNonNull(soundService, "soundService");
         this.ui = Objects.requireNonNull(ui, "ui");
         actions = new GameActions(session, gameExecutor);
@@ -134,7 +135,7 @@ public final class GameViewModel implements SessionListener {
                 ui.execute(GameViewModel.this::refreshLabels);
             }
         });
-        loop = new GameLoop(session, exception -> ui.execute(
+        loop = new GameLoop(session, gameThread, exception -> ui.execute(
                 () -> showError("The game update loop stopped: " + exception.getMessage())));
         loop.addTickParticipant(this::tick);
         displayOptions.playSoundsProperty().addListener(
@@ -215,21 +216,14 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Connects to a server on a virtual thread and logs on with the player's name.
+     * Connects to a server on the game thread and logs on with the player's name.
      *
      * @param serverHost the server's host name or address
      * @param port the server's port
      * @return the server's answer
      */
     public CompletableFuture<LogOnResponse> connect(String serverHost, int port) {
-        return CompletableFuture.supplyAsync(() -> session.connect(serverHost, port, "password"), connector);
-    }
-
-    /**
-     * Disconnects from the server.
-     */
-    public void disconnect() {
-        session.disconnect();
+        return gameThread.supply(() -> session.connect(serverHost, port, "password"));
     }
 
     /**
@@ -242,17 +236,26 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Stops the game loop, disconnects from the server, and stops rendering.
+     * Ends the game once: on the game thread, it stops the game loop and rendering and disconnects
+     * from the server; then the game thread ends. May be called from any thread; it waits for the
+     * game thread unless called there.
      */
     public void stop() {
-        loop.stop();
-        gameExecutor.run(() -> {
-            session.disconnect();
-            if (frameRenderer != null) {
-                frameRenderer.close();
-            }
-        });
-        connector.shutdown();
+        if (!stopped.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            gameThread.execute(() -> {
+                loop.stop();
+                if (frameRenderer != null) {
+                    frameRenderer.close();
+                }
+                session.disconnect();
+            });
+        } catch (RejectedExecutionException exception) {
+            LOGGER.debug("The game thread had already ended.");
+        }
+        gameThread.shutdown();
     }
 
     /**
@@ -294,8 +297,9 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Runs on each tick of the game loop: continues the search for planned track and, every
-     * {@link #REFRESH_MILLIS}, has the user interface read the game again.
+     * Runs on each tick of the game loop: continues the search for planned track, every
+     * {@link #REFRESH_MILLIS} has the user interface read the game again, and renders the newest
+     * requested map frame.
      */
     private void tick() {
         if (construction == null) {
@@ -308,6 +312,7 @@ public final class GameViewModel implements SessionListener {
             lastRefresh = now;
             ui.execute(this::refresh);
         }
+        frameRenderer.renderPending();
     }
 
     /**
@@ -366,7 +371,7 @@ public final class GameViewModel implements SessionListener {
     /**
      * Builds the services, renderers, and view models of a new world, or keeps the current ones
      * when the world replaced the previous one in place and the graphics fit it. A planned route
-     * is then dropped, because it was planned on the old world. Runs on the game executor.
+     * is then dropped, because it was planned on the old world. Runs on the game thread.
      *
      * @param world the session's world
      * @param player the local player
@@ -393,8 +398,8 @@ public final class GameViewModel implements SessionListener {
             DetailMapRenderer mainMap = new DetailMapRenderer(world, graphicsAssets, player);
             MapRenderer overviewMap = OverviewMapRenderer.create(world, new Dimension(200, 200),
                     graphicsAssets.getTerrainColors());
-            MapFrameRenderer newRenderer = new MapFrameRenderer(session, session::getLastTickTime, gameExecutor,
-                    newConstruction, messages, mainMap, overviewMap);
+            MapFrameRenderer newRenderer = new MapFrameRenderer(session, session::getLastTickTime, newConstruction,
+                    messages, mainMap, overviewMap);
             MapGeometry geometry = new MapGeometry(world.getMapSize(), newRenderer.mapSizeInPixels(),
                     newRenderer.scale(), newRenderer.overviewScale());
             List<TrackChoice> trackTypes = queries.trackTypes().join();
@@ -420,7 +425,7 @@ public final class GameViewModel implements SessionListener {
      */
     private void showGame(MapGeometry geometry, ConstructionService newConstruction, MapFrameRenderer renderer,
                           List<TrackChoice> trackTypes, String newTitle) {
-        MapViewModel map = new MapViewModel(geometry, newConstruction, renderer::render, queries::mapLabels,
+        MapViewModel map = new MapViewModel(geometry, newConstruction, renderer::request, queries::mapLabels,
                 displayOptions, ui, this::showError);
         GameScreen next = new GameScreen(map, newConstruction, actions, queries, ui, this::showError);
         next.buildPanel().load(trackTypes);
@@ -432,7 +437,7 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Shows a message at the map cursor. Called on the game executor.
+     * Shows a message at the map cursor. Called on the game thread.
      *
      * @param message the message, or {@code null} for none
      */
@@ -446,7 +451,7 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Publishes the track the planner built or removed. Called on the game executor.
+     * Publishes the track the planner built or removed. Called on the game thread.
      *
      * @param change the change
      */
