@@ -1,0 +1,181 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.client.view.game;
+
+import freerails.client.view.game.Shortcuts.Command;
+import freerails.client.viewmodel.game.GameScreen;
+import freerails.client.viewmodel.game.TrainListViewModel;
+import javafx.beans.value.ChangeListener;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+/**
+ * The side panel of the game window: the overview map and the tabs with the terrain and station
+ * texts, the build tab, and the train list. It binds to the {@link GameScreen} of the current
+ * game.
+ */
+final class SidePanel {
+
+    private final VBox overviewHolder = new VBox();
+    private final TabPane tabs = new TabPane();
+    private final TextArea terrainInfo = readOnlyTextArea();
+    private final TextArea stationInfo = readOnlyTextArea();
+    private final ListView<Integer> trainList = new ListView<>();
+    private final BuildPanel buildPanel;
+    private final Tab terrainTab;
+    private final Tab stationTab;
+    private final Tab buildTab;
+    private final Tab trainTab;
+    private final VBox content;
+    private final ChangeListener<Integer> selectedTrainListener = (observable, oldValue, newValue) -> {
+        if (newValue == null) {
+            trainList.getSelectionModel().clearSelection();
+        } else {
+            trainList.getSelectionModel().select(newValue);
+        }
+    };
+    private GameScreen screen;
+
+    /**
+     * Creates the side panel.
+     *
+     * @param buildPanel the build tab
+     * @param showTrainOrders opens the orders of the selected train
+     */
+    SidePanel(BuildPanel buildPanel, Runnable showTrainOrders) {
+        this.buildPanel = buildPanel;
+        overviewHolder.setMinSize(200, 200);
+        overviewHolder.setPrefSize(200, 200);
+        trainList.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(Integer trainId, boolean empty) {
+                super.updateItem(trainId, empty);
+                setText(empty || trainId == null ? null : "Train " + trainId);
+            }
+        });
+        trainList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (screen != null) {
+                screen.trains().selectedTrainProperty().set(newValue);
+            }
+        });
+        trainList.setOnMouseClicked(event -> {
+            if (screen != null) {
+                screen.centerOnSelectedTrain();
+            }
+        });
+        Button trainOrders = new Button("Train orders");
+        trainOrders.setGraphic(Icons.icon("train_list.png"));
+        trainOrders.setTooltip(new Tooltip(Shortcuts.withKey("Show orders for the selected train.", Command.TRAIN_ORDERS)));
+        trainOrders.setMaxWidth(Double.MAX_VALUE);
+        trainOrders.setOnAction(event -> showTrainOrders.run());
+        VBox trainContent = new VBox(6, trainList, trainOrders);
+        VBox.setVgrow(trainList, Priority.ALWAYS);
+        terrainTab = tab("Terrain Info", terrainInfo, Command.TERRAIN_INFO);
+        stationTab = tab("Station Info", stationInfo, Command.STATION_INFO);
+        buildTab = new Tab("Build", buildPanel.content());
+        trainTab = tab("Train List", trainContent, Command.TRAIN_LIST);
+        tabs.getTabs().setAll(terrainTab, stationTab, buildTab, trainTab);
+        tabs.getTabs().forEach(tab -> tab.setClosable(false));
+
+        content = new VBox(8, overviewHolder, tabs);
+        content.setPadding(new Insets(8));
+        content.setMinWidth(400);
+        content.setPrefWidth(420);
+        VBox.setVgrow(tabs, Priority.ALWAYS);
+    }
+
+    /**
+     * Returns the content of the side panel.
+     *
+     * @return the content
+     */
+    Node content() {
+        return content;
+    }
+
+    /**
+     * Binds the side panel to a new game.
+     *
+     * @param newScreen the view models of the game
+     * @param overview the overview map
+     */
+    void bind(GameScreen newScreen, Node overview) {
+        if (screen != null) {
+            screen.trains().selectedTrainProperty().removeListener(selectedTrainListener);
+        }
+        screen = newScreen;
+        overviewHolder.getChildren().setAll(overview);
+        terrainInfo.textProperty().bind(newScreen.tileInfo().terrainTextProperty());
+        stationInfo.textProperty().bind(newScreen.tileInfo().stationTextProperty());
+        TrainListViewModel trains = newScreen.trains();
+        trainList.setItems(trains.trains());
+        trains.selectedTrainProperty().addListener(selectedTrainListener);
+        buildPanel.bind(newScreen.buildPanel());
+    }
+
+    /**
+     * Shows a tab.
+     *
+     * @param command the command of the tab: terrain info, station info, or train list; any
+     *                other command shows the build tab
+     */
+    void show(Command command) {
+        tabs.getSelectionModel().select(switch (command) {
+            case TERRAIN_INFO -> terrainTab;
+            case STATION_INFO -> stationTab;
+            case TRAIN_LIST -> trainTab;
+            default -> buildTab;
+        });
+    }
+
+    /**
+     * Creates a tab whose tooltip names its shortcut.
+     *
+     * @param title the title
+     * @param tabContent the content
+     * @param command the command that shows the tab
+     * @return the tab
+     */
+    private static Tab tab(String title, Node tabContent, Command command) {
+        Tab tab = new Tab(title, tabContent);
+        tab.setTooltip(new Tooltip(Shortcuts.keyName(command)));
+        return tab;
+    }
+
+    /**
+     * Creates a read-only, wrapping text area.
+     *
+     * @return the text area
+     */
+    private static TextArea readOnlyTextArea() {
+        TextArea textArea = new TextArea();
+        textArea.setEditable(false);
+        textArea.setWrapText(true);
+        return textArea;
+    }
+}

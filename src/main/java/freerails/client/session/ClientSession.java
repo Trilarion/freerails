@@ -18,12 +18,20 @@
 
 package freerails.client.session;
 
-import freerails.move.Move;
-import freerails.move.MoveStatus;
-import freerails.move.MoveGenerator;
-import freerails.network.*;
-import freerails.network.message.*;
+import freerails.client.concurrent.GameExecutor;
+import freerails.model.player.Player;
+import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
+import freerails.model.world.WorldMapListener;
+import freerails.move.Move;
+import freerails.move.MoveGenerator;
+import freerails.move.MoveReceiver;
+import freerails.move.MoveStatus;
+import freerails.network.ConnectionToServer;
+import freerails.network.LogOnRequest;
+import freerails.network.LogOnResponse;
+import freerails.network.NetworkLimits;
+import freerails.network.message.*;
 import freerails.util.concurrent.Listeners;
 import freerails.util.concurrent.Subscription;
 import org.tinylog.Logger;
@@ -32,61 +40,111 @@ import org.tinylog.TaggedLogger;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * A client for the game server ({@code freerails.server.GameServer}).
+ * The client's side of a game on a server ({@code freerails.server.GameServer}): the connection,
+ * the local copy of the world with the moves the server has not answered yet, and the local
+ * player. It is the {@link GameSession} the services use.
+ * <p>
+ * The session tells its {@link SessionListener}s what happens. It resolves the local player by
+ * name in every world the server sends, and decides whether a resynchronized world of the same
+ * game replaces the current one in place or counts as a new game.
+ * <p>
+ * Until phase 9 of the client reorganization, the game loop, the renderers, and the services
+ * share the session's world under its update lock.
  */
-public class ClientSession implements ServerBoundMoveReceiver, ServerCommandReceiver {
+public final class ClientSession implements GameSession {
 
     private static final TaggedLogger logger = Logger.tag("ClientSession");
+    private final String playerName;
+    private final Object updateLock = new Object();
+    private final GameExecutor gameExecutor = new LockingGameExecutor(updateLock);
     private final MoveDispatcher moveDispatcher = new MoveDispatcher();
+    private final Listeners<SessionListener> listeners = new Listeners<>();
     private ConnectionToServer connectionToServer;
     private World world;
-    private final Listeners<Runnable> gameListListeners = new Listeners<>();
+    private volatile ReplaceableWorld worldView;
+    private volatile Player player;
     private volatile List<String> scenarioNames = List.of();
     private volatile List<String> savedGameNames = List.of();
-    private List<String> connectedPlayerNames = List.of();
+    private volatile List<String> connectedPlayerNames = List.of();
     private MovePrecommitter movePrecommitter;
-    private boolean readerFailureReported;
+    private boolean connectionLost;
     private boolean worldRequested;
 
     /**
-     * Creates a freerails client instance.
-     */
-    public ClientSession() {}
-
-    /**
-     * Returns the move fork.
+     * Creates a session for a player.
      *
-     * @return the move fork produced by this method
+     * @param playerName the local player's name, which identifies the player in every world
      */
-    protected final MoveDispatcher getMoveFork() {
-        return moveDispatcher;
+    public ClientSession(String playerName) {
+        this.playerName = Objects.requireNonNull(playerName, "playerName");
     }
 
     /**
-     * Connects this client to a server and logs on. A server that does not answer the log-on
-     * within {@link NetworkLimits#LOG_ON_TIMEOUT} counts as a failed log-on.
+     * Returns the local player's name.
+     *
+     * @return the player name
+     */
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    /**
+     * Returns the executor for work on the game. Its tasks run holding the update lock, so they
+     * never run at the same time as a tick of the game loop.
+     *
+     * @return the game executor
+     */
+    public GameExecutor gameExecutor() {
+        return gameExecutor;
+    }
+
+    /**
+     * Returns the lock that the game loop holds while it updates the session. The game executor
+     * holds it too.
+     *
+     * @return the update lock
+     */
+    Object updateLock() {
+        return updateLock;
+    }
+
+    /**
+     * Subscribes a listener to what happens to this session.
+     *
+     * @param listener the listener
+     * @param executor the executor on which the listener is called
+     * @return the subscription
+     */
+    public Subscription subscribe(SessionListener listener, Executor executor) {
+        return listeners.subscribe(listener, executor);
+    }
+
+    /**
+     * Connects this session to a server and logs on with the player name. A server that does
+     * not answer the log-on within {@link NetworkLimits#LOG_ON_TIMEOUT} counts as a failed
+     * log-on.
      *
      * @param address the server's host name or address
      * @param port the server's port
-     * @param username the player's name
      * @param password the player's password
      * @return the server's answer, or a failure that says why the log-on did not happen
      */
-    public final LogOnResponse connect(String address, int port, String username, String password) {
+    public LogOnResponse connect(String address, int port, String password) {
         logger.debug("Connect to remote server.  " + address + ':' + port);
 
         try {
             connectionToServer = ConnectionToServer.connect(new InetSocketAddress(address, port));
-            readerFailureReported = false;
+            connectionLost = false;
         } catch (IOException e) {
             return LogOnResponse.failure(reason(e, "Could not connect to the server."));
         }
 
         try {
-            return connectionToServer.logOn(new LogOnRequest(username, password));
+            return connectionToServer.logOn(new LogOnRequest(playerName, password));
         } catch (IOException | RuntimeException e) {
             connectionToServer.close();
             return LogOnResponse.failure(reason(e, "Could not log on to the server."));
@@ -105,11 +163,104 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
     }
 
     /**
-     * Disconnect the client from the server.
+     * Disconnects the session from the server.
      */
-    public final void disconnect() {
+    public void disconnect() {
         if (connectionToServer != null) {
             connectionToServer.close();
+        }
+    }
+
+    /**
+     * Reads and deals with all outstanding messages from the server, and asks for the server's
+     * world when the local one may be out of sync.
+     *
+     * @return {@code false} once the connection to the server is lost, {@code true} otherwise
+     * @throws IllegalStateException if the server sends a world without the local player
+     */
+    public boolean update() {
+        if (connectionLost) {
+            return false;
+        }
+        for (MessageToClient message : connectionToServer.receivedMessages()) {
+            processMessage(message);
+        }
+
+        IOException readerFailure = connectionToServer.getReaderFailure();
+        if (readerFailure != null) {
+            logger.warn(readerFailure, "Connection to server closed after a reader failure.");
+            loseConnection(readerFailure);
+            return false;
+        }
+        try {
+            requestWorldIfOutOfSync();
+        } catch (IOException e) {
+            logger.error(e, "Could not update client from server.");
+            loseConnection(e);
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Marks the connection as lost and tells the listeners once.
+     *
+     * @param cause what went wrong
+     */
+    private void loseConnection(IOException cause) {
+        connectionLost = true;
+        listeners.fire(listener -> listener.connectionLost(cause));
+    }
+
+    /**
+     * Asks the server for its world when the local world may no longer match it, once until the
+     * world arrives.
+     *
+     * @throws IOException if the request cannot be sent
+     */
+    void requestWorldIfOutOfSync() throws IOException {
+        if (movePrecommitter != null && movePrecommitter.isOutOfSync() && !worldRequested) {
+            logger.info("The local world is out of sync with the server's; requesting the server's world.");
+            connectionToServer.send(new RequestWorldCommandToServer());
+            worldRequested = true;
+        }
+    }
+
+    /**
+     * Waits for the next message from the server.
+     *
+     * @return the next message
+     */
+    public MessageToClient read() {
+        return connectionToServer.awaitMessage();
+    }
+
+    /**
+     * Handles one message received from the server. Called by {@link #update()}.
+     *
+     * @param message the message
+     * @throws IllegalStateException if the server sends a world without the local player
+     */
+    public void processMessage(MessageToClient message) {
+        switch (message) {
+            case MoveToClient(Move move) -> {
+                movePrecommitter.fromServer(move);
+                moveDispatcher.process(move);
+            }
+            case MoveReplyToClient reply -> movePrecommitter.fromServer(reply);
+            case CommandToClient command -> {
+                logger.debug(command.toString());
+                switch (command) {
+                    case SetWorldCommandToClient(World newWorld) -> installWorld(newWorld, false);
+                    case ResyncWorldCommandToClient(World serverWorld) -> installWorld(serverWorld, true);
+                    case SetGameListsCommandToClient(List<String> scenarios, List<String> savedGames) ->
+                            setGameLists(scenarios, savedGames);
+                    case SetConnectedPlayersCommandToClient(List<String> playerNames) ->
+                            setConnectedPlayers(playerNames);
+                    case ShowMessageCommandToClient(String text) ->
+                            listeners.fire(listener -> listener.serverMessage(text));
+                }
+            }
         }
     }
 
@@ -117,108 +268,97 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
      * Replaces the client's world with one from the server, which is authoritative. The moves
      * and move generators the server has not answered yet are pre-committed again on the new
      * world, because the server handles them after it sent that world.
+     * <p>
+     * A world the client requested because its own was out of sync replaces the current one in
+     * place when it is of the same game, so the views built for the current world fit it.
      *
-     * @param world the world from the server
+     * @param newWorld the world from the server
+     * @param requested whether the client requested the world to resynchronize
+     * @throws IllegalStateException if the world has no player with the session's player name
      */
-    private void setWorld(World world) {
-        installWorld(world);
-        newWorld(world);
-    }
+    private void installWorld(World newWorld, boolean requested) {
+        Player newPlayer = newWorld.getPlayers().stream()
+                .filter(candidate -> candidate.getName().equals(playerName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "The connected game does not contain player " + playerName + '.'));
+        ReplaceableWorld currentView = worldView;
+        boolean inPlace = requested && canReplaceInPlace(currentView, player, newWorld);
 
-    /**
-     * Replaces the client's world with the server's world of the same game, which the client
-     * requested because its own was out of sync. The unanswered moves carry over as in
-     * {@link #setWorld(World)}.
-     *
-     * @param world the world from the server
-     */
-    private void resyncWorld(World world) {
-        installWorld(world);
-        worldResynchronized(world);
-    }
-
-    private void installWorld(World world) {
-        this.world = world;
+        world = newWorld;
         movePrecommitter = movePrecommitter == null
-                ? new MovePrecommitter(world, this::moveRejected)
-                : movePrecommitter.carryOverTo(world);
+                ? new MovePrecommitter(newWorld, this::rejected)
+                : movePrecommitter.carryOverTo(newWorld);
         worldRequested = false;
+        player = newPlayer;
+        ReplaceableWorld installed;
+        if (inPlace) {
+            currentView.replace(newWorld);
+            installed = currentView;
+            moveDispatcher.mapReplaced(newWorld.getMapSize());
+        } else {
+            if (requested) {
+                logger.info("The server's world does not fit the current views; rebuilding them.");
+            }
+            installed = new ReplaceableWorld(newWorld);
+            worldView = installed;
+        }
+        listeners.fire(listener -> listener.worldInstalled(installed, newPlayer, inPlace));
     }
 
     /**
-     * Subclasses should override this method if they need to respond to the
-     * world being changed.
+     * Returns whether a world can replace the current one in place: it must be of the same game,
+     * so the views fit it, with the same map size and the local player in it.
+     *
+     * @param current the current world, or {@code null} before the first world
+     * @param currentPlayer the current local player, or {@code null} before the first world
+     * @param replacement the world from the server
+     * @return whether the world can replace the current one in place
      */
-    protected void newWorld(World world) {}
+    static boolean canReplaceInPlace(UnmodifiableWorld current, Player currentPlayer, UnmodifiableWorld replacement) {
+        return current != null && currentPlayer != null && current.canBeReplacedBy(replacement, currentPlayer);
+    }
 
     /**
-     * Called on the update thread when the server rejects a move this client already applied,
-     * which the client then corrects by requesting the server's world. Subclasses should override
-     * this to tell the player why; by default it does nothing.
+     * Tells the listeners that the server rejected a pre-committed move.
      *
      * @param reason the server's reason
      */
-    protected void moveRejected(String reason) {}
-
-    /**
-     * Called when the server's world of the same game replaced the client's. Subclasses that can
-     * keep their views should override this; by default it is the same as a new world.
-     *
-     * @param world the world from the server
-     */
-    protected void worldResynchronized(World world) {
-        newWorld(world);
+    private void rejected(String reason) {
+        listeners.fire(listener -> listener.moveRejected(reason));
     }
 
     /**
-     * Keeps the scenarios and saved games available on the server and tells the game-list
-     * listeners.
+     * Keeps the scenarios and saved games available on the server and tells the listeners.
      *
-     * @param scenarioNames the names of the scenarios available on the server
-     * @param savedGameNames the names of the saved games available on the server
+     * @param scenarios the names of the scenarios available on the server
+     * @param savedGames the names of the saved games available on the server
      */
-    private void setGameLists(List<String> scenarioNames, List<String> savedGameNames) {
-        this.scenarioNames = List.copyOf(scenarioNames);
-        this.savedGameNames = List.copyOf(savedGameNames);
-        gameListListeners.fire(Runnable::run);
+    private void setGameLists(List<String> scenarios, List<String> savedGames) {
+        List<String> scenarioCopy = List.copyOf(scenarios);
+        List<String> savedGameCopy = List.copyOf(savedGames);
+        scenarioNames = scenarioCopy;
+        savedGameNames = savedGameCopy;
+        listeners.fire(listener -> listener.gameListsChanged(scenarioCopy, savedGameCopy));
     }
 
     /**
-     * Subscribes a listener that is called whenever the server sends its lists of scenarios
-     * and saved games.
-     *
-     * @param listener the listener; it reads the lists with {@link #getScenarioNames()} and
-     *                 {@link #getSavedGameNames()}
-     * @param executor the executor on which the listener is called
-     * @return the subscription
-     */
-    public final Subscription subscribeGameLists(Runnable listener, Executor executor) {
-        return gameListListeners.subscribe(listener, executor);
-    }
-
-    /**
-     * Keeps the names of the players logged on to the server.
+     * Keeps the names of the players logged on to the server and tells the listeners.
      *
      * @param playerNames the names of the logged-on players, ordered by player id
      */
-    protected void setConnectedPlayers(List<String> playerNames) {
-        connectedPlayerNames = List.copyOf(playerNames);
+    private void setConnectedPlayers(List<String> playerNames) {
+        List<String> copy = List.copyOf(playerNames);
+        connectedPlayerNames = copy;
+        listeners.fire(listener -> listener.connectedPlayersChanged(copy));
     }
-
-    /**
-     * Shows a message from the server to the player, such as that ordered trains could not be
-     * built. By default the message is not shown; clients with a user interface override this.
-     *
-     * @param message the text to show
-     */
-    protected void showMessage(String message) {}
 
     /**
      * Returns the names of the scenarios available on the server.
      *
      * @return the scenario names, empty until the server sent them
      */
-    public final List<String> getScenarioNames() {
+    public List<String> getScenarioNames() {
         return scenarioNames;
     }
 
@@ -227,7 +367,7 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
      *
      * @return the saved-game names, empty until the server sent them
      */
-    public final List<String> getSavedGameNames() {
+    public List<String> getSavedGameNames() {
         return savedGameNames;
     }
 
@@ -236,16 +376,90 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
      *
      * @return the player names, ordered by player id, empty until the server sent them
      */
-    public final List<String> getConnectedPlayerNames() {
+    public List<String> getConnectedPlayerNames() {
         return connectedPlayerNames;
     }
 
     /**
-     * Waits for the next message from the server.
-     * @return the next message
+     * Returns the session's world. A resynchronization replaces what it reads from in place;
+     * a new game installs another object.
+     *
+     * @return the world, or {@code null} before the server sent one
      */
-    public final MessageToClient read() {
-        return connectionToServer.awaitMessage();
+    @Override
+    public UnmodifiableWorld getWorld() {
+        return worldView;
+    }
+
+    /**
+     * Returns the world that the session changes, for tests in this package.
+     *
+     * @return the local world, or {@code null} before the server sent one
+     */
+    World localWorld() {
+        return world;
+    }
+
+    /**
+     * Returns the local player.
+     *
+     * @return the player, or {@code null} before the server sent a world
+     */
+    @Override
+    public Player getPlayer() {
+        return player;
+    }
+
+    /**
+     * Pre-commits a move, hands it to the move listeners, and sends it to the server.
+     *
+     * @param move the move
+     * @return whether the move was applicable to the local world before it was applied
+     */
+    @Override
+    public MoveStatus applyMove(Move move) {
+        MoveStatus status = move.applicable(world);
+        movePrecommitter.toServer(move);
+        moveDispatcher.process(move);
+        send(new MoveToServer(move));
+        return status;
+    }
+
+    /**
+     * Pre-commits the generated move and sends the generator to the server.
+     *
+     * @param moveGenerator the move generator
+     * @return whether the generated move was applicable to the local world
+     */
+    @Override
+    public MoveStatus applyMoveGenerator(MoveGenerator moveGenerator) {
+        Move move = moveGenerator.generate(world);
+        MoveStatus status = move.applicable(world);
+        movePrecommitter.toServer(moveGenerator);
+        moveDispatcher.process(move);
+        send(new MoveGeneratorToServer(moveGenerator));
+        return status;
+    }
+
+    /**
+     * Tests a move against the local world.
+     *
+     * @param move the move
+     * @return whether the move is applicable
+     */
+    @Override
+    public MoveStatus tryMove(Move move) {
+        return move.applicable(world);
+    }
+
+    /**
+     * Sends a command to the server.
+     *
+     * @param message the command
+     */
+    @Override
+    public void sendCommand(CommandToServer message) {
+        send(message);
     }
 
     /**
@@ -263,139 +477,47 @@ public class ClientSession implements ServerBoundMoveReceiver, ServerCommandRece
     }
 
     /**
-     * Reads and deals with all outstanding messages from the server.
-     */
-    public final void update() {
-        try {
-            for (MessageToClient message : connectionToServer.receivedMessages()) {
-                processMessage(message);
-            }
-
-            IOException readerFailure = connectionToServer.getReaderFailure();
-            if (readerFailure != null && !readerFailureReported) {
-                readerFailureReported = true;
-                logger.warn(readerFailure, "Connection to server closed after a reader failure.");
-            }
-
-            requestWorldIfOutOfSync();
-            clientUpdates();
-        } catch (IOException e) {
-            onUpdateFailure(e);
-        }
-    }
-
-    /**
-     * Asks the server for its world when the local world may no longer match it, once until the
-     * world arrives.
+     * Adds a receiver of each complete move applied to the local world.
      *
-     * @throws IOException if the request cannot be sent
+     * @param receiver the receiver
      */
-    final void requestWorldIfOutOfSync() throws IOException {
-        if (movePrecommitter != null && movePrecommitter.isOutOfSync() && !worldRequested) {
-            logger.info("The local world is out of sync with the server's; requesting the server's world.");
-            connectionToServer.send(new RequestWorldCommandToServer());
-            worldRequested = true;
-        }
+    public void addCompleteMoveReceiver(MoveReceiver receiver) {
+        moveDispatcher.addCompleteMoveReceiver(receiver);
     }
 
     /**
-     * Handles a failure while reading or processing server updates.
+     * Removes a receiver of complete moves.
      *
-     * @param exception update failure
+     * @param receiver the receiver
      */
-    protected void onUpdateFailure(IOException exception) {
-        logger.error(exception, "Could not update client from server.");
+    public void removeCompleteMoveReceiver(MoveReceiver receiver) {
+        moveDispatcher.removeCompleteMoveReceiver(receiver);
     }
 
     /**
-     * Empty method called by update(), subclasses should override this method
-     * instead of overriding update().
-     */
-    protected void clientUpdates() {
-    }
-
-    /**
-     * Handles one message received from the server. Called by update().
+     * Adds a listener for changed map tiles.
      *
-     * @param message the message
+     * @param listener the listener
      */
-    public final void processMessage(MessageToClient message) {
-        switch (message) {
-            case MoveToClient(Move move) -> {
-                movePrecommitter.fromServer(move);
-                moveDispatcher.process(move);
-            }
-            case MoveReplyToClient reply -> movePrecommitter.fromServer(reply);
-            case CommandToClient command -> {
-                logger.debug(command.toString());
-                switch (command) {
-                    case SetWorldCommandToClient(World newWorld) -> setWorld(newWorld);
-                    case ResyncWorldCommandToClient(World serverWorld) -> resyncWorld(serverWorld);
-                    case SetGameListsCommandToClient(List<String> scenarios, List<String> savedGames) ->
-                            setGameLists(scenarios, savedGames);
-                    case SetConnectedPlayersCommandToClient(List<String> playerNames) -> setConnectedPlayers(playerNames);
-                    case ShowMessageCommandToClient(String text) -> showMessage(text);
-                }
-            }
-        }
+    public void addMapListener(WorldMapListener listener) {
+        moveDispatcher.addMapListener(listener);
     }
 
     /**
-     * Returns the world.
+     * Removes a listener for changed map tiles.
      *
-     * @return the world produced by this method
+     * @param listener the listener
      */
-    public final World getWorld() {
-        return world;
+    public void removeMapListener(WorldMapListener listener) {
+        moveDispatcher.removeMapListener(listener);
     }
 
     /**
-     * Sends move to the server.
-     */
-    @Override
-    public final void process(Move move) {
-        movePrecommitter.toServer(move);
-        moveDispatcher.process(move);
-        send(new MoveToServer(move));
-    }
-
-    /**
-     * Tests a move before sending it to the server.
-     */
-    @Override
-    public final MoveStatus applicable(Move move) {
-        return move.applicable(world);
-    }
-
-    /**
-     * Performs the send command operation.
+     * Returns when the game clock last advanced.
      *
-     * @param message the message parameter
+     * @return the time in milliseconds since the epoch
      */
-    @Override
-    public void sendCommand(CommandToServer message) {
-        send(message);
-    }
-
-    /**
-     * Pre-commits the generated move and sends the generator to the server.
-     */
-    @Override
-    public MoveStatus processMoveGenerator(MoveGenerator moveGenerator) {
-        Move move = moveGenerator.generate(world);
-        MoveStatus status = move.applicable(world);
-        movePrecommitter.toServer(moveGenerator);
-        moveDispatcher.process(move);
-        send(new MoveGeneratorToServer(moveGenerator));
-        return status;
-    }
-
-    /**
-     * Returns the last tick time.
-     *
-     * @return the last tick time produced by this method
-     */
-    protected long getLastTickTime() {
+    public long getLastTickTime() {
         return moveDispatcher.getLastTickTime();
     }
 }

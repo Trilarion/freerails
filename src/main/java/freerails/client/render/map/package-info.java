@@ -17,7 +17,9 @@
  */
 
 /**
- * Provides renderers for map backgrounds and terrain layers.
+ * Provides renderers for map backgrounds and terrain layers, and {@link
+ * freerails.client.render.map.MapFrameRenderer}, which renders whole frames of the detailed and the
+ * overview map on its own thread.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

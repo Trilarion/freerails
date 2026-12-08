@@ -18,7 +18,7 @@
 
 package freerails.client.service.construction;
 
-import freerails.client.session.GameSessionImpl;
+import freerails.client.session.GameSession;
 import freerails.client.session.TestGameSessions;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.track.TrackType;
@@ -38,7 +38,7 @@ public class StationPlacementTest extends TestCase {
     @Override
     protected void setUp() {
         world = MapFixtureFactory2.getCopy();
-        GameSessionImpl gameSession = TestGameSessions.create(world, world.getPlayer(0));
+        GameSession gameSession = TestGameSessions.create(world, world.getPlayer(0));
         stationPlacement = new StationPlacement(new StationBuilder(gameSession), gameSession,
                 BuildSettings.forWorld(world), message -> {
                 });

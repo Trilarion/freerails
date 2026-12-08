@@ -24,15 +24,16 @@ package freerails.client.session;
 import freerails.network.message.CommandToServer;
 
 /**
- * Gives GUI classes access to a loaded game: the world, the local player, move execution and
- * commands to the server. An instance only exists once a world and a player are known.
+ * Gives the services access to a game: the world, the local player, move execution and
+ * commands to the server. {@link ClientSession} implements it; the world and the player are
+ * {@code null} until the server sent the first world.
  */
 public interface GameSession extends MoveExecutor {
 
     /**
-     * Performs the send command operation.
+     * Sends a command to the server.
      *
-     * @param message the message parameter
+     * @param message the command
      */
     void sendCommand(CommandToServer message);
 

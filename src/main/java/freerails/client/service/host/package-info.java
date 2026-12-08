@@ -17,7 +17,7 @@
  */
 
 /**
- * The operations of a locally hosted server and its game catalog, which the
+ * The asynchronous operations of a locally hosted server and its game catalog, which the
  * composition root supplies to the client.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>

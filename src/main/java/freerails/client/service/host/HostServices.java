@@ -18,11 +18,14 @@
 
 package freerails.client.service.host;
 
-import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * Application services requested by the launcher without exposing server types.
+ * The operations of a locally hosted server, which the launcher uses without knowing server types.
+ * The operations may block, so they run away from the calling thread and return futures, which
+ * complete on another thread.
  */
 public interface HostServices {
 
@@ -30,32 +33,34 @@ public interface HostServices {
      * Starts listening for clients on the selected port.
      *
      * @param port the port to listen on
-     * @return the port actually bound, which may differ when {@code port} is zero
-     * @throws IOException if the server cannot listen on the port
+     * @return the port actually bound, which may differ when {@code port} is zero; fails with an
+     *         {@link java.io.IOException} if the server cannot listen on the port
      */
-    int startHosting(int port) throws IOException;
+    CompletableFuture<Integer> startHosting(int port);
 
     /**
      * Loads a saved game into the local server.
      *
      * @param saveGameName the saved game to load
-     * @throws IOException if the saved game cannot be loaded
+     * @return completes when the game is loaded; fails with an {@link java.io.IOException} if it
+     *         cannot be loaded
      */
-    void loadGame(String saveGameName) throws IOException;
+    CompletableFuture<Void> loadGame(String saveGameName);
 
     /**
-     * Starts a scenario directly on the local server when no client is running.
+     * Starts a scenario on the local server.
      *
      * @param scenarioName the scenario to start
+     * @return completes when the game is started
      */
-    void startServerGame(String scenarioName);
+    CompletableFuture<Void> startServerGame(String scenarioName);
 
     /**
-     * Returns names of players connected to the local server.
+     * Returns the names of the players of the local server's game.
      *
-     * @return connected player names
+     * @return the player names
      */
-    String[] getPlayerNames();
+    CompletableFuture<List<String>> playerNames();
 
     /**
      * Registers for connected-player updates.
@@ -63,5 +68,5 @@ public interface HostServices {
      * @param listener receives the current player names after each update; it may be called on
      *                 any thread, so a listener that updates the UI must move to the UI thread itself
      */
-    void addConnectedPlayersListener(Consumer<String[]> listener);
+    void addConnectedPlayersListener(Consumer<List<String>> listener);
 }

@@ -20,7 +20,6 @@ package freerails.client.service.construction;
 
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
-import freerails.client.service.audio.Sound;
 import freerails.client.session.GameSession;
 import freerails.model.track.TrackType;
 import freerails.model.world.ProposedTrackWorld;
@@ -28,7 +27,6 @@ import freerails.model.track.NoTrackException;
 import freerails.move.generator.TrackMoves;
 import freerails.move.map.ChangeTrackPieceMove;
 import freerails.move.map.DemolishStationMove;
-import freerails.client.service.audio.SoundService;
 import freerails.model.routing.*;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.construction.PlacementRules;
@@ -67,6 +65,7 @@ public class TrackPlanner {
     private final GameSession gameSession;
     private final BuildSettings settings;
     private final Consumer<String> cursorMessages;
+    private final Consumer<TrackChange> trackChanges;
     private final TrackPathFinder trackPathFinder;
     private final PathOnTrackFinder pathOnTrackFinder;
     private final Player player;
@@ -88,9 +87,10 @@ public class TrackPlanner {
      * @param gameSession the loaded game
      * @param settings the build mode and track types, shared with the other construction services
      * @param cursorMessages receives the message to show at the cursor, or {@code null} for none
+     * @param trackChanges hears of track the planner built or removed
      */
     public TrackPlanner(UnmodifiableWorld unmodifiableWorld, GameSession gameSession, BuildSettings settings,
-                        Consumer<String> cursorMessages) {
+                        Consumer<String> cursorMessages, Consumer<TrackChange> trackChanges) {
         preview = new ProposedTrackWorld(unmodifiableWorld);
         this.unmodifiableWorld = unmodifiableWorld;
         trackPathFinder = new TrackPathFinder(unmodifiableWorld, gameSession.getPlayer());
@@ -98,6 +98,7 @@ public class TrackPlanner {
         this.gameSession = gameSession;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.cursorMessages = Objects.requireNonNull(cursorMessages, "cursorMessages");
+        this.trackChanges = Objects.requireNonNull(trackChanges, "trackChanges");
         player = gameSession.getPlayer();
     }
 
@@ -161,7 +162,9 @@ public class TrackPlanner {
     }
 
     /**
-     * Returns true if all the track pieces can be successfully built.
+     * Returns whether all the track pieces can be built.
+     *
+     * @return whether the planned track can be built
      */
     public boolean isBuildTrackSuccessful() {
         return isBuildTrackSuccessful;
@@ -244,10 +247,10 @@ public class TrackPlanner {
 
         isBuildTrackSuccessful = true;
 
-        // If track has actually been built, play the build track sound.
+        // Report track that has actually been built.
         if (trackBuilder != null && status.isSuccess()) {
-            if (trackBuilder.getTrackBuilderMode() == BuildMode.BUILD_TRACK) {
-                SoundService.getInstance().play(Sound.BUILD_TRACK, 0);
+            if (settings.mode() == BuildMode.BUILD_TRACK) {
+                trackChanges.accept(TrackChange.BUILT);
             }
         }
 
@@ -338,9 +341,9 @@ public class TrackPlanner {
      */
     public void setProposedTrack(IntPoint2D from, IntPoint2D to, TrackBuilder trackBuilder) {
 
-        assert trackBuilder.getTrackBuilderMode() != BuildMode.INSPECT;
-        assert trackBuilder.getTrackBuilderMode() != BuildMode.BUILD_STATION;
-        buildNewTrack = trackBuilder.getTrackBuilderMode() == BuildMode.BUILD_TRACK;
+        assert settings.mode() != BuildMode.INSPECT;
+        assert settings.mode() != BuildMode.BUILD_STATION;
+        buildNewTrack = settings.mode() == BuildMode.BUILD_TRACK;
 
         /*
          * If we have just found the route between the two points, don't waste
@@ -572,9 +575,9 @@ public class TrackPlanner {
                 actPoint = targetPoint;
                 setCursorMessage("");
                 if (BuildMode.REMOVE_TRACK == getBuildMode()) {
-                    SoundService.getInstance().play(Sound.REMOVE_TRACK, 0);
+                    trackChanges.accept(TrackChange.REMOVED);
                 } else {
-                    SoundService.getInstance().play(Sound.BUILD_TRACK, 0);
+                    trackChanges.accept(TrackChange.BUILT);
                 }
             } else {
                 setCursorMessage(status.getMessage());

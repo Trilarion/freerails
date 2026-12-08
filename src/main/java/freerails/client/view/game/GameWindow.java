@@ -18,52 +18,30 @@
 
 package freerails.client.view.game;
 
-import freerails.client.view.dialog.GameDialogs;
-import freerails.client.view.map.MapView;
-import freerails.client.ActionRoot;
-import freerails.client.view.game.Shortcuts.Command;
-import freerails.client.session.GameSessionImpl;
-import freerails.client.service.construction.BuildSettings;
-import freerails.client.viewmodel.game.DisplayOptions;
-import freerails.client.render.map.MapRenderer;
-import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.client.service.construction.BuildMode;
-import freerails.client.service.construction.TrackPlanner;
-import freerails.client.viewmodel.format.GameDateFormatter;
-import freerails.client.viewmodel.format.MoneyFormatter;
-import freerails.model.construction.BuildTrackStrategy;
-import freerails.model.track.TrackCategory;
-import freerails.model.track.TrackType;
-import freerails.model.train.Train;
-import freerails.model.simulation.Speed;
-import freerails.move.game.ChangeGameSpeedMove;
-import freerails.util.concurrent.DirectExecutor;
-import freerails.util.geometry.IntPoint2D;
-import freerails.model.cargo.WagonLoad;
-import freerails.model.operations.StationCargoSummary;
-import freerails.model.operations.StationLookup;
+import freerails.client.view.dialog.BrokerDialog;
+import freerails.client.view.dialog.BuildTrainDialog;
+import freerails.client.view.dialog.ConstructionDialogs;
+import freerails.client.view.dialog.GameFileDialogs;
+import freerails.client.view.dialog.LoadGameDialog;
+import freerails.client.view.dialog.ReportDialogs;
+import freerails.client.view.dialog.TrainOrdersDialog;
+import freerails.client.view.game.GameMenus.Report;
+import freerails.client.view.game.Shortcuts.Command;
+import freerails.client.view.map.MapView;
+import freerails.client.viewmodel.game.GameScreen;
+import freerails.client.viewmodel.game.GameViewModel;
+import freerails.client.viewmodel.game.GameViewModel.StatusMessage;
+import freerails.client.viewmodel.game.TrainOrdersViewModel;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.ComboBox;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.Menu;
-import javafx.scene.control.MenuBar;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.RadioMenuItem;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.Tooltip;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -72,72 +50,44 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
- * JavaFX gameplay shell matching the current main-map and sidebar arrangement.
+ * The game window: the menus, the detailed map, the side panel, and the status bar. It binds to
+ * the {@link GameViewModel} and rebuilds the map and side panel bindings for each new game.
  */
 public final class GameWindow {
 
-    /** Classpath folder of the gameplay icons. */
-    private static final String ICONS_PATH = "/freerails/client/graphics/icons/";
-
     private final Stage stage = new Stage();
     private final boolean fullScreen;
+    private final GameViewModel game;
     private final Label dateLabel = new Label();
     private final Label cashLabel = new Label();
-    private final Label statusLabel = new Label("Waiting for the game to start...");
+    private final Label statusLabel = new Label();
     private final VBox mapHolder = new VBox();
-    private final VBox overviewHolder = new VBox();
-    private final TabPane gameplayTabs = new TabPane();
-    private Tab terrainTab;
-    private Tab stationTab;
-    private Tab buildTab;
-    private Tab trainTab;
-    private Speed speedBeforePause = Speed.MODERATE;
-    private final ListView<Train> trainList = new ListView<>();
-    private final TextArea terrainInfo = createReadOnlyTextArea();
-    private final TextArea stationInfo = createReadOnlyTextArea();
-    private final ToggleGroup modeToggleGroup = new ToggleGroup();
-    private final Map<BuildMode, ToggleButton> buildModeButtons = new EnumMap<>(BuildMode.class);
-    private final ComboBox<TrackType> trackSelector = new ComboBox<>();
-    private final ComboBox<TrackType> bridgeSelector = new ComboBox<>();
-    private final ComboBox<TrackType> tunnelSelector = new ComboBox<>();
-    private final ComboBox<TrackType> stationSelector = new ComboBox<>();
-    private final GameClient client;
+    private final BuildPanel buildPanel;
+    private final SidePanel sidePanel;
     private MapView mapView;
-    private BuildSettings buildSettings;
-    private GameSessionImpl gameSession;
-    private final Object updateLock;
-    private GameDialogs dialogs;
 
     /**
-     * Creates the JavaFX gameplay stage on the JavaFX application thread.
+     * Creates the game window on the JavaFX application thread.
      *
      * @param fullScreen whether the window is shown full screen
-     * @param gameClient the client whose games this window shows
+     * @param game the game the window shows
      */
-    public GameWindow(boolean fullScreen, GameClient gameClient) {
+    public GameWindow(boolean fullScreen, GameViewModel game) {
         this.fullScreen = fullScreen;
-        this.client = Objects.requireNonNull(gameClient, "gameClient");
-        this.updateLock = client.getSession().updateLock();
-        client.getCursor().subscribe(
-                () -> Platform.runLater(this::refreshContextTabs), DirectExecutor.INSTANCE);
-        client.subscribeGameLists(() -> Platform.runLater(() -> {
-            if (dialogs != null) {
-                dialogs.savedGamesChanged();
-            }
-        }), DirectExecutor.INSTANCE);
-        MenuBar menuBar = createMenuBar();
+        this.game = Objects.requireNonNull(game, "game");
+        buildPanel = new BuildPanel(this::showBuildTrain, this::showBuildEngineShop, this::showBuildIndustry);
+        sidePanel = new SidePanel(buildPanel, this::showTrainOrders);
+        Map<Command, Runnable> actions = commandActions();
+
         BorderPane root = new BorderPane();
-        root.setTop(menuBar);
-        root.setCenter(createGameplayLayout());
+        root.setTop(GameMenus.create(game, actions, reportActions()));
+        root.setCenter(gameplayLayout());
 
         statusLabel.setMaxWidth(Double.MAX_VALUE);
         statusLabel.setWrapText(true);
@@ -149,9 +99,9 @@ public final class GameWindow {
 
         BorderPane shell = new BorderPane(root);
         shell.setBottom(status);
-        stage.setTitle("Freerails");
+        stage.titleProperty().bind(game.titleProperty());
         Scene scene = new Scene(shell, 1100, 750);
-        installShortcuts(scene);
+        installShortcuts(scene, actions);
         stage.setScene(scene);
         if (!fullScreen) {
             var availableBounds = Screen.getPrimary().getVisualBounds();
@@ -168,10 +118,17 @@ public final class GameWindow {
             event.consume();
             confirmExit();
         });
+
+        game.statusMessageProperty().addListener((observable, oldValue, newValue) -> showStatus(newValue));
+        showStatus(game.statusMessageProperty().get());
+        game.screenProperty().addListener((observable, oldValue, newValue) -> showScreen(newValue));
+        if (game.screenProperty().get() != null) {
+            showScreen(game.screenProperty().get());
+        }
     }
 
     /**
-     * Displays the JavaFX gameplay window and connects its close lifecycle.
+     * Shows the window.
      */
     public void show() {
         if (fullScreen) {
@@ -182,276 +139,64 @@ public final class GameWindow {
     }
 
     /**
-     * Creates map renderers and wires the JavaFX map controls for a new world.
+     * Binds the map and the side panel to a new game.
      *
-     * @param newGameSession game state
-     * @param mainRenderer detailed map renderer
-     * @param overviewRenderer overview map renderer
-     * @param actionRoot existing game action services
-     * @param trackPlanner asynchronous track preview controller
-     * @param newBuildSettings the build settings of the new game
-     * @param title title for the player session
+     * @param screen the view models of the game
      */
-    public void setup(
-            GameSessionImpl newGameSession,
-            DetailMapRenderer mainRenderer,
-            MapRenderer overviewRenderer,
-            ActionRoot actionRoot,
-            TrackPlanner trackPlanner,
-            BuildSettings newBuildSettings,
-            String title) {
-        Objects.requireNonNull(newGameSession, "gameSession");
-        Objects.requireNonNull(newBuildSettings, "newBuildSettings");
-        Platform.runLater(() -> {
-            String date;
-            String cash;
-            synchronized (updateLock) {
-                if (mapView != null) {
-                    mapView.close();
-                }
-                gameSession = newGameSession;
-                buildSettings = newBuildSettings;
-                dialogs = new GameDialogs(stage, gameSession, client, client.getCursor(),
-                        client.getMessages(), updateLock, this::showError);
-                mapView = new MapView(
-                        gameSession, mainRenderer, overviewRenderer, actionRoot, trackPlanner,
-                        buildSettings, client.getCursor(), client.getDisplayOptions(),
-                        client.getMessages(), updateLock, this::showError);
-                mapHolder.getChildren().setAll(mapView.getMainView());
-                overviewHolder.getChildren().setAll(mapView.getOverviewView());
-                configureBuildSelectors();
-                date = GameDateFormatter.format(gameSession.getWorld().getClock());
-                cash = MoneyFormatter.format(
-                        gameSession.getWorld().getCurrentBalance(gameSession.getPlayer()));
-                refreshContextTabsLocked();
-            }
-            stage.setTitle(title);
-            statusLabel.setText("");
-            updateStatus(date, cash);
-            refreshTrainList();
-        });
+    private void showScreen(GameScreen screen) {
+        if (mapView != null) {
+            mapView.close();
+        }
+        mapView = new MapView(screen.map(), game.displayOptions());
+        mapHolder.getChildren().setAll(mapView.getMainView());
+        sidePanel.bind(screen, mapView.getOverviewView());
+        dateLabel.textProperty().bind(screen.statusBar().dateProperty());
+        cashLabel.textProperty().bind(screen.statusBar().cashProperty());
     }
 
     /**
-     * Publishes date and balance values captured from the game update thread.
-     *
-     * @param date current game date
-     * @param cash formatted player balance
-     */
-    public void updateStatus(String date, String cash) {
-        Platform.runLater(() -> {
-            dateLabel.setText(date);
-            cashLabel.setText(cash);
-        });
-    }
-
-    /**
-     * Refreshes the JavaFX train selection list from a consistent game snapshot.
-     */
-    public void refreshTrainList() {
-        Platform.runLater(() -> {
-            if (gameSession == null) {
-                return;
-            }
-            List<Train> trains;
-            synchronized (updateLock) {
-                trains = new ArrayList<>(gameSession.getWorld().getTrains(gameSession.getPlayer()));
-            }
-            Train selected = trainList.getSelectionModel().getSelectedItem();
-            int selectedId = selected == null ? -1 : selected.getId();
-            trainList.getItems().setAll(trains);
-            if (selectedId >= 0) {
-                for (int index = 0; index < trains.size(); index++) {
-                    if (trains.get(index).getId() == selectedId) {
-                        trainList.getSelectionModel().select(index);
-                        break;
-                    }
-                }
-            }
-            refreshContextTabs();
-        });
-    }
-
-    /**
-     * Displays a visible error in the gameplay status area.
-     *
-     * @param message error description
-     */
-    public void showError(String message) {
-        Platform.runLater(() -> statusLabel.setText(message));
-    }
-
-    /**
-     * Displays a message in the gameplay status area for a while, then clears it, unless another
-     * message has replaced it by then.
+     * Shows a message in the status bar; a message with a duration is cleared after it, unless
+     * another message replaced it by then.
      *
      * @param message the message
-     * @param duration how long the message stays
      */
-    public void showTransientMessage(String message, Duration duration) {
-        Platform.runLater(() -> {
-            statusLabel.setText(message);
-            PauseTransition pause = new PauseTransition(duration);
+    private void showStatus(StatusMessage message) {
+        statusLabel.setText(message.text());
+        if (message.duration() != null) {
+            PauseTransition pause = new PauseTransition(Duration.millis(message.duration().toMillis()));
             pause.setOnFinished(event -> {
-                if (message.equals(statusLabel.getText())) {
+                if (game.statusMessageProperty().get() == message) {
                     statusLabel.setText("");
                 }
             });
             pause.play();
-        });
+        }
     }
 
     /**
-     * Creates the map/sidebar layout used by the existing gameplay window.
+     * Creates the layout of the map and the side panel.
      *
-     * @return JavaFX gameplay layout
+     * @return the layout
      */
-    private HBox createGameplayLayout() {
+    private HBox gameplayLayout() {
         mapHolder.setMinSize(400, 300);
         VBox.setVgrow(mapHolder, Priority.ALWAYS);
         HBox.setHgrow(mapHolder, Priority.ALWAYS);
-
-        overviewHolder.setMinSize(200, 200);
-        overviewHolder.setPrefSize(200, 200);
-        trainList.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
-            /**
-             * Displays a train's stable identifier in the roster.
-             *
-             * @param train train to display
-             * @param empty whether the cell has no item
-             */
-            @Override
-            protected void updateItem(Train train, boolean empty) {
-                super.updateItem(train, empty);
-                setText(empty || train == null ? null : "Train " + train.getId());
-            }
-        });
-        trainList.setOnMouseClicked(event -> centerSelectedTrain());
-        Button trainOrders = new Button("Train orders");
-        trainOrders.setGraphic(createIcon("train_list.png"));
-        trainOrders.setTooltip(new Tooltip(Shortcuts.withKey(
-                "Show orders for the selected train.", Command.TRAIN_ORDERS)));
-        trainOrders.setMaxWidth(Double.MAX_VALUE);
-        trainOrders.setOnAction(event -> showSelectedTrainOrders());
-        VBox trainContent = new VBox(6, trainList, trainOrders);
-        VBox.setVgrow(trainList, Priority.ALWAYS);
-        terrainTab = createTab("Terrain Info", terrainInfo, Command.TERRAIN_INFO);
-        stationTab = createTab("Station Info", stationInfo, Command.STATION_INFO);
-        trainTab = createTab("Train List", trainContent, Command.TRAIN_LIST);
-        gameplayTabs.getTabs().setAll(terrainTab, stationTab, createBuildTab(), trainTab);
-        gameplayTabs.getTabs().forEach(tab -> tab.setClosable(false));
-
-        VBox sidebar = new VBox(8, overviewHolder, gameplayTabs);
-        sidebar.setPadding(new Insets(8));
-        sidebar.setMinWidth(400);
-        sidebar.setPrefWidth(420);
-        VBox.setVgrow(gameplayTabs, Priority.ALWAYS);
-
         VBox leftSide = new VBox(mapHolder);
         leftSide.setPadding(new Insets(8, 0, 8, 8));
-        VBox.setVgrow(mapHolder, Priority.ALWAYS);
-        HBox layout = new HBox(leftSide, sidebar);
+        HBox layout = new HBox(leftSide, sidePanel.content());
         HBox.setHgrow(leftSide, Priority.ALWAYS);
         return layout;
     }
 
     /**
-     * Creates a sidebar tab whose tooltip names its shortcut.
-     *
-     * @param title tab title
-     * @param content tab content
-     * @param command command that selects the tab
-     * @return the configured tab
-     */
-    private static Tab createTab(String title, javafx.scene.Node content, Command command) {
-        Tab tab = new Tab(title, content);
-        tab.setTooltip(new Tooltip(Shortcuts.keyName(command)));
-        return tab;
-    }
-
-    /**
-     * Creates the build tab: map build modes, track selectors, and the actions that build
-     * trains, engine shops, and industries.
-     *
-     * @return JavaFX build tab
-     */
-    private Tab createBuildTab() {
-        HBox buildModes = new HBox(4,
-                createBuildModeButton(BuildMode.BUILD_TRACK, "build_track.png",
-                        "Build track", Command.BUILD_TRACK),
-                createBuildModeButton(BuildMode.UPGRADE_TRACK, "upgrade_track.png",
-                        "Upgrade track", Command.UPGRADE_TRACK),
-                createBuildModeButton(BuildMode.BUILD_STATION, "build_stations.png",
-                        "Build a station", Command.BUILD_STATION),
-                createBuildModeButton(BuildMode.REMOVE_TRACK, "bulldozer.png",
-                        "Remove track", Command.REMOVE_TRACK),
-                createBuildModeButton(BuildMode.INSPECT, "eye.png",
-                        "Inspect the map without building", Command.INSPECT));
-        buildModeButtons.get(BuildMode.BUILD_TRACK).setSelected(true);
-        stationSelector.setPromptText("Select station type");
-        stationSelector.setOnAction(event -> {
-            if (stationSelector.getValue() != null) {
-                var stationPlacement = client.getActionRoot().getStationPlacement();
-                if (stationPlacement != null) {
-                    synchronized (updateLock) {
-                        stationPlacement.chooseStationType(stationSelector.getValue().getId());
-                    }
-                }
-            }
-        });
-        configureTrackSelector(trackSelector, TrackCategory.TRACK);
-        configureTrackSelector(bridgeSelector, TrackCategory.BRIDGE);
-        configureTrackSelector(tunnelSelector, TrackCategory.TUNNEL);
-        configureTrackSelector(stationSelector, TrackCategory.STATION);
-        trackSelector.setOnAction(event -> updateBuildTrackStrategy());
-        bridgeSelector.setOnAction(event -> updateBuildTrackStrategy());
-        tunnelSelector.setOnAction(event -> updateBuildTrackStrategy());
-        Button buildTrain = createActionButton("Build train...", Command.BUILD_TRAIN,
-                "Choose a train to build at a station.", this::showBuildTrain);
-        Button engineShop = createActionButton("Build engine shop...", Command.BUILD_ENGINE_SHOP,
-                "Choose a station at which to build an engine shop.", this::showBuildEngineShop);
-        Button industry = createActionButton("Build industry...", Command.BUILD_INDUSTRY,
-                "Choose an industry to build on the cursor tile.", this::showBuildIndustry);
-        VBox content = new VBox(8, new Label("Map action"), buildModes,
-                new Label("Track type"), trackSelector,
-                new Label("Bridge type"), bridgeSelector,
-                new Label("Tunnel type"), tunnelSelector,
-                new Label("Station type"), stationSelector,
-                new Label("Drag across the map to build, upgrade, or remove track. "
-                        + "Choose a station type, then click a tile to build a station."),
-                buildTrain, engineShop, industry);
-        content.setPadding(new Insets(8));
-        buildTab = new Tab("Build", content);
-        buildTab.setClosable(false);
-        return buildTab;
-    }
-
-    /**
-     * Creates a full-width build tab button whose label names its shortcut.
-     *
-     * @param text visible button text
-     * @param command command the button runs
-     * @param tooltipText explanation of the action
-     * @param action action run when the button is pressed
-     * @return the configured button
-     */
-    private static Button createActionButton(
-            String text, Command command, String tooltipText, Runnable action) {
-        Button button = new Button(Shortcuts.withKey(text, command));
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setTooltip(new Tooltip(tooltipText));
-        button.setOnAction(event -> action.run());
-        return button;
-    }
-
-    /**
      * Installs the window-wide shortcuts of {@link Shortcuts}.
      *
-     * @param scene gameplay scene
+     * @param scene the scene
+     * @param actions the action of each command
      * @throws IllegalStateException if a command of the table has no action
      */
-    private void installShortcuts(Scene scene) {
-        Map<Command, Runnable> actions = commandActions();
+    private static void installShortcuts(Scene scene, Map<Command, Runnable> actions) {
         for (Shortcuts.Shortcut shortcut : Shortcuts.SHORTCUTS) {
             Runnable action = actions.get(shortcut.command());
             if (action == null) {
@@ -462,66 +207,130 @@ public final class GameWindow {
     }
 
     /**
-     * Returns the action of every command that has a shortcut.
+     * Returns the action of every command.
      *
      * @return the actions by command
      */
     private Map<Command, Runnable> commandActions() {
         Map<Command, Runnable> actions = new EnumMap<>(Command.class);
         actions.put(Command.CONTROLS, this::showControls);
-        actions.put(Command.TERRAIN_INFO, () -> gameplayTabs.getSelectionModel().select(terrainTab));
-        actions.put(Command.STATION_INFO, () -> gameplayTabs.getSelectionModel().select(stationTab));
-        actions.put(Command.TRAIN_LIST, () -> gameplayTabs.getSelectionModel().select(trainTab));
-        actions.put(Command.TRAIN_ORDERS, this::showSelectedTrainOrders);
+        actions.put(Command.TERRAIN_INFO, () -> sidePanel.show(Command.TERRAIN_INFO));
+        actions.put(Command.STATION_INFO, () -> sidePanel.show(Command.STATION_INFO));
+        actions.put(Command.TRAIN_LIST, () -> sidePanel.show(Command.TRAIN_LIST));
+        actions.put(Command.TRAIN_ORDERS, this::showTrainOrders);
         actions.put(Command.BUILD_TRACK, () -> selectBuildMode(BuildMode.BUILD_TRACK));
         actions.put(Command.UPGRADE_TRACK, () -> selectBuildMode(BuildMode.UPGRADE_TRACK));
         actions.put(Command.BUILD_STATION, () -> selectBuildMode(BuildMode.BUILD_STATION));
-        actions.put(Command.BUILD_INDUSTRY, this::showBuildIndustry);
         actions.put(Command.REMOVE_TRACK, () -> selectBuildMode(BuildMode.REMOVE_TRACK));
         actions.put(Command.INSPECT, () -> selectBuildMode(BuildMode.INSPECT));
+        actions.put(Command.BUILD_INDUSTRY, this::showBuildIndustry);
         actions.put(Command.BUILD_TRAIN, this::showBuildTrain);
         actions.put(Command.BUILD_ENGINE_SHOP, this::showBuildEngineShop);
-        actions.put(Command.CALL_BROKER, () -> withDialogs(GameDialogs::showBroker));
-        actions.put(Command.NEW_GAME, () -> withDialogs(GameDialogs::showNewGame));
-        actions.put(Command.SAVE_GAME, () -> withDialogs(GameDialogs::showSaveGame));
-        actions.put(Command.LOAD_GAME, () -> withDialogs(GameDialogs::showLoadGame));
-        actions.put(Command.PAUSE, this::togglePause);
+        actions.put(Command.CALL_BROKER, () -> withScreen(screen -> BrokerDialog.show(stage, screen.broker())));
+        actions.put(Command.NEW_GAME, () -> GameFileDialogs.showNewGame(stage, game.files(), game::showError));
+        actions.put(Command.SAVE_GAME, () -> GameFileDialogs.showSaveGame(stage, game.files(), game.playerName()));
+        actions.put(Command.LOAD_GAME, () -> LoadGameDialog.show(stage, game.files()));
+        actions.put(Command.PAUSE, game::togglePause);
         actions.put(Command.EXIT_GAME, this::confirmExit);
         return actions;
     }
 
     /**
-     * Runs a dialog action once a game is running.
+     * Returns the action of every report.
      *
-     * @param action dialog action
+     * @return the actions by report
      */
-    private void withDialogs(Consumer<GameDialogs> action) {
-        if (dialogs != null) {
-            action.accept(dialogs);
+    private Map<Report, Runnable> reportActions() {
+        Map<Report, Runnable> reports = new EnumMap<>(Report.class);
+        reports.put(Report.BALANCE_SHEET, () -> withReportScreen(
+                screen -> ReportDialogs.showBalanceSheet(stage, screen.reports(), game::showError)));
+        reports.put(Report.INCOME_STATEMENT, () -> withReportScreen(
+                screen -> ReportDialogs.showIncomeStatement(stage, screen.reports(), game::showError)));
+        reports.put(Report.LEADERBOARD, () -> withReportScreen(
+                screen -> ReportDialogs.showLeaderboard(stage, screen.reports(), game::showError)));
+        reports.put(Report.NET_WORTH, () -> withReportScreen(
+                screen -> ReportDialogs.showNetWorthGraph(stage, screen.reports(), game::showError)));
+        return reports;
+    }
+
+    /**
+     * Runs an action on the current game, if there is one.
+     *
+     * @param action the action
+     */
+    private void withScreen(Consumer<GameScreen> action) {
+        GameScreen screen = game.screenProperty().get();
+        if (screen != null) {
+            action.accept(screen);
         }
     }
 
     /**
-     * Creates a menu item that runs a command and shows its shortcut.
+     * Shows a report of the current game, or says that there is no game yet.
      *
-     * @param text visible item text
-     * @param command command the item runs
-     * @param action action run when the item is chosen
-     * @return the configured menu item
+     * @param action shows the report
      */
-    private static MenuItem createMenuItem(String text, Command command, Runnable action) {
-        MenuItem item = new MenuItem(text);
-        item.setAccelerator(Shortcuts.keys(command));
-        item.setOnAction(event -> action.run());
-        return item;
+    private void withReportScreen(Consumer<GameScreen> action) {
+        if (game.screenProperty().get() == null) {
+            game.showError("The game is not ready to display reports.");
+            return;
+        }
+        withScreen(action);
+    }
+
+    /**
+     * Opens the build train dialog.
+     */
+    private void showBuildTrain() {
+        withScreen(screen -> BuildTrainDialog.show(stage, screen.buildTrain(), game::showError));
+    }
+
+    /**
+     * Opens the build engine shop dialog.
+     */
+    private void showBuildEngineShop() {
+        withScreen(screen -> ConstructionDialogs.showBuildEngineShop(stage, screen.constructionDialogs(),
+                game::showError));
+    }
+
+    /**
+     * Opens the build industry dialog for the cursor tile.
+     */
+    private void showBuildIndustry() {
+        withScreen(screen -> ConstructionDialogs.showBuildIndustry(stage, screen.constructionDialogs(),
+                game::showError));
+    }
+
+    /**
+     * Opens the orders of the selected train.
+     */
+    private void showTrainOrders() {
+        GameScreen screen = game.screenProperty().get();
+        if (screen == null) {
+            game.showError("Select a train to view its orders.");
+            return;
+        }
+        TrainOrdersViewModel orders = screen.ordersOfSelectedTrain();
+        if (orders != null) {
+            TrainOrdersDialog.show(stage, orders, game::showError);
+        }
+    }
+
+    /**
+     * Shows the build tab and selects a build mode.
+     *
+     * @param mode the mode
+     */
+    private void selectBuildMode(BuildMode mode) {
+        sidePanel.show(Command.BUILD_TRACK);
+        buildPanel.selectMode(mode);
     }
 
     /**
      * Shows the keyboard reference.
      */
     private void showControls() {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
-                javafx.scene.control.Alert.AlertType.INFORMATION);
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.initOwner(stage);
         alert.setTitle("Controls");
         alert.setHeaderText("Keyboard shortcuts");
@@ -534,520 +343,25 @@ public final class GameWindow {
     }
 
     /**
-     * Pauses the game, or resumes it at the speed it had before it was paused. Only the
-     * host may change the game speed.
-     */
-    private void togglePause() {
-        if (gameSession == null) {
-            return;
-        }
-        if (!gameSession.getPlayer().isHost()) {
-            showError("Only the host can pause the game.");
-            return;
-        }
-        synchronized (updateLock) {
-            Speed current = gameSession.getWorld().getSpeed();
-            Speed next = Speed.PAUSE;
-            if (current == Speed.PAUSE) {
-                next = speedBeforePause;
-            } else {
-                speedBeforePause = current;
-            }
-            gameSession.applyMove(new ChangeGameSpeedMove(gameSession.getPlayer(), next));
-        }
-    }
-
-    /**
-     * Opens the build train dialog once a game is running.
-     */
-    private void showBuildTrain() {
-        if (dialogs != null) {
-            dialogs.showBuildTrain();
-        }
-    }
-
-    /**
-     * Opens the build engine shop dialog once a game is running.
-     */
-    private void showBuildEngineShop() {
-        if (dialogs != null) {
-            dialogs.showBuildEngineShop();
-        }
-    }
-
-    /**
-     * Opens the build industry dialog for the cursor tile once a game is running.
-     */
-    private void showBuildIndustry() {
-        if (dialogs != null) {
-            dialogs.showBuildIndustry();
-        }
-    }
-
-    /**
-     * Creates an icon-only toggle for a map build mode.
-     *
-     * @param mode map build mode selected by the button
-     * @param iconName classpath icon file name
-     * @param description explanation of the action
-     * @param command command that selects the mode
-     * @return the configured build-mode button
-     */
-    private ToggleButton createBuildModeButton(
-            BuildMode mode, String iconName, String description, Command command) {
-        String tooltipText = Shortcuts.withKey(description, command);
-        ToggleButton button = new ToggleButton();
-        button.setGraphic(createIcon(iconName));
-        button.setTooltip(new Tooltip(tooltipText));
-        button.setAccessibleText(tooltipText);
-        button.setToggleGroup(modeToggleGroup);
-        button.setMinSize(36, 36);
-        button.setPrefSize(36, 36);
-        button.setOnAction(event -> applyBuildMode(mode));
-        buildModeButtons.put(mode, button);
-        return button;
-    }
-
-    /**
-     * Loads a gameplay icon from the shared graphics resources.
-     *
-     * @param iconName classpath icon file name
-     * @return a consistently sized image view
-     */
-    private ImageView createIcon(String iconName) {
-        String resource = ICONS_PATH + iconName;
-        var imageUrl = Objects.requireNonNull(
-                GameWindow.class.getResource(resource), "Missing gameplay icon: " + resource);
-        ImageView imageView = new ImageView(new Image(imageUrl.toExternalForm()));
-        imageView.setFitWidth(28);
-        imageView.setFitHeight(28);
-        imageView.setPreserveRatio(true);
-        return imageView;
-    }
-
-    /**
-     * Applies the selected map build mode to the game and its track selectors.
-     *
-     * @param mode map build mode
-     */
-    private void applyBuildMode(BuildMode mode) {
-        if (gameSession == null) {
-            return;
-        }
-        synchronized (updateLock) {
-            buildSettings.setMode(mode);
-            stationSelector.setDisable(mode != BuildMode.BUILD_STATION);
-            trackSelector.setDisable(mode == BuildMode.BUILD_STATION
-                    || mode == BuildMode.INSPECT);
-            bridgeSelector.setDisable(mode == BuildMode.BUILD_STATION
-                    || mode == BuildMode.INSPECT);
-            tunnelSelector.setDisable(mode == BuildMode.BUILD_STATION
-                    || mode == BuildMode.INSPECT);
-            if (mode != BuildMode.BUILD_STATION) {
-                var stationPlacement = client.getActionRoot().getStationPlacement();
-                if (stationPlacement != null) {
-                    stationPlacement.cancelStationPlacement();
-                }
-            }
-        }
-    }
-
-    /**
-     * Creates the gameplay menu bar.
-     *
-     * @return the gameplay menu bar
-     */
-    private MenuBar createMenuBar() {
-        MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(
-                createGameMenu(), createBrokerMenu(),
-                createDisplayMenu(), createReportsMenu(), createHelpMenu());
-        return menuBar;
-    }
-
-    /**
-     * Creates the game menu with server actions and save/load operations.
-     *
-     * @return the JavaFX game menu
-     */
-    private Menu createGameMenu() {
-        Menu game = new Menu("Game");
-        MenuItem newGame = createMenuItem("New Game...", Command.NEW_GAME,
-                () -> withDialogs(GameDialogs::showNewGame));
-        MenuItem load = createMenuItem("Load Game...", Command.LOAD_GAME,
-                () -> withDialogs(GameDialogs::showLoadGame));
-        MenuItem save = createMenuItem("Save Game...", Command.SAVE_GAME,
-                () -> withDialogs(GameDialogs::showSaveGame));
-        Menu speedMenu = new Menu("Game speed");
-        speedMenu.setOnShowing(event -> populateSpeedMenu(speedMenu));
-        MenuItem pause = createMenuItem("Pause / Resume", Command.PAUSE, this::togglePause);
-        MenuItem exit = createMenuItem("Exit Game...", Command.EXIT_GAME, this::confirmExit);
-        game.getItems().setAll(newGame, load, save, speedMenu, pause, exit);
-        return game;
-    }
-
-    /**
-     * Creates the help menu.
-     *
-     * @return the JavaFX help menu
-     */
-    private Menu createHelpMenu() {
-        Menu help = new Menu("Help");
-        help.getItems().add(createMenuItem("Controls", Command.CONTROLS, this::showControls));
-        return help;
-    }
-
-    /**
-     * Creates access to the existing broker workflow through its JavaFX report view.
-     *
-     * @return the JavaFX broker menu
-     */
-    private Menu createBrokerMenu() {
-        Menu broker = new Menu("Broker");
-        broker.getItems().add(createMenuItem("Call Broker...", Command.CALL_BROKER,
-                () -> withDialogs(GameDialogs::showBroker)));
-        return broker;
-    }
-
-    /**
-     * Creates display toggles backed by client model properties.
-     *
-     * @return the JavaFX display menu
-     */
-    private Menu createDisplayMenu() {
-        Menu display = new Menu("Display");
-        MenuItem terrainInfoItem = createMenuItem("Terrain Info", Command.TERRAIN_INFO,
-                () -> gameplayTabs.getSelectionModel().select(terrainTab));
-        MenuItem stationInfoItem = createMenuItem("Station Info", Command.STATION_INFO,
-                () -> gameplayTabs.getSelectionModel().select(stationTab));
-        MenuItem trainListItem = createMenuItem("Train List", Command.TRAIN_LIST,
-                () -> gameplayTabs.getSelectionModel().select(trainTab));
-        MenuItem trainOrdersItem = createMenuItem("Train Orders", Command.TRAIN_ORDERS,
-                this::showSelectedTrainOrders);
-        DisplayOptions options = client.getDisplayOptions();
-        CheckMenuItem cargo = createDisplayToggle("Show cargo at stations",
-                options::showCargoAtStations, options::setShowCargoAtStations);
-        CheckMenuItem names = createDisplayToggle("Show station names",
-                options::showStationNames, options::setShowStationNames);
-        CheckMenuItem borders = createDisplayToggle("Show station influence",
-                options::showStationBorders, options::setShowStationBorders);
-        CheckMenuItem sounds = createDisplayToggle("Play sounds",
-                options::playSounds, options::setPlaySounds);
-        display.getItems().setAll(terrainInfoItem, stationInfoItem, trainListItem, trainOrdersItem,
-                new javafx.scene.control.SeparatorMenuItem(), cargo, names, borders, sounds);
-        return display;
-    }
-
-    /**
-     * Creates the reports menu and connects each report to a JavaFX view.
-     *
-     * @return the JavaFX reports menu
-     */
-    private Menu createReportsMenu() {
-        Menu reports = new Menu("Reports");
-        MenuItem balance = new MenuItem("Balance Sheet");
-        balance.setOnAction(event -> showReport("Balance Sheet", 0));
-        MenuItem income = new MenuItem("Income Statement");
-        income.setOnAction(event -> showReport("Income Statement", 1));
-        MenuItem leaderboard = new MenuItem("Leaderboard");
-        leaderboard.setOnAction(event -> showReport("Leaderboard", 2));
-        MenuItem netWorth = new MenuItem("Net Worth Graph");
-        netWorth.setOnAction(event -> showReport("Net Worth Graph", 3));
-        reports.getItems().setAll(balance, income, leaderboard, netWorth);
-        return reports;
-    }
-
-    /**
-     * Updates the speed actions shown for the active client.
-     *
-     * @param speedMenu menu to populate
-     */
-    private void populateSpeedMenu(Menu speedMenu) {
-        speedMenu.getItems().clear();
-        if (gameSession == null) {
-            return;
-        }
-        ToggleGroup group = new ToggleGroup();
-        Speed currentSpeed;
-        synchronized (updateLock) {
-            currentSpeed = gameSession.getWorld().getSpeed();
-        }
-        for (Speed speed : Speed.values()) {
-            RadioMenuItem item = new RadioMenuItem(speed.name());
-            item.setToggleGroup(group);
-            item.setSelected(speed == currentSpeed);
-            // Only the host may change the game speed.
-            item.setDisable(!gameSession.getPlayer().isHost());
-            item.setOnAction(event -> {
-                synchronized (updateLock) {
-                    gameSession.applyMove(new ChangeGameSpeedMove(gameSession.getPlayer(), speed));
-                }
-            });
-            speedMenu.getItems().add(item);
-        }
-    }
-
-    /**
-     * Creates a menu toggle for a display option, initialized from the option.
-     *
-     * @param text visible option name
-     * @param value reads the option
-     * @param setter changes the option
-     * @return the initialized display toggle
-     */
-    private static CheckMenuItem createDisplayToggle(
-            String text, BooleanSupplier value, Consumer<Boolean> setter) {
-        CheckMenuItem item = new CheckMenuItem(text);
-        item.setSelected(value.getAsBoolean());
-        item.setOnAction(event -> setter.accept(item.isSelected()));
-        return item;
-    }
-
-    /**
-     * Selects the build tab and changes its active map mode.
-     *
-     * @param mode map build mode
-     */
-    private void selectBuildMode(BuildMode mode) {
-        gameplayTabs.getSelectionModel().select(buildTab);
-        ToggleButton button = buildModeButtons.get(mode);
-        if (button != null) {
-            button.setSelected(true);
-            applyBuildMode(mode);
-        }
-    }
-
-    /**
-     * Shows the active train's current orders.
-     */
-    private void showSelectedTrainOrders() {
-        Train selected = trainList.getSelectionModel().getSelectedItem();
-        if (dialogs != null && selected != null) {
-            dialogs.showTrainOrders(selected);
-        } else {
-            showError("Select a train to view its orders.");
-        }
-    }
-
-    /**
-     * Opens a report in a JavaFX dialog.
-     *
-     * @param title report title
-     * @param report report selector
-     */
-    private void showReport(String title, int report) {
-        if (dialogs == null) {
-            showError("The game is not ready to display reports.");
-            return;
-        }
-        switch (report) {
-            case 0 -> dialogs.showBalanceSheet(title);
-            case 1 -> dialogs.showIncomeStatement(title);
-            case 2 -> dialogs.showLeaderboard(title);
-            case 3 -> dialogs.showNetWorthGraph(title);
-            default -> throw new IllegalArgumentException("Unknown report: " + report);
-        }
-    }
-
-    /**
-     * Requests confirmation before closing the JavaFX client.
+     * Asks before closing the game.
      */
     private void confirmExit() {
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
-                javafx.scene.control.Alert.AlertType.CONFIRMATION,
-                "Exit the current game?", javafx.scene.control.ButtonType.YES,
-                javafx.scene.control.ButtonType.NO);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Exit the current game?", ButtonType.YES, ButtonType.NO);
         alert.initOwner(stage);
         alert.setTitle("Exit Game");
         alert.setHeaderText("Do you want to exit?");
-        alert.showAndWait().filter(button -> button == javafx.scene.control.ButtonType.YES)
-                .ifPresent(button -> {
-                    stage.setOnCloseRequest(null);
-                    closeGame();
-                    stage.close();
-                });
-    }
-
-    /**
-     * Refreshes the contextual tabs while holding the game-state lock.
-     */
-    private void refreshContextTabs() {
-        if (gameSession == null) {
-            return;
-        }
-        synchronized (updateLock) {
-            refreshContextTabsLocked();
-        }
-    }
-
-    /**
-     * Builds terrain and station information from one consistent world snapshot.
-     */
-    private void refreshContextTabsLocked() {
-        IntPoint2D position = client.getCursor().position();
-        if (position == null || !gameSession.getWorld().boundsContain(position)) {
-            terrainInfo.setText("Move the map cursor over a tile to see terrain details.");
-            stationInfo.setText("Move the map cursor over a station to see its cargo details.");
-            return;
-        }
-        var world = gameSession.getWorld();
-        var terrain = world.getTerrain(world.getTile(position).terrainTypeId());
-        StringBuilder terrainText = new StringBuilder()
-                .append(terrain.getName()).append(" at ").append(position).append('\n')
-                .append("Track construction: $").append(terrain.getTrackConstructionCostPerMile())
-                .append(" per mile.\n");
-        if (terrain.getIndustryBuildCost() != null) {
-            terrainText.append("Industry construction: $")
-                    .append(terrain.getIndustryBuildCost()).append('\n');
-        }
-        terrain.getProductions().forEach(production -> terrainText.append("Supplies ")
-                .append(world.getCargo(production.cargoId()).getName())
-                .append(": ").append(WagonLoad.toCarLoads(production.rate())).append(" cars/year\n"));
-        terrain.getConsumptions().forEach(consumption -> terrainText.append("Demands ")
-                .append(world.getCargo(consumption.cargoId()).getName())
-                .append(" (").append(consumption.prerequisite())
-                .append(consumption.prerequisite() == 1 ? " tile" : " tiles").append(" needed)\n"));
-        terrain.getConversions().forEach(conversion -> terrainText.append("Converts ")
-                .append(world.getCargo(conversion.sourceCargoId()).getName()).append(" to ")
-                .append(world.getCargo(conversion.productCargoId()).getName()).append('\n'));
-        terrainInfo.setText(terrainText.toString());
-
-        int stationId = StationLookup.getStationIdAtLocation(
-                world, gameSession.getPlayer(), position);
-        if (stationId < 0) {
-            stationInfo.setText("No station at " + position + '.');
-            return;
-        }
-        var station = world.getStation(gameSession.getPlayer(), stationId);
-        StringBuilder stationText = new StringBuilder()
-                .append(station.getStationName()).append(" at ").append(position).append('\n');
-        for (StationCargoSummary.CargoLine line : StationCargoSummary.of(world, station).cargos()) {
-            stationText.append(line.cargo().getName())
-                    .append(" — demand: ").append(line.demanded() ? "yes" : "no")
-                    .append(", supply: ").append(line.supplyCarLoadsPerYear())
-                    .append(" cars/year, waiting: ").append(line.waitingCarLoads())
-                    .append(" loads\n");
-        }
-        stationInfo.setText(stationText.toString());
-    }
-
-    /**
-     * Populates available track choices from the active game world.
-     *
-     * @param selector JavaFX selector to populate
-     * @param category required track category
-     */
-    private void configureTrackSelector(ComboBox<TrackType> selector, TrackCategory category) {
-        selector.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
-            /**
-             * Displays a track type by its configured name.
-             *
-             * @param type track type
-             * @param empty whether the cell has no item
-             */
-            @Override
-            protected void updateItem(TrackType type, boolean empty) {
-                super.updateItem(type, empty);
-                setText(empty || type == null ? null : type.getName());
-            }
+        alert.showAndWait().filter(button -> button == ButtonType.YES).ifPresent(button -> {
+            stage.setOnCloseRequest(null);
+            closeGame();
+            stage.close();
         });
-        selector.setButtonCell(new javafx.scene.control.ListCell<>() {
-            /**
-             * Displays the selected track type by its configured name.
-             *
-             * @param type track type
-             * @param empty whether the cell has no item
-             */
-            @Override
-            protected void updateItem(TrackType type, boolean empty) {
-                super.updateItem(type, empty);
-                setText(empty || type == null ? null : type.getName());
-            }
-        });
-        selector.setUserData(category);
     }
 
     /**
-     * Initializes track selectors and the default multi-category build strategy.
-     */
-    private void configureBuildSelectors() {
-        trackSelector.getItems().clear();
-        bridgeSelector.getItems().clear();
-        tunnelSelector.getItems().clear();
-        stationSelector.getItems().clear();
-        trackSelector.setValue(null);
-        bridgeSelector.setValue(null);
-        tunnelSelector.setValue(null);
-        stationSelector.setValue(null);
-        for (TrackType type : gameSession.getWorld().getTrackTypes()) {
-            ComboBox<TrackType> selector = switch (type.getCategory()) {
-                case TRACK -> trackSelector;
-                case BRIDGE -> bridgeSelector;
-                case TUNNEL -> tunnelSelector;
-                case STATION -> stationSelector;
-            };
-            selector.getItems().add(type);
-            if (selector.getValue() == null) {
-                selector.setValue(type);
-            }
-        }
-        ToggleButton buildTrack = buildModeButtons.get(BuildMode.BUILD_TRACK);
-        if (buildTrack != null) {
-            buildTrack.setSelected(true);
-        }
-        applyBuildMode(BuildMode.BUILD_TRACK);
-        stationSelector.setDisable(true);
-        updateBuildTrackStrategy();
-    }
-
-    /**
-     * Applies the current rail, bridge, and tunnel choices to map construction.
-     */
-    private void updateBuildTrackStrategy() {
-        if (gameSession == null || trackSelector.getValue() == null) {
-            return;
-        }
-        synchronized (updateLock) {
-            java.util.List<Integer> ruleIds = new java.util.ArrayList<>();
-            ruleIds.add(trackSelector.getValue().getId());
-            ruleIds.add(bridgeSelector.getValue() == null ? null : bridgeSelector.getValue().getId());
-            ruleIds.add(tunnelSelector.getValue() == null ? null : tunnelSelector.getValue().getId());
-            buildSettings.setTrackStrategy(
-                    BuildTrackStrategy.getMultipleRuleInstance(ruleIds, gameSession.getWorld()));
-        }
-    }
-
-    /**
-     * Creates an editable, wrapping text area for contextual information.
-     *
-     * @return a read-only text area
-     */
-    private static TextArea createReadOnlyTextArea() {
-        TextArea textArea = new TextArea();
-        textArea.setEditable(false);
-        textArea.setWrapText(true);
-        return textArea;
-    }
-
-    /**
-     * Centers the map on the selected train's current tile.
-     */
-    private void centerSelectedTrain() {
-        Train selected = trainList.getSelectionModel().getSelectedItem();
-        if (selected == null || gameSession == null || mapView == null) {
-            return;
-        }
-        synchronized (updateLock) {
-            var time = gameSession.getWorld().getClock().getCurrentTime();
-            mapView.centerOnTile(selected.getLocation(time));
-        }
-    }
-
-    /**
-     * Stops the client and releases map rendering when the stage closes.
+     * Stops the game and the map, and ends the application.
      */
     private void closeGame() {
-        client.stop();
+        game.stop();
         if (mapView != null) {
             mapView.close();
         }

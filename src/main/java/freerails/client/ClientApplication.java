@@ -20,6 +20,8 @@ package freerails.client;
 
 import freerails.client.service.host.GameCatalog;
 import freerails.client.service.host.HostServices;
+import freerails.client.service.audio.ClipSoundService;
+import freerails.client.service.audio.SoundService;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.SettingsStore;
 import freerails.client.view.launcher.LauncherWizard;
@@ -67,6 +69,7 @@ public final class ClientApplication {
                     }
                     save.run();
                 },
-                save);
+                save,
+                forcedMode == LaunchMode.SERVER_ONLY ? SoundService.SILENT : new ClipSoundService());
     }
 }

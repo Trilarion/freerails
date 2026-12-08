@@ -149,24 +149,6 @@ public class TrackBuilder {
     }
 
     /**
-     * Returns the track builder mode.
-     *
-     * @return the track builder mode produced by this method
-     */
-    public BuildMode getTrackBuilderMode() {
-        return getBuildMode();
-    }
-
-    /**
-     * Sets the track builder mode.
-     *
-     * @param buildMode the build mode parameter
-     */
-    public void setTrackBuilderMode(BuildMode buildMode) {
-        setBuildMode(buildMode);
-    }
-
-    /**
      * Submits a track change; the server generates it, including its cost.
      * @param generator the generator of the track change
      * @return the status of the change in the local world
@@ -184,31 +166,12 @@ public class TrackBuilder {
     }
 
     /**
-     * Sets the build track strategy.
-     *
-     * @param buildTrackStrategy the build track strategy parameter
-     */
-    public void setBuildTrackStrategy(BuildTrackStrategy buildTrackStrategy) {
-
-        settings.setTrackStrategy(buildTrackStrategy);
-    }
-
-    /**
      * Returns the build mode.
      *
      * @return the build mode produced by this method
      */
     private BuildMode getBuildMode() {
         return settings.mode();
-    }
-
-    /**
-     * Sets the build mode.
-     *
-     * @param buildMode the build mode parameter
-     */
-    private void setBuildMode(BuildMode buildMode) {
-        settings.setMode(buildMode);
     }
 
 }

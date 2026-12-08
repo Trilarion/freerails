@@ -19,84 +19,87 @@
 package freerails.client.session;
 
 import freerails.io.scenario.ClasspathScenarioSource;
+import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
+import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
 import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.LogOnResponse;
 import freerails.network.message.MessageToClient;
-import freerails.network.message.ShowMessageCommandToClient;
+import freerails.network.message.ResyncWorldCommandToClient;
 import freerails.network.message.SetGameListsCommandToClient;
 import freerails.network.message.SetWorldCommandToClient;
-import freerails.model.world.UnmodifiableWorld;
+import freerails.network.message.ShowMessageCommandToClient;
 import freerails.server.GameServerInspector;
+import freerails.util.TestUtils;
+import freerails.util.concurrent.DirectExecutor;
+import freerails.util.geometry.IntPoint2D;
 
-import java.io.Serializable;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 
-
 /**
- * Tests ClientSession with a network server.
+ * Tests {@link ClientSession}: logging on, the worlds from the server, the local player, and what
+ * the session tells its listeners.
  */
 public class ClientSessionTest extends AbstractFreerailsServerTestCase {
 
     /**
-     * Tests logon behavior.
+     * Tests logging on, a refused second log-on with the same name, and the list of connected
+     * players.
      */
-    public void testLogon() {
-        try {
-            // Test 1 : connecting a client.
-            assertEquals("No client connected yet.", 0, GameServerInspector.openConnections(server));
+    public void testLogon() throws Exception {
+        // Test 1 : connecting a client.
+        assertEquals("No client connected yet.", 0, GameServerInspector.openConnections(server));
 
-            ClientSession client = new ClientSession();
-            LogOnResponse response = client.connect(getIpAddress(), getPort(),"name", "password");
-            assertTrue(response.success());
-            assertEquals(1, GameServerInspector.openConnections(server));
+        ClientSession client = new ClientSession("name");
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), "password");
+        assertTrue(response.success());
+        assertEquals(1, GameServerInspector.openConnections(server));
 
-            assertMapsAndSaveGamesReceived(client);
-            assertConnectClientsEquals(client, Arrays.asList("name"));
+        assertMapsAndSaveGamesReceived(client);
+        assertConnectClientsEquals(client, Arrays.asList("name"));
 
-            // Test 2 : a client that has already logged on.
-            ClientSession client2 = new ClientSession();
-            response = client2.connect(getIpAddress(), getPort(), "name","password");
-            assertFalse("The player is already logged on.", response.success());
-            assertEquals(1, GameServerInspector.openConnections(server));
+        // Test 2 : a client that has already logged on.
+        ClientSession client2 = new ClientSession("name");
+        response = client2.connect(getIpAddress(), getPort(), "password");
+        assertFalse("The player is already logged on.", response.success());
+        assertEquals(1, GameServerInspector.openConnections(server));
 
-            // Test 3 : connecting a client.
-            ClientSession client3 = new ClientSession();
-            response = client3.connect(getIpAddress(), getPort(), "name3","password");
-            assertTrue(response.success());
-            assertEquals(2, GameServerInspector.openConnections(server));
+        // Test 3 : connecting a client.
+        ClientSession client3 = new ClientSession("name3");
+        response = client3.connect(getIpAddress(), getPort(), "password");
+        assertTrue(response.success());
+        assertEquals(2, GameServerInspector.openConnections(server));
 
-            // read list of connected clients.
-            assertConnectClientsEquals(client, Arrays.asList("name", "name3"));
-            assertMapsAndSaveGamesReceived(client3);
-            assertConnectClientsEquals(client3, Arrays.asList("name", "name3"));
+        // read list of connected clients.
+        assertConnectClientsEquals(client, Arrays.asList("name", "name3"));
+        assertMapsAndSaveGamesReceived(client3);
+        assertConnectClientsEquals(client3, Arrays.asList("name", "name3"));
 
-            // Test 4 : disconnect the client from test 1.
-            client.disconnect();
-            Thread.sleep(50);
-            assertEquals(1, GameServerInspector.openConnections(server));
+        // Test 4 : disconnect the client from test 1.
+        client.disconnect();
+        Thread.sleep(50);
+        assertEquals(1, GameServerInspector.openConnections(server));
 
-            // The remaining client is told who is still connected.
-            server.update();
-            assertConnectClientsEquals(client3, Arrays.asList("name3"));
-        } catch (Exception e) {
-            fail();
-        }
+        // The remaining client is told who is still connected.
+        server.update();
+        assertConnectClientsEquals(client3, Arrays.asList("name3"));
     }
 
     /**
-     * Tests that a world sent over the network arrives as an equal but
-     * independent copy, so the server does not need to copy it defensively.
-     * @throws Exception if the test fails.
+     * Tests that the client gets its own copy of the server's world, with the local player.
      */
-    public void testSetWorldCommandDeliversIndependentCopy() throws Exception {
-        ClientSession client = new ClientSession();
-        LogOnResponse response = client.connect(getIpAddress(), getPort(), "name", "password");
+    public void testSetWorldCommandDeliversIndependentCopy() {
+        ClientSession client = new ClientSession("name");
+        RecordingListener listener = listen(client);
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), "password");
         assertTrue(response.success());
         assertMapsAndSaveGamesReceived(client);
         assertConnectClientsEquals(client, Arrays.asList("name"));
@@ -108,9 +111,11 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         assertTrue(message instanceof SetWorldCommandToClient);
         client.processMessage(message);
 
-        World clientWorld = client.getWorld();
+        World clientWorld = client.localWorld();
         assertNotSame(serverWorld, clientWorld);
         assertEquals(serverWorld, clientWorld);
+        assertEquals("name", client.getPlayer().getName());
+        assertEquals(List.of("world"), listener.events);
 
         // Changing the client's world must not change the server's world.
         int serverPlayers = serverWorld.getPlayers().size();
@@ -120,32 +125,33 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     }
 
     /**
-     * Tests that a client whose pre-committed move the server rejects asks for the server's world
-     * once, and replaces its own world with it as a resync of the same game.
-     * @throws Exception if the test fails.
+     * Tests that a move the server rejects makes the client ask once for the server's world,
+     * which then replaces the client's world in place.
      */
     public void testRejectedPrecommittedMoveResynchronizesWorld() throws Exception {
-        WorldCountingClient client = new WorldCountingClient();
-        LogOnResponse response = client.connect(getIpAddress(), getPort(), "name", "password");
+        ClientSession client = new ClientSession("name");
+        RecordingListener listener = listen(client);
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), "password");
         assertTrue(response.success());
         assertMapsAndSaveGamesReceived(client);
         assertConnectClientsEquals(client, Arrays.asList("name"));
 
         server.newGame(new ClasspathScenarioSource().names().getFirst());
-        updateUntil(client, () -> client.worlds == 1);
+        updateUntil(client, () -> listener.events.contains("world"));
+        UnmodifiableWorld view = client.getWorld();
 
         // Applicable locally, but the server refuses moves only it may make.
-        World first = client.getWorld();
+        World first = client.localWorld();
         int players = first.getPlayers().size();
-        client.process(new AddPlayerMove(new Player(players, "Intruder")));
+        client.applyMove(new AddPlayerMove(new Player(players, "Intruder")));
         assertEquals(players + 1, first.getPlayers().size());
 
-        updateUntil(client, () -> client.resyncs == 1);
-        World resynchronized = client.getWorld();
-        assertNotSame(first, resynchronized);
-        assertEquals(players, resynchronized.getPlayers().size());
-        assertEquals(1, client.rejections.size());
-        assertTrue(client.rejections.get(0), client.rejections.get(0).contains("AddPlayerMove"));
+        updateUntil(client, () -> listener.events.contains("resync"));
+        assertNotSame(first, client.localWorld());
+        assertSame("A resync keeps the world object.", view, client.getWorld());
+        assertEquals(players, client.getWorld().getPlayers().size());
+        assertEquals(1, listener.rejections.size());
+        assertTrue(listener.rejections.getFirst(), listener.rejections.getFirst().contains("AddPlayerMove"));
 
         // The client asked only once, so no further world arrives.
         for (int i = 0; i < 20; i++) {
@@ -153,17 +159,130 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
             client.update();
             Thread.sleep(10);
         }
-        assertEquals(1, client.resyncs);
-        assertEquals("A resync is not a new world.", 1, client.worlds);
+        assertEquals(List.of("world", "resync"), listener.events);
     }
 
     /**
-     * Updates the server and the client until a condition holds.
-     *
-     * @param client the client to update
-     * @param condition the condition to wait for
-     * @throws InterruptedException if interrupted while waiting
+     * Tests that a new game installs another world object, while the server's world of the same
+     * game replaces the current one in place.
      */
+    public void testNewGameReplacesWorldObjectAndResyncKeepsIt() {
+        World world = MapFixtureFactory2.getCopy();
+        String name = world.getPlayer(0).getName();
+        ClientSession client = new ClientSession(name);
+        RecordingListener listener = listen(client);
+
+        client.processMessage(new SetWorldCommandToClient(world));
+        UnmodifiableWorld view = client.getWorld();
+        client.processMessage(new ResyncWorldCommandToClient(MapFixtureFactory2.getCopy()));
+        assertSame(view, client.getWorld());
+        client.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy()));
+
+        assertNotSame(view, client.getWorld());
+        assertEquals(List.of("world", "resync", "world"), listener.events);
+        assertEquals(name, client.getPlayer().getName());
+    }
+
+    /**
+     * Tests that a resynchronized world that does not fit the current one counts as a new game.
+     */
+    public void testResyncOfAnotherGameRebuilds() {
+        World world = MapFixtureFactory2.getCopy();
+        Player player = world.getPlayer(0);
+        ClientSession client = new ClientSession(player.getName());
+        RecordingListener listener = listen(client);
+        client.processMessage(new SetWorldCommandToClient(world));
+        UnmodifiableWorld view = client.getWorld();
+
+        World other = new World.Builder().setMapSize(new IntPoint2D(5, 5)).setRules(world.getRules())
+                .setTerrainTypes(new TreeSet<>(world.getTerrains())).build();
+        new AddPlayerMove(player).apply(other);
+        client.processMessage(new ResyncWorldCommandToClient(other));
+
+        assertNotSame(view, client.getWorld());
+        assertEquals(List.of("world", "world"), listener.events);
+    }
+
+    /**
+     * Tests that a world without the local player is refused.
+     */
+    public void testWorldWithoutLocalPlayerIsRefused() {
+        ClientSession client = new ClientSession("nobody");
+        RecordingListener listener = listen(client);
+
+        TestUtils.assertThrows(IllegalStateException.class,
+                () -> client.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy())));
+
+        assertNull(client.getWorld());
+        assertEquals(List.of(), listener.events);
+    }
+
+    /**
+     * Tests that a session needs a player name.
+     */
+    public void testRejectsMissingPlayerName() {
+        TestUtils.assertThrows(NullPointerException.class, () -> new ClientSession(null));
+    }
+
+    /**
+     * Tests that messages from the server go to the listeners.
+     */
+    public void testShowsMessages() {
+        ClientSession client = new ClientSession("name");
+        RecordingListener listener = listen(client);
+
+        client.processMessage(new ShowMessageCommandToClient("Not built"));
+
+        assertEquals(List.of("Not built"), listener.messages);
+    }
+
+    /**
+     * Tests which worlds can replace the current one in place.
+     */
+    public void testCanReplaceInPlace() {
+        World world = MapFixtureFactory2.getCopy();
+        Player player = world.getPlayer(0);
+        IntPoint2D size = world.getMapSize();
+        IntPoint2D otherSize = new IntPoint2D(size.x() + 1, size.y());
+        Player renamed = new Player(player.getId(), player.getName() + "2");
+
+        assertTrue(ClientSession.canReplaceInPlace(world, player, MapFixtureFactory2.getCopy()));
+        assertFalse(ClientSession.canReplaceInPlace(null, player, world));
+        assertFalse(ClientSession.canReplaceInPlace(world, null, world));
+        assertFalse(ClientSession.canReplaceInPlace(world, player, world(otherSize, List.of(player))));
+        assertFalse(ClientSession.canReplaceInPlace(world, player, world(size, List.of())));
+        assertFalse(ClientSession.canReplaceInPlace(world, player, world(size, List.of(renamed))));
+        assertTrue(ClientSession.canReplaceInPlace(world, player, world(size, List.of(player))));
+    }
+
+    /**
+     * Creates a world that only answers its map size and players.
+     *
+     * @param mapSize the map size
+     * @param players the players
+     * @return the world
+     */
+    private static UnmodifiableWorld world(IntPoint2D mapSize, Collection<Player> players) {
+        return (UnmodifiableWorld) Proxy.newProxyInstance(UnmodifiableWorld.class.getClassLoader(),
+                new Class<?>[]{UnmodifiableWorld.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "getMapSize" -> mapSize;
+                    case "getPlayers" -> players;
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+    }
+
+    /**
+     * Subscribes a recording listener that is called on the calling thread.
+     *
+     * @param client the session
+     * @return the listener
+     */
+    private static RecordingListener listen(ClientSession client) {
+        RecordingListener listener = new RecordingListener();
+        client.subscribe(listener, DirectExecutor.INSTANCE);
+        return listener;
+    }
+
     private void updateUntil(ClientSession client, BooleanSupplier condition) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 5_000;
         while (!condition.getAsBoolean()) {
@@ -176,50 +295,6 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         }
     }
 
-    /**
-     * Tests that a message command from the server is shown to the player.
-     */
-    public void testShowsMessages() {
-        List<String> shown = new ArrayList<>();
-        ClientSession client = new ClientSession() {
-            @Override
-            protected void showMessage(String message) {
-                shown.add(message);
-            }
-        };
-
-        client.processMessage(new ShowMessageCommandToClient("Not built"));
-
-        assertEquals(List.of("Not built"), shown);
-    }
-
-    /** Counts the new and the resynchronized worlds the client installs, and records rejections. */
-    private static final class WorldCountingClient extends ClientSession {
-        private int worlds;
-        private int resyncs;
-        private final List<String> rejections = new ArrayList<>();
-
-        @Override
-        protected void moveRejected(String reason) {
-            rejections.add(reason);
-        }
-
-        @Override
-        protected void newWorld(World world) {
-            worlds++;
-        }
-
-        @Override
-        protected void worldResynchronized(World world) {
-            resyncs++;
-        }
-    }
-
-    /**
-     * Asserts connect clients equals.
-     * @param client the client to use in the test.
-     * @param expectedPlayerNames the expected player names to use in the test.
-     */
     private void assertConnectClientsEquals(ClientSession client, List<String> expectedPlayerNames) {
         MessageToClient message = client.read();
         client.processMessage(message);
@@ -227,10 +302,6 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         assertEquals(expectedPlayerNames, client.getConnectedPlayerNames());
     }
 
-    /**
-     * Asserts that the client received the scenario and saved-game lists.
-     * @param client the client to use in the test.
-     */
     private void assertMapsAndSaveGamesReceived(ClientSession client) {
         // The server sends both lists in one command.
         MessageToClient message = client.read();
@@ -239,5 +310,30 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
 
         assertEquals(new ClasspathScenarioSource().names(), client.getScenarioNames());
         assertNotNull(client.getSavedGameNames());
+    }
+
+    /**
+     * Records what the session tells it: "world" for a new world and "resync" for a world
+     * replaced in place, the rejections, and the messages.
+     */
+    private static final class RecordingListener implements SessionListener {
+        private final List<String> events = new ArrayList<>();
+        private final List<String> rejections = new ArrayList<>();
+        private final List<String> messages = new ArrayList<>();
+
+        @Override
+        public void worldInstalled(UnmodifiableWorld world, Player player, boolean resynchronized) {
+            events.add(resynchronized ? "resync" : "world");
+        }
+
+        @Override
+        public void moveRejected(String reason) {
+            rejections.add(reason);
+        }
+
+        @Override
+        public void serverMessage(String message) {
+            messages.add(message);
+        }
     }
 }

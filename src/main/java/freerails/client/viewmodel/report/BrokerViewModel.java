@@ -1,0 +1,244 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.client.viewmodel.report;
+
+import freerails.client.concurrent.UiExecutor;
+import freerails.client.service.game.GameActions;
+import freerails.client.service.game.GameQueries;
+import freerails.client.service.game.GameQueries.BrokerSnapshot;
+import freerails.client.viewmodel.UiResults;
+import freerails.model.economy.EconomyConstants;
+import freerails.model.player.Player;
+import freerails.move.MoveStatus;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+/**
+ * The broker: the railroads' reports, the player's cash and bonds, and trading shares and bonds.
+ * Confined to the user interface thread.
+ */
+public final class BrokerViewModel {
+
+    private final GameActions actions;
+    private final GameQueries queries;
+    private final UiExecutor ui;
+    private final Consumer<String> errors;
+    private final ReadOnlyStringWrapper html = new ReadOnlyStringWrapper(this, "html", "");
+    private final ReadOnlyStringWrapper summary = new ReadOnlyStringWrapper(this, "summary", "");
+    private final ObservableList<Player> players = FXCollections.observableArrayList();
+    private final ObjectProperty<Player> target = new SimpleObjectProperty<>(this, "target");
+    private final ReadOnlyBooleanWrapper canBuy = new ReadOnlyBooleanWrapper(this, "canBuy");
+    private final ReadOnlyBooleanWrapper canSell = new ReadOnlyBooleanWrapper(this, "canSell");
+    private final ReadOnlyBooleanWrapper canIssueBond = new ReadOnlyBooleanWrapper(this, "canIssueBond");
+    private final ReadOnlyBooleanWrapper canRepayBond = new ReadOnlyBooleanWrapper(this, "canRepayBond");
+
+    /**
+     * Creates the view model.
+     *
+     * @param actions trades
+     * @param queries reads the broker's figures
+     * @param ui the user interface thread
+     * @param errors shows an error to the player
+     */
+    public BrokerViewModel(GameActions actions, GameQueries queries, UiExecutor ui, Consumer<String> errors) {
+        this.actions = Objects.requireNonNull(actions, "actions");
+        this.queries = Objects.requireNonNull(queries, "queries");
+        this.ui = Objects.requireNonNull(ui, "ui");
+        this.errors = Objects.requireNonNull(errors, "errors");
+        target.addListener((observable, oldValue, newValue) -> refresh());
+    }
+
+    /**
+     * Returns the broker reports of all railroads as HTML.
+     *
+     * @return the property
+     */
+    public ReadOnlyStringProperty htmlProperty() {
+        return html.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the player's cash and bonds, and the target railroad's share price and the shares
+     * the player holds.
+     *
+     * @return the property
+     */
+    public ReadOnlyStringProperty summaryProperty() {
+        return summary.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the railroads.
+     *
+     * @return the players
+     */
+    public ObservableList<Player> players() {
+        return players;
+    }
+
+    /**
+     * Returns the railroad whose shares are traded.
+     *
+     * @return the property
+     */
+    public ObjectProperty<Player> targetProperty() {
+        return target;
+    }
+
+    /**
+     * Returns whether the player may buy a bundle of the target's shares.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty canBuyProperty() {
+        return canBuy.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the player may sell a bundle of the target's shares.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty canSellProperty() {
+        return canSell.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the player may issue a bond.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty canIssueBondProperty() {
+        return canIssueBond.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the player may repay a bond.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty canRepayBondProperty() {
+        return canRepayBond.getReadOnlyProperty();
+    }
+
+    /**
+     * Reads the broker's figures again.
+     *
+     * @return completes on the user interface thread once the figures are shown
+     */
+    public CompletableFuture<Void> refresh() {
+        Player selected = target.get();
+        CompletableFuture<BrokerSnapshot> snapshot = UiResults.onUi(
+                queries.brokerSnapshot(selected == null ? null : selected.getId()), ui);
+        return snapshot.handle((result, error) -> {
+            if (error != null) {
+                errors.accept(UiResults.message(error));
+            } else {
+                show(result);
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Shows the broker's figures.
+     *
+     * @param snapshot the figures
+     */
+    private void show(BrokerSnapshot snapshot) {
+        if (!players.equals(snapshot.players())) {
+            players.setAll(snapshot.players());
+        }
+        if (target.get() == null && !players.isEmpty()) {
+            // The listener reads the figures again, with those of the target.
+            target.set(players.getFirst());
+            return;
+        }
+        html.set(BrokerReportTemplate.html(snapshot.players(), snapshot.reports()));
+        String text = "Cash: " + snapshot.cash() + "\nOutstanding bonds: " + snapshot.bonds();
+        if (snapshot.target().isPresent()) {
+            BrokerSnapshot.Target shares = snapshot.target().get();
+            text += "\n" + shares.player().getName() + " share price: " + shares.pricePerShare()
+                    + "\nShares held: " + shares.sharesHeld();
+        }
+        summary.set(text);
+        canIssueBond.set(snapshot.canIssueBond());
+        canRepayBond.set(snapshot.canRepayBond());
+        canBuy.set(snapshot.target().map(BrokerSnapshot.Target::canBuy).orElse(false));
+        canSell.set(snapshot.target().map(BrokerSnapshot.Target::canSell).orElse(false));
+    }
+
+    /** Buys a bundle of the target's shares. */
+    public void buy() {
+        trade(EconomyConstants.STOCK_BUNDLE_SIZE);
+    }
+
+    /** Sells a bundle of the target's shares. */
+    public void sell() {
+        trade(-EconomyConstants.STOCK_BUNDLE_SIZE);
+    }
+
+    /**
+     * Trades the target's shares.
+     *
+     * @param quantity positive to buy, negative to sell
+     */
+    private void trade(int quantity) {
+        Player selected = target.get();
+        if (selected == null) {
+            errors.accept("Select a railroad before trading shares.");
+            return;
+        }
+        report(actions.tradeShares(selected.getId(), quantity));
+    }
+
+    /** Issues a bond. */
+    public void issueBond() {
+        report(actions.issueBond());
+    }
+
+    /** Repays a bond. */
+    public void repayBond() {
+        report(actions.repayBond());
+    }
+
+    /**
+     * Shows the failure of a trade and reads the figures again.
+     *
+     * @param result the result
+     */
+    private void report(CompletableFuture<MoveStatus> result) {
+        UiResults.handle(result, ui, status -> {
+            if (!status.isSuccess()) {
+                errors.accept(status.getMessage());
+            }
+            refresh();
+        }, errors);
+    }
+}

@@ -25,7 +25,7 @@ package freerails.client.service.construction;
  * number pad: each number pad move builds track from the old to the new tile.
  * Control and the arrow keys only move the cursor, in every mode. Upgrading and
  * removing track are done by dragging the mouse only, so that track is never
- * upgraded or removed by accident. {@link CursorController} carries out keyboard
+ * upgraded or removed by accident. The map viewmodel carries out keyboard
  * cursor moves; the client's key bindings decide which keys may build track.
  */
 public enum BuildMode {
@@ -39,5 +39,14 @@ public enum BuildMode {
     /** Inspect mode: the cursor moves without building, upgrading, or removing anything. */
     INSPECT,
     /** Clicking places a station of the selected type. */
-    BUILD_STATION
+    BUILD_STATION;
+
+    /**
+     * Returns whether dragging the mouse in this mode plans track that is shown before it is built.
+     *
+     * @return whether the mode has a track preview
+     */
+    public boolean hasTrackPreview() {
+        return this == BUILD_TRACK || this == UPGRADE_TRACK || this == REMOVE_TRACK;
+    }
 }

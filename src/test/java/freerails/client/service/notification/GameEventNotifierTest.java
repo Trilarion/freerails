@@ -19,8 +19,10 @@
 package freerails.client.service.notification;
 
 import freerails.client.service.audio.Sound;
+import freerails.client.service.audio.SoundService;
+import freerails.util.concurrent.DirectExecutor;
 import freerails.client.service.construction.BuildSettings;
-import freerails.client.session.GameSessionImpl;
+import freerails.client.session.GameSession;
 import freerails.client.session.MoveExecutor;
 import freerails.client.session.SimpleMoveExecutor;
 import freerails.client.session.TestGameSessions;
@@ -59,7 +61,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Tests the messages and sounds generated for cargo deliveries and trains leaving stations.
+ * Tests the events published for cargo deliveries and trains leaving stations, and the messages
+ * and sounds they cause.
  * <p>
  * The world has track from (10, 10) to (30, 10), stations 0, 1 and 2 at x = 10, 20 and 28, and
  * train 0 with two wagons for cargo 0 that starts at station 0 and is scheduled to station 2.
@@ -71,9 +74,10 @@ public class GameEventNotifierTest extends TestCase {
 
     private World world;
     private Player player;
-    private GameSessionImpl gameSession;
+    private GameSession gameSession;
     private GameEventNotifier generator;
     private final List<Sound> sounds = new ArrayList<>();
+    private final List<GameEvent> events = new ArrayList<>();
     private final GameMessages messages = new GameMessages();
 
     /**
@@ -110,7 +114,19 @@ public class GameEventNotifierTest extends TestCase {
         assertTrue(addTrain.applicable(world).isSuccess());
         addTrain.apply(world);
 
-        generator = new GameEventNotifier(gameSession, messages, (sound, loops) -> sounds.add(sound));
+        generator = new GameEventNotifier(gameSession);
+        generator.subscribe(events::add, DirectExecutor.INSTANCE);
+        generator.subscribe(messages::show, DirectExecutor.INSTANCE);
+        generator.subscribe(new SoundEffects(new SoundService() {
+            @Override
+            public void play(Sound sound, int loops) {
+                sounds.add(sound);
+            }
+
+            @Override
+            public void setEnabled(boolean enabled) {
+            }
+        }), DirectExecutor.INSTANCE);
     }
 
     /**
@@ -120,6 +136,7 @@ public class GameEventNotifierTest extends TestCase {
         TrainMotion motion = moveTrain();
         assertTrue(motion.isMovement());
         assertEquals(List.of(Sound.WHISTLE), sounds);
+        assertEquals(List.of(new GameEvent.TrainDepartedEvent(0)), events);
 
         motion = moveTrain();
         assertTrue(motion.isMovement());
@@ -189,6 +206,9 @@ public class GameEventNotifierTest extends TestCase {
         assertEquals("Revenue " + MoneyFormatter.format(new Money(300)), lines[2]);
         assertEquals(3, lines.length);
         assertEquals(List.of(Sound.CASH), sounds);
+        GameEvent.DeliveryEvent event = (GameEvent.DeliveryEvent) events.getFirst();
+        assertEquals(new Money(300), event.revenue());
+        assertEquals(List.of(message), event.messages());
     }
 
     /**

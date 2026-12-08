@@ -18,121 +18,59 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.util.concurrent.Listeners;
-import freerails.util.concurrent.Subscription;
-
-import java.util.concurrent.Executor;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 
 /**
- * The display options of the game window: what the map shows and whether sounds play.
- * Listeners are told whenever an option changes. The values may be read from any thread.
+ * What the map shows and whether sounds play. The menu binds its toggles to these properties in
+ * both directions. Confined to the user interface thread.
  */
 public final class DisplayOptions {
 
     /** Whether sounds play when a game starts. */
     public static final boolean DEFAULT_PLAY_SOUNDS = false;
 
-    private final Listeners<Runnable> listeners = new Listeners<>();
-    private volatile boolean showStationNames = true;
-    private volatile boolean showCargoAtStations = true;
-    private volatile boolean showStationBorders = true;
-    private volatile boolean playSounds = DEFAULT_PLAY_SOUNDS;
+    private final BooleanProperty showStationNames = new SimpleBooleanProperty(this, "showStationNames", true);
+    private final BooleanProperty showCargoAtStations = new SimpleBooleanProperty(this, "showCargoAtStations", true);
+    private final BooleanProperty showStationBorders = new SimpleBooleanProperty(this, "showStationBorders", true);
+    private final BooleanProperty playSounds = new SimpleBooleanProperty(this, "playSounds", DEFAULT_PLAY_SOUNDS);
 
-    /** Creates the default display options: everything shown, sounds as {@link #DEFAULT_PLAY_SOUNDS}. */
+    /** Creates the options with their defaults. */
     public DisplayOptions() {}
 
     /**
-     * Returns whether station names are shown.
+     * Returns whether the map shows the stations' names.
      *
-     * @return whether station names are shown
+     * @return the property
      */
-    public boolean showStationNames() {
+    public BooleanProperty showStationNamesProperty() {
         return showStationNames;
     }
 
     /**
-     * Sets whether station names are shown.
+     * Returns whether the map shows the cargo waiting at stations.
      *
-     * @param show whether station names are shown
+     * @return the property
      */
-    public void setShowStationNames(boolean show) {
-        if (show != showStationNames) {
-            showStationNames = show;
-            listeners.fire(Runnable::run);
-        }
-    }
-
-    /**
-     * Returns whether the cargo waiting at the player's stations is shown.
-     *
-     * @return whether cargo at stations is shown
-     */
-    public boolean showCargoAtStations() {
+    public BooleanProperty showCargoAtStationsProperty() {
         return showCargoAtStations;
     }
 
     /**
-     * Sets whether the cargo waiting at the player's stations is shown.
+     * Returns whether the map shows the area stations serve.
      *
-     * @param show whether cargo at stations is shown
+     * @return the property
      */
-    public void setShowCargoAtStations(boolean show) {
-        if (show != showCargoAtStations) {
-            showCargoAtStations = show;
-            listeners.fire(Runnable::run);
-        }
-    }
-
-    /**
-     * Returns whether the station influence borders are shown.
-     *
-     * @return whether station borders are shown
-     */
-    public boolean showStationBorders() {
+    public BooleanProperty showStationBordersProperty() {
         return showStationBorders;
-    }
-
-    /**
-     * Sets whether the station influence borders are shown.
-     *
-     * @param show whether station borders are shown
-     */
-    public void setShowStationBorders(boolean show) {
-        if (show != showStationBorders) {
-            showStationBorders = show;
-            listeners.fire(Runnable::run);
-        }
     }
 
     /**
      * Returns whether sounds play.
      *
-     * @return whether sounds play
+     * @return the property
      */
-    public boolean playSounds() {
+    public BooleanProperty playSoundsProperty() {
         return playSounds;
-    }
-
-    /**
-     * Sets whether sounds play.
-     *
-     * @param play whether sounds play
-     */
-    public void setPlaySounds(boolean play) {
-        if (play != playSounds) {
-            playSounds = play;
-            listeners.fire(Runnable::run);
-        }
-    }
-
-    /**
-     * Subscribes a listener that is called whenever an option changes.
-     *
-     * @param listener the listener
-     * @param executor the executor on which the listener is called
-     * @return the subscription
-     */
-    public Subscription subscribe(Runnable listener, Executor executor) {
-        return listeners.subscribe(listener, executor);
     }
 }

@@ -47,6 +47,7 @@ public class TrackBuildingTest extends TestCase {
     private TrackPathFinder pathFinder;
     private StationBuilder stationBuilder;
     private BuildTrackStrategy bts;
+    private BuildSettings settings;
 
     /**
      * Initializes the fixture before each test.
@@ -57,7 +58,7 @@ public class TrackBuildingTest extends TestCase {
         super.setUp();
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        BuildSettings settings = BuildSettings.forWorld(world);
+        settings = BuildSettings.forWorld(world);
         producer = new TrackBuilder(moveExecutor, settings);
         Player player = world.getPlayer(0);
         pathFinder = new TrackPathFinder(world, player);
@@ -134,15 +135,15 @@ public class TrackBuildingTest extends TestCase {
     public void testUpgradeSkipsOtherPlayersTrack() {
         IntPoint2D own = new IntPoint2D(5, 5);
         IntPoint2D others = new IntPoint2D(6, 5);
-        producer.setTrackBuilderMode(BuildMode.BUILD_TRACK);
+        settings.setMode(BuildMode.BUILD_TRACK);
         MoveStatus status = producer.buildTrack(own, TileTransition.EAST);
         assertTrue(status.getMessage(), status.isSuccess());
         TrackPiece othersPiece = world.getTile(others).trackPiece();
         world.setTile(others, new TerrainTile(world.getTile(others).terrainTypeId(),
                 new TrackPiece(othersPiece.trackConfiguration(), othersPiece.trackType(), 999)));
 
-        producer.setBuildTrackStrategy(BuildTrackStrategy.getSingleRuleInstance(1, world));
-        producer.setTrackBuilderMode(BuildMode.UPGRADE_TRACK);
+        settings.setTrackStrategy(BuildTrackStrategy.getSingleRuleInstance(1, world));
+        settings.setMode(BuildMode.UPGRADE_TRACK);
         status = producer.buildTrack(own, TileTransition.EAST);
 
         assertTrue(status.getMessage(), status.isSuccess());
@@ -183,7 +184,7 @@ public class TrackBuildingTest extends TestCase {
 
         int trackTypeID = stationBuilder.getTrackTypeID("double track");
         bts = BuildTrackStrategy.getSingleRuleInstance(trackTypeID, world);
-        producer.setBuildTrackStrategy(bts);
+        settings.setTrackStrategy(bts);
         IntPoint2D a = new IntPoint2D(5, 5);
         IntPoint2D b = new IntPoint2D(6, 5);
         IntPoint2D c = new IntPoint2D(7, 6);

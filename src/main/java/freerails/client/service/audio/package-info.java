@@ -17,7 +17,7 @@
  */
 
 /**
- * Loads and plays the client's sounds.
+ * The sound service and the client's sounds, played from clips.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

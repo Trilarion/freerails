@@ -17,8 +17,9 @@
  */
 
 /**
- * Operations of the client on the game that the views start: construction,
- * notifications, sound, and host operations.
+ * Operations of the client on the game that the view models start: construction, game
+ * actions and queries, notifications, sound, and host operations. They run on the game executor
+ * and return futures.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

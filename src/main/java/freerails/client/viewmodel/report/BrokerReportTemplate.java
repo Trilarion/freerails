@@ -24,6 +24,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.util.text.Templates;
 
 import java.text.DecimalFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -45,9 +46,31 @@ public final class BrokerReportTemplate {
      * @throws IllegalStateException if the template cannot be read or a token has no value
      */
     public static String html(UnmodifiableWorld world) {
+        List<Player> players = List.copyOf(world.getPlayers());
+        List<BrokerReport> reports = new ArrayList<>();
+        for (Player player : players) {
+            reports.add(BrokerReport.create(world, player));
+        }
+        return html(players, reports);
+    }
+
+    /**
+     * Renders the broker reports of all railroads as one HTML document.
+     *
+     * @param players the players, in the order of the world's player indices
+     * @param reports the broker report of each player, in the same order
+     * @return the broker reports, one after the other
+     * @throws IllegalArgumentException if there is not one report per player
+     * @throws IllegalStateException if the template cannot be read or a token has no value
+     */
+    public static String html(List<Player> players, List<BrokerReport> reports) {
+        if (players.size() != reports.size()) {
+            throw new IllegalArgumentException("Expected one broker report per player.");
+        }
         StringBuilder html = new StringBuilder("<html>");
-        for (Player player : world.getPlayers()) {
-            html.append(html(world, player));
+        for (int index = 0; index < players.size(); index++) {
+            html.append(Templates.fillResource(BrokerReportTemplate.class, TEMPLATE,
+                    values(players, index, reports.get(index))));
         }
         return html.append("</html>").toString();
     }
@@ -72,9 +95,21 @@ public final class BrokerReportTemplate {
      * @return the values by token name
      */
     static Map<String, String> values(UnmodifiableWorld world, Player player) {
+        return values(List.copyOf(world.getPlayers()), world.getPlayerIndex(player.getId()),
+                BrokerReport.create(world, player));
+    }
+
+    /**
+     * Returns the template values of a railroad's broker report.
+     *
+     * @param players the players, in the order of the world's player indices
+     * @param playerIndex the index of the player whose railroad is shown
+     * @param report the player's broker report
+     * @return the values by token name
+     */
+    static Map<String, String> values(List<Player> players, int playerIndex, BrokerReport report) {
         DecimalFormat count = new DecimalFormat("#,###");
-        BrokerReport report = BrokerReport.create(world, player);
-        int playerIndex = world.getPlayerIndex(player.getId());
+        Player player = players.get(playerIndex);
 
         StringBuilder otherRRsStakes = new StringBuilder();
         List<Integer> stockInThisRRs = report.stockHeldInThisRailroad();
@@ -83,7 +118,7 @@ public final class BrokerReportTemplate {
                 otherRRsStakes.append("<tr> ");
                 otherRRsStakes.append("<td> </td>");
                 otherRRsStakes.append("<td> </td>");
-                otherRRsStakes.append("<td>").append(world.getPlayer(i).getName()).append("</td>");
+                otherRRsStakes.append("<td>").append(players.get(i).getName()).append("</td>");
                 otherRRsStakes.append("<td>").append(count.format(stockInThisRRs.get(i))).append("</td>");
                 otherRRsStakes.append("</tr>");
             }

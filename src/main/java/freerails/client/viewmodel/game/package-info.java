@@ -17,7 +17,9 @@
  */
 
 /**
- * The state of the game window that is not part of the game: the display options.
+ * The view models of a running game: the game view model, which runs a game, the screen of
+ * each new game with its side panel, status bar, train orders, and dialogs, and the display
+ * options.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

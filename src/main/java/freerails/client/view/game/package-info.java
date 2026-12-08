@@ -17,8 +17,7 @@
  */
 
 /**
- * The game window and the client that runs a game: the menus, status bar, and
- * shortcuts of the window, and the regular game updates.
+ * The game window: its menus, side panel, build panel, status bar, and shortcuts.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

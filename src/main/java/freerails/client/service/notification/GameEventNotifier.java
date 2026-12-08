@@ -18,69 +18,80 @@
 
 package freerails.client.service.notification;
 
-import freerails.client.service.audio.Sound;
 import freerails.client.session.GameSession;
-import freerails.util.IdentifiableUtils;
+import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.DeliverySummary;
+import freerails.model.economy.transaction.Transaction;
 import freerails.model.player.Player;
-import freerails.model.simulation.Speed;
+import freerails.model.train.motion.TrainMotion;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.client.service.audio.SoundService;
-import freerails.client.viewmodel.format.MoneyFormatter;
-import freerails.move.train.AddTrainMotionMove;
-import freerails.move.finance.AddTransactionMove;
-import freerails.move.game.ChangeGameSpeedMove;
 import freerails.move.ContainerMove;
 import freerails.move.Move;
 import freerails.move.MoveReceiver;
+import freerails.move.finance.AddTransactionMove;
+import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.train.AddTrainMotionMove;
+import freerails.util.IdentifiableUtils;
+import freerails.util.concurrent.Listeners;
+import freerails.util.concurrent.Subscription;
 
-import java.util.*;
-import java.util.function.ObjIntConsumer;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
- * Inspects incoming moves and generates a user message if appropriate. It is also used to trigger sounds.
+ * Publishes the {@link GameEvent}s of the game. It inspects the complete moves applied to the
+ * client's world, so that all deliveries made at one stop produce one event, and passes on
+ * events that others report with {@link #publish(GameEvent)}, such as built track or messages
+ * from the server.
  * <p>
- * It receives complete moves, after they have been applied to the client's world, so that all
- * deliveries made at one stop produce a single message.
+ * Moves are processed on the thread that applies them, holding the session's update lock.
  */
-public class GameEventNotifier implements MoveReceiver {
-
-    /**
-     * Revenue for each extra loop of the cash register sound.
-     */
-    private static final long REVENUE_PER_CASH_SOUND_LOOP = 4000;
+public final class GameEventNotifier implements MoveReceiver {
 
     private final GameSession gameSession;
-    private final GameMessages messages;
-    private final ObjIntConsumer<Sound> soundPlayer;
+    private final Listeners<Consumer<GameEvent>> listeners = new Listeners<>();
 
     /**
-     * Creates a user message generator instance that plays sounds with the {@link SoundService}.
+     * Creates a notifier for the games of a session.
      *
-     * @param gameSession the client model that provides current game state
-     * @param messages receives the messages to the player
+     * @param gameSession the session whose moves are inspected
      */
-    public GameEventNotifier(GameSession gameSession, GameMessages messages) {
-        this(gameSession, messages, SoundService.getInstance()::play);
+    public GameEventNotifier(GameSession gameSession) {
+        this.gameSession = Objects.requireNonNull(gameSession, "gameSession");
     }
 
     /**
-     * Creates a user message generator instance with the supplied sound player.
+     * Subscribes a listener to the events.
      *
-     * @param gameSession the client model that provides current game state
-     * @param messages receives the messages to the player
-     * @param soundPlayer plays the named sound with the given number of extra loops
+     * @param listener the listener
+     * @param executor the executor on which the listener is called
+     * @return the subscription
      */
-    GameEventNotifier(GameSession gameSession, GameMessages messages, ObjIntConsumer<Sound> soundPlayer) {
-        this.gameSession = Objects.requireNonNull(gameSession);
-        this.messages = Objects.requireNonNull(messages);
-        this.soundPlayer = Objects.requireNonNull(soundPlayer);
+    public Subscription subscribe(Consumer<GameEvent> listener, Executor executor) {
+        return listeners.subscribe(listener, executor);
     }
 
     /**
-     * Reports speed changes, cargo deliveries, and trains leaving stations contained in the move.
+     * Tells the listeners of an event.
+     *
+     * @param event the event
+     */
+    public void publish(GameEvent event) {
+        Objects.requireNonNull(event, "event");
+        listeners.fire(listener -> listener.accept(event));
+    }
+
+    /**
+     * Publishes the speed changes, the player's cargo deliveries, and the player's trains
+     * leaving stations contained in the move.
      *
      * @param move the move that was applied
      */
@@ -90,17 +101,16 @@ public class GameEventNotifier implements MoveReceiver {
 
         for (Move leaf : leaves) {
             if (leaf instanceof ChangeGameSpeedMove) {
-                logSpeed();
+                publish(new GameEvent.SpeedChangedEvent(gameSession.getWorld().getSpeed()));
             }
         }
         reportDeliveries(leaves);
-        playDepartureWhistles(leaves);
+        reportDepartures(leaves);
     }
 
     /**
-     * Shows a message with the cargo the player's trains delivered and the revenue, and plays a
-     * cash register sound to indicate that revenue is coming in. Deliveries made by one train at
-     * one station are combined into one entry.
+     * Publishes the cargo the player's trains delivered and the revenue. Deliveries made by one
+     * train at one station are combined into one message.
      *
      * @param leaves the non-container moves of the applied move
      */
@@ -109,7 +119,7 @@ public class GameEventNotifier implements MoveReceiver {
         List<CargoDeliveryTransaction> deliveries = new ArrayList<>();
         for (Move leaf : leaves) {
             // Moves are broadcast to all clients; other players' income is not reported.
-            if (leaf instanceof AddTransactionMove(Player player1, freerails.model.economy.transaction.Transaction transaction) && player1.equals(player)
+            if (leaf instanceof AddTransactionMove(Player owner, Transaction transaction) && owner.equals(player)
                     && transaction instanceof CargoDeliveryTransaction delivery) {
                 deliveries.add(delivery);
             }
@@ -119,20 +129,13 @@ public class GameEventNotifier implements MoveReceiver {
         }
 
         UnmodifiableWorld world = gameSession.getWorld();
-        List<String> lines = new ArrayList<>();
+        List<String> messages = new ArrayList<>();
         Money revenue = Money.ZERO;
         for (Map.Entry<DeliverySummary.Stop, DeliverySummary> entry : DeliverySummary.byStop(deliveries).entrySet()) {
-            lines.add(deliveryMessage(world, player, entry.getKey(), entry.getValue()));
+            messages.add(deliveryMessage(world, player, entry.getKey(), entry.getValue()));
             revenue = Money.add(revenue, entry.getValue().revenue());
         }
-
-        // Keep the pause message alone on screen, as logSpeed does.
-        if (world.getSpeed() != Speed.PAUSE) {
-            messages.showQuickMessage(String.join("\n", lines));
-        }
-        // The greater the revenue, the more loops of the sample are played.
-        int loops = Math.clamp(revenue.amount() / REVENUE_PER_CASH_SOUND_LOOP, 0, Integer.MAX_VALUE);
-        soundPlayer.accept(Sound.CASH, loops);
+        publish(new GameEvent.DeliveryEvent(messages, revenue));
     }
 
     /**
@@ -163,16 +166,16 @@ public class GameEventNotifier implements MoveReceiver {
     }
 
     /**
-     * Plays a whistle for each of the player's trains that starts moving away from a station.
+     * Publishes each of the player's trains that starts moving away from a station.
      *
      * @param leaves the non-container moves of the applied move
      */
-    private void playDepartureWhistles(List<Move> leaves) {
+    private void reportDepartures(List<Move> leaves) {
         Player player = gameSession.getPlayer();
         Set<Integer> movingTrains = new LinkedHashSet<>();
         for (Move leaf : leaves) {
-            if (leaf instanceof AddTrainMotionMove(Player player1, int trainId, freerails.model.train.motion.TrainMotion activity) && player1.equals(player)
-                    && activity.isMovement()) {
+            if (leaf instanceof AddTrainMotionMove(Player owner, int trainId, TrainMotion activity)
+                    && owner.equals(player) && activity.isMovement()) {
                 movingTrains.add(trainId);
             }
         }
@@ -180,36 +183,8 @@ public class GameEventNotifier implements MoveReceiver {
         UnmodifiableWorld world = gameSession.getWorld();
         for (int trainId : movingTrains) {
             if (world.getTrain(player, trainId).latestMovementLeavesStation()) {
-                soundPlayer.accept(Sound.WHISTLE, 0);
+                publish(new GameEvent.TrainDepartedEvent(trainId));
             }
-        }
-    }
-
-    /**
-     * Performs the log speed operation.
-     */
-    public void logSpeed() {
-        UnmodifiableWorld world = gameSession.getWorld();
-        Speed speed = world.getSpeed();
-
-        if (speed == Speed.PAUSE) {
-            messages.setPermanentMessage("Game is paused.");
-
-            /*
-             * Also hide any other message. It looks silly if it says "Game is
-             * paused." and "Game speed: fast" on screen at the same time!
-             */
-            messages.showQuickMessage("");
-        } else {
-            messages.setPermanentMessage(null);
-
-            String gameSpeedDesc = switch (speed) {
-                case SLOW -> "Slow";
-                case MODERATE -> "Moderate";
-                case FAST -> "Fast";
-                case PAUSE -> throw new IllegalStateException("Paused speed was handled above.");
-            };
-            messages.showQuickMessage("Game speed: " + gameSpeedDesc);
         }
     }
 }

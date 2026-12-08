@@ -18,191 +18,35 @@
 
 package freerails.client.service.audio;
 
-import org.tinylog.Logger;
-import org.tinylog.TaggedLogger;
-
-import javax.sound.sampled.*;
-import java.io.IOException;
-import java.net.URL;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.Map;
-
 /**
- * Is responsible for loading and playing sounds. Samples are read
- * into a byte arrays so that they don't need to be loaded from disk each time
- * they are played.
+ * Plays the sounds of the game. {@link ClipSoundService} plays them with {@code javax.sound};
+ * {@link #SILENT} plays nothing.
  */
-public class SoundService implements LineListener {
+public interface SoundService {
 
-    private static final TaggedLogger logger = Logger.tag("SoundService");
-    private static final SoundService INSTANCE = new SoundService();
-    private final Map<String, AudioSample> samples = new HashMap<>();
-    private final Deque<Clip> voices = new LinkedList<>();
-    private int maxLines;
-    private Mixer mixer;
-    private volatile boolean playingSounds = true;
-
-    /**
-     * Selects an audio mixer capable of playing the manager's sound format.
-     */
-    private SoundService() {
-        AudioFormat format = new AudioFormat(8000.0f, 16, 1, true, false);
-        DataLine.Info lineInfo = new DataLine.Info(Clip.class, format);
-        for (Mixer.Info mo : AudioSystem.getMixerInfo()) {
-            Mixer candidate = AudioSystem.getMixer(mo);
-            int candidateMaxLines = candidate.getMaxLines(lineInfo);
-            if (candidateMaxLines > 0) {
-                mixer = candidate;
-                maxLines = candidateMaxLines;
-                if (maxLines >= 32) {
-                    break;
-                }
-            }
-        }
-    }
-
-    /**
-     * Returns the shared sound manager instance.
-     *
-     * @return singleton sound manager
-     */
-    public static SoundService getInstance() {
-        return INSTANCE;
-    }
-
-    /**
-     * Loads and caches a sound resource for later playback.
-     *
-     * @param s classpath resource path of the sound
-     * @throws IOException if the resource is missing, empty, or cannot be read
-     * @throws UnsupportedAudioFileException if the resource format is unsupported
-     */
-    synchronized void addClip(String s) throws IOException, UnsupportedAudioFileException {
-        if (samples.containsKey(s)) {
-            return;
+    /** A sound service that plays nothing, for tests and computers without sound. */
+    SoundService SILENT = new SoundService() {
+        @Override
+        public void play(Sound sound, int loops) {
         }
 
-        URL url = getClass().getResource(s);
-        if (url == null) {
-            throw new IOException("Sound resource not found: " + s);
+        @Override
+        public void setEnabled(boolean enabled) {
         }
-        try (AudioInputStream audioInputStream = AudioSystem.getAudioInputStream(url)) {
-            AudioFormat format = audioInputStream.getFormat();
-            byte[] audio = audioInputStream.readAllBytes();
-            if (audio.length == 0) {
-                throw new IOException("Sound resource is empty: " + s);
-            }
-            samples.put(s, new AudioSample(format, audio,
-                    new DataLine.Info(Clip.class, format, audio.length)));
-        }
-    }
+    };
 
     /**
-     * Loads the sounds of the game, so that their first playback is not delayed. A sound that
-     * cannot be loaded is logged and skipped; it is tried again when it is played.
-     */
-    public void preloadGameSounds() {
-        for (Sound sound : Sound.values()) {
-            try {
-                addClip(sound.resource());
-            } catch (IOException | UnsupportedAudioFileException e) {
-                logger.warn(e, "Could not load sound " + sound.resource());
-            }
-        }
-    }
-
-    /**
-     * Plays a sound of the game.
+     * Plays a sound, unless sounds are turned off.
      *
      * @param sound the sound
-     * @param loops number of repetitions as interpreted by {@link Clip#loop(int)}
+     * @param loops how often the sound is repeated after it was played once
      */
-    public void play(Sound sound, int loops) {
-        playSound(sound.resource(), loops);
-    }
+    void play(Sound sound, int loops);
 
     /**
-     * Plays a sound, reusing an available audio line when necessary.
+     * Turns the sounds on or off.
      *
-     * @param s classpath resource path of the sound
-     * @param loops number of repetitions as interpreted by {@link Clip#loop(int)}
+     * @param enabled {@code true} to play sounds
      */
-    synchronized void playSound(String s, int loops) {
-        if (!playingSounds) {
-            return;
-        }
-        if (mixer == null || maxLines == 0) {
-            logger.warn("No audio mixer is available; cannot play sound " + s);
-            return;
-        }
-        try {
-            addClip(s);
-            AudioSample sample = samples.get(s);
-            Clip clip;
-            if (voices.size() < maxLines) {
-                clip = (Clip) mixer.getLine(sample.info());
-            } else {
-                clip = voices.removeFirst();
-                clip.stop();
-                clip.flush();
-                clip.close();
-            }
-            try {
-                clip.addLineListener(this);
-                clip.open(sample.format(), sample.audio(), 0, sample.audio().length);
-                voices.addLast(clip);
-                clip.loop(loops);
-            } catch (LineUnavailableException | IllegalArgumentException e) {
-                clip.close();
-                throw e;
-            }
-        } catch (LineUnavailableException | IOException | UnsupportedAudioFileException
-                 | IllegalArgumentException e) {
-            logger.warn(e, "Could not play sound " + s);
-        }
-    }
-
-    /**
-     * Releases a clip after it reports that playback has stopped.
-     *
-     * @param event audio line event
-     */
-    @Override
-    public synchronized void update(LineEvent event) {
-        if (event.getType() == LineEvent.Type.STOP && event.getSource() instanceof Clip clip
-                && voices.remove(clip)) {
-            clip.close();
-        }
-    }
-
-    /**
-     * Indicates whether sound playback is enabled.
-     *
-     * @return {@code true} if sounds may be played
-     */
-    public boolean isPlayingSounds() {
-        return playingSounds;
-    }
-
-    /**
-     * Enables or disables sound playback.
-     *
-     * @param playingSounds {@code true} to enable playback
-     */
-    public void setPlayingSounds(boolean playingSounds) {
-        this.playingSounds = playingSounds;
-    }
-
-    /**
-     * Stores the audio data and properties of a sample.
-     *
-     * @param format format used to decode and play the sample
-     * @param audio encoded audio bytes
-     * @param info audio-line metadata for the sample
-     */
-    private record AudioSample(AudioFormat format, byte[] audio, DataLine.Info info) {
-    }
-
+    void setEnabled(boolean enabled);
 }

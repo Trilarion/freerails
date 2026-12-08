@@ -17,7 +17,7 @@
  */
 
 /**
- * The choices that the launcher offers.
+ * The launcher view model and the choices that the launcher offers.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

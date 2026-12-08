@@ -15,7 +15,7 @@ player experience are defined by the game design document,
 Paths in this guide are relative to the repository root.
 
 - `src/main/java/freerails` — Java application code, organized into packages for the
-  client UI and its controllers, game model, moves, networking, persistence, server, and
+  client UI, game model, moves, networking, persistence, server, and
   shared utilities.
 - `src/main/resources` — game graphics, sounds, interface content, and scenario data.
 - `src/test/java` and `src/test/resources` — automated tests and their supporting data.
@@ -83,34 +83,60 @@ infrastructure:
   nor the client knows these formats: the server sees only `server.storage`, and the
   client has no dependency on `io`.
 - `freerails.client` is the desktop application, split by layer:
-  - `client.view`: the JavaFX views, in `view.launcher` (the launcher wizard),
-    `view.game` (the game window, its shortcuts, and the client that runs a game),
-    `view.map` (the map view and its key bindings), and `view.dialog` (the game dialogs).
-  - `client.viewmodel`: the presentation of model values and the state of the views, in
-    `viewmodel.format` (text formats of money and game dates), `viewmodel.report` (the
-    HTML report templates), `viewmodel.launcher` (the launch options), `viewmodel.game`
-    (the display options), and `viewmodel.map` (the map cursor).
-  - `client.service`: what the views ask of the game, in `service.construction` (planning
-    and building track and stations, and the `BuildSettings` they share),
-    `service.notification` (messages and sounds from applied moves, and the
-    `GameMessages` the map shows), `service.audio` (the sound service and the `Sound`s of
-    the game), and `service.host` (the host operations and game catalog of a local
-    server).
+  - `client.view`: the JavaFX views, which build the controls, bind them to the view
+    models, and pass the input on. `view.launcher` holds the launcher wizard, `view.game`
+    the game window (`GameWindow` with `GameMenus`, `SidePanel`, `BuildPanel`, and the
+    `Shortcuts`), `view.map` the `MapView` and its key bindings, and `view.dialog` one
+    class per game dialog. The root holds `FxUiExecutor`.
+  - `client.viewmodel`: the state and commands of the views as JavaFX bean properties,
+    confined to the JavaFX application thread and without `Platform` calls.
+    `viewmodel.launcher` holds the `LauncherViewModel`; `viewmodel.game` the
+    `GameViewModel`, which runs a game, and the `GameScreen` of each new game with the
+    view models of the build panel, train list, tile texts, status bar, train orders, and
+    dialogs; `viewmodel.map` the `MapViewModel` (the cursor, the map input, the frames,
+    and the map names); `viewmodel.report` the broker and report view models and the
+    HTML templates; `viewmodel.format` the text formats of money and game dates. The root
+    holds `UiResults`, which hands service results to the user interface thread.
+  - `client.service`: what the view models ask of the game, all running on the
+    `GameExecutor` and returning futures. `service.construction` holds the
+    `ConstructionService` (planning and building track and stations) and the
+    `BuildSettings` it shares; `service.game` the `GameActions` (speed, engine shops,
+    industries, trains, schedules, broker, and game files) and `GameQueries` (immutable
+    snapshots of the game); `service.notification` the `GameEvent`s of applied moves, the
+    sounds and messages they cause, and the `GameMessages` the map shows; `service.audio`
+    the `SoundService` and the `Sound`s; and `service.host` the asynchronous
+    `HostServices` and the game catalog of a local server.
   - `client.render`: Java2D drawing of the maps, with the tile-set graphics and tile
     geometry in `render.asset`. The detail map draws everything that is not part of the
     world, such as the cursor, the planned track, and the messages, from one immutable
     `MapOverlay` per frame, so the renderers read no client state of their own.
+    `render.map.MapFrameRenderer` renders whole frames of both maps on its own thread
+    from a `MapFrameRequest` and returns their pixels as a `RenderedFrame`.
   - `client.session`: the connection to the server and the local game: the
-    `ClientSession`, the `GameSession` that the other layers read, the pre-commitment of
-    moves, and the `MoveDispatcher` that hands applied moves to listeners.
+    `ClientSession`, which tells `SessionListener`s about new worlds, rejections,
+    messages, game lists, and a lost connection; the `GameSession` that the services
+    read; the `GameLoop` that updates the session every 25 ms; the pre-commitment of
+    moves; and the `MoveDispatcher` that hands applied moves to listeners.
+  - `client.concurrent`: the threading interfaces `UiExecutor` and `GameExecutor`; no
+    other client package.
   - `client.settings`: the user's `ClientSettings` and the `SettingsStore` that reads
     and writes them as JSON.
-  - `client.controller` (the cursor controller), and the root package with the
-    composition root `ClientApplication`, which loads the settings and starts the
-    launcher, and `ActionRoot`, which creates the construction services of a game.
+  - the root package with the composition root `ClientApplication`, which loads the
+    settings and starts the launcher.
 
-  Each piece of client state has one owner that tells its listeners about changes
-  through `util.concurrent.Listeners`.
+  Each client layer uses only the layers below it, in the order `concurrent` and
+  `settings`, `session`, `service`, `render`, `viewmodel`, `view`, root. One exception
+  remains: `service.notification.GameEventNotifier` formats money with
+  `viewmodel.format.MoneyFormatter`.
+
+  Threads: the view models run on the JavaFX application thread and reach the game
+  only through the services, whose work runs on the `GameExecutor`. Until the game has
+  its own thread, the `GameExecutor` runs each task at once, holding the session's update
+  lock, which the game loop holds during each tick; only `client.session` knows the lock.
+  The game loop's tick participants (the track search and the refresh of the status bar,
+  train list, and tile texts) run under the lock too. The `MapFrameRenderer` renders on
+  its own thread and reads the world on the `GameExecutor`. Service results reach the
+  view models through the `UiExecutor`.
 - `freerails.app` holds the composition root `Start`, the `UserDataFolder` (the
   settings, log, and saved-game locations), and the generated build `Version`. `Start`
   alone creates the `io` implementations and the local server and passes them to
@@ -290,15 +316,15 @@ are in `freerails.move.station` and `freerails.move.train`; cargo delivery trans
 ### Client/server design
 
 The server keeps the authoritative full game model. Each client is a thick
-client built on the model-view-presenter pattern:
+client built on the model-view-viewmodel pattern:
 
 - The passive view, made of JavaFX views and renderers, shows the game state
   and forwards user input.
-- The presenter (the controllers and client coordination) turns the input into
-  proposed changes, expressed as moves, and updates the view when the model
-  changes.
+- The view models hold the state of the views and turn the input into calls of
+  the client services, which propose changes, expressed as moves, and read
+  snapshots of the game for the view models.
 - The client keeps its own full copy of the game model. The model signals
-  changes to the presenter.
+  changes to the session's listeners.
 
 Proposed moves go from the client's model to the server. The client
 pre-commits them locally (see `MovePrecommitter`), so the player sees the effect
@@ -412,8 +438,8 @@ When the server rejects a move the player already saw happen, the client also
 shows the server's reason in the status bar for a few seconds
 (`ClientSession.moveRejected`).
 
-A resync swaps the world in place: views and controllers read the game session's
-world (`GameSessionImpl.getWorld`), a `ReplaceableWorld` that keeps its identity
+A resync swaps the world in place: the services and renderers read the session's
+world (`ClientSession.getWorld`), a `ReplaceableWorld` that keeps its identity
 and reads from the client's current world, so they keep their state, such as
 the map position and the build mode. The client then
 reports every tile as changed, which redraws the maps and labels, and cancels a
@@ -678,8 +704,8 @@ A crash feature needs:
 - Prefer applicable assertion helpers from `freerails.util.TestUtils` over
   duplicating their logic in tests.
 - For now, do not test the JavaFX views themselves (for example with TestFX or a
-  headless JavaFX toolkit). Keep decisions out of the views instead, in plain classes
-  that tests can use without JavaFX, such as controllers, and test those. The views
+  headless JavaFX toolkit). Keep decisions out of the views instead, in the view models,
+  which tests can use without the JavaFX toolkit, and test those. The views
   then only pass input on and display results.
 
 ### Diagnostics and errors

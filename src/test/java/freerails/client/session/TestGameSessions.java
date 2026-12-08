@@ -20,10 +20,14 @@ package freerails.client.session;
 
 import freerails.model.player.Player;
 import freerails.model.world.World;
+import freerails.network.message.CommandToServer;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Creates game sessions for tests that apply moves directly to a local world and ignore server
- * commands.
+ * Creates game sessions for tests that apply moves directly to a local world and keep the
+ * commands for the server.
  */
 public final class TestGameSessions {
 
@@ -37,9 +41,44 @@ public final class TestGameSessions {
      * @param player the local player
      * @return the game session
      */
-    public static GameSessionImpl create(World world, Player player) {
-        return new GameSessionImpl(
-                world, player, new TestMoveReceiver(world), message -> {
-                }, new MoveDispatcher());
+    public static LocalGameSession create(World world, Player player) {
+        return new LocalGameSession(world, player);
+    }
+
+    /**
+     * A game session that applies applicable moves directly to a world and keeps the commands.
+     */
+    public static final class LocalGameSession extends SimpleMoveExecutor implements GameSession {
+
+        private final List<CommandToServer> commands = new ArrayList<>();
+
+        /**
+         * Creates the session.
+         *
+         * @param world the world that moves are applied to
+         * @param player the local player
+         */
+        LocalGameSession(World world, Player player) {
+            super(world, player);
+        }
+
+        /**
+         * Keeps the command.
+         *
+         * @param message the command
+         */
+        @Override
+        public void sendCommand(CommandToServer message) {
+            commands.add(message);
+        }
+
+        /**
+         * Returns the commands sent so far.
+         *
+         * @return the commands
+         */
+        public List<CommandToServer> commands() {
+            return commands;
+        }
     }
 }

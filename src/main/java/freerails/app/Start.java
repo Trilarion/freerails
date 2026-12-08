@@ -35,8 +35,13 @@ import org.tinylog.Logger;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
@@ -170,13 +175,17 @@ public final class Start {
         }
     }
 
-    /** Provides the local server operations used by the launcher. */
+    /**
+     * Provides the local server operations used by the launcher. The operations run on virtual
+     * threads, so the caller never waits for the server.
+     */
     private static final class LocalServerServices implements HostServices {
 
         private final Role role;
         private final GameServer server;
         private final ServerHost host;
-        private final CopyOnWriteArrayList<Consumer<String[]>> playerListeners = new CopyOnWriteArrayList<>();
+        private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        private final CopyOnWriteArrayList<Consumer<List<String>>> playerListeners = new CopyOnWriteArrayList<>();
 
         /**
          * Creates the local server, starts its updates, and lets clients connect to it.
@@ -194,7 +203,7 @@ public final class Start {
             server.addConnectedPlayersListener(names -> notifyPlayerListeners());
             host = new ServerHost(server);
             host.startUpdates();
-            startHosting(port);
+            host.listen(serverSocketAddress(role, port));
         }
 
         /**
@@ -202,11 +211,10 @@ public final class Start {
          *
          * @param port the requested listening port, or zero to choose an available port
          * @return the port actually bound
-         * @throws IOException if the server socket cannot be opened
          */
         @Override
-        public int startHosting(int port) throws IOException {
-            return host.listen(serverSocketAddress(role, port));
+        public CompletableFuture<Integer> startHosting(int port) {
+            return call(() -> host.listen(serverSocketAddress(role, port)));
         }
 
         /**
@@ -214,21 +222,28 @@ public final class Start {
          * change.
          *
          * @param saveGameName the saved game to load
-         * @throws IOException if the saved game cannot be loaded
+         * @return completes when the game is loaded
          */
         @Override
-        public void loadGame(String saveGameName) throws IOException {
-            server.loadGame(saveGameName);
+        public CompletableFuture<Void> loadGame(String saveGameName) {
+            return call(() -> {
+                server.loadGame(saveGameName);
+                return null;
+            });
         }
 
         /**
          * Starts a scenario on the local server. Starting a game does not change who is logged on.
          *
          * @param scenarioName the scenario to start
+         * @return completes when the game is started
          */
         @Override
-        public void startServerGame(String scenarioName) {
-            server.newGame(scenarioName);
+        public CompletableFuture<Void> startServerGame(String scenarioName) {
+            return call(() -> {
+                server.newGame(scenarioName);
+                return null;
+            });
         }
 
         /**
@@ -237,8 +252,8 @@ public final class Start {
          * @return connected player names
          */
         @Override
-        public String[] getPlayerNames() {
-            return server.getConnectedPlayerNames().toArray(String[]::new);
+        public CompletableFuture<List<String>> playerNames() {
+            return call(server::getConnectedPlayerNames);
         }
 
         /**
@@ -247,17 +262,36 @@ public final class Start {
          * @param listener receives connected-player updates
          */
         @Override
-        public void addConnectedPlayersListener(Consumer<String[]> listener) {
+        public void addConnectedPlayersListener(Consumer<List<String>> listener) {
             playerListeners.add(Objects.requireNonNull(listener, "listener"));
-            listener.accept(getPlayerNames());
+            listener.accept(List.copyOf(server.getConnectedPlayerNames()));
         }
 
         /** Sends the current player names to registered listeners on the calling thread. */
         private void notifyPlayerListeners() {
-            String[] playerNames = getPlayerNames();
-            for (Consumer<String[]> listener : playerListeners) {
+            List<String> playerNames = List.copyOf(server.getConnectedPlayerNames());
+            for (Consumer<List<String>> listener : playerListeners) {
                 listener.accept(playerNames);
             }
+        }
+
+        /**
+         * Runs a task on a virtual thread.
+         *
+         * @param task the task
+         * @param <T> the result type
+         * @return the result, completed exceptionally with the exception the task throws
+         */
+        private <T> CompletableFuture<T> call(Callable<T> task) {
+            CompletableFuture<T> result = new CompletableFuture<>();
+            executor.execute(() -> {
+                try {
+                    result.complete(task.call());
+                } catch (Exception | Error exception) {
+                    result.completeExceptionally(exception);
+                }
+            });
+            return result;
         }
     }
 }

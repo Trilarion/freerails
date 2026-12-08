@@ -18,94 +18,49 @@
 
 package freerails.client.view.map;
 
-import freerails.client.session.GameSessionImpl;
-import freerails.client.render.map.MapOverlay;
-import freerails.client.render.map.detail.DetailMapRenderer;
-import freerails.client.service.construction.BuildSettings;
-import freerails.client.service.notification.GameMessages;
-import freerails.client.viewmodel.game.DisplayOptions;
-import freerails.client.viewmodel.map.MapCursor;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.util.concurrent.DirectExecutor;
-import freerails.util.concurrent.Subscription;
-import freerails.client.ActionRoot;
 import freerails.client.render.asset.TileGeometry;
-import freerails.client.render.map.MapRenderer;
-import freerails.client.service.construction.BuildMode;
-import freerails.client.service.construction.TrackPlanner;
-import freerails.client.controller.CursorController;
-import freerails.client.service.construction.TrackBuilder;
-import freerails.model.station.Station;
-import freerails.model.player.Player;
-import freerails.model.city.City;
-import freerails.model.world.WorldMapListener;
-import freerails.util.geometry.IntRectangle;
+import freerails.client.render.map.RenderedFrame;
+import freerails.client.service.game.GameQueries.MapLabels;
+import freerails.client.viewmodel.game.DisplayOptions;
+import freerails.client.viewmodel.map.MapGeometry;
+import freerails.client.viewmodel.map.MapViewModel;
+import freerails.client.viewmodel.map.MapViewModel.MapViewport;
 import freerails.util.geometry.IntPoint2D;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Bounds;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.Group;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
-import org.tinylog.Logger;
-import org.tinylog.TaggedLogger;
 
-import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Consumer;
 
 /**
- * JavaFX map and overview controls backed by the existing Java2D renderers.
+ * The detailed map in a scroll pane and the overview map. It shows the frames of the
+ * {@link MapViewModel}, asks it for a new frame every 40 ms and whenever the map scrolls, pans
+ * the map with the secondary mouse button, and passes the mouse and the keys to the view model.
  */
-public final class MapView implements WorldMapListener, AutoCloseable {
+public final class MapView implements AutoCloseable {
 
-
-    private static final TaggedLogger LOGGER = Logger.tag("MapView");
-    private static final int BACKGROUND_OVERSCAN = 768;
-    private final GameSessionImpl gameSession;
-    private final DetailMapRenderer mainRenderer;
-    private final MapRenderer overviewRenderer;
-    private final BuildSettings buildSettings;
-    private final MapCursor mapCursor;
+    private final MapViewModel viewModel;
+    private final MapGeometry geometry;
     private final DisplayOptions displayOptions;
-    private final GameMessages messages;
-    private final Subscription displaySubscription;
-    private final ActionRoot actionRoot;
-    private final TrackPlanner trackPlanner;
-    private final CursorController cursorController;
-    private final Object updateLock;
-    private final ExecutorService renderExecutor = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "JavaFX map rendering");
-        thread.setDaemon(true);
-        return thread;
-    });
-    private final AtomicBoolean rendering = new AtomicBoolean();
-    private final AtomicBoolean renderRequested = new AtomicBoolean();
-    private final AtomicBoolean failed = new AtomicBoolean();
-    private final AtomicBoolean closed = new AtomicBoolean();
-    private final AtomicBoolean backgroundDirty = new AtomicBoolean(true);
-    private final AtomicBoolean overviewDirty = new AtomicBoolean(true);
-    private final AtomicLong renderVersion = new AtomicLong();
     private final ScrollPane scrollPane = new ScrollPane();
     private final Pane mapContent = new Pane();
     private final ImageView backgroundImage = new ImageView();
@@ -116,65 +71,32 @@ public final class MapView implements WorldMapListener, AutoCloseable {
     private final ImageView overviewImage = new ImageView();
     private final javafx.scene.shape.Rectangle overviewViewport = new javafx.scene.shape.Rectangle();
     private final Timeline animation;
-    private final Consumer<String> onRenderFailure;
-    private int mapWidth;
-    private int mapHeight;
+    private final ChangeListener<Boolean> stationNamesListener;
+    private final int mapWidth;
+    private final int mapHeight;
     private double visibleX;
     private double visibleY;
     private double retainedViewportX;
     private double retainedViewportY;
-    private IntPoint2D dragStart;
     private double panStartScreenX;
     private double panStartScreenY;
     private double panStartHorizontalValue;
     private double panStartVerticalValue;
     private boolean panning;
-    private volatile RenderViewport renderViewport = new RenderViewport(1, 1, 0, 0);
-    private Rectangle cachedBackgroundBounds;
+    private MapViewport viewport = new MapViewport(1, 1, 0, 0);
 
     /**
-     * Creates JavaFX controls for the detailed and overview maps.
+     * Creates the controls of the detailed and the overview map.
      *
-     * @param gameSession game state
-     * @param mainRenderer detailed map renderer
-     * @param overviewRenderer overview map renderer
-     * @param actionRoot source of existing map actions
-     * @param trackPlanner asynchronous track preview controller
-     * @param buildSettings the build mode, which selects the cursor image
-     * @param mapCursor the map cursor
+     * @param viewModel the map
      * @param displayOptions what the map shows
-     * @param messages the messages to the player drawn on the map
-     * @param updateLock synchronizes game, render, and input access
-     * @param onRenderFailure displays render failures to the player
      */
-    public MapView(
-            GameSessionImpl gameSession,
-            DetailMapRenderer mainRenderer,
-            MapRenderer overviewRenderer,
-            ActionRoot actionRoot,
-            TrackPlanner trackPlanner,
-            BuildSettings buildSettings,
-            MapCursor mapCursor,
-            DisplayOptions displayOptions,
-            GameMessages messages,
-            Object updateLock,
-            Consumer<String> onRenderFailure) {
-        this.gameSession = Objects.requireNonNull(gameSession, "gameSession");
-        this.mainRenderer = Objects.requireNonNull(mainRenderer, "mainRenderer");
-        this.overviewRenderer = Objects.requireNonNull(overviewRenderer, "overviewRenderer");
-        this.actionRoot = Objects.requireNonNull(actionRoot, "actionRoot");
-        this.trackPlanner = Objects.requireNonNull(trackPlanner, "trackPlanner");
-        this.buildSettings = Objects.requireNonNull(buildSettings, "buildSettings");
-        this.mapCursor = Objects.requireNonNull(mapCursor, "mapCursor");
+    public MapView(MapViewModel viewModel, DisplayOptions displayOptions) {
+        this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.displayOptions = Objects.requireNonNull(displayOptions, "displayOptions");
-        this.messages = Objects.requireNonNull(messages, "messages");
-        this.cursorController = new CursorController(gameSession, mapCursor);
-        this.updateLock = Objects.requireNonNull(updateLock, "updateLock");
-        this.onRenderFailure = Objects.requireNonNull(onRenderFailure, "onRenderFailure");
-
-        freerails.util.geometry.IntPoint2D mapSize = mainRenderer.getMapSizeInPixels();
-        mapWidth = mapSize.x();
-        mapHeight = mapSize.y();
+        geometry = viewModel.geometry();
+        mapWidth = geometry.pixels().x();
+        mapHeight = geometry.pixels().y();
         mapContent.setMinSize(mapWidth, mapHeight);
         mapContent.setPrefSize(mapWidth, mapHeight);
         mapContent.setMaxSize(mapWidth, mapHeight);
@@ -201,477 +123,248 @@ public final class MapView implements WorldMapListener, AutoCloseable {
         overviewViewport.setStrokeWidth(1);
         overviewPane.getChildren().setAll(overviewImage, overviewViewport);
 
-        scrollPane.hvalueProperty().addListener(
-                (observable, oldValue, newValue) -> captureViewportAndRender());
-        scrollPane.vvalueProperty().addListener(
-                (observable, oldValue, newValue) -> captureViewportAndRender());
-        scrollPane.viewportBoundsProperty().addListener(
-                (observable, oldValue, newValue) -> captureViewportAndRender());
+        scrollPane.hvalueProperty().addListener((observable, oldValue, newValue) -> captureViewport());
+        scrollPane.vvalueProperty().addListener((observable, oldValue, newValue) -> captureViewport());
+        scrollPane.viewportBoundsProperty().addListener((observable, oldValue, newValue) -> captureViewport());
         scrollPane.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyPressed);
         mapImage.setOnMousePressed(this::handleMousePressed);
         mapImage.setOnMouseDragged(this::handleMouseDragged);
         mapImage.setOnMouseReleased(this::handleMouseReleased);
-        overviewPane.setOnMouseClicked(event -> {
-            double tileX = event.getX() / overviewRenderer.scale();
-            double tileY = event.getY() / overviewRenderer.scale();
-            centerOnTile(new IntPoint2D((int) tileX, (int) tileY));
-        });
+        overviewPane.setOnMouseClicked(event -> centerOnTile(new IntPoint2D(
+                (int) (event.getX() / geometry.overviewScale()), (int) (event.getY() / geometry.overviewScale()))));
 
-        displaySubscription = displayOptions.subscribe(() -> Platform.runLater(() -> {
-            stationLabels.setVisible(displayOptions.showStationNames());
-            requestRender();
-        }), DirectExecutor.INSTANCE);
-        gameSession.addMapListener(this);
-        refreshMapLabels();
-        animation = new Timeline(new KeyFrame(Duration.millis(40), event -> requestRender()));
+        viewModel.setCenterHandler(this::centerOnTile);
+        viewModel.currentFrameProperty().addListener((observable, oldValue, newValue) -> publish(newValue));
+        viewModel.labelsProperty().addListener((observable, oldValue, newValue) -> showLabels(newValue));
+        stationNamesListener = (observable, oldValue, newValue) -> stationLabels.setVisible(newValue);
+        displayOptions.showStationNamesProperty().addListener(stationNamesListener);
+        stationLabels.setVisible(displayOptions.showStationNamesProperty().get());
+        showLabels(viewModel.labelsProperty().get());
+        animation = new Timeline(new KeyFrame(Duration.millis(40), event -> viewModel.requestFrame(viewport)));
         animation.setCycleCount(Timeline.INDEFINITE);
         animation.play();
-        captureViewportAndRender();
+        captureViewport();
     }
 
     /**
-     * Returns the detailed map scroll pane.
+     * Returns the detailed map's scroll pane.
      *
-     * @return the map scroll pane
+     * @return the scroll pane
      */
     public Node getMainView() {
         return scrollPane;
     }
 
     /**
-     * Returns the overview map with a visible-area indicator.
+     * Returns the overview map with the visible area marked.
      *
-     * @return the overview map pane
+     * @return the overview map
      */
     public Node getOverviewView() {
         return overviewPane;
     }
 
     /**
-     * Centers the detailed map on a map tile.
+     * Centers the detailed map on a tile.
      *
-     * @param tile map coordinate to center
+     * @param tile the tile
      */
-    public void centerOnTile(IntPoint2D tile) {
-        Bounds viewport = scrollPane.getViewportBounds();
-        double maxX = Math.max(0, mapWidth - viewport.getWidth());
-        double maxY = Math.max(0, mapHeight - viewport.getHeight());
-        double x = tile.x() * mainRenderer.scale() - viewport.getWidth() / 2;
-        double y = tile.y() * mainRenderer.scale() - viewport.getHeight() / 2;
+    private void centerOnTile(IntPoint2D tile) {
+        Bounds bounds = scrollPane.getViewportBounds();
+        double maxX = Math.max(0, mapWidth - bounds.getWidth());
+        double maxY = Math.max(0, mapHeight - bounds.getHeight());
+        double x = tile.x() * geometry.scale() - bounds.getWidth() / 2;
+        double y = tile.y() * geometry.scale() - bounds.getHeight() / 2;
         scrollPane.setHvalue(maxX == 0 ? 0 : Math.clamp(x / maxX, 0, 1));
         scrollPane.setVvalue(maxY == 0 ? 0 : Math.clamp(y / maxY, 0, 1));
-        requestRender();
     }
 
     /**
-     * Invalidates the map cache after a world-map move.
-     *
-     * @param changedTiles changed tile bounds
-     */
-    @Override
-    public void tilesChanged(IntRectangle changedTiles) {
-        synchronized (updateLock) {
-            long tileCount = (long) changedTiles.width() * changedTiles.height();
-            if (tileCount > 100) {
-                mainRenderer.refreshAll();
-                overviewRenderer.refreshAll();
-            } else {
-                IntRectangle bounds = new IntRectangle(0, 0,
-                        gameSession.getWorld().getMapSize().x(),
-                        gameSession.getWorld().getMapSize().y());
-                IntRectangle clipped = changedTiles.intersection(bounds);
-                for (int x = clipped.x(); x < clipped.x() + clipped.width(); x++) {
-                    for (int y = clipped.y(); y < clipped.y() + clipped.height(); y++) {
-                        IntPoint2D tile = new IntPoint2D(x, y);
-                        mainRenderer.refreshTile(tile);
-                        overviewRenderer.refreshTile(tile);
-                    }
-                }
-            }
-        }
-        backgroundDirty.set(true);
-        overviewDirty.set(true);
-        Platform.runLater(this::refreshMapLabels);
-        requestRender();
-    }
-
-    /**
-     * Stops animation and rendering resources when the gameplay window closes.
+     * Stops asking for frames.
      */
     @Override
     public void close() {
-        closed.set(true);
         animation.stop();
-        synchronized (updateLock) {
-            displaySubscription.close();
-            gameSession.removeMapListener(this);
-        }
-        renderExecutor.shutdownNow();
+        displayOptions.showStationNamesProperty().removeListener(stationNamesListener);
     }
 
     /**
-     * Requests a coalesced map and overview render away from the JavaFX thread.
+     * Takes the scroll position and moves the shown images along until the next frame arrives.
      */
-    private void requestRender() {
-        if (closed.get() || failed.get()) {
-            return;
-        }
-        if (!Platform.isFxApplicationThread()) {
-            Platform.runLater(this::requestRender);
-            return;
-        }
-        renderRequested.set(true);
-        if (rendering.compareAndSet(false, true)) {
-            renderExecutor.execute(this::renderLoop);
-        }
-    }
-
-    /**
-     * Snapshots JavaFX viewport state before scheduling background rendering.
-     */
-    private void captureViewportAndRender() {
-        Bounds viewport = scrollPane.getViewportBounds();
-        double width = Math.max(1, viewport.getWidth());
-        double height = Math.max(1, viewport.getHeight());
+    private void captureViewport() {
+        Bounds bounds = scrollPane.getViewportBounds();
+        double width = Math.max(1, bounds.getWidth());
+        double height = Math.max(1, bounds.getHeight());
         double horizontalValue = scrollPane.getHvalue();
         double verticalValue = scrollPane.getVvalue();
-        renderViewport = new RenderViewport(width, height, horizontalValue, verticalValue);
+        viewport = new MapViewport(width, height, horizontalValue, verticalValue);
         int visibleWidth = (int) Math.ceil(width);
         int visibleHeight = (int) Math.ceil(height);
-        visibleX = Math.clamp(
-                Math.round(horizontalValue * Math.max(0, mapWidth - width)), 0,
+        visibleX = Math.clamp(Math.round(horizontalValue * Math.max(0, mapWidth - width)), 0,
                 Math.max(0, mapWidth - visibleWidth));
-        visibleY = Math.clamp(
-                Math.round(verticalValue * Math.max(0, mapHeight - height)), 0,
+        visibleY = Math.clamp(Math.round(verticalValue * Math.max(0, mapHeight - height)), 0,
                 Math.max(0, mapHeight - visibleHeight));
         retainDisplayedFrame(visibleX, visibleY);
-        requestRender();
+        viewModel.requestFrame(viewport);
     }
 
+    /**
+     * Moves the shown images so that they stay where they are on the map while it scrolls.
+     *
+     * @param x the left edge of the visible part
+     * @param y the top edge of the visible part
+     */
     private void retainDisplayedFrame(double x, double y) {
         double deltaX = x - retainedViewportX;
         double deltaY = y - retainedViewportY;
-        for (ImageView image : new ImageView[]{backgroundImage, mapImage}) {
-            image.setTranslateX(image.getTranslateX() + deltaX);
-            image.setTranslateY(image.getTranslateY() + deltaY);
+        for (Node node : new Node[]{backgroundImage, mapImage, cityLabels, stationLabels}) {
+            node.setTranslateX(node.getTranslateX() + deltaX);
+            node.setTranslateY(node.getTranslateY() + deltaY);
         }
-        cityLabels.setTranslateX(cityLabels.getTranslateX() + deltaX);
-        cityLabels.setTranslateY(cityLabels.getTranslateY() + deltaY);
-        stationLabels.setTranslateX(stationLabels.getTranslateX() + deltaX);
-        stationLabels.setTranslateY(stationLabels.getTranslateY() + deltaY);
         retainedViewportX = x;
         retainedViewportY = y;
     }
 
     /**
-     * Rebuilds city and station labels as scene-graph text instead of bitmap text.
+     * Shows the names of the cities and stations as text of the scene graph.
+     *
+     * @param labels the names, or {@code null} before they are read
      */
-    private void refreshMapLabels() {
-        if (!Platform.isFxApplicationThread()) {
-            Platform.runLater(this::refreshMapLabels);
+    private void showLabels(MapLabels labels) {
+        if (labels == null) {
             return;
         }
-
         List<Node> cities = new ArrayList<>();
+        for (MapLabels.Label city : labels.cities()) {
+            IntPoint2D tileOrigin = TileGeometry.tileOrigin(city.location());
+            Text label = new Text(city.name());
+            label.setFont(Font.font("Arial", 20));
+            label.setFill(Color.WHITE);
+            label.setX(tileOrigin.x());
+            label.setY(tileOrigin.y() + 10);
+            cities.add(label);
+        }
         List<Node> stations = new ArrayList<>();
-        synchronized (updateLock) {
-            for (City city : gameSession.getWorld().getCities()) {
-                IntPoint2D tileOrigin = TileGeometry.tileOrigin(city.getLocation());
-                Text label = new Text(city.getName());
-                label.setFont(Font.font("Arial", 20));
-                label.setFill(Color.WHITE);
-                label.setX(tileOrigin.x());
-                label.setY(tileOrigin.y() + 10);
-                cities.add(label);
-            }
+        for (MapLabels.Label station : labels.stations()) {
+            IntPoint2D tileOrigin = TileGeometry.tileOrigin(station.location());
+            int fontSize = 12;
+            Text measurement = new Text(station.name());
+            measurement.setFont(Font.font("Arial", fontSize));
+            double textWidth = measurement.getLayoutBounds().getWidth();
+            double positionX = tileOrigin.x() + TileGeometry.TILE_PIXEL_SIZE / 2.0;
+            double positionY = tileOrigin.y() + TileGeometry.TILE_PIXEL_SIZE;
+            javafx.scene.shape.Rectangle background = new javafx.scene.shape.Rectangle(
+                    positionX - textWidth * 0.6, positionY, textWidth * 1.2, fontSize * 1.5);
+            background.setFill(Color.BLACK);
+            background.setStroke(Color.WHITE);
 
-            for (Player player : gameSession.getWorld().getPlayers()) {
-                for (Station station : gameSession.getWorld().getStations(player)) {
-                    IntPoint2D tileOrigin = TileGeometry.tileOrigin(station.getLocation());
-                    int fontSize = 12;
-                    Text measurement = new Text(station.getStationName());
-                    measurement.setFont(Font.font("Arial", fontSize));
-                    double textWidth = measurement.getLayoutBounds().getWidth();
-                    double positionX = tileOrigin.x() + TileGeometry.TILE_PIXEL_SIZE / 2.0;
-                    double positionY = tileOrigin.y() + TileGeometry.TILE_PIXEL_SIZE;
-                    javafx.scene.shape.Rectangle background = new javafx.scene.shape.Rectangle(
-                            positionX - textWidth * 0.6, positionY,
-                            textWidth * 1.2, fontSize * 1.5);
-                    background.setFill(Color.BLACK);
-                    background.setStroke(Color.WHITE);
-
-                    Text label = new Text(station.getStationName());
-                    label.setFont(Font.font("Arial", fontSize));
-                    label.setFill(Color.WHITE);
-                    label.setX(positionX - textWidth / 2);
-                    label.setY(positionY + fontSize + 1);
-                    Group stationLabel = new Group(background, label);
-                    stationLabel.setManaged(false);
-                    stations.add(stationLabel);
-                }
-            }
+            Text label = new Text(station.name());
+            label.setFont(Font.font("Arial", fontSize));
+            label.setFill(Color.WHITE);
+            label.setX(positionX - textWidth / 2);
+            label.setY(positionY + fontSize + 1);
+            Group stationLabel = new Group(background, label);
+            stationLabel.setManaged(false);
+            stations.add(stationLabel);
         }
         cityLabels.getChildren().setAll(cities);
         stationLabels.getChildren().setAll(stations);
-        stationLabels.setVisible(displayOptions.showStationNames());
     }
 
     /**
-     * Renders current visible map bounds and publishes completed images.
-     */
-    private void renderLoop() {
-        try {
-            while (renderRequested.getAndSet(false)) {
-                long version = renderVersion.incrementAndGet();
-                RenderedImages images = renderVisibleImages();
-                Platform.runLater(() -> publish(images, version));
-            }
-        } catch (RuntimeException exception) {
-            failed.set(true);
-            LOGGER.error(exception, "Could not render the JavaFX map view.");
-            Platform.runLater(() -> onRenderFailure.accept(
-                    "Map rendering stopped: " + exception.getMessage()));
-        } finally {
-            rendering.set(false);
-            if (renderRequested.get()) {
-                requestRender();
-            }
-        }
-    }
-
-    /**
-     * Renders map pixels and viewport information under the game update lock.
+     * Shows a rendered frame.
      *
-     * @return rendered detailed and overview images
+     * @param frame the frame
      */
-    private RenderedImages renderVisibleImages() {
-        RenderViewport viewport = renderViewport;
-        int width = Math.max(1, (int) Math.ceil(viewport.width()));
-        int height = Math.max(1, (int) Math.ceil(viewport.height()));
-        double maxX = Math.max(0, mapWidth - viewport.width());
-        double maxY = Math.max(0, mapHeight - viewport.height());
-        int x = (int) Math.round(viewport.horizontalValue() * maxX);
-        int y = (int) Math.round(viewport.verticalValue() * maxY);
-        x = Math.clamp(x, 0, Math.max(0, mapWidth - width));
-        y = Math.clamp(y, 0, Math.max(0, mapHeight - height));
-        Rectangle visible = new Rectangle(x, y, width, height);
-
-        synchronized (updateLock) {
-            int backgroundX = 0;
-            int backgroundY = 0;
-            int backgroundWidth = 0;
-            int backgroundHeight = 0;
-            int[] backgroundPixels = null;
-            boolean rebuildBackground = backgroundDirty.getAndSet(false)
-                    || cachedBackgroundBounds == null
-                    || !cachedBackgroundBounds.contains(visible);
-            if (rebuildBackground) {
-                int marginX = Math.max(BACKGROUND_OVERSCAN, width / 2);
-                int marginY = Math.max(BACKGROUND_OVERSCAN, height / 2);
-                backgroundX = Math.max(0, x - marginX);
-                backgroundY = Math.max(0, y - marginY);
-                int right = Math.min(mapWidth, x + width + marginX);
-                int bottom = Math.min(mapHeight, y + height + marginY);
-                backgroundWidth = Math.max(1, right - backgroundX);
-                backgroundHeight = Math.max(1, bottom - backgroundY);
-                Rectangle backgroundBounds = new Rectangle(
-                        backgroundX, backgroundY, backgroundWidth, backgroundHeight);
-                BufferedImage background = new BufferedImage(
-                        backgroundWidth, backgroundHeight, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D backgroundGraphics = background.createGraphics();
-                try {
-                    backgroundGraphics.translate(-backgroundX, -backgroundY);
-                    mainRenderer.paintBackgroundRect(backgroundGraphics, backgroundBounds);
-                } finally {
-                    backgroundGraphics.dispose();
-                }
-                backgroundPixels = background.getRGB(
-                        0, 0, backgroundWidth, backgroundHeight, null, 0, backgroundWidth);
-                cachedBackgroundBounds = backgroundBounds;
-            }
-
-            BufferedImage dynamicImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D graphics = dynamicImage.createGraphics();
-            try {
-                graphics.translate(-x, -y);
-                mainRenderer.paintDynamicRect(graphics, visible, currentOverlay());
-            } finally {
-                graphics.dispose();
-            }
-
-            freerails.util.geometry.IntPoint2D overviewSize = overviewRenderer.getMapSizeInPixels();
-            int overviewWidth = Math.max(1, overviewSize.x());
-            int overviewHeight = Math.max(1, overviewSize.y());
-            int[] overviewPixels = null;
-            if (overviewDirty.getAndSet(false)) {
-                BufferedImage overview = new BufferedImage(
-                        overviewWidth, overviewHeight, BufferedImage.TYPE_INT_ARGB);
-                Graphics2D overviewGraphics = overview.createGraphics();
-                try {
-                    overviewRenderer.paintBackgroundRect(
-                            overviewGraphics, new Rectangle(0, 0, overviewWidth, overviewHeight));
-                } finally {
-                    overviewGraphics.dispose();
-                }
-                overviewPixels = overview.getRGB(
-                        0, 0, overviewWidth, overviewHeight, null, 0, overviewWidth);
-            }
-
-            double scaleX = overviewWidth / (double) mapWidth;
-            double scaleY = overviewHeight / (double) mapHeight;
-            return new RenderedImages(
-                    x, y, width, height,
-                    backgroundX, backgroundY, backgroundWidth, backgroundHeight, backgroundPixels,
-                    dynamicImage.getRGB(0, 0, width, height, null, 0, width),
-                    overviewWidth, overviewHeight, overviewPixels,
-                    x * scaleX, y * scaleY, visible.getWidth() * scaleX, visible.getHeight() * scaleY);
-        }
-    }
-
-    /**
-     * Publishes image pixels and updates the overview viewport on the FX thread.
-     *
-     * @param images newly rendered image data
-     * @param version rendering generation
-     */
-    private void publish(RenderedImages images, long version) {
-        if (closed.get()) {
+    private void publish(RenderedFrame frame) {
+        if (frame == null) {
             return;
         }
-        boolean currentViewport = version == renderVersion.get()
-                && images.x() == visibleX && images.y() == visibleY;
-        boolean backgroundCoversViewport = images.backgroundPixels() != null
-                && new Rectangle(images.backgroundX(), images.backgroundY(),
-                        images.backgroundWidth(), images.backgroundHeight())
-                        .contains((int) visibleX, (int) visibleY,
-                                (int) Math.ceil(renderViewport.width()),
-                                (int) Math.ceil(renderViewport.height()));
+        boolean currentViewport = frame.x() == visibleX && frame.y() == visibleY;
+        boolean backgroundCoversViewport = frame.backgroundPixels() != null
+                && new Rectangle(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
+                frame.backgroundHeight()).contains((int) visibleX, (int) visibleY,
+                (int) Math.ceil(viewport.width()), (int) Math.ceil(viewport.height()));
         if (backgroundCoversViewport) {
-            WritableImage background = new WritableImage(images.backgroundWidth(), images.backgroundHeight());
-            background.getPixelWriter().setPixels(0, 0,
-                    images.backgroundWidth(), images.backgroundHeight(),
-                    PixelFormat.getIntArgbInstance(), images.backgroundPixels(), 0, images.backgroundWidth());
-            backgroundImage.setImage(background);
-            backgroundImage.relocate(images.backgroundX(), images.backgroundY());
-            backgroundImage.setTranslateX(0);
-            backgroundImage.setTranslateY(0);
-            cityLabels.setTranslateX(0);
-            cityLabels.setTranslateY(0);
-            stationLabels.setTranslateX(0);
-            stationLabels.setTranslateY(0);
+            backgroundImage.setImage(image(frame.backgroundWidth(), frame.backgroundHeight(), frame.backgroundPixels()));
+            backgroundImage.relocate(frame.backgroundX(), frame.backgroundY());
+            resetTranslation();
         }
-
-        if (images.overviewPixels() != null) {
-            WritableImage overview = new WritableImage(images.overviewWidth(), images.overviewHeight());
-            overview.getPixelWriter().setPixels(0, 0, images.overviewWidth(), images.overviewHeight(),
-                    PixelFormat.getIntArgbInstance(), images.overviewPixels(), 0, images.overviewWidth());
-            overviewImage.setImage(overview);
+        if (frame.overviewPixels() != null) {
+            overviewImage.setImage(image(frame.overviewWidth(), frame.overviewHeight(), frame.overviewPixels()));
             overviewImage.relocate(0, 0);
         }
-
         if (currentViewport) {
-            backgroundImage.setTranslateX(0);
-            backgroundImage.setTranslateY(0);
-            cityLabels.setTranslateX(0);
-            cityLabels.setTranslateY(0);
-            stationLabels.setTranslateX(0);
-            stationLabels.setTranslateY(0);
-            WritableImage detailed = new WritableImage(images.width(), images.height());
-            detailed.getPixelWriter().setPixels(0, 0, images.width(), images.height(),
-                    PixelFormat.getIntArgbInstance(), images.dynamicPixels(), 0, images.width());
-            mapImage.setImage(detailed);
-            mapImage.relocate(images.x(), images.y());
+            resetTranslation();
+            mapImage.setImage(image(frame.width(), frame.height(), frame.dynamicPixels()));
+            mapImage.relocate(frame.x(), frame.y());
             mapImage.setTranslateX(0);
             mapImage.setTranslateY(0);
-
-            overviewViewport.setX(images.viewportX());
-            overviewViewport.setY(images.viewportY());
-            overviewViewport.setWidth(images.viewportWidth());
-            overviewViewport.setHeight(images.viewportHeight());
-
-            visibleX = images.x();
-            visibleY = images.y();
-            retainedViewportX = images.x();
-            retainedViewportY = images.y();
+            overviewViewport.setX(frame.viewportX());
+            overviewViewport.setY(frame.viewportY());
+            overviewViewport.setWidth(frame.viewportWidth());
+            overviewViewport.setHeight(frame.viewportHeight());
+            retainedViewportX = frame.x();
+            retainedViewportY = frame.y();
         }
     }
 
     /**
-     * Takes what is drawn on top of the world in this frame. Called with the update lock held.
-     *
-     * @return the overlay
+     * Moves the background and the names back to where they belong on the map.
      */
-    private MapOverlay currentOverlay() {
-        UnmodifiableWorld world = gameSession.getWorld();
-        double time = MapOverlay.interpolatedTime(world.getClock().getCurrentTime().ticks(),
-                world.getSpeed().getTicksPerSecond(), gameSession.getLastTickTime(),
-                System.currentTimeMillis());
-        return new MapOverlay(mapCursor.position(), mapCursor.message(), buildSettings.mode(),
-                trackPlanner.proposedTrack(), trackPlanner.targetPoint(),
-                displayOptions.showCargoAtStations(), displayOptions.showStationBorders(),
-                messages.quickMessage(), messages.permanentMessage(), time);
-    }
-
-    /**
-     * Moves the game cursor to the selected map tile if the tile is valid.
-     *
-     * @param tile destination map coordinate
-     */
-    private void moveCursor(IntPoint2D tile) {
-        if (gameSession.getWorld().boundsContain(tile)) {
-            mapCursor.setPosition(tile);
-            requestRender();
+    private void resetTranslation() {
+        for (Node node : new Node[]{backgroundImage, cityLabels, stationLabels}) {
+            node.setTranslateX(0);
+            node.setTranslateY(0);
         }
     }
 
     /**
-     * Passes map keys on: cursor moves go to the {@link CursorController} (see
-     * {@link MapKeyBindings} for which keys move the cursor and which may build
-     * track); C centers the map on the cursor and Esc cancels the track preview.
+     * Converts ARGB pixels to an image.
      *
-     * @param event JavaFX key event
+     * @param width the width
+     * @param height the height
+     * @param pixels the pixels
+     * @return the image
+     */
+    private static WritableImage image(int width, int height, int[] pixels) {
+        WritableImage image = new WritableImage(width, height);
+        image.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
+        return image;
+    }
+
+    /**
+     * Passes the map keys on: cursor moves go to the view model (see {@link MapKeyBindings} for
+     * the keys that move the cursor and those that may build track); C centers the map on the
+     * cursor and Esc drops the planned track.
+     *
+     * @param event the key event
      */
     private void handleKeyPressed(KeyEvent event) {
         var move = MapKeyBindings.cursorMove(event.getCode(), event.isControlDown());
         if (move.isPresent()) {
-            synchronized (updateLock) {
-                if (cursorController.moveCursor(move.get().direction(), move.get().mayBuildTrack(),
-                        actionRoot.getTrackBuilder())) {
-                    requestRender();
-                }
-            }
+            viewModel.keyMove(move.get().direction(), move.get().mayBuildTrack());
             event.consume();
-            return;
-        }
-
-        if (event.getCode() == KeyCode.C) {
-            centerOnTile(cursorPosition());
+        } else if (event.getCode() == KeyCode.C) {
+            viewModel.centerOnCursor();
             event.consume();
         } else if (event.getCode() == KeyCode.ESCAPE) {
-            synchronized (updateLock) {
-                trackPlanner.hide();
-            }
+            viewModel.cancel();
             event.consume();
         }
     }
 
     /**
-     * Selects a map tile and starts a potential track drag.
+     * Selects a tile with the primary button, or starts panning with the secondary button.
      *
-     * @param event JavaFX mouse event
+     * @param event the mouse event
      */
-    private void handleMousePressed(javafx.scene.input.MouseEvent event) {
+    private void handleMousePressed(MouseEvent event) {
         scrollPane.requestFocus();
         if (event.getButton() == MouseButton.PRIMARY) {
-            IntPoint2D tile = mapPoint(event.getX(), event.getY());
-            synchronized (updateLock) {
-                dragStart = tile;
-                moveCursor(tile);
-            }
+            viewModel.pressPrimary(mapPoint(event.getX(), event.getY()));
         } else if (event.getButton() == MouseButton.SECONDARY) {
-            synchronized (updateLock) {
-                trackPlanner.hide();
-            }
+            viewModel.pressSecondary();
             panning = true;
             panStartScreenX = event.getScreenX();
             panStartScreenY = event.getScreenY();
@@ -681,144 +374,63 @@ public final class MapView implements WorldMapListener, AutoCloseable {
     }
 
     /**
-     * Updates the cursor and preview while dragging a track route.
+     * Pans the map, or plans track to the tile under the mouse.
      *
-     * @param event JavaFX mouse event
+     * @param event the mouse event
      */
-    private void handleMouseDragged(javafx.scene.input.MouseEvent event) {
+    private void handleMouseDragged(MouseEvent event) {
         if (event.isSecondaryButtonDown() && panning) {
-            double maxX = Math.max(0, mapWidth - renderViewport.width());
-            double maxY = Math.max(0, mapHeight - renderViewport.height());
+            double maxX = Math.max(0, mapWidth - viewport.width());
+            double maxY = Math.max(0, mapHeight - viewport.height());
             double deltaX = event.getScreenX() - panStartScreenX;
             double deltaY = event.getScreenY() - panStartScreenY;
-            scrollPane.setHvalue(maxX == 0 ? 0
-                    : Math.clamp(panStartHorizontalValue - deltaX / maxX, 0, 1));
-            scrollPane.setVvalue(maxY == 0 ? 0
-                    : Math.clamp(panStartVerticalValue - deltaY / maxY, 0, 1));
+            scrollPane.setHvalue(maxX == 0 ? 0 : Math.clamp(panStartHorizontalValue - deltaX / maxX, 0, 1));
+            scrollPane.setVvalue(maxY == 0 ? 0 : Math.clamp(panStartVerticalValue - deltaY / maxY, 0, 1));
             event.consume();
-            return;
-        }
-        if (event.isPrimaryButtonDown() && dragStart != null) {
-            IntPoint2D destination = mapPoint(event.getX(), event.getY());
-            synchronized (updateLock) {
-                TrackBuilder producer = actionRoot.getTrackBuilder();
-                if (producer != null && canPreviewTrack(producer.getTrackBuilderMode())
-                        && !destination.equals(dragStart)) {
-                    trackPlanner.setProposedTrack(mapCursor.position(), destination, producer);
-                }
-            }
+        } else if (event.isPrimaryButtonDown()) {
+            viewModel.drag(mapPoint(event.getX(), event.getY()));
         }
     }
 
     /**
-     * Commits a successful track drag using the existing track controller.
+     * Ends panning, or builds what the drag planned.
      *
-     * @param event JavaFX mouse event
+     * @param event the mouse event
      */
-    private void handleMouseReleased(javafx.scene.input.MouseEvent event) {
+    private void handleMouseReleased(MouseEvent event) {
         if (event.getButton() == MouseButton.SECONDARY) {
             panning = false;
-        }
-        if (event.getButton() == MouseButton.PRIMARY && dragStart != null) {
-            synchronized (updateLock) {
-                TrackBuilder producer = actionRoot.getTrackBuilder();
-                var stationPlacement = actionRoot.getStationPlacement();
-                if (producer != null && producer.getTrackBuilderMode() == BuildMode.BUILD_STATION
-                        && stationPlacement != null
-                        && stationPlacement.isStationTypeSelected()) {
-                    IntPoint2D destination = mapPoint(event.getX(), event.getY());
-                    stationPlacement.buildStationAt(destination);
-                } else if (trackPlanner.isBuilding()
-                        && trackPlanner.isBuildTrackSuccessful()) {
-                    IntPoint2D result = trackPlanner.updateWorld(mapCursor.position(), actionRoot.getTrackBuilder());
-                    mapCursor.setPosition(result);
-                } else {
-                    trackPlanner.hide();
-                }
-                dragStart = null;
-            }
+        } else if (event.getButton() == MouseButton.PRIMARY) {
+            viewModel.release(mapPoint(event.getX(), event.getY()));
         }
     }
 
     /**
-     * Converts mouse coordinates over the rendered viewport to map tile coords.
+     * Converts a mouse position on the detailed map image to a tile.
      *
-     * @param x horizontal viewport position
-     * @param y vertical viewport position
-     * @return map tile coordinate
+     * @param x the horizontal position on the image
+     * @param y the vertical position on the image
+     * @return the tile
      */
     private IntPoint2D mapPoint(double x, double y) {
-        return mapPointToTile(visibleX, visibleY, x, y, mainRenderer.scale());
+        return mapPointToTile(visibleX, visibleY, x, y, geometry.scale());
     }
 
     /**
-     * Converts viewport pixel coordinates to a world tile.
+     * Converts a position in the viewport to a tile.
      *
-     * @param visibleX horizontal map offset in pixels
-     * @param visibleY vertical map offset in pixels
-     * @param x horizontal pointer position in the viewport
-     * @param y vertical pointer position in the viewport
-     * @param tileSize map tile size in pixels
-     * @return tile under the pointer
+     * @param visibleX the horizontal map offset in pixels
+     * @param visibleY the vertical map offset in pixels
+     * @param x the horizontal position in the viewport
+     * @param y the vertical position in the viewport
+     * @param tileSize the size of a tile in pixels
+     * @return the tile under the position
+     * @throws IllegalArgumentException if the tile size is not positive and finite
      */
-    static IntPoint2D mapPointToTile(
-            double visibleX, double visibleY, double x, double y, double tileSize) {
+    static IntPoint2D mapPointToTile(double visibleX, double visibleY, double x, double y, double tileSize) {
         if (!Double.isFinite(tileSize) || tileSize <= 0) {
             throw new IllegalArgumentException("Tile size must be positive and finite.");
         }
-        return new IntPoint2D(
-                (int) ((visibleX + x) / tileSize),
-                (int) ((visibleY + y) / tileSize));
-    }
-
-    /**
-     * Returns the current cursor position, using the map origin when unset.
-     *
-     * @return current cursor tile
-     */
-    private IntPoint2D cursorPosition() {
-        return mapCursor.position();
-    }
-
-    /**
-     * Checks whether a track mode is supported by the path preview controller.
-     *
-     * @param mode current track mode
-     * @return whether the mode supports drag preview
-     */
-    private static boolean canPreviewTrack(BuildMode mode) {
-        return mode == BuildMode.BUILD_TRACK
-                || mode == BuildMode.UPGRADE_TRACK
-                || mode == BuildMode.REMOVE_TRACK;
-    }
-
-    /**
-     * Holds pixels and viewport coordinates captured by the rendering worker.
-     */
-    private record RenderedImages(
-            int x,
-            int y,
-            int width,
-            int height,
-            int backgroundX,
-            int backgroundY,
-            int backgroundWidth,
-            int backgroundHeight,
-            int[] backgroundPixels,
-            int[] dynamicPixels,
-            int overviewWidth,
-            int overviewHeight,
-            int[] overviewPixels,
-            double viewportX,
-            double viewportY,
-            double viewportWidth,
-            double viewportHeight) {
-    }
-
-    /**
-     * Captured ScrollPane values that can safely be read by the render worker.
-     */
-    private record RenderViewport(
-            double width, double height, double horizontalValue, double verticalValue) {
+        return new IntPoint2D((int) ((visibleX + x) / tileSize), (int) ((visibleY + y) / tileSize));
     }
 }

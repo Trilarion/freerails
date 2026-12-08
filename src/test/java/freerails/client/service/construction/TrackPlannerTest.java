@@ -21,9 +21,8 @@
  */
 package freerails.client.service.construction;
 
-import freerails.client.session.GameSessionImpl;
+import freerails.client.session.GameSession;
 import freerails.client.session.TestGameSessions;
-import freerails.client.service.audio.SoundService;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.model.track.TrackType;
@@ -39,6 +38,8 @@ import freerails.model.track.TrackPiece;
 import freerails.move.MoveStatus;
 import junit.framework.TestCase;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -48,7 +49,7 @@ import java.util.Map;
 public class TrackPlannerTest extends TestCase {
 
     private World world;
-    private GameSessionImpl gameSession;
+    private GameSession gameSession;
     private TrackPlanner trackPlanner;
     private TrackBuilder trackBuilder;
     private BuildSettings settings;
@@ -56,6 +57,8 @@ public class TrackPlannerTest extends TestCase {
     private IntPoint2D cursor = IntPoint2D.ZERO;
     /** The last message the planner showed at the cursor. */
     private String cursorMessage;
+    /** The track changes the planner reported. */
+    private final List<TrackChange> trackChanges = new ArrayList<>();
     private int singleTrackRuleID = -1;
     private int doubleTrackRuleID = -1;
 
@@ -70,7 +73,7 @@ public class TrackPlannerTest extends TestCase {
         Player player = world.getPlayer(0);
         gameSession = TestGameSessions.create(world, player);
         settings = BuildSettings.forWorld(world);
-        trackPlanner = new TrackPlanner(world, gameSession, settings, message -> cursorMessage = message);
+        trackPlanner = new TrackPlanner(world, gameSession, settings, message -> cursorMessage = message, trackChanges::add);
         MoveExecutor executor = new SimpleMoveExecutor(world, player);
         trackBuilder = new TrackBuilder(executor, settings);
 
@@ -84,18 +87,6 @@ public class TrackPlannerTest extends TestCase {
         }
         assertFalse(singleTrackRuleID == -1);
         assertFalse(doubleTrackRuleID == -1);
-
-        // unit tests should be silent!
-        SoundService.getInstance().setPlayingSounds(false);
-    }
-
-    /**
-     * Turns the sounds back on for the other tests.
-     */
-    @Override
-    protected void tearDown() throws Exception {
-        SoundService.getInstance().setPlayingSounds(true);
-        super.tearDown();
     }
 
     /**
@@ -117,6 +108,7 @@ public class TrackPlannerTest extends TestCase {
         assertTrue(tile.hasTrack());
         tile = world.getTile(new IntPoint2D(20, 10));
         assertTrue(tile.hasTrack());
+        assertEquals(List.of(TrackChange.BUILT), trackChanges);
     }
 
     /**
@@ -129,8 +121,8 @@ public class TrackPlannerTest extends TestCase {
         // Change the strategy.
         BuildTrackStrategy buildTrackStrategy = BuildTrackStrategy.getSingleRuleInstance(doubleTrackRuleID, gameSession.getWorld());
 
-        trackBuilder.setBuildTrackStrategy(buildTrackStrategy);
-        trackBuilder.setTrackBuilderMode(BuildMode.UPGRADE_TRACK);
+        settings.setTrackStrategy(buildTrackStrategy);
+        settings.setMode(BuildMode.UPGRADE_TRACK);
 
         // Upgrade part of the track.
         cursor = new IntPoint2D(15, 10);
@@ -161,7 +153,7 @@ public class TrackPlannerTest extends TestCase {
         testBuildTrack();
 
         // Then remove some of it.
-        trackBuilder.setTrackBuilderMode(BuildMode.REMOVE_TRACK);
+        settings.setMode(BuildMode.REMOVE_TRACK);
         IntPoint2D from = new IntPoint2D(15, 10);
         cursor = from;
 
@@ -172,6 +164,7 @@ public class TrackPlannerTest extends TestCase {
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
         trackPlanner.updateWorld(cursor, trackBuilder);
+        assertEquals(TrackChange.REMOVED, trackChanges.getLast());
     }
 
     /**
@@ -205,7 +198,7 @@ public class TrackPlannerTest extends TestCase {
         Player player = world.getPlayer(0);
         gameSession = TestGameSessions.create(world, player);
         settings = BuildSettings.forWorld(world);
-        trackPlanner = new TrackPlanner(world, gameSession, settings, message -> cursorMessage = message);
+        trackPlanner = new TrackPlanner(world, gameSession, settings, message -> cursorMessage = message, trackChanges::add);
         trackBuilder = new TrackBuilder(new SimpleMoveExecutor(world, player), settings);
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), TileTransition.EAST).isSuccess());
 
@@ -225,7 +218,7 @@ public class TrackPlannerTest extends TestCase {
         completeSearch();
 
         // There is no track to follow, so a removal preview finds no path.
-        trackBuilder.setTrackBuilderMode(BuildMode.REMOVE_TRACK);
+        settings.setMode(BuildMode.REMOVE_TRACK);
         cursor = new IntPoint2D(10, 10);
         trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
         completeSearch();
@@ -246,7 +239,7 @@ public class TrackPlannerTest extends TestCase {
         assertTrue(status.getMessage(), status.isSuccess());
         int stations = world.getStations(world.getPlayer(0)).size();
 
-        trackBuilder.setTrackBuilderMode(BuildMode.REMOVE_TRACK);
+        settings.setMode(BuildMode.REMOVE_TRACK);
         cursor = new IntPoint2D(14, 10);
         trackPlanner.setProposedTrack(cursor, new IntPoint2D(16, 10), trackBuilder);
         completeSearch();

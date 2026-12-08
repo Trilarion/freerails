@@ -1,0 +1,227 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.client.viewmodel.map;
+
+import freerails.client.concurrent.GameExecutor;
+import freerails.client.concurrent.UiExecutor;
+import freerails.client.render.map.MapFrameRequest;
+import freerails.client.render.map.RenderedFrame;
+import freerails.client.service.construction.BuildMode;
+import freerails.client.service.construction.ConstructionService;
+import freerails.client.service.construction.TrackChange;
+import freerails.client.service.game.GameQueries.MapLabels;
+import freerails.client.session.TestGameSessions;
+import freerails.client.viewmodel.game.DisplayOptions;
+import freerails.model.MapFixtureFactory2;
+import freerails.model.map.TileTransition;
+import freerails.model.track.TrackPiece;
+import freerails.model.track.TrackType;
+import freerails.model.world.World;
+import freerails.util.geometry.IntPoint2D;
+import junit.framework.TestCase;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Tests the map view model: keyboard cursor moves, where only number pad moves in the build
+ * track mode build track; building along a dragged route and building stations; and the
+ * coalescing of frame requests.
+ */
+public class MapViewModelTest extends TestCase {
+
+    private static final IntPoint2D START = new IntPoint2D(10, 10);
+    private static final IntPoint2D EAST = new IntPoint2D(11, 10);
+    private static final GameExecutor GAME = Runnable::run;
+    private static final UiExecutor UI = Runnable::run;
+
+    private World world;
+    private ConstructionService construction;
+    private MapViewModel map;
+    private final List<String> errors = new ArrayList<>();
+    private final List<TrackChange> trackChanges = new ArrayList<>();
+    private final List<MapFrameRequest> requests = new ArrayList<>();
+    private final List<CompletableFuture<RenderedFrame>> frames = new ArrayList<>();
+
+    /**
+     * Creates the map of a fixture world with the cursor at {@link #START}.
+     *
+     * @throws Exception if the set up fails
+     */
+    @Override
+    protected void setUp() throws Exception {
+        super.setUp();
+        world = MapFixtureFactory2.getCopy();
+        var session = TestGameSessions.create(world, world.getPlayer(0));
+        construction = ConstructionService.create(session, GAME, message -> map.cursorMessageProperty().set(message),
+                trackChanges::add);
+        map = new MapViewModel(new MapGeometry(world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
+                request -> {
+                    requests.add(request);
+                    CompletableFuture<RenderedFrame> frame = new CompletableFuture<>();
+                    frames.add(frame);
+                    return frame;
+                },
+                () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
+                new DisplayOptions(), UI, errors::add);
+        map.cursorProperty().set(START);
+    }
+
+    /** Tests that a move that may build track builds it in the build track mode. */
+    public void testNumberPadMoveBuildsTrack() {
+        assertTrue(map.keyMove(TileTransition.EAST, true));
+
+        assertEquals(EAST, map.cursorProperty().get());
+        assertTrue(world.getTile(START).trackPiece().trackConfiguration().contains(TileTransition.EAST));
+        assertTrue(world.getTile(EAST).trackPiece().trackConfiguration().contains(TileTransition.WEST));
+        assertNull(map.cursorMessageProperty().get());
+    }
+
+    /** Tests that a move that may not build track only moves the cursor. */
+    public void testControlArrowMoveOnlyMovesTheCursor() {
+        assertTrue(map.keyMove(TileTransition.EAST, false));
+
+        assertEquals(EAST, map.cursorProperty().get());
+        assertFalse(world.getTile(START).hasTrack());
+        assertFalse(world.getTile(EAST).hasTrack());
+    }
+
+    /** Tests that in the other modes a number pad move leaves the track unchanged. */
+    public void testOtherModesOnlyMoveTheCursor() {
+        assertTrue(map.keyMove(TileTransition.EAST, true));
+        TrackPiece startTrack = world.getTile(START).trackPiece();
+        TrackPiece eastTrack = world.getTile(EAST).trackPiece();
+
+        for (BuildMode mode : new BuildMode[]{BuildMode.UPGRADE_TRACK, BuildMode.REMOVE_TRACK, BuildMode.INSPECT}) {
+            construction.selectMode(mode, null).join();
+            map.cursorProperty().set(START);
+
+            assertTrue(map.keyMove(TileTransition.EAST, true));
+
+            assertEquals(mode.toString(), EAST, map.cursorProperty().get());
+            assertEquals(mode.toString(), startTrack, world.getTile(START).trackPiece());
+            assertEquals(mode.toString(), eastTrack, world.getTile(EAST).trackPiece());
+        }
+    }
+
+    /** Tests that a move off the map changes neither the cursor nor the track. */
+    public void testMoveOffTheMapChangesNothing() {
+        map.cursorProperty().set(IntPoint2D.ZERO);
+
+        assertFalse(map.keyMove(TileTransition.NORTH, true));
+
+        assertEquals(IntPoint2D.ZERO, map.cursorProperty().get());
+        assertFalse(world.getTile(IntPoint2D.ZERO).hasTrack());
+    }
+
+    /** Tests that a failed build still moves the cursor and shows the reason. */
+    public void testFailedBuildShowsTheReason() {
+        // Track that is already there cannot be built again.
+        assertTrue(map.keyMove(TileTransition.EAST, true));
+        map.cursorProperty().set(START);
+
+        assertTrue(map.keyMove(TileTransition.EAST, true));
+
+        assertEquals(EAST, map.cursorProperty().get());
+        assertNotNull(map.cursorMessageProperty().get());
+    }
+
+    /** Tests that dragging plans track that releasing builds, moving the cursor to its end. */
+    public void testDragAndReleaseBuildsTrack() {
+        IntPoint2D end = new IntPoint2D(20, 10);
+        map.pressPrimary(START);
+        map.drag(end);
+        while (construction.isSearching()) {
+            construction.step();
+        }
+        assertFalse(construction.proposedTrack().isEmpty());
+
+        map.release(end);
+
+        assertEquals(end, map.cursorProperty().get());
+        assertTrue(world.getTile(START).hasTrack());
+        assertTrue(world.getTile(end).hasTrack());
+        assertEquals(List.of(TrackChange.BUILT), trackChanges);
+        assertTrue(construction.proposedTrack().isEmpty());
+    }
+
+    /** Tests that the secondary button drops the planned track. */
+    public void testSecondaryButtonDropsThePlan() {
+        map.pressPrimary(START);
+        map.drag(new IntPoint2D(20, 10));
+        map.pressSecondary();
+
+        assertTrue(construction.proposedTrack().isEmpty());
+        map.release(new IntPoint2D(20, 10));
+        assertFalse(world.getTile(START).hasTrack());
+    }
+
+    /** Tests that a click in the station mode builds a station and reports it. */
+    public void testClickInStationModeBuildsStation() {
+        assertTrue(map.keyMove(TileTransition.EAST, true));
+        int stationType = TrackType.stationTypes(world.getTrackTypes()).getFirst().getId();
+        construction.selectMode(BuildMode.BUILD_STATION, stationType).join();
+        List<String> built = new ArrayList<>();
+        map.setStationBuiltHandler(() -> built.add("built"));
+
+        map.pressPrimary(START);
+        map.release(START);
+
+        assertEquals(List.of("built"), built);
+        assertEquals(1, world.getStations(world.getPlayer(0)).size());
+        assertFalse(construction.isPlacingStation());
+    }
+
+    /** Tests that frames are rendered one at a time and only the last waiting request is kept. */
+    public void testFrameRequestsAreCoalesced() {
+        map.requestFrame(new MapViewModel.MapViewport(100, 100, 0, 0));
+        map.requestFrame(new MapViewModel.MapViewport(200, 100, 0, 0));
+        map.requestFrame(new MapViewModel.MapViewport(300, 100, 0, 0));
+        assertEquals(1, requests.size());
+
+        RenderedFrame frame = new RenderedFrame(0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1);
+        frames.getFirst().complete(frame);
+
+        assertSame(frame, map.currentFrameProperty().get());
+        assertEquals(2, requests.size());
+        assertEquals(300.0, requests.get(1).viewportWidth());
+        assertEquals(START, requests.get(1).cursor());
+    }
+
+    /** Tests that a failed frame is reported and stops rendering. */
+    public void testFailedFrameStopsRendering() {
+        map.requestFrame(new MapViewModel.MapViewport(100, 100, 0, 0));
+        frames.getFirst().completeExceptionally(new IllegalStateException("broken"));
+
+        assertEquals(List.of("Map rendering stopped: broken"), errors);
+        map.requestFrame(new MapViewModel.MapViewport(100, 100, 0, 0));
+        assertEquals(1, requests.size());
+    }
+
+    /** Tests that centering goes to the handler of the view. */
+    public void testCenterOnCursor() {
+        List<IntPoint2D> centered = new ArrayList<>();
+        map.setCenterHandler(centered::add);
+
+        map.centerOnCursor();
+
+        assertEquals(List.of(START), centered);
+    }
+}

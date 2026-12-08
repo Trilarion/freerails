@@ -18,7 +18,7 @@
 
 /**
  * The JavaFX views of the client: the launcher, the game window, the map view, and
- * the game dialogs.
+ * the game dialogs, bound to their view models.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

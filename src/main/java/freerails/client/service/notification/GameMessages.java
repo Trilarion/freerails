@@ -18,6 +18,7 @@
 
 package freerails.client.service.notification;
 
+import freerails.model.simulation.Speed;
 import freerails.util.concurrent.Listeners;
 import freerails.util.concurrent.Subscription;
 
@@ -94,6 +95,43 @@ public final class GameMessages {
      */
     public String permanentMessage() {
         return permanentMessage;
+    }
+
+    /**
+     * Shows the text of a game event on the map: deliveries as a quick message, unless the game
+     * is paused, and the game speed, with "Game is paused." as the permanent message. Other
+     * events have no map message.
+     *
+     * @param event the event
+     */
+    public void show(GameEvent event) {
+        switch (event) {
+            case GameEvent.DeliveryEvent delivery -> {
+                // Keep the pause message alone on screen.
+                if (permanentMessage() == null) {
+                    showQuickMessage(String.join("\n", delivery.messages()));
+                }
+            }
+            case GameEvent.SpeedChangedEvent(Speed speed) -> {
+                if (speed == Speed.PAUSE) {
+                    setPermanentMessage("Game is paused.");
+                    // It looks silly if it says "Game is paused." and "Game speed: fast" at the
+                    // same time.
+                    showQuickMessage(null);
+                } else {
+                    setPermanentMessage(null);
+                    showQuickMessage("Game speed: " + switch (speed) {
+                        case SLOW -> "Slow";
+                        case MODERATE -> "Moderate";
+                        case FAST -> "Fast";
+                        case PAUSE -> throw new IllegalStateException("Paused speed was handled above.");
+                    });
+                }
+            }
+            default -> {
+                // no map message
+            }
+        }
     }
 
     /**
