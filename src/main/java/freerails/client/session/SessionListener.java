@@ -61,6 +61,14 @@ public interface SessionListener {
     default void serverMessage(String message) {}
 
     /**
+     * Called when the server runs a game in which the player has no seat. The session keeps the
+     * world it had, which no longer takes part in the server's game.
+     *
+     * @param message the text to show
+     */
+    default void seatLost(String message) {}
+
+    /**
      * Called when the server sends its lists of scenarios and saved games.
      *
      * @param scenarios the scenario names

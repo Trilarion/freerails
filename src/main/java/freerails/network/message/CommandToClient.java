@@ -33,5 +33,6 @@ package freerails.network.message;
  */
 public sealed interface CommandToClient extends MessageToClient
         permits SetWorldCommandToClient, ResyncWorldCommandToClient, SetGameListsCommandToClient,
-        SetConnectedPlayersCommandToClient, SetSeatsCommandToClient, ShowMessageCommandToClient {
+        SetConnectedPlayersCommandToClient, SetSeatsCommandToClient, NoSeatCommandToClient,
+        ShowMessageCommandToClient {
 }

@@ -82,6 +82,7 @@ public final class LauncherViewModel {
     private final StringProperty selectedSavedGame = new SimpleStringProperty(this, "selectedSavedGame");
     private final StringProperty serverPort = new SimpleStringProperty(this, "serverPort");
     private final StringProperty playerName = new SimpleStringProperty(this, "playerName");
+    private final StringProperty password = new SimpleStringProperty(this, "password", "");
     private final StringProperty remoteHost = new SimpleStringProperty(this, "remoteHost");
     private final StringProperty remotePort = new SimpleStringProperty(this, "remotePort");
     private final BooleanProperty fullScreen = new SimpleBooleanProperty(this, "fullScreen");
@@ -268,6 +269,16 @@ public final class LauncherViewModel {
      */
     public StringProperty playerNameProperty() {
         return playerName;
+    }
+
+    /**
+     * Returns the password that protects the player's seat; blank for none. It is not saved in
+     * the settings.
+     *
+     * @return the property
+     */
+    public StringProperty passwordProperty() {
+        return password;
     }
 
     /**
@@ -676,7 +687,7 @@ public final class LauncherViewModel {
      */
     private CompletableFuture<GameViewModel> connect(String name, String host, int port, String failurePrefix) {
         GameViewModel newGame = gameFactory.apply(name);
-        return newGame.connect(host, port).handle((response, error) -> {
+        return newGame.connect(host, port, password.get()).handle((response, error) -> {
             if (error != null) {
                 newGame.stop();
                 throw error instanceof CompletionException completion ? completion : new CompletionException(error);

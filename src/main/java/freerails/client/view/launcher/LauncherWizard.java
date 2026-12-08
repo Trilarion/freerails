@@ -43,6 +43,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
@@ -352,6 +353,12 @@ public final class LauncherWizard extends Application {
         playerRow.add(new Label("Player name:"), 0, 0);
         playerRow.add(playerNameField, 1, 0);
         GridPane.setHgrow(playerNameField, Priority.ALWAYS);
+        PasswordField passwordField = new PasswordField();
+        passwordField.textProperty().bindBidirectional(viewModel.passwordProperty());
+        passwordField.setPromptText("Optional, protects your seat");
+        playerRow.setVgap(8);
+        playerRow.add(new Label("Password:"), 0, 1);
+        playerRow.add(passwordField, 1, 1);
 
         HBox serverPort = serverPortRow();
         VBox localServerBox = titledBox("Local server", serverPort);

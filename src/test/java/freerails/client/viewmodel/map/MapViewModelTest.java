@@ -27,7 +27,6 @@ import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.construction.TrackChange;
 import freerails.client.service.game.GameQueries.MapLabels;
 import freerails.client.session.TestGameSessions;
-import freerails.client.viewmodel.game.DisplayOptions;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
@@ -49,9 +48,11 @@ public class MapViewModelTest extends TestCase {
 
     private static final IntPoint2D START = new IntPoint2D(10, 10);
     private static final IntPoint2D EAST = new IntPoint2D(11, 10);
-    private static final GameExecutor GAME = Runnable::run;
     private static final UiExecutor UI = Runnable::run;
 
+    /** Game tasks that wait while {@link #deferGameTasks} is set. */
+    private final List<Runnable> gameTasks = new ArrayList<>();
+    private boolean deferGameTasks;
     private World world;
     private ConstructionService construction;
     private MapViewModel map;
@@ -70,7 +71,14 @@ public class MapViewModelTest extends TestCase {
         super.setUp();
         world = MapFixtureFactory2.getCopy();
         var session = TestGameSessions.create(world, world.getPlayer(0));
-        construction = ConstructionService.create(session, GAME, message -> map.cursorMessageProperty().set(message),
+        GameExecutor game = task -> {
+            if (deferGameTasks) {
+                gameTasks.add(task);
+            } else {
+                task.run();
+            }
+        };
+        construction = ConstructionService.create(session, game, message -> map.cursorMessageProperty().set(message),
                 trackChanges::add);
         map = new MapViewModel(new MapGeometry(world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
                 request -> {
@@ -173,20 +181,34 @@ public class MapViewModelTest extends TestCase {
         assertFalse(world.getTile(START).hasTrack());
     }
 
-    /** Tests that a click in the station mode builds a station and reports it. */
+    /** Tests that a click in the station mode builds a station and keeps the station type. */
     public void testClickInStationModeBuildsStation() {
         assertTrue(map.keyMove(TileTransition.EAST, true));
         int stationType = TrackType.stationTypes(world.getTrackTypes()).getFirst().getId();
         construction.selectMode(BuildMode.BUILD_STATION, stationType).join();
-        List<String> built = new ArrayList<>();
-        map.setStationBuiltHandler(() -> built.add("built"));
 
         map.pressPrimary(START);
         map.release(START);
 
-        assertEquals(List.of("built"), built);
         assertEquals(1, world.getStations(world.getPlayer(0)).size());
-        assertFalse(construction.isPlacingStation());
+        assertEquals(stationType, construction.settings().stationType().getAsInt());
+    }
+
+    /**
+     * Tests that releasing decides what to build on the game executor, so a mode change that is
+     * still waiting there counts.
+     */
+    public void testReleaseUsesTheBuildModeOfTheGameThread() {
+        assertTrue(map.keyMove(TileTransition.EAST, true));
+        int stationType = TrackType.stationTypes(world.getTrackTypes()).getFirst().getId();
+        deferGameTasks = true;
+        construction.selectMode(BuildMode.BUILD_STATION, stationType);
+
+        map.pressPrimary(START);
+        map.release(START);
+        gameTasks.forEach(Runnable::run);
+
+        assertEquals(1, world.getStations(world.getPlayer(0)).size());
     }
 
     /** Tests that frames are rendered one at a time and only the last waiting request is kept. */

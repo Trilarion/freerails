@@ -29,7 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The net-worth figures of each railroad per game year, for the net-worth graph.
+ * The net worth of each railroad at the end of each game year, for the net-worth graph.
  */
 public final class NetWorthHistory {
 
@@ -37,9 +37,9 @@ public final class NetWorthHistory {
     }
 
     /**
-     * Returns, for every player of a world, the sum of the net-worth transactions in each game
-     * year from the first year of the game up to the current year, but for at most
-     * {@code maximumYears} years.
+     * Returns, for every player of a world, the net worth at the end of each game year from the
+     * first year of the game up to the current year, but for at most {@code maximumYears} years.
+     * The current year's figure is the net worth so far.
      *
      * @param world the world with the players and their transactions
      * @param maximumYears the largest number of years to include, at least one
@@ -63,8 +63,10 @@ public final class NetWorthHistory {
             aggregator.aggregate();
             Money[] values = aggregator.getValues();
             List<YearValue> series = new ArrayList<>();
+            Money netWorth = Money.ZERO;
             for (int year = 0; year < years; year++) {
-                series.add(new YearValue(startYear + year, values[year]));
+                netWorth = Money.add(netWorth, values[year]);
+                series.add(new YearValue(startYear + year, netWorth));
             }
             history.add(new Series(player, List.copyOf(series)));
         }
@@ -84,7 +86,7 @@ public final class NetWorthHistory {
      * The figure of one game year.
      *
      * @param year the game year
-     * @param value the sum of the net-worth transactions in that year
+     * @param value the net worth at the end of that year
      */
     public record YearValue(int year, Money value) {
     }

@@ -19,7 +19,6 @@
 package freerails.client.service.notification;
 
 import freerails.client.session.GameSession;
-import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.DeliverySummary;
@@ -45,6 +44,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Publishes the {@link GameEvent}s of the game. It inspects the complete moves applied to the
@@ -57,15 +57,18 @@ import java.util.function.Consumer;
 public final class GameEventNotifier implements MoveReceiver {
 
     private final GameSession gameSession;
+    private final Function<Money, String> moneyFormat;
     private final Listeners<Consumer<GameEvent>> listeners = new Listeners<>();
 
     /**
      * Creates a notifier for the games of a session.
      *
      * @param gameSession the session whose moves are inspected
+     * @param moneyFormat formats the amounts in the messages
      */
-    public GameEventNotifier(GameSession gameSession) {
+    public GameEventNotifier(GameSession gameSession, Function<Money, String> moneyFormat) {
         this.gameSession = Objects.requireNonNull(gameSession, "gameSession");
+        this.moneyFormat = Objects.requireNonNull(moneyFormat, "moneyFormat");
     }
 
     /**
@@ -147,7 +150,7 @@ public final class GameEventNotifier implements MoveReceiver {
      * @param summary totals of the deliveries
      * @return the message, one line for the stop, one per cargo type, and one for the revenue
      */
-    private static String deliveryMessage(UnmodifiableWorld world, Player player, DeliverySummary.Stop stop,
+    private String deliveryMessage(UnmodifiableWorld world, Player player, DeliverySummary.Stop stop,
                                           DeliverySummary summary) {
         // The station may have been removed since the delivery.
         String stationName = IdentifiableUtils.containsId(stop.stationId(), world.getStations(player))
@@ -161,7 +164,7 @@ public final class GameEventNotifier implements MoveReceiver {
                         .append(world.getCargo(quantity.getKey()).getName()).append('\n');
             }
         }
-        message.append("Revenue ").append(MoneyFormatter.format(summary.revenue()));
+        message.append("Revenue ").append(moneyFormat.apply(summary.revenue()));
         return message.toString();
     }
 

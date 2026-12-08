@@ -19,7 +19,7 @@
 package freerails.client.view.game;
 
 import freerails.client.view.game.Shortcuts.Command;
-import freerails.client.viewmodel.game.DisplayOptions;
+import freerails.client.viewmodel.map.DisplayOptions;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.model.simulation.Speed;
 import javafx.beans.property.BooleanProperty;

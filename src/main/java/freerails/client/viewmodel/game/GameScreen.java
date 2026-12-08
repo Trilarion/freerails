@@ -73,7 +73,6 @@ public final class GameScreen {
         buildTrain = new BuildTrainViewModel(actions, queries, ui, errors);
         broker = new BrokerViewModel(actions, queries, ui, errors);
         reports = new ReportViewModel(queries, ui);
-        map.setStationBuiltHandler(buildPanel::stationBuilt);
         map.cursorProperty().addListener((observable, oldValue, newValue) -> refreshTileInfo());
     }
 

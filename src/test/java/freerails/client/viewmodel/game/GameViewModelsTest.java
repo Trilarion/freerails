@@ -73,9 +73,6 @@ public class GameViewModelsTest extends TestCase {
         assertTrue(panel.trackTypesDisabledBinding().get());
         assertFalse(panel.stationTypesDisabledBinding().get());
 
-        panel.stationBuilt();
-        assertNull(panel.selectedStationProperty().get());
-
         panel.buildModeProperty().set(BuildMode.INSPECT);
         assertEquals(BuildMode.INSPECT, construction.settings().mode());
         assertTrue(construction.settings().stationType().isEmpty());

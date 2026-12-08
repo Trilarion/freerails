@@ -147,6 +147,16 @@ public final class GameWindow {
         if (mapView != null) {
             mapView.close();
         }
+        if (screen == null) {
+            mapView = null;
+            mapHolder.getChildren().clear();
+            sidePanel.unbind();
+            dateLabel.textProperty().unbind();
+            dateLabel.setText("");
+            cashLabel.textProperty().unbind();
+            cashLabel.setText("");
+            return;
+        }
         mapView = new MapView(screen.map(), game.displayOptions());
         mapHolder.getChildren().setAll(mapView.getMainView());
         sidePanel.bind(screen, mapView.getOverviewView());

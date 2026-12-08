@@ -252,12 +252,4 @@ public final class BuildPanelViewModel {
         }
         UiResults.handle(construction.chooseStationType(station.id()), ui, ignored -> {}, errors);
     }
-
-    /**
-     * Clears the chosen station type after a station was built with it, as the construction
-     * services do.
-     */
-    public void stationBuilt() {
-        selectedStation.set(null);
-    }
 }

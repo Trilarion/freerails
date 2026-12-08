@@ -24,7 +24,6 @@ import freerails.client.render.map.RenderedFrame;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.game.GameQueries.MapLabels;
 import freerails.client.viewmodel.UiResults;
-import freerails.client.viewmodel.game.DisplayOptions;
 import freerails.model.map.TileTransition;
 import freerails.util.geometry.IntPoint2D;
 import javafx.beans.property.ObjectProperty;
@@ -63,7 +62,6 @@ public final class MapViewModel {
     private final ReadOnlyObjectWrapper<RenderedFrame> currentFrame = new ReadOnlyObjectWrapper<>(this, "currentFrame");
     private final ReadOnlyObjectWrapper<MapLabels> labels = new ReadOnlyObjectWrapper<>(this, "labels");
     private Consumer<IntPoint2D> centerHandler = tile -> {};
-    private Runnable stationBuiltHandler = () -> {};
     private IntPoint2D dragStart;
     private boolean rendering;
     private boolean failed;
@@ -153,15 +151,6 @@ public final class MapViewModel {
     }
 
     /**
-     * Sets what happens after a station was built, which clears the chosen station type.
-     *
-     * @param handler runs after a station was built
-     */
-    public void setStationBuiltHandler(Runnable handler) {
-        stationBuiltHandler = Objects.requireNonNull(handler, "handler");
-    }
-
-    /**
      * Returns whether a tile is on the map.
      *
      * @param tile the tile
@@ -206,16 +195,8 @@ public final class MapViewModel {
             return;
         }
         dragStart = null;
-        if (construction.isPlacingStation()) {
-            UiResults.handle(construction.buildStation(tile), ui, status -> {
-                if (status.isSuccess()) {
-                    stationBuiltHandler.run();
-                }
-            }, errors);
-        } else {
-            UiResults.handle(construction.buildAlongPlan(cursor.get()), ui,
-                    end -> end.ifPresent(cursor::set), errors);
-        }
+        UiResults.handle(construction.finishDrag(cursor.get(), tile), ui,
+                end -> end.ifPresent(cursor::set), errors);
     }
 
     /**

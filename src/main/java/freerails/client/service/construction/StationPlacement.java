@@ -86,9 +86,6 @@ public class StationPlacement {
         stationBuilder.setStationType(stationType.getAsInt());
         MoveStatus status = stationBuilder.buildStation(location);
         cursorMessages.accept(status.isSuccess() ? null : status.getMessage());
-        if (status.isSuccess()) {
-            settings.setStationType(OptionalInt.empty());
-        }
         return status;
     }
 

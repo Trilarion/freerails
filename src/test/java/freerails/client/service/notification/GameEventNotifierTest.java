@@ -114,7 +114,7 @@ public class GameEventNotifierTest extends TestCase {
         assertTrue(addTrain.applicable(world).isSuccess());
         addTrain.apply(world);
 
-        generator = new GameEventNotifier(gameSession);
+        generator = new GameEventNotifier(gameSession, MoneyFormatter::format);
         generator.subscribe(events::add, DirectExecutor.INSTANCE);
         generator.subscribe(messages::show, DirectExecutor.INSTANCE);
         generator.subscribe(new SoundEffects(new SoundService() {

@@ -32,8 +32,10 @@ import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import freerails.model.finance.StockPriceCalculator;
+import freerails.model.finance.reporting.BrokerReport;
 import junit.framework.TestCase;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -81,16 +83,26 @@ public class BrokerReportTemplateTest extends TestCase {
             assertTrue(status.isSuccess());
             move.apply(world);
             // The line below threw an exception that caused bug 1341365.
-            assertNotNull(BrokerReportTemplate.values(world, player));
+            assertNotNull(values());
         }
     }
 
     /** Tests that the broker template gets the player's report values. */
     public void testBrokerTemplateValues() {
-        Map<String, String> values = BrokerReportTemplate.values(world, player);
+        Map<String, String> values = values();
         assertEquals(player.getName(), values.get("playername"));
         assertNotNull(values.get("netWorth"));
         assertNotNull(values.get("othersRRsStockRows"));
+    }
+
+    /**
+     * Returns the template values of the player's current broker report.
+     *
+     * @return the values by token name
+     */
+    private Map<String, String> values() {
+        return BrokerReportTemplate.values(List.copyOf(world.getPlayers()), world.getPlayerIndex(player.getId()),
+                BrokerReport.create(world, player));
     }
 
 }

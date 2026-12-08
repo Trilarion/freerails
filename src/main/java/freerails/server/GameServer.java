@@ -247,7 +247,7 @@ public class GameServer {
                 OptionalInt seat = lobby.seatOf(userId);
                 connection.send(seat.isPresent()
                         ? new SetWorldCommandToClient(world, seat.getAsInt())
-                        : new ShowMessageCommandToClient(NO_SEAT));
+                        : new NoSeatCommandToClient(NO_SEAT));
             }
             announceConnectedPlayers(before);
         } catch (IOException e) {
@@ -433,7 +433,7 @@ public class GameServer {
             OptionalInt seat = lobby.seatOf(userId);
             MessageToClient message = seat.isPresent()
                     ? new SetWorldCommandToClient(world, seat.getAsInt())
-                    : new ShowMessageCommandToClient(NO_SEAT);
+                    : new NoSeatCommandToClient(NO_SEAT);
             if (!clients.sendTo(userId, message)) {
                 failed.add(userId);
             }

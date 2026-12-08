@@ -38,15 +38,11 @@ import java.util.function.Consumer;
 /**
  * The construction services of one game: planning and building track, and building stations.
  * The public methods may be called from any thread; they run their work on the
- * {@link GameExecutor} and return futures. When the game has no track types, building reports
- * that it is unavailable.
+ * {@link GameExecutor} and return futures. When the game has no track types, nothing is built.
  * <p>
  * The cursor messages and track changes of the services are reported on the game executor.
  */
 public final class ConstructionService {
-
-    /** The message of a failed build when the game has no track types. */
-    static final String UNAVAILABLE = "This game has no track types.";
 
     private final GameExecutor executor;
     private final UnmodifiableWorld world;
@@ -98,7 +94,7 @@ public final class ConstructionService {
     }
 
     /**
-     * Returns the build settings, which may be read and changed from any thread.
+     * Returns the build settings. Read and change them on the game executor.
      *
      * @return the build settings
      */
@@ -154,13 +150,22 @@ public final class ConstructionService {
     }
 
     /**
-     * Builds the track of a successful plan and drops the plan.
+     * Ends a drag on the map. In the station mode with a selected station type it builds a station
+     * where the drag ends and shows the result as the cursor message; the type stays selected.
+     * Otherwise it builds the track of a successful plan and drops the plan.
      *
      * @param from the tile where the plan starts, which is the cursor
-     * @return the tile the cursor moves to, or empty if there was no successful plan
+     * @param to the tile where the drag ends
+     * @return the tile the cursor moves to after building planned track, or empty if no track was
+     *         built
      */
-    public CompletableFuture<Optional<IntPoint2D>> buildAlongPlan(IntPoint2D from) {
+    public CompletableFuture<Optional<IntPoint2D>> finishDrag(IntPoint2D from, IntPoint2D to) {
         return executor.supply(() -> {
+            if (stationPlacement != null && settings.mode() == BuildMode.BUILD_STATION
+                    && stationPlacement.isStationTypeSelected()) {
+                stationPlacement.buildStationAt(to);
+                return Optional.empty();
+            }
             if (trackBuilder != null && planner.isBuilding() && planner.isBuildTrackSuccessful()) {
                 return Optional.of(planner.updateWorld(from, trackBuilder));
             }
@@ -217,32 +222,6 @@ public final class ConstructionService {
             if (stationPlacement != null) {
                 stationPlacement.chooseStationType(stationTypeId);
             }
-        });
-    }
-
-    /**
-     * Returns whether a click on the map builds a station: the build mode is the station mode
-     * and a station type is selected.
-     *
-     * @return whether a click builds a station
-     */
-    public boolean isPlacingStation() {
-        return settings.mode() == BuildMode.BUILD_STATION && settings.stationType().isPresent();
-    }
-
-    /**
-     * Builds a station of the selected type. A successful build clears the selected station
-     * type; the result is also shown as the cursor message.
-     *
-     * @param location the tile of the station
-     * @return the result
-     */
-    public CompletableFuture<MoveStatus> buildStation(IntPoint2D location) {
-        return executor.supply(() -> {
-            if (stationPlacement == null) {
-                return MoveStatus.fail(UNAVAILABLE);
-            }
-            return stationPlacement.buildStationAt(location);
         });
     }
 

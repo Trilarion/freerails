@@ -24,6 +24,8 @@ import freerails.model.finance.reporting.IncomeStatement;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
+import freerails.model.finance.reporting.BrokerReport;
+import java.util.List;
 import junit.framework.TestCase;
 
 /**
@@ -66,7 +68,9 @@ public class ReportTemplatesTest extends TestCase {
      * Tests that the broker report names the player and has no token left.
      */
     public void testBrokerReport() {
-        String html = BrokerReportTemplate.html(world);
+        List<Player> players = List.copyOf(world.getPlayers());
+        String html = BrokerReportTemplate.html(players,
+                players.stream().map(each -> BrokerReport.create(world, each)).toList());
         assertTrue(html.contains(player.getName()));
         assertFalse(html.contains("$"));
     }

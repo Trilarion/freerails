@@ -254,6 +254,8 @@ public final class ClientSession implements GameSession {
                             setConnectedPlayers(playerNames, hostName);
                     case SetSeatsCommandToClient(String savedGame, List<Seat> seats) ->
                             listeners.fire(listener -> listener.seatsChanged(savedGame, seats));
+                    case NoSeatCommandToClient(String text) ->
+                            listeners.fire(listener -> listener.seatLost(text));
                     case ShowMessageCommandToClient(String text) ->
                             listeners.fire(listener -> listener.serverMessage(text));
                 }

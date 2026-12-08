@@ -27,6 +27,7 @@ import freerails.move.game.AddPlayerMove;
 import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.LogOnResponse;
 import freerails.network.message.MessageToClient;
+import freerails.network.message.NoSeatCommandToClient;
 import freerails.network.message.ResyncWorldCommandToClient;
 import freerails.network.message.SetGameListsCommandToClient;
 import freerails.network.message.SetWorldCommandToClient;
@@ -234,6 +235,24 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         client.processMessage(new ShowMessageCommandToClient("Not built"));
 
         assertEquals(List.of("Not built"), listener.messages);
+    }
+
+    /**
+     * Tests that the listeners hear that the player has no seat.
+     */
+    public void testReportsALostSeat() {
+        ClientSession client = new ClientSession("name");
+        List<String> reported = new ArrayList<>();
+        client.subscribe(new SessionListener() {
+            @Override
+            public void seatLost(String message) {
+                reported.add(message);
+            }
+        }, Runnable::run);
+
+        client.processMessage(new NoSeatCommandToClient("No seat"));
+
+        assertEquals(List.of("No seat"), reported);
     }
 
     /**

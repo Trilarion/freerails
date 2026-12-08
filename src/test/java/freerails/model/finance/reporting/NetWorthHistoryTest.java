@@ -55,15 +55,15 @@ public class NetWorthHistoryTest extends TestCase {
     }
 
     /**
-     * Tests that every year up to the current one has the sum of its transactions.
+     * Tests that every year up to the current one has the net worth at its end.
      */
     public void testYearsUpToCurrentYear() {
         List<NetWorthHistory.Series> history = NetWorthHistory.of(world, 100);
 
         assertEquals(List.of(new NetWorthHistory.Series(player, List.of(
                 new NetWorthHistory.YearValue(1840, new Money(50)),
-                new NetWorthHistory.YearValue(1841, new Money(90)),
-                new NetWorthHistory.YearValue(1842, Money.ZERO)))), history);
+                new NetWorthHistory.YearValue(1841, new Money(140)),
+                new NetWorthHistory.YearValue(1842, new Money(140))))), history);
     }
 
     /**
@@ -74,7 +74,7 @@ public class NetWorthHistoryTest extends TestCase {
 
         assertEquals(List.of(
                 new NetWorthHistory.YearValue(1840, new Money(50)),
-                new NetWorthHistory.YearValue(1841, new Money(90))), values);
+                new NetWorthHistory.YearValue(1841, new Money(140))), values);
     }
 
     /**

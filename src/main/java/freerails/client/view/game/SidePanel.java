@@ -22,6 +22,7 @@ import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.GameScreen;
 import freerails.client.viewmodel.game.TrainListViewModel;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -129,6 +130,7 @@ final class SidePanel {
             screen.trains().selectedTrainProperty().removeListener(selectedTrainListener);
         }
         screen = newScreen;
+        buildPanel.content().setDisable(false);
         overviewHolder.getChildren().setAll(overview);
         terrainInfo.textProperty().bind(newScreen.tileInfo().terrainTextProperty());
         stationInfo.textProperty().bind(newScreen.tileInfo().stationTextProperty());
@@ -136,6 +138,23 @@ final class SidePanel {
         trainList.setItems(trains.trains());
         trains.selectedTrainProperty().addListener(selectedTrainListener);
         buildPanel.bind(newScreen.buildPanel());
+    }
+
+    /**
+     * Empties the side panel when there is no game to show.
+     */
+    void unbind() {
+        if (screen != null) {
+            screen.trains().selectedTrainProperty().removeListener(selectedTrainListener);
+        }
+        screen = null;
+        overviewHolder.getChildren().clear();
+        terrainInfo.textProperty().unbind();
+        terrainInfo.setText("");
+        stationInfo.textProperty().unbind();
+        stationInfo.setText("");
+        trainList.setItems(FXCollections.observableArrayList());
+        buildPanel.content().setDisable(true);
     }
 
     /**

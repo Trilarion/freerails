@@ -94,7 +94,7 @@ infrastructure:
     `GameViewModel`, which runs a game, and the `GameScreen` of each new game with the
     view models of the build panel, train list, tile texts, status bar, train orders, and
     dialogs; `viewmodel.map` the `MapViewModel` (the cursor, the map input, the frames,
-    and the map names); `viewmodel.report` the broker and report view models and the
+    and the map names) and the `DisplayOptions`; `viewmodel.report` the broker and report view models and the
     HTML templates; `viewmodel.format` the text formats of money and game dates. The root
     holds `UiResults`, which hands service results to the user interface thread.
   - `client.service`: what the view models ask of the game, all running on the
@@ -126,9 +126,7 @@ infrastructure:
     settings and starts the launcher.
 
   Each client layer uses only the layers below it, in the order `concurrent` and
-  `settings`, `session`, `service`, `render`, `viewmodel`, `view`, root. One exception
-  remains: `service.notification.GameEventNotifier` formats money with
-  `viewmodel.format.MoneyFormatter`.
+  `settings`, `session`, `service`, `render`, `viewmodel`, `view`, root.
 
   Threads (see also "Threads" under the client/server design): the view models run on
   the JavaFX application thread and reach the game only through the services, whose
@@ -249,24 +247,23 @@ above. Each layer may use only the layers listed for it, with their subpackages:
 - `client.service` (root): package documentation only; nothing.
   - `service.audio` and `service.host`: nothing.
   - `service.construction` and `service.game`: `session`, `concurrent`.
-  - `service.notification`: `session`, `concurrent`, `service.audio`. One exception
-    remains: `GameEventNotifier` formats money with `viewmodel.format.MoneyFormatter`.
+  - `service.notification`: `session`, `concurrent`, `service.audio`.
 - `client.render`: `session`, `service`, `concurrent`, and its own packages.
 - `client.viewmodel`: `service`, `render`, `session`, `concurrent`, `settings`, and its
-  own packages. View models use `session` and `render` for types, such as the
-  `MapFrameRequest`, and leave the work to the services and the `MapFrameRenderer`.
+  own packages. `GameViewModel` assembles each game: it creates and drives the
+  `ClientSession`, its `GameThread` and `GameLoop`, and, for each world, the graphics,
+  the services, and the renderers. The other view models reach the game through the
+  services and use `render` for types, such as the `MapFrameRequest`.
 - `client.view`: `viewmodel`, the types of `service` and `render` (such as `BuildMode`
   and `RenderedFrame`), `concurrent`, `settings`, and its own packages; not `session`.
   Views reach the game only through view models.
 - the `client` root (`ClientApplication`): every layer.
 
-Inside `render`, `viewmodel`, and `view` the packages may use each other. Some of them
-depend on each other both ways: `render.asset` creates the tile and track renderers of
-`render.tile` and `render.track`, which use its graphics; `render.track` and
-`render.map.detail` use the `MapLayerRenderer`, `Painter`, and `MapOverlay` of
-`render.map`, whose `MapFrameRenderer` creates the `DetailMapRenderer`; and
-`viewmodel.map` uses the `DisplayOptions` of `viewmodel.game`, which creates the
-`MapViewModel`.
+Inside `render`, `viewmodel`, and `view` the packages may use each other. Some in
+`render` depend on each other both ways: `render.asset` creates the tile and track
+renderers of `render.tile` and `render.track`, which use its graphics; `render.track`
+and `render.map.detail` use the `MapLayerRenderer`, `Painter`, and `MapOverlay` of
+`render.map`, whose `MapFrameRenderer` uses the `DetailMapRenderer`.
 
 Libraries may be used only where they are listed:
 
@@ -448,8 +445,9 @@ the order of the log-ons, but no player. A name logs on only once, regardless of
 case. The seats are the players of the running game, and a seat's index is the
 player id; each seat keeps its `PlayerAccount`, and the accounts are saved with the
 game. A logged-on user holds at most one seat. Users without a seat stay connected
-but get neither the world nor moves, only a message that they have no seat
-(`GameServer.NO_SEAT`); there is no watching a game. The server sends each seated
+but get neither the world nor moves, only a `NoSeatCommandToClient` with the text
+`GameServer.NO_SEAT`, on which the client drops a game it still shows; there is no
+watching a game. The server sends each seated
 user the world with that user's player id (`SetWorldCommandToClient`,
 `ResyncWorldCommandToClient`), and the client finds its player by that id.
 
@@ -473,8 +471,10 @@ play a player of another name. When the host then loads the game, the claimers g
 their seats, and each other user takes the free seat of their own name if the
 password matches. A game loaded without being prepared, such as one loaded from the
 game menu, seats users only by name. A user who logs on with the name of a free seat
-takes it if the password matches and is refused otherwise ("Incorrect password."),
-so nobody else can take a player's seat by name.
+takes it if the password matches and is refused otherwise ("Incorrect password.").
+The launcher's password is optional and is not saved in the settings; without one the
+client sends a fixed default, so such a seat is open to anyone who uses its name.
+Passwords travel unencrypted and are stored as plain text in saved games.
 
 The launcher follows the same path for hosting and joining: the player enters a
 name and the server (for hosting, the local server's port; the local server then

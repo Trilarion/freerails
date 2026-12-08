@@ -80,12 +80,6 @@ public class PackageDependencyTest extends TestCase {
     private static final Map<String, List<String>> CLIENT_RULES = new LinkedHashMap<>();
 
     /**
-     * Known exceptions to the client rules, in the same form. They are allowed but are not part
-     * of the layering, so the cycle check leaves them out; remove them as the code is fixed.
-     */
-    private static final Map<String, List<String>> CLIENT_EXCEPTIONS = new LinkedHashMap<>();
-
-    /**
      * Where each library may be used: a pattern of its fully qualified names, and the packages,
      * relative to the root package, that may use it with their subpackages.
      */
@@ -204,8 +198,6 @@ public class PackageDependencyTest extends TestCase {
         CLIENT_RULES.put("viewmodel", List.of("concurrent", "settings", "session", "service", "render", "viewmodel"));
         // Views reach the game only through view models; they use service and render types.
         CLIENT_RULES.put("view", List.of("concurrent", "settings", "service", "render", "viewmodel", "view"));
-        // GameEventNotifier formats money for its messages.
-        CLIENT_EXCEPTIONS.put("service.notification", List.of("=viewmodel.format"));
     }
 
     /** A fully qualified FreeRails class name or wildcard; group 1 is the package name. */
@@ -251,7 +243,7 @@ public class PackageDependencyTest extends TestCase {
                 }
             }
         }
-        for (String ruled : concat(List.copyOf(CLIENT_RULES.keySet()), List.copyOf(CLIENT_EXCEPTIONS.keySet()))) {
+        for (String ruled : CLIENT_RULES.keySet()) {
             if (!packages.contains(qualify("client", ruled))) {
                 violations.add("Client rule for missing package " + qualify("client", ruled));
             }
@@ -389,7 +381,7 @@ public class PackageDependencyTest extends TestCase {
         if (key == null) {
             return "no client rule for package client." + source;
         }
-        if (allows(CLIENT_RULES.get(key), target) || allows(CLIENT_EXCEPTIONS.get(key), target)) {
+        if (allows(CLIENT_RULES.get(key), target)) {
             return null;
         }
         return "not allowed for client." + (key.isEmpty() ? "" : key);

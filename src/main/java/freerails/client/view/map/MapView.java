@@ -21,7 +21,7 @@ package freerails.client.view.map;
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.RenderedFrame;
 import freerails.client.service.game.GameQueries.MapLabels;
-import freerails.client.viewmodel.game.DisplayOptions;
+import freerails.client.viewmodel.map.DisplayOptions;
 import freerails.client.viewmodel.map.MapGeometry;
 import freerails.client.viewmodel.map.MapViewModel;
 import freerails.client.viewmodel.map.MapViewModel.MapViewport;

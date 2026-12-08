@@ -38,6 +38,7 @@ import freerails.network.message.MoveReplyToClient;
 import freerails.network.message.MoveToServer;
 import freerails.network.message.CommandToClient;
 import freerails.network.message.NewGameCommandToServer;
+import freerails.network.message.NoSeatCommandToClient;
 import freerails.network.message.RefreshGameListsCommandToServer;
 import freerails.network.message.ResyncWorldCommandToClient;
 import freerails.network.message.RequestWorldCommandToServer;
@@ -265,7 +266,7 @@ public class GameServerTest extends TestCase {
                 assertEquals(1, awaitSeat(clients[0]));
 
                 connect(executor, listener, clients, serverSides, 2, names[2]);
-                ShowMessageCommandToClient noSeat = awaitMessage(clients[2], ShowMessageCommandToClient.class);
+                NoSeatCommandToClient noSeat = awaitMessage(clients[2], NoSeatCommandToClient.class);
                 assertEquals(GameServer.NO_SEAT, noSeat.message());
                 assertTrue(serverSides[2].isOpen());
                 assertEquals(List.of("Guest", "Host", "Late"), server.getConnectedPlayerNames());

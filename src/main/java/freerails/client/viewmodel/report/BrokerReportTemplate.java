@@ -20,11 +20,9 @@ package freerails.client.viewmodel.report;
 
 import freerails.model.finance.reporting.BrokerReport;
 import freerails.model.player.Player;
-import freerails.model.world.UnmodifiableWorld;
 import freerails.util.text.Templates;
 
 import java.text.DecimalFormat;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -36,22 +34,6 @@ public final class BrokerReportTemplate {
     private static final String TEMPLATE = "Broker_Screen.html";
 
     private BrokerReportTemplate() {
-    }
-
-    /**
-     * Renders the broker reports of all railroads as one HTML document.
-     *
-     * @param world the game world
-     * @return the broker reports, one after the other
-     * @throws IllegalStateException if the template cannot be read or a token has no value
-     */
-    public static String html(UnmodifiableWorld world) {
-        List<Player> players = List.copyOf(world.getPlayers());
-        List<BrokerReport> reports = new ArrayList<>();
-        for (Player player : players) {
-            reports.add(BrokerReport.create(world, player));
-        }
-        return html(players, reports);
     }
 
     /**
@@ -73,30 +55,6 @@ public final class BrokerReportTemplate {
                     values(players, index, reports.get(index))));
         }
         return html.append("</html>").toString();
-    }
-
-    /**
-     * Renders the broker report of one railroad.
-     *
-     * @param world the game world
-     * @param player the player whose railroad is shown
-     * @return the filled template
-     * @throws IllegalStateException if the template cannot be read or a token has no value
-     */
-    static String html(UnmodifiableWorld world, Player player) {
-        return Templates.fillResource(BrokerReportTemplate.class, TEMPLATE, values(world, player));
-    }
-
-    /**
-     * Returns the template values of a railroad's broker report.
-     *
-     * @param world the game world
-     * @param player the player whose railroad is shown
-     * @return the values by token name
-     */
-    static Map<String, String> values(UnmodifiableWorld world, Player player) {
-        return values(List.copyOf(world.getPlayers()), world.getPlayerIndex(player.getId()),
-                BrokerReport.create(world, player));
     }
 
     /**

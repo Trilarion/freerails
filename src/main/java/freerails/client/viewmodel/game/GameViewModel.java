@@ -42,6 +42,8 @@ import freerails.client.session.GameLoop;
 import freerails.client.session.GameThread;
 import freerails.client.session.SessionListener;
 import freerails.client.viewmodel.UiResults;
+import freerails.client.viewmodel.format.MoneyFormatter;
+import freerails.client.viewmodel.map.DisplayOptions;
 import freerails.client.viewmodel.map.MapGeometry;
 import freerails.client.viewmodel.map.MapViewModel;
 import freerails.model.player.Player;
@@ -79,6 +81,8 @@ public final class GameViewModel implements SessionListener {
 
     /** How often the date, cash, trains, and tile texts are read again, in milliseconds. */
     private static final long REFRESH_MILLIS = 250;
+    /** The password of a player who enters none, so that games saved without one still load. */
+    private static final String DEFAULT_PASSWORD = "password";
     private static final TaggedLogger LOGGER = Logger.tag("GameViewModel");
 
     private final ClientSession session;
@@ -122,7 +126,7 @@ public final class GameViewModel implements SessionListener {
         queries = new GameQueries(session, gameExecutor);
         files = new GameFilesViewModel(actions, messages, ui, this::showError);
         lobby = new LobbyViewModel(actions, ui, this::showError);
-        notifier = new GameEventNotifier(session);
+        notifier = new GameEventNotifier(session, MoneyFormatter::format);
         session.addCompleteMoveReceiver(notifier);
         notifier.subscribe(messages::show, DirectExecutor.INSTANCE);
         notifier.subscribe(new SoundEffects(soundService), DirectExecutor.INSTANCE);
@@ -173,7 +177,8 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Returns the view models of the current game, or {@code null} before the first game.
+     * Returns the view models of the current game, or {@code null} without one: before the first
+     * game, and while the server runs a game in which the player has no seat.
      *
      * @return the property
      */
@@ -231,11 +236,13 @@ public final class GameViewModel implements SessionListener {
      *
      * @param serverHost the server's host name or address
      * @param port the server's port
+     * @param password the password that protects the player's seat, or blank for none
      * @return the server's answer
      */
-    public CompletableFuture<LogOnResponse> connect(String serverHost, int port) {
+    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String password) {
+        String logOnPassword = password.isBlank() ? DEFAULT_PASSWORD : password;
         return gameThread.supply(() -> {
-            LogOnResponse response = session.connect(serverHost, port, "password");
+            LogOnResponse response = session.connect(serverHost, port, logOnPassword);
             boolean localUserIsHost = session.isHost();
             ui.execute(() -> lobby.loggedOn(localUserIsHost));
             return response;
@@ -496,6 +503,25 @@ public final class GameViewModel implements SessionListener {
     @Override
     public void serverMessage(String message) {
         notifier.publish(new GameEvent.ServerMessageEvent(message));
+    }
+
+    /**
+     * Drops the game on screen, because the server runs one in which the player has no seat, and
+     * says so until another message replaces it.
+     *
+     * @param message why there is nothing to show
+     */
+    @Override
+    public void seatLost(String message) {
+        if (frameRenderer != null) {
+            frameRenderer.close();
+        }
+        frameRenderer = null;
+        construction = null;
+        ui.execute(() -> {
+            screen.set(null);
+            statusMessage.set(new StatusMessage(message, null));
+        });
     }
 
     /**
