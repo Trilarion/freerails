@@ -24,7 +24,9 @@ import java.util.function.Consumer;
 
 /**
  * The operations of a locally hosted server, which the launcher uses without knowing server types.
- * The operations may block, so they run away from the calling thread and return futures, which
+ * A hosted game needs only {@link #startHosting}: the host's client then starts games through the
+ * protocol. The other operations are for the server-only role, which has no client. The
+ * operations may block, so they run away from the calling thread and return futures, which
  * complete on another thread.
  */
 public interface HostServices {
@@ -33,13 +35,22 @@ public interface HostServices {
      * Starts listening for clients on the selected port.
      *
      * @param port the port to listen on
+     * @param hostName the name of the user who may start, load, and save games through the
+     *                 protocol, or {@code null} for none, as in the server-only role
      * @return the port actually bound, which may differ when {@code port} is zero; fails with an
      *         {@link java.io.IOException} if the server cannot listen on the port
      */
-    CompletableFuture<Integer> startHosting(int port);
+    CompletableFuture<Integer> startHosting(int port, String hostName);
 
     /**
-     * Loads a saved game into the local server.
+     * Returns the scenarios and saved games of the local server.
+     *
+     * @return the lists
+     */
+    CompletableFuture<GameLists> gameLists();
+
+    /**
+     * Loads a saved game into the local server. Logged-on players take the seats of their names.
      *
      * @param saveGameName the saved game to load
      * @return completes when the game is loaded; fails with an {@link java.io.IOException} if it
@@ -48,7 +59,7 @@ public interface HostServices {
     CompletableFuture<Void> loadGame(String saveGameName);
 
     /**
-     * Starts a scenario on the local server.
+     * Starts a scenario on the local server, with a player for each logged-on user.
      *
      * @param scenarioName the scenario to start
      * @return completes when the game is started
@@ -56,17 +67,31 @@ public interface HostServices {
     CompletableFuture<Void> startServerGame(String scenarioName);
 
     /**
-     * Returns the names of the players of the local server's game.
-     *
-     * @return the player names
-     */
-    CompletableFuture<List<String>> playerNames();
-
-    /**
      * Registers for connected-player updates.
      *
-     * @param listener receives the current player names after each update; it may be called on
-     *                 any thread, so a listener that updates the UI must move to the UI thread itself
+     * @param listener receives the names of the logged-on users after each update; it may be
+     *                 called on any thread, so a listener that updates the UI must move to the UI
+     *                 thread itself
      */
     void addConnectedPlayersListener(Consumer<List<String>> listener);
+
+    /**
+     * The scenarios and saved games of a server.
+     *
+     * @param scenarios the scenario names
+     * @param savedGames the saved-game names
+     */
+    record GameLists(List<String> scenarios, List<String> savedGames) {
+
+        /**
+         * Keeps unmodifiable copies of the lists.
+         *
+         * @param scenarios the scenario names
+         * @param savedGames the saved-game names
+         */
+        public GameLists {
+            scenarios = List.copyOf(scenarios);
+            savedGames = List.copyOf(savedGames);
+        }
+    }
 }

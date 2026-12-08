@@ -33,8 +33,9 @@ import java.util.Objects;
  * its own independent copy of the world.
  *
  * @param world world to deliver to the client
+ * @param playerId the id of the receiver's player in the world
  */
-public record SetWorldCommandToClient(World world) implements CommandToClient {
+public record SetWorldCommandToClient(World world, int playerId) implements CommandToClient {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -43,9 +44,13 @@ public record SetWorldCommandToClient(World world) implements CommandToClient {
      * Creates the command.
      *
      * @param world world to deliver to the client
+     * @param playerId the id of the receiver's player in the world
      * @throws NullPointerException if the world is null
      */
     public SetWorldCommandToClient {
         Objects.requireNonNull(world, "world");
+        if (playerId < 0) {
+            throw new IllegalArgumentException("The player id must not be negative.");
+        }
     }
 }

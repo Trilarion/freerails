@@ -172,11 +172,11 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         ClientSession client = new ClientSession(name);
         RecordingListener listener = listen(client);
 
-        client.processMessage(new SetWorldCommandToClient(world));
+        client.processMessage(new SetWorldCommandToClient(world, 0));
         UnmodifiableWorld view = client.getWorld();
-        client.processMessage(new ResyncWorldCommandToClient(MapFixtureFactory2.getCopy()));
+        client.processMessage(new ResyncWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
         assertSame(view, client.getWorld());
-        client.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy()));
+        client.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
 
         assertNotSame(view, client.getWorld());
         assertEquals(List.of("world", "resync", "world"), listener.events);
@@ -191,27 +191,27 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         Player player = world.getPlayer(0);
         ClientSession client = new ClientSession(player.getName());
         RecordingListener listener = listen(client);
-        client.processMessage(new SetWorldCommandToClient(world));
+        client.processMessage(new SetWorldCommandToClient(world, 0));
         UnmodifiableWorld view = client.getWorld();
 
         World other = new World.Builder().setMapSize(new IntPoint2D(5, 5)).setRules(world.getRules())
                 .setTerrainTypes(new TreeSet<>(world.getTerrains())).build();
         new AddPlayerMove(player).apply(other);
-        client.processMessage(new ResyncWorldCommandToClient(other));
+        client.processMessage(new ResyncWorldCommandToClient(other, 0));
 
         assertNotSame(view, client.getWorld());
         assertEquals(List.of("world", "world"), listener.events);
     }
 
     /**
-     * Tests that a world without the local player is refused.
+     * Tests that a world without the player of the receiver's seat is refused.
      */
     public void testWorldWithoutLocalPlayerIsRefused() {
         ClientSession client = new ClientSession("nobody");
         RecordingListener listener = listen(client);
 
         TestUtils.assertThrows(IllegalStateException.class,
-                () -> client.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy())));
+                () -> client.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 99)));
 
         assertNull(client.getWorld());
         assertEquals(List.of(), listener.events);

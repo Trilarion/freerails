@@ -35,8 +35,9 @@ import java.util.Objects;
  * its own independent copy of the world.
  *
  * @param world the server's world
+ * @param playerId the id of the receiver's player in the world
  */
-public record ResyncWorldCommandToClient(World world) implements CommandToClient {
+public record ResyncWorldCommandToClient(World world, int playerId) implements CommandToClient {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -45,9 +46,13 @@ public record ResyncWorldCommandToClient(World world) implements CommandToClient
      * Creates the command.
      *
      * @param world the server's world
+     * @param playerId the id of the receiver's player in the world
      * @throws NullPointerException if the world is null
      */
     public ResyncWorldCommandToClient {
         Objects.requireNonNull(world, "world");
+        if (playerId < 0) {
+            throw new IllegalArgumentException("The player id must not be negative.");
+        }
     }
 }

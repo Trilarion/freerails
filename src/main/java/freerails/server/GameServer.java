@@ -32,6 +32,7 @@ import freerails.network.ConnectionToClient;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.message.*;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.storage.PlayerAccount;
 import freerails.server.storage.SavedGame;
@@ -42,6 +43,8 @@ import org.tinylog.TaggedLogger;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,15 +58,20 @@ import java.util.function.Function;
  * executes the moves and commands they send, lets its {@link GameSimulation} advance the game,
  * and sends the changes to the clients. A {@link ServerHost} runs it.
  *
- * <p>Players are identified by their player id, which is their index in the list of registered
- * players and is returned to the client in {@link LogOnResponse#id()}. The accounts and the log-on
- * rules are kept in a {@code PlayerRegistry}, the connections of the logged-on players in
- * {@code ConnectedClients}. All mutable state is guarded by this server's monitor.
+ * <p>Logging on enters the server's lobby ({@code Lobby}); a user plays only once they hold a
+ * seat, which is a player of the running game. A new game seats every logged-on user. For a saved
+ * game, the host first prepares it, the users claim its seats, and then the host loads it. Users
+ * without a seat stay logged on but get nothing of the game. Only the host may start, load, and
+ * save games. The connections of the logged-on users are kept in {@code ConnectedClients}. All
+ * mutable state is guarded by this server's monitor.
  */
 public class GameServer {
 
+    /** Shown to a user who logs on while a game runs in which they have no seat. */
+    static final String NO_SEAT = "A game is running in which you have no seat. Wait for the host to start the next one.";
+
     private static final TaggedLogger logger = Logger.tag("GameServer");
-    private final PlayerRegistry registry = new PlayerRegistry();
+    private final Lobby lobby = new Lobby();
     private final ConnectedClients clients = new ConnectedClients();
     private final List<Consumer<List<String>>> connectedPlayersListeners = new CopyOnWriteArrayList<>();
     private final ScenarioSource scenarioSource;
@@ -72,6 +80,8 @@ public class GameServer {
     private final MoveReceiver serverMoveReceiver = this::processServerMove;
     // The world of the running game, or null before a game has started.
     private World world;
+    // The saved game the host prepared, or null.
+    private PreparedGame prepared;
 
     /**
      * Creates a server.
@@ -89,7 +99,18 @@ public class GameServer {
     // ---- Connections and log-on ----
 
     /**
-     * Handles a new client connection: waits for the client's log-on request, then logs the player
+     * Sets the host: the user who logs on with this name may start, load, and save games through
+     * the protocol, and holds the first seat. Without a host, only the methods of this class start
+     * and load games, as in the server-only role.
+     *
+     * @param name the host's username, or {@code null} for no host
+     */
+    public synchronized void setHostName(String name) {
+        lobby.setHostName(name);
+    }
+
+    /**
+     * Handles a new client connection: waits for the client's log-on request, then logs the user
      * on and sends the initial state. The server is not locked while it waits, so a client that
      * does not log on cannot hold up the game or other clients; its connection is closed when the
      * log-on fails or times out. The method returns once the log-on is done or has failed.
@@ -109,32 +130,31 @@ public class GameServer {
     }
 
     /**
-     * Registers a listener that gets the usernames of the logged-on players whenever they change.
+     * Registers a listener that gets the usernames of the logged-on users whenever they change.
      * The listener is called while the server's lock is held.
      *
-     * @param listener the listener, which gets the usernames ordered by player id
+     * @param listener the listener, which gets the usernames in the order the users logged on
      */
     public void addConnectedPlayersListener(Consumer<List<String>> listener) {
         connectedPlayersListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /**
-     * Returns the usernames of the players who are currently logged on.
+     * Returns the usernames of the users who are logged on.
      *
-     * @return the logged-on player usernames, ordered by player id
+     * @return the usernames, in the order the users logged on
      */
     public synchronized List<String> getConnectedPlayerNames() {
-        return registry.loggedOnNames();
+        return lobby.userNames();
     }
 
     /**
-     * Returns the usernames of all players registered for the current game,
-     * whether or not they are currently logged on.
+     * Returns the usernames of the running game's players, whether or not a user holds their seat.
      *
      * @return the player usernames, ordered by player id
      */
     synchronized List<String> getPlayerNames() {
-        return registry.names();
+        return lobby.seatNames();
     }
 
     /**
@@ -147,29 +167,36 @@ public class GameServer {
     }
 
     /**
-     * Authenticates a log-on request and, on success, marks the player as logged on. A player who
-     * is not registered yet gets an account, unless a game is in progress. The player has no
-     * connection until {@link #addConnection} adds one.
+     * Logs a user on without a connection, for tests: the user has no connection until
+     * {@link #admit} adds one.
      *
-     * @param request the log-on request to authenticate
-     * @return the login response
+     * @param request the log-on request
+     * @return the outcome, with the user id
      */
-    synchronized LogOnResponse logOn(LogOnRequest request) {
-        PlayerRegistry.LogOnResult result = registry.logOn(
-                new PlayerAccount(request.username(), request.password()), !isGameStarted());
-        return result.success() ? LogOnResponse.success(result.id()) : LogOnResponse.failure(result.refusal());
+    synchronized Lobby.LogOnResult logOn(LogOnRequest request) {
+        return lobby.logOn(new PlayerAccount(request.username(), request.password()));
     }
 
     /**
-     * Logs off the player with the specified id, closes their connection, and tells the remaining
-     * clients and the listeners who is logged on now.
+     * Returns the seat a user holds, for tests.
      *
-     * @param player the player id
+     * @param userId the user id
+     * @return the seat, which is the player id, or empty
      */
-    synchronized void disconnectPlayer(int player) {
+    synchronized OptionalInt seatOf(int userId) {
+        return lobby.seatOf(userId);
+    }
+
+    /**
+     * Logs off a user, closes their connection, and tells the remaining clients and the listeners
+     * who is logged on now. A seat the user held or claimed becomes free.
+     *
+     * @param userId the user id
+     */
+    synchronized void disconnectUser(int userId) {
         List<String> before = getConnectedPlayerNames();
-        ConnectionToClient connection = clients.remove(player);
-        boolean wasLoggedOn = registry.logOff(player);
+        ConnectionToClient connection = clients.remove(userId);
+        boolean wasLoggedOn = lobby.logOff(userId);
         if (connection == null && !wasLoggedOn) {
             return;
         }
@@ -182,41 +209,47 @@ public class GameServer {
         if (connection != null && connection.isOpen()) {
             connection.close();
         }
+        if (prepared != null && prepared.claims().values().remove(userId)) {
+            sendToAll(seatsCommand());
+        }
         announceConnectedPlayers(before);
     }
 
     /**
-     * Logs a player on through a connection, answers the request, and on success sends the
-     * initial state to the client and the new player list to all clients.
+     * Logs a user on through a connection, answers the request, and on success sends the lobby's
+     * state to the client, the world if the user holds a seat of the running game, and the new
+     * user list to all clients.
      *
      * @param connection the client connection
      * @param request the client's log-on request
      */
     private synchronized void admit(ConnectionToClient connection, LogOnRequest request) {
         List<String> before = getConnectedPlayerNames();
-        logger.debug("Trying to login player: " + request.username());
+        logger.debug("Trying to log on user: " + request.username());
 
         try {
-            LogOnResponse response = logOn(request);
-            if (response.success()) {
-                clients.add(response.id(), connection);
-            }
-            connection.answerLogOn(response);
-            if (response.success()) {
-                logger.debug("Login successful");
-
-                // Just send to the new client.
-                connection.send(gameListsCommand());
-
-                // A client that joins a game in progress needs its world.
-                if (isGameStarted()) {
-                    connection.send(new SetWorldCommandToClient(world));
-                }
-
-                announceConnectedPlayers(before);
-            } else {
+            Lobby.LogOnResult result = lobby.logOn(new PlayerAccount(request.username(), request.password()));
+            if (!result.success()) {
+                connection.answerLogOn(LogOnResponse.failure(result.refusal()));
                 connection.close();
+                return;
             }
+            int userId = result.userId();
+            clients.add(userId, connection);
+            connection.answerLogOn(LogOnResponse.success(lobby.isHost(userId)));
+            logger.debug("Login successful");
+
+            connection.send(gameListsCommand());
+            if (prepared != null) {
+                connection.send(seatsCommand());
+            }
+            if (isGameStarted()) {
+                OptionalInt seat = lobby.seatOf(userId);
+                connection.send(seat.isPresent()
+                        ? new SetWorldCommandToClient(world, seat.getAsInt())
+                        : new ShowMessageCommandToClient(NO_SEAT));
+            }
+            announceConnectedPlayers(before);
         } catch (IOException e) {
             logger.warn(e, "Could not complete client login.");
             removeConnection(connection);
@@ -227,15 +260,15 @@ public class GameServer {
     }
 
     /**
-     * Removes the specified connection and logs its player off. A connection
-     * that belongs to no player is just closed.
+     * Removes the specified connection and logs its user off. A connection that belongs to no user
+     * is just closed.
      *
      * @param connection the connection to remove
      */
     private void removeConnection(ConnectionToClient connection) {
-        OptionalInt player = clients.playerIdOf(connection);
-        if (player.isPresent()) {
-            disconnectPlayer(player.getAsInt());
+        OptionalInt user = clients.userIdOf(connection);
+        if (user.isPresent()) {
+            disconnectUser(user.getAsInt());
         } else if (connection.isOpen()) {
             connection.close();
         }
@@ -244,7 +277,8 @@ public class GameServer {
     // ---- Games ----
 
     /**
-     * Creates a new game from the specified scenario, with a player for each registered account.
+     * Creates a new game from the specified scenario, with a player for each logged-on user: the
+     * host first, then the others in the order they logged on. Each user gets the world.
      *
      * @param scenarioName the name of the scenario to load
      */
@@ -255,31 +289,82 @@ public class GameServer {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not load scenario: " + scenarioName, e);
         }
-        installWorld(ScenarioWorldInitializer.createWorld(scenario, registry.names()));
-
-        sendToAll(new SetWorldCommandToClient(world));
+        List<String> players = lobby.seatEveryone();
+        installWorld(ScenarioWorldInitializer.createWorld(scenario, players));
+        dropPreparedGame();
+        sendWorldToEveryone();
         logger.info("Started scenario: " + scenarioName);
     }
 
     /**
-     * Loads a saved game. Logged-on players who take part in the saved game,
-     * with the same password, keep their connection under their player id in
-     * that game; all others are disconnected.
+     * Prepares a saved game: reads it, gives the host its first seat, and sends every client its
+     * seats, which the users then claim.
+     *
+     * @param name the name of the saved game
+     * @throws IOException if the saved game cannot be read
+     */
+    synchronized void prepareLoadGame(String name) throws IOException {
+        SavedGame savedGame = savedGameStore.load(name);
+        Map<Integer, Integer> claims = new HashMap<>();
+        lobby.host().ifPresent(host -> claims.put(0, host));
+        prepared = new PreparedGame(name, savedGame, claims);
+        sendToAll(seatsCommand());
+    }
+
+    /**
+     * Claims a seat of the prepared saved game for a user, who gives up the seat claimed before.
+     *
+     * @param userId the user id
+     * @param playerName the name of the player in the saved game
+     * @throws IllegalStateException if no saved game is prepared
+     * @throws IllegalArgumentException if the seat cannot be claimed
+     */
+    synchronized void claimSeat(int userId, String playerName) {
+        if (prepared == null) {
+            throw new IllegalStateException("The host has not chosen a saved game.");
+        }
+        List<PlayerAccount> accounts = prepared.game().accounts();
+        int seat = -1;
+        for (int i = 0; i < accounts.size(); i++) {
+            if (accounts.get(i).username().equalsIgnoreCase(playerName)) {
+                seat = i;
+            }
+        }
+        if (seat < 0) {
+            throw new IllegalArgumentException("The saved game has no player " + playerName + '.');
+        }
+        if (lobby.isHost(userId)) {
+            throw new IllegalArgumentException("The host plays the first player.");
+        }
+        Integer holder = prepared.claims().get(seat);
+        if (holder != null && holder != userId) {
+            throw new IllegalArgumentException(playerName + " is taken by "
+                    + lobby.user(holder).username() + '.');
+        }
+        if (!accounts.get(seat).password().equals(lobby.user(userId).password())) {
+            throw new IllegalArgumentException("Your password does not match the one of " + playerName + '.');
+        }
+        prepared.claims().values().remove(userId);
+        prepared.claims().put(seat, userId);
+        sendToAll(seatsCommand());
+    }
+
+    /**
+     * Loads a saved game. If the host prepared it, the users who claimed its seats get them; then
+     * each logged-on user without a seat takes the seat of the same name, if the password matches.
+     * Users who get a seat get the world; the others stay logged on without one.
      *
      * @param name the name of the saved game to load
      * @throws IOException if the operation cannot complete because of an input/output error
      */
     public synchronized void loadGame(String name) throws IOException {
         logger.info("load game " + name);
-        List<String> before = getConnectedPlayerNames();
-
-        SavedGame savedGame = savedGameStore.load(name);
-        Map<Integer, Integer> newIds = registry.replaceAccounts(savedGame.accounts());
-        clients.renumber(newIds);
-
-        installWorld(savedGame.world());
-        sendToAll(new SetWorldCommandToClient(world));
-        announceConnectedPlayers(before);
+        PreparedGame game = prepared != null && prepared.name().equals(name)
+                ? prepared : new PreparedGame(name, savedGameStore.load(name), Map.of());
+        lobby.seatLoaded(game.game().accounts(), game.claims());
+        installWorld(game.game().world());
+        dropPreparedGame();
+        sendWorldToEveryone();
     }
 
     /**
@@ -295,7 +380,7 @@ public class GameServer {
             throw new IllegalStateException("There is no game in progress.");
         }
 
-        savedGameStore.save(name, new SavedGame(world, registry.accounts()));
+        savedGameStore.save(name, new SavedGame(world, lobby.seats()));
         sendToAll(gameListsCommand());
     }
 
@@ -310,9 +395,7 @@ public class GameServer {
     }
 
     /**
-     * Returns whether a game is in progress. New players may only join before
-     * a game starts: {@link #newGame(String)} and {@link #loadGame(String)} fix
-     * the player list into the world, so later joiners would have no player.
+     * Returns whether a game is in progress.
      *
      * @return true if a game world is installed
      */
@@ -328,6 +411,34 @@ public class GameServer {
     private void installWorld(World newWorld) {
         world = newWorld;
         simulation.restart();
+    }
+
+    /**
+     * Forgets the prepared saved game and tells the clients, if one was prepared.
+     */
+    private void dropPreparedGame() {
+        if (prepared != null) {
+            prepared = null;
+            sendToAll(SetSeatsCommandToClient.none());
+        }
+    }
+
+    /**
+     * Sends the world of the new game to each user who holds a seat, with their player id, and
+     * tells the others that they have none.
+     */
+    private void sendWorldToEveryone() {
+        List<Integer> failed = new ArrayList<>();
+        for (int userId : lobby.userIds()) {
+            OptionalInt seat = lobby.seatOf(userId);
+            MessageToClient message = seat.isPresent()
+                    ? new SetWorldCommandToClient(world, seat.getAsInt())
+                    : new ShowMessageCommandToClient(NO_SEAT);
+            if (!clients.sendTo(userId, message)) {
+                failed.add(userId);
+            }
+        }
+        failed.forEach(this::disconnectUser);
     }
 
     // ---- Updates and client messages ----
@@ -362,7 +473,7 @@ public class GameServer {
     }
 
     /**
-     * Applies a move made by the simulation to the world and sends it to all clients.
+     * Applies a move made by the simulation to the world and sends it to the seated users.
      *
      * @param move the move made by the simulation
      */
@@ -371,7 +482,7 @@ public class GameServer {
 
         if (status.isSuccess()) {
             move.apply(world);
-            sendToAll(new MoveToClient(move));
+            sendToSeatedExcept(null, new MoveToClient(move));
         } else {
             logger.warn(status.getMessage());
         }
@@ -385,6 +496,10 @@ public class GameServer {
      */
     private void processMessages(ConnectionToClient connection) throws IOException {
         for (MessageToServer message : connection.receivedMessages()) {
+            // A command may have disconnected the client.
+            if (clients.userIdOf(connection).isEmpty()) {
+                return;
+            }
             handle(connection, message);
         }
     }
@@ -408,24 +523,36 @@ public class GameServer {
     }
 
     /**
+     * Returns the user of a connection.
+     *
+     * @param connection a client connection
+     * @return the user id
+     * @throws IllegalArgumentException if no user is logged on through it
+     */
+    private int userOf(ConnectionToClient connection) {
+        return clients.userIdOf(connection)
+                .orElseThrow(() -> new IllegalArgumentException("The connection has no logged-on user."));
+    }
+
+    /**
      * Returns the player of the supplied connection in the current game world.
      *
      * @param connection a client connection
-     * @return the player logged on through the connection
-     * @throws IllegalArgumentException if no player of the current game is logged on through it
+     * @return the player whose seat the user of the connection holds
+     * @throws IllegalArgumentException if the user of the connection holds no seat
      */
     private Player senderOf(ConnectionToClient connection) {
         if (!isGameStarted()) {
             throw new IllegalArgumentException("There is no game in progress.");
         }
-        int playerId = clients.playerIdOf(connection)
-                .orElseThrow(() -> new IllegalArgumentException("The connection has no logged-on player."));
+        int playerId = lobby.seatOf(userOf(connection))
+                .orElseThrow(() -> new IllegalArgumentException("You have no seat in the running game."));
         return world.getPlayer(world.getPlayerIndex(playerId));
     }
 
     /**
      * Checks a move of a client and, if it is applicable, applies it and sends it to all other
-     * clients. The sender does not get the move back; it already pre-committed it.
+     * seated clients. The sender does not get the move back; it already pre-committed it.
      *
      * @param connection the client connection the move arrived on
      * @param moveForSender creates the move for the player of the connection
@@ -447,14 +574,15 @@ public class GameServer {
         }
         if (status.isSuccess()) {
             move.apply(world);
-            sendToAllExcept(connection, new MoveToClient(move));
+            sendToSeatedExcept(connection, new MoveToClient(move));
         }
         return status;
     }
 
     /**
      * Executes a command of a client. A command that fails does not end the server update; the
-     * failure is logged and shown to the player who sent the command.
+     * failure is logged and shown to the user who sent the command. Starting, preparing, loading,
+     * and saving games is for the host only.
      *
      * @param connection the client connection the command arrived on
      * @param command the command
@@ -463,12 +591,27 @@ public class GameServer {
     private void executeCommand(ConnectionToClient connection, CommandToServer command) throws IOException {
         logger.debug(command.toString());
         try {
+            int userId = userOf(connection);
             switch (command) {
-                case LoadGameCommandToServer(String name) -> loadGame(name);
-                case SaveGameCommandToServer(String name) -> saveGame(name);
-                case NewGameCommandToServer(String scenarioName) -> newGame(scenarioName);
+                case LoadGameCommandToServer(String name) -> {
+                    requireHost(userId);
+                    loadGame(name);
+                }
+                case SaveGameCommandToServer(String name) -> {
+                    requireHost(userId);
+                    saveGame(name);
+                }
+                case NewGameCommandToServer(String scenarioName) -> {
+                    requireHost(userId);
+                    newGame(scenarioName);
+                }
+                case PrepareLoadGameCommandToServer(String name) -> {
+                    requireHost(userId);
+                    prepareLoadGame(name);
+                }
+                case ClaimSeatCommandToServer(String playerName) -> claimSeat(userId, playerName);
                 case RefreshGameListsCommandToServer() -> sendToAll(gameListsCommand());
-                case RequestWorldCommandToServer() -> sendWorldTo(connection);
+                case RequestWorldCommandToServer() -> sendWorldTo(connection, userId);
             }
         } catch (IOException | RuntimeException e) {
             logger.warn(e, "Could not execute a command from a client: " + command);
@@ -477,17 +620,31 @@ public class GameServer {
     }
 
     /**
-     * Returns the text that tells a player why their command failed.
+     * Checks that a user is the host.
+     *
+     * @param userId the user id
+     * @throws IllegalStateException if the user is not the host
+     */
+    private void requireHost(int userId) {
+        if (!lobby.isHost(userId)) {
+            throw new IllegalStateException("Only the host may start, load, or save games.");
+        }
+    }
+
+    /**
+     * Returns the text that tells a user why their command failed.
      *
      * @param command the command that failed
      * @param failure the reason it failed
-     * @return the message for the player
+     * @return the message for the user
      */
     private static String commandFailure(CommandToServer command, Exception failure) {
         String action = switch (command) {
             case LoadGameCommandToServer load -> "Could not load the game " + load.name();
+            case PrepareLoadGameCommandToServer load -> "Could not read the game " + load.name();
             case SaveGameCommandToServer save -> "Could not save the game as " + save.name();
             case NewGameCommandToServer newGame -> "Could not start the scenario " + newGame.scenarioName();
+            case ClaimSeatCommandToServer claim -> "Could not take the seat of " + claim.playerName();
             default -> "The server could not carry out the request";
         };
         String reason = failure.getMessage();
@@ -499,16 +656,18 @@ public class GameServer {
     /**
      * Sends the world of the game in progress to one client, which asked for it because its own
      * may differ. The messages this client sent earlier are already handled, so the world includes
-     * their effects.
+     * their effects. A user without a seat gets nothing.
      *
      * @param connection the client connection
+     * @param userId the user of the connection
      * @throws IOException if the world cannot be sent
      */
-    private void sendWorldTo(ConnectionToClient connection) throws IOException {
-        if (isGameStarted()) {
-            connection.send(new ResyncWorldCommandToClient(world));
+    private void sendWorldTo(ConnectionToClient connection, int userId) throws IOException {
+        OptionalInt seat = lobby.seatOf(userId);
+        if (isGameStarted() && seat.isPresent()) {
+            connection.send(new ResyncWorldCommandToClient(world, seat.getAsInt()));
         } else {
-            logger.debug("Ignored a world request before a game has started.");
+            logger.debug("Ignored a world request of a user without a seat.");
         }
     }
 
@@ -522,12 +681,33 @@ public class GameServer {
     }
 
     /**
-     * Tells all clients who is logged on, and the listeners too if that changed.
+     * Returns a command with the seats of the prepared saved game and who claimed them.
      *
-     * @param before the usernames of the logged-on players before the change
+     * @return the command
+     */
+    private SetSeatsCommandToClient seatsCommand() {
+        if (prepared == null) {
+            return SetSeatsCommandToClient.none();
+        }
+        List<Seat> seats = new ArrayList<>();
+        List<PlayerAccount> accounts = prepared.game().accounts();
+        for (int i = 0; i < accounts.size(); i++) {
+            Integer holder = prepared.claims().get(i);
+            seats.add(new Seat(accounts.get(i).username(), holder == null ? null : lobby.user(holder).username()));
+        }
+        return new SetSeatsCommandToClient(prepared.name(), seats);
+    }
+
+    /**
+     * Tells all clients who is logged on and who is the host, and the listeners too if the users
+     * changed.
+     *
+     * @param before the usernames of the logged-on users before the change
      */
     private void announceConnectedPlayers(List<String> before) {
-        sendToAll(new SetConnectedPlayersCommandToClient(getConnectedPlayerNames()));
+        OptionalInt host = lobby.host();
+        sendToAll(new SetConnectedPlayersCommandToClient(getConnectedPlayerNames(),
+                host.isPresent() ? lobby.user(host.getAsInt()).username() : null));
         // Sending may have disconnected clients whose connection failed.
         List<String> after = getConnectedPlayerNames();
         if (!after.equals(before)) {
@@ -538,37 +718,62 @@ public class GameServer {
     }
 
     /**
-     * Sends a message to all clients. Clients whose connection fails are disconnected.
+     * Sends a message to all logged-on clients. Clients whose connection fails are disconnected.
      *
      * @param message the message
      */
     private void sendToAll(MessageToClient message) {
-        sendToAllExcept(null, message);
-    }
-
-    /**
-     * Sends a message to all clients except one. Clients whose connection fails are disconnected
-     * after the message has been sent to the others.
-     *
-     * @param except the connection not to send to, or null to send to all
-     * @param message the message
-     */
-    private void sendToAllExcept(ConnectionToClient except, MessageToClient message) {
-        for (int player : clients.sendToAll(message, except)) {
-            disconnectPlayer(player);
+        for (int userId : clients.sendToAll(message, null)) {
+            disconnectUser(userId);
         }
     }
 
     /**
-     * Shows a message to one player, if the player is logged on; otherwise the message is dropped.
-     * A player whose connection fails is disconnected.
+     * Sends a message of the game to the clients of the users who hold a seat, except one.
+     * Clients whose connection fails are disconnected after the message has been sent to the
+     * others.
+     *
+     * @param except the connection not to send to, or null to send to all
+     * @param message the message
+     */
+    private void sendToSeatedExcept(ConnectionToClient except, MessageToClient message) {
+        for (int userId : clients.sendToEach(lobby.seatedUserIds(), message, except)) {
+            disconnectUser(userId);
+        }
+    }
+
+    /**
+     * Shows a message to the user who holds a player's seat; without one, the message is dropped.
+     * A user whose connection fails is disconnected.
      *
      * @param player the player the message is for
      * @param message the text to show
      */
     private void sendMessageToPlayer(Player player, String message) {
-        if (!clients.sendTo(player.getId(), new ShowMessageCommandToClient(message))) {
-            disconnectPlayer(player.getId());
+        OptionalInt userId = lobby.holderOf(player.getId());
+        if (userId.isPresent() && !clients.sendTo(userId.getAsInt(), new ShowMessageCommandToClient(message))) {
+            disconnectUser(userId.getAsInt());
+        }
+    }
+
+    /**
+     * A saved game the host prepared, and the seats claimed so far.
+     *
+     * @param name the name of the saved game
+     * @param game the saved game
+     * @param claims the user id that claimed each seat
+     */
+    private record PreparedGame(String name, SavedGame game, Map<Integer, Integer> claims) {
+
+        /**
+         * Keeps a changeable copy of the claims.
+         *
+         * @param name the name of the saved game
+         * @param game the saved game
+         * @param claims the user id that claimed each seat
+         */
+        private PreparedGame {
+            claims = new HashMap<>(claims);
         }
     }
 }

@@ -34,8 +34,10 @@ import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.train.ChangeTrainScheduleMove;
+import freerails.network.message.ClaimSeatCommandToServer;
 import freerails.network.message.LoadGameCommandToServer;
 import freerails.network.message.NewGameCommandToServer;
+import freerails.network.message.PrepareLoadGameCommandToServer;
 import freerails.network.message.RefreshGameListsCommandToServer;
 import freerails.network.message.SaveGameCommandToServer;
 import freerails.util.geometry.IntPoint2D;
@@ -200,7 +202,7 @@ public final class GameActions {
     }
 
     /**
-     * Asks the server to save the game.
+     * Asks the server to save the game; only the host may.
      *
      * @param name the name of the saved game
      * @return completes when the command is sent
@@ -210,7 +212,7 @@ public final class GameActions {
     }
 
     /**
-     * Asks the server to load a saved game.
+     * Asks the server to load a saved game; only the host may.
      *
      * @param name the name of the saved game
      * @return completes when the command is sent
@@ -220,13 +222,33 @@ public final class GameActions {
     }
 
     /**
-     * Asks the server to start a new game.
+     * Asks the server to start a new game; only the host may.
      *
      * @param scenario the scenario of the new game
      * @return completes when the command is sent
      */
     public CompletableFuture<Void> newGame(String scenario) {
         return executor.run(() -> session.sendCommand(new NewGameCommandToServer(scenario)));
+    }
+
+    /**
+     * Asks the server to offer the seats of a saved game; only the host may.
+     *
+     * @param name the name of the saved game
+     * @return completes when the command is sent
+     */
+    public CompletableFuture<Void> prepareLoadGame(String name) {
+        return executor.run(() -> session.sendCommand(new PrepareLoadGameCommandToServer(name)));
+    }
+
+    /**
+     * Claims a seat of the saved game the host prepared.
+     *
+     * @param playerName the name of the player in the saved game
+     * @return completes when the command is sent
+     */
+    public CompletableFuture<Void> claimSeat(String playerName) {
+        return executor.run(() -> session.sendCommand(new ClaimSeatCommandToServer(playerName)));
     }
 
     /**

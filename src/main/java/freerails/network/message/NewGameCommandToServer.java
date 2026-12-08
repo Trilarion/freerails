@@ -22,7 +22,8 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Asks the server to start a new game from a scenario.
+ * Asks the server to start a new game from a scenario, with a player for each logged-on user; the
+ * host is the first player. Only the host may.
  *
  * @param scenarioName scenario name understood by the server
  */

@@ -31,6 +31,7 @@ import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.NetworkLimits;
 import freerails.network.message.*;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.util.concurrent.Listeners;
 import freerails.util.concurrent.Subscription;
 import org.tinylog.Logger;
@@ -47,9 +48,11 @@ import java.util.concurrent.Executor;
  * the local copy of the world with the moves the server has not answered yet, and the local
  * player. It is the {@link GameSession} the services use.
  * <p>
- * The session tells its {@link SessionListener}s what happens. It resolves the local player by
- * name in every world the server sends, and decides whether a resynchronized world of the same
- * game replaces the current one in place or counts as a new game.
+ * Logging on enters the server's lobby; the session plays once the server sends a world, with
+ * the id of the local player in it. The session tells its {@link SessionListener}s what happens,
+ * including who is logged on and the seats of a saved game the host prepared. It resolves the
+ * local player by that id in every world the server sends, and decides whether a resynchronized
+ * world of the same game replaces the current one in place or counts as a new game.
  * <p>
  * Except {@link #getPlayerName()} and {@link #subscribe}, the session is confined to the
  * {@link GameThread}: the game loop updates it there, and every other caller goes through the game
@@ -68,6 +71,7 @@ public final class ClientSession implements GameSession {
     private List<String> scenarioNames = List.of();
     private List<String> savedGameNames = List.of();
     private List<String> connectedPlayerNames = List.of();
+    private boolean host;
     private MovePrecommitter movePrecommitter;
     private boolean connectionLost;
     private boolean worldRequested;
@@ -122,11 +126,22 @@ public final class ClientSession implements GameSession {
         }
 
         try {
-            return connectionToServer.logOn(new LogOnRequest(playerName, password));
+            LogOnResponse response = connectionToServer.logOn(new LogOnRequest(playerName, password));
+            host = response.success() && response.host();
+            return response;
         } catch (IOException | RuntimeException e) {
             connectionToServer.close();
             return LogOnResponse.failure(reason(e, "Could not log on to the server."));
         }
+    }
+
+    /**
+     * Returns whether the local user is the host, who alone may start, load, and save games.
+     *
+     * @return whether the server said so when the user logged on
+     */
+    public boolean isHost() {
+        return host;
     }
 
     /**
@@ -229,12 +244,16 @@ public final class ClientSession implements GameSession {
             case CommandToClient command -> {
                 logger.debug(command.toString());
                 switch (command) {
-                    case SetWorldCommandToClient(World newWorld) -> installWorld(newWorld, false);
-                    case ResyncWorldCommandToClient(World serverWorld) -> installWorld(serverWorld, true);
+                    case SetWorldCommandToClient(World newWorld, int playerId) ->
+                            installWorld(newWorld, playerId, false);
+                    case ResyncWorldCommandToClient(World serverWorld, int playerId) ->
+                            installWorld(serverWorld, playerId, true);
                     case SetGameListsCommandToClient(List<String> scenarios, List<String> savedGames) ->
                             setGameLists(scenarios, savedGames);
-                    case SetConnectedPlayersCommandToClient(List<String> playerNames) ->
-                            setConnectedPlayers(playerNames);
+                    case SetConnectedPlayersCommandToClient(List<String> playerNames, String hostName) ->
+                            setConnectedPlayers(playerNames, hostName);
+                    case SetSeatsCommandToClient(String savedGame, List<Seat> seats) ->
+                            listeners.fire(listener -> listener.seatsChanged(savedGame, seats));
                     case ShowMessageCommandToClient(String text) ->
                             listeners.fire(listener -> listener.serverMessage(text));
                 }
@@ -251,15 +270,16 @@ public final class ClientSession implements GameSession {
      * place when it is of the same game, so the views built for the current world fit it.
      *
      * @param newWorld the world from the server
+     * @param playerId the id of the local player in the world
      * @param requested whether the client requested the world to resynchronize
-     * @throws IllegalStateException if the world has no player with the session's player name
+     * @throws IllegalStateException if the world has no player with that id
      */
-    private void installWorld(World newWorld, boolean requested) {
+    private void installWorld(World newWorld, int playerId, boolean requested) {
         Player newPlayer = newWorld.getPlayers().stream()
-                .filter(candidate -> candidate.getName().equals(playerName))
+                .filter(candidate -> candidate.getId() == playerId)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
-                        "The connected game does not contain player " + playerName + '.'));
+                        "The connected game does not contain player " + playerId + '.'));
         ReplaceableWorld currentView = worldView;
         boolean inPlace = requested && canReplaceInPlace(currentView, player, newWorld);
 
@@ -321,14 +341,15 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Keeps the names of the players logged on to the server and tells the listeners.
+     * Keeps the names of the users logged on to the server and tells the listeners.
      *
-     * @param playerNames the names of the logged-on players, ordered by player id
+     * @param playerNames the names of the logged-on users, in the order they logged on
+     * @param hostName the name of the host, or {@code null}
      */
-    private void setConnectedPlayers(List<String> playerNames) {
+    private void setConnectedPlayers(List<String> playerNames, String hostName) {
         List<String> copy = List.copyOf(playerNames);
         connectedPlayerNames = copy;
-        listeners.fire(listener -> listener.connectedPlayersChanged(copy));
+        listeners.fire(listener -> listener.connectedPlayersChanged(copy, hostName));
     }
 
     /**
@@ -350,9 +371,9 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Returns the names of the players logged on to the server.
+     * Returns the names of the users logged on to the server.
      *
-     * @return the player names, ordered by player id, empty until the server sent them
+     * @return the user names, in the order they logged on, empty until the server sent them
      */
     public List<String> getConnectedPlayerNames() {
         return connectedPlayerNames;

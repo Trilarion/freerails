@@ -29,7 +29,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -86,10 +85,10 @@ public class ConnectedClientsTest extends TestCase {
     /**
      * Tests that a connection is found by identity and is gone once removed.
      */
-    public void testPlayerIdOfAndRemove() {
-        assertEquals(OptionalInt.of(1), connected.playerIdOf(serverSides[1]));
+    public void testUserIdOfAndRemove() {
+        assertEquals(OptionalInt.of(1), connected.userIdOf(serverSides[1]));
         assertSame(serverSides[1], connected.remove(1));
-        assertEquals(OptionalInt.empty(), connected.playerIdOf(serverSides[1]));
+        assertEquals(OptionalInt.empty(), connected.userIdOf(serverSides[1]));
         assertNull(connected.remove(1));
         assertTrue("Removing does not close the connection.", serverSides[1].isOpen());
         assertEquals(List.of(serverSides[0], serverSides[2]), connected.snapshot());
@@ -125,16 +124,19 @@ public class ConnectedClientsTest extends TestCase {
     }
 
     /**
-     * Tests that renumbering keeps the mapped connections under their new ids and closes the rest.
+     * Tests that a message goes only to the listed users but the excluded connection, and that a
+     * listed user without a connection is not a failure.
+     *
+     * @throws Exception if the message does not arrive
      */
-    public void testRenumber() {
-        connected.renumber(Map.of(0, 1, 2, 0));
+    public void testSendToEach() throws Exception {
+        List<Integer> failed = connected.sendToEach(List.of(0, 1, 7), new ShowMessageCommandToClient("Hello"),
+                serverSides[1]);
 
-        assertEquals(OptionalInt.of(1), connected.playerIdOf(serverSides[0]));
-        assertEquals(OptionalInt.of(0), connected.playerIdOf(serverSides[2]));
-        assertEquals(OptionalInt.empty(), connected.playerIdOf(serverSides[1]));
-        assertFalse("A connection that is not kept is closed.", serverSides[1].isOpen());
-        assertEquals(List.of(serverSides[2], serverSides[0]), connected.snapshot());
+        assertEquals(List.of(), failed);
+        assertTrue(awaitMessage(clientSides[0]) instanceof ShowMessageCommandToClient);
+        assertTrue("The excluded client gets nothing.", clientSides[1].getReceivedObjects().isEmpty());
+        assertTrue("An unlisted client gets nothing.", clientSides[2].getReceivedObjects().isEmpty());
     }
 
     /**

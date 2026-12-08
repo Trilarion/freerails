@@ -20,6 +20,7 @@ package freerails.client.session;
 
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 
 import java.io.IOException;
 import java.util.List;
@@ -68,11 +69,20 @@ public interface SessionListener {
     default void gameListsChanged(List<String> scenarios, List<String> savedGames) {}
 
     /**
-     * Called when the server sends the names of the players logged on to it.
+     * Called when the server sends who is logged on to it.
      *
-     * @param playerNames the player names, ordered by player id
+     * @param playerNames the names of the logged-on users, in the order they logged on
+     * @param host the name of the host, or {@code null} if the host is not logged on
      */
-    default void connectedPlayersChanged(List<String> playerNames) {}
+    default void connectedPlayersChanged(List<String> playerNames, String host) {}
+
+    /**
+     * Called when the server sends the seats of the saved game the host prepared.
+     *
+     * @param savedGame the name of the saved game, or {@code null} if none is prepared
+     * @param seats the seats, ordered by player id; empty if none is prepared
+     */
+    default void seatsChanged(String savedGame, List<Seat> seats) {}
 
     /**
      * Called once when the connection to the server is lost.

@@ -24,9 +24,9 @@ import freerails.network.message.MessageToClient;
 import java.util.*;
 
 /**
- * The connections of the logged-on players, keyed by player id, and sending messages to them. It
+ * The connections of the logged-on users, keyed by user id, and sending messages to them. It
  * knows nothing about accounts or log-ons: a send that fails is reported to the caller, which
- * decides what happens to the player.
+ * decides what happens to the user.
  *
  * <p>This class is not thread-safe: the server's lock guards every call.
  */
@@ -35,32 +35,32 @@ final class ConnectedClients {
     private final SortedMap<Integer, ConnectionToClient> connections = new TreeMap<>();
 
     /**
-     * Adds the connection of a player, replacing any connection the player had.
+     * Adds the connection of a user, replacing any connection the user had.
      *
-     * @param playerId the player id
-     * @param connection the player's connection
+     * @param userId the user id
+     * @param connection the user's connection
      */
-    void add(int playerId, ConnectionToClient connection) {
-        connections.put(playerId, Objects.requireNonNull(connection, "connection"));
+    void add(int userId, ConnectionToClient connection) {
+        connections.put(userId, Objects.requireNonNull(connection, "connection"));
     }
 
     /**
-     * Removes the connection of a player without closing it.
+     * Removes the connection of a user without closing it.
      *
-     * @param playerId the player id
-     * @return the removed connection, or null if the player had none
+     * @param userId the user id
+     * @return the removed connection, or null if the user had none
      */
-    ConnectionToClient remove(int playerId) {
-        return connections.remove(playerId);
+    ConnectionToClient remove(int userId) {
+        return connections.remove(userId);
     }
 
     /**
-     * Returns the id of the player whose connection this is.
+     * Returns the id of the user whose connection this is.
      *
      * @param connection a connection
-     * @return the player id, or empty if the connection belongs to no player
+     * @return the user id, or empty if the connection belongs to no user
      */
-    OptionalInt playerIdOf(ConnectionToClient connection) {
+    OptionalInt userIdOf(ConnectionToClient connection) {
         for (Map.Entry<Integer, ConnectionToClient> entry : connections.entrySet()) {
             if (entry.getValue() == connection) {
                 return OptionalInt.of(entry.getKey());
@@ -70,7 +70,7 @@ final class ConnectedClients {
     }
 
     /**
-     * Returns the connections, ordered by player id, as a copy that later changes do not affect.
+     * Returns the connections, ordered by user id, as a copy that later changes do not affect.
      *
      * @return the connections
      */
@@ -98,17 +98,29 @@ final class ConnectedClients {
      *
      * @param message the message
      * @param except the connection not to send to, or null to send to all
-     * @return the ids of the players whose connection failed to send, ordered by player id
+     * @return the ids of the users whose connection failed to send, ordered by user id
      */
     List<Integer> sendToAll(MessageToClient message, ConnectionToClient except) {
+        return sendToEach(connections.keySet(), message, except);
+    }
+
+    /**
+     * Sends a message to the connections of some users, except one connection.
+     *
+     * @param userIds the users to send to; users without a connection are skipped
+     * @param message the message
+     * @param except the connection not to send to, or null to send to all of them
+     * @return the ids of the users whose connection failed to send
+     */
+    List<Integer> sendToEach(Collection<Integer> userIds, MessageToClient message, ConnectionToClient except) {
         List<Integer> failed = new ArrayList<>();
-        for (Map.Entry<Integer, ConnectionToClient> entry : connections.entrySet()) {
-            ConnectionToClient connection = entry.getValue();
-            if (connection != except) {
+        for (int userId : List.copyOf(userIds)) {
+            ConnectionToClient connection = connections.get(userId);
+            if (connection != null && connection != except) {
                 try {
                     connection.send(message);
                 } catch (Exception e) {
-                    failed.add(entry.getKey());
+                    failed.add(userId);
                 }
             }
         }
@@ -116,14 +128,14 @@ final class ConnectedClients {
     }
 
     /**
-     * Sends a message to one player.
+     * Sends a message to one user.
      *
-     * @param playerId the player id
+     * @param userId the user id
      * @param message the message
-     * @return false if the connection failed to send; true if it sent or the player has none
+     * @return false if the connection failed to send; true if it sent or the user has none
      */
-    boolean sendTo(int playerId, MessageToClient message) {
-        ConnectionToClient connection = connections.get(playerId);
+    boolean sendTo(int userId, MessageToClient message) {
+        ConnectionToClient connection = connections.get(userId);
         if (connection == null) {
             return true;
         }
@@ -135,25 +147,4 @@ final class ConnectedClients {
         }
     }
 
-    /**
-     * Gives the connections new player ids, for example after a game was loaded. A connection
-     * whose old id is mapped keeps going under the new id; every other connection is removed and
-     * closed.
-     *
-     * @param newIds the new id for each old id that is kept
-     */
-    void renumber(Map<Integer, Integer> newIds) {
-        SortedMap<Integer, ConnectionToClient> renumbered = new TreeMap<>();
-        for (Map.Entry<Integer, ConnectionToClient> entry : connections.entrySet()) {
-            Integer newId = newIds.get(entry.getKey());
-            ConnectionToClient connection = entry.getValue();
-            if (newId != null) {
-                renumbered.put(newId, connection);
-            } else if (connection.isOpen()) {
-                connection.close();
-            }
-        }
-        connections.clear();
-        connections.putAll(renumbered);
-    }
 }

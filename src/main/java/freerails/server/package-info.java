@@ -18,7 +18,7 @@
 
 /**
  * Provides the game server ({@link freerails.server.GameServer}): it holds the authoritative world,
- * lets clients log on ({@code PlayerRegistry}), keeps their connections ({@code ConnectedClients}),
+ * lets clients log on to its lobby and take seats in a game ({@code Lobby}), keeps their connections ({@code ConnectedClients}),
  * and executes the moves and commands they send. A {@link freerails.server.ServerHost} runs it.
  * The running game is advanced by {@code server.simulation}; what the server needs from storage
  * is defined in {@code server.storage}. Client/server messages and connection-level data are

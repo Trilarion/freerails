@@ -22,7 +22,7 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Asks the server to save the current game.
+ * Asks the server to save the current game. Only the host may.
  *
  * @param name the name of the saved game
  */

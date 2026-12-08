@@ -50,6 +50,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.WorldMapListener;
 import freerails.move.MoveStatus;
 import freerails.network.LogOnResponse;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.util.concurrent.DirectExecutor;
 import freerails.util.geometry.IntPoint2D;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -93,6 +94,7 @@ public final class GameViewModel implements SessionListener {
     private final GameActions actions;
     private final GameQueries queries;
     private final GameFilesViewModel files;
+    private final LobbyViewModel lobby;
     private final AtomicBoolean stopped = new AtomicBoolean();
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "Freerails");
     private final ReadOnlyObjectWrapper<StatusMessage> statusMessage = new ReadOnlyObjectWrapper<>(this, "statusMessage",
@@ -120,6 +122,7 @@ public final class GameViewModel implements SessionListener {
         actions = new GameActions(session, gameExecutor);
         queries = new GameQueries(session, gameExecutor);
         files = new GameFilesViewModel(actions, messages, ui, this::showError);
+        lobby = new LobbyViewModel(actions, ui, this::showError);
         notifier = new GameEventNotifier(session);
         session.addCompleteMoveReceiver(notifier);
         notifier.subscribe(messages::show, DirectExecutor.INSTANCE);
@@ -216,6 +219,15 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
+     * Returns the server's lobby, before and between games.
+     *
+     * @return the view model
+     */
+    public LobbyViewModel lobby() {
+        return lobby;
+    }
+
+    /**
      * Connects to a server on the game thread and logs on with the player's name.
      *
      * @param serverHost the server's host name or address
@@ -223,7 +235,12 @@ public final class GameViewModel implements SessionListener {
      * @return the server's answer
      */
     public CompletableFuture<LogOnResponse> connect(String serverHost, int port) {
-        return gameThread.supply(() -> session.connect(serverHost, port, "password"));
+        return gameThread.supply(() -> {
+            LogOnResponse response = session.connect(serverHost, port, "password");
+            boolean localUserIsHost = session.isHost();
+            ui.execute(() -> lobby.loggedOn(localUserIsHost));
+            return response;
+        });
     }
 
     /**
@@ -491,6 +508,28 @@ public final class GameViewModel implements SessionListener {
     @Override
     public void gameListsChanged(List<String> scenarios, List<String> savedGames) {
         ui.execute(() -> files.gameListsChanged(scenarios, savedGames));
+    }
+
+    /**
+     * Shows who is logged on to the server.
+     *
+     * @param playerNames the user names, in the order they logged on
+     * @param hostName the name of the host, or {@code null}
+     */
+    @Override
+    public void connectedPlayersChanged(List<String> playerNames, String hostName) {
+        ui.execute(() -> lobby.usersChanged(playerNames, hostName));
+    }
+
+    /**
+     * Shows the seats of the saved game the host prepared.
+     *
+     * @param savedGame the saved game, or {@code null}
+     * @param seats the seats
+     */
+    @Override
+    public void seatsChanged(String savedGame, List<Seat> seats) {
+        ui.execute(() -> lobby.seatsChanged(savedGame, seats));
     }
 
     /**

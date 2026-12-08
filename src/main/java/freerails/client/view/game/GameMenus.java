@@ -31,6 +31,7 @@ import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -70,9 +71,14 @@ final class GameMenus {
         speedMenu.setOnShowing(event -> populateSpeedMenu(speedMenu, game));
         // A menu without items does not open.
         speedMenu.getItems().add(new MenuItem());
-        menu.getItems().setAll(item("New Game...", Command.NEW_GAME, actions),
-                item("Load Game...", Command.LOAD_GAME, actions),
-                item("Save Game...", Command.SAVE_GAME, actions),
+        MenuItem newGame = item("New Game...", Command.NEW_GAME, actions);
+        MenuItem loadGame = item("Load Game...", Command.LOAD_GAME, actions);
+        MenuItem saveGame = item("Save Game...", Command.SAVE_GAME, actions);
+        // Only the host may start, load, and save games.
+        for (MenuItem hostOnly : List.of(newGame, loadGame, saveGame)) {
+            hostOnly.disableProperty().bind(game.hostProperty().not());
+        }
+        menu.getItems().setAll(newGame, loadGame, saveGame,
                 speedMenu,
                 item("Pause / Resume", Command.PAUSE, actions),
                 item("Exit Game...", Command.EXIT_GAME, actions));

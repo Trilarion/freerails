@@ -19,11 +19,10 @@
 package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
-import freerails.client.service.host.GameCatalog;
 import freerails.client.service.host.HostServices;
+import freerails.client.service.host.HostServices.GameLists;
 import freerails.client.settings.ClientSettings;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
-import freerails.client.viewmodel.launcher.LauncherViewModel.PlayerNameMode;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
@@ -43,8 +42,8 @@ public class LauncherViewModelTest extends TestCase {
 
     private final FakeHost host = new FakeHost();
     private final List<ClientSettings> savedSettings = new ArrayList<>();
-    private String[] scenarios = {"south_america", "england"};
-    private String[] savedGames = {"saved"};
+    private final List<String> scenarios = List.of("south_america", "england");
+    private final List<String> savedGames = List.of("saved");
 
     /**
      * Creates a launcher.
@@ -53,18 +52,7 @@ public class LauncherViewModelTest extends TestCase {
      * @return the launcher
      */
     private LauncherViewModel launcher(LaunchMode forcedMode) {
-        GameCatalog catalog = new GameCatalog() {
-            @Override
-            public String[] getScenarioNames() {
-                return scenarios;
-            }
-
-            @Override
-            public String[] getSaveGameNames() {
-                return savedGames;
-            }
-        };
-        return new LauncherViewModel(host, catalog, forcedMode, true, ClientSettings.defaults(), savedSettings::add,
+        return new LauncherViewModel(host, forcedMode, true, ClientSettings.defaults(), savedSettings::add,
                 name -> {
                     throw new AssertionError("No client is connected in these tests.");
                 }, UI);
@@ -85,35 +73,63 @@ public class LauncherViewModelTest extends TestCase {
         }
     }
 
-    /** Tests the first page and the selection of the first scenario. */
+    /** Tests the first page. */
     public void testStartsOnTheGameTypePage() {
         LauncherViewModel launcher = launcher(null);
 
         assertEquals(Step.GAME_TYPE, launcher.currentStepProperty().get());
-        assertEquals("south_america", launcher.selectedScenarioProperty().get());
-        assertNull(launcher.selectedSavedGameProperty().get());
         assertTrue(launcher.nextEnabledProperty().get());
         assertFalse(launcher.backVisibleProperty().get());
+        assertNull(launcher.lobby());
     }
 
-    /** Tests that hosting goes to the map page and joining to the client options. */
+    /**
+     * Tests that hosting and joining go to the player page, with the local port or the remote
+     * server, and that the server-only role reads the local server's games.
+     */
     public void testNextFollowsTheMode() {
-        LauncherViewModel host = launcher(null);
-        host.next();
-        assertEquals(Step.MAP_SELECTION, host.currentStepProperty().get());
-        host.back();
-        assertEquals(Step.GAME_TYPE, host.currentStepProperty().get());
+        LauncherViewModel hosting = launcher(null);
+        hosting.next();
+        assertEquals(Step.CLIENT_OPTIONS, hosting.currentStepProperty().get());
+        assertTrue(hosting.serverPortVisibleProperty().get());
+        assertFalse(hosting.remoteServerVisibleProperty().get());
+        assertEquals("Log on", hosting.nextTextProperty().get());
+        hosting.back();
+        assertEquals(Step.GAME_TYPE, hosting.currentStepProperty().get());
 
         LauncherViewModel join = launcher(null);
         join.modeProperty().set(LaunchMode.JOIN_GAME);
         join.next();
         assertEquals(Step.CLIENT_OPTIONS, join.currentStepProperty().get());
         assertTrue(join.remoteServerVisibleProperty().get());
+        assertFalse(join.serverPortVisibleProperty().get());
+
+        LauncherViewModel serverOnly = launcher(LaunchMode.SERVER_ONLY);
+        serverOnly.next();
+        assertEquals(Step.MAP_SELECTION, serverOnly.currentStepProperty().get());
+        assertEquals(List.of("lists"), host.calls);
+        assertEquals(scenarios, serverOnly.scenarios());
+        assertEquals(savedGames, serverOnly.savedGames());
+        assertEquals("south_america", serverOnly.selectedScenarioProperty().get());
+        assertTrue(serverOnly.mapChoiceEnabledProperty().get());
+    }
+
+    /** Tests that a client-only role may only join. */
+    public void testClientOnlyRoleJoins() {
+        LauncherViewModel launcher = new LauncherViewModel(null, null, false, ClientSettings.defaults(),
+                savedSettings::add, name -> {
+                    throw new AssertionError("No client is connected in these tests.");
+                }, UI);
+
+        assertEquals(LaunchMode.JOIN_GAME, launcher.modeProperty().get());
+        assertFalse(launcher.isModeSelectable(LaunchMode.HOST_GAME));
+        assertTrue(launcher.isModeSelectable(LaunchMode.JOIN_GAME));
     }
 
     /** Tests that a scenario and a saved game are never selected together. */
     public void testScenarioAndSavedGameExcludeEachOther() {
-        LauncherViewModel launcher = launcher(null);
+        LauncherViewModel launcher = launcher(LaunchMode.SERVER_ONLY);
+        launcher.next();
 
         launcher.selectedSavedGameProperty().set("saved");
         assertNull(launcher.selectedScenarioProperty().get());
@@ -139,6 +155,17 @@ public class LauncherViewModelTest extends TestCase {
         assertEquals(1234, savedSettings.getLast().serverPort());
     }
 
+    /** Tests that an empty player name disables the next button. */
+    public void testEmptyNameDisablesNext() {
+        LauncherViewModel launcher = launcher(null);
+        launcher.next();
+
+        launcher.playerNameProperty().set("");
+
+        assertFalse(launcher.nextEnabledProperty().get());
+        assertEquals("Please set a name for your player.", launcher.statusProperty().get());
+    }
+
     /** Tests the server-only role from the map page to closing the launcher. */
     public void testServerOnly() {
         LauncherViewModel launcher = launcher(LaunchMode.SERVER_ONLY);
@@ -148,14 +175,14 @@ public class LauncherViewModelTest extends TestCase {
 
         launcher.next();
 
-        assertEquals(List.of("listen 1234"), host.calls);
+        assertEquals(List.of("lists", "listen 1234 as null"), host.calls);
         assertEquals(Step.CONNECTED_PLAYERS, launcher.currentStepProperty().get());
         assertEquals("Listening on port 1234.", launcher.statusProperty().get());
         assertEquals("Start server", launcher.nextTextProperty().get());
         assertEquals(List.of("No players are connected."), launcher.connectedPlayers());
 
         launcher.next();
-        assertEquals(List.of("listen 1234", "start south_america"), host.calls);
+        assertEquals(List.of("lists", "listen 1234 as null", "start south_america"), host.calls);
         assertEquals("Close", launcher.nextTextProperty().get());
         assertFalse(launcher.finishedProperty().get());
 
@@ -163,45 +190,31 @@ public class LauncherViewModelTest extends TestCase {
         assertTrue(launcher.finishedProperty().get());
     }
 
-    /** Tests that the players of a saved game are offered as names. */
-    public void testSavedGameOffersItsPlayers() {
-        host.playerNames = List.of("Alice", "Bob");
-        LauncherViewModel launcher = launcher(null);
+    /** Tests that the server-only role loads a selected saved game. */
+    public void testServerOnlyLoadsASavedGame() {
+        LauncherViewModel launcher = launcher(LaunchMode.SERVER_ONLY);
+        launcher.next();
         launcher.selectedSavedGameProperty().set("saved");
         launcher.next();
 
         launcher.next();
 
-        assertEquals(List.of("load saved"), host.calls);
+        assertEquals("load saved", host.calls.getLast());
+    }
+
+    /** Tests that hosting lets the local server listen with the player as host. */
+    public void testHostingNamesTheHost() {
+        LauncherViewModel launcher = launcher(null);
+        launcher.next();
+        launcher.playerNameProperty().set("Alice");
+        launcher.serverPortProperty().set("1234");
+        host.failure = new IOException("The port is in use.");
+
+        launcher.next();
+
+        assertEquals(List.of("listen 1234 as Alice"), host.calls);
         assertEquals(Step.CLIENT_OPTIONS, launcher.currentStepProperty().get());
-        assertEquals(PlayerNameMode.CHOICE, launcher.playerNameModeProperty().get());
-        assertEquals(List.of("Alice", "Bob"), launcher.playerNameChoices());
-        assertEquals("Alice", launcher.selectedPlayerName());
-    }
-
-    /** Tests that the only player of a saved game is fixed. */
-    public void testSavedGameWithOnePlayerFixesTheName() {
-        host.playerNames = List.of("Alice");
-        LauncherViewModel launcher = launcher(null);
-        launcher.selectedSavedGameProperty().set("saved");
-        launcher.next();
-        launcher.next();
-
-        assertEquals(PlayerNameMode.FIXED, launcher.playerNameModeProperty().get());
-        assertEquals("Alice", launcher.selectedPlayerName());
-    }
-
-    /** Tests that a failed operation is shown as a warning and ends the busy state. */
-    public void testFailedOperationShowsWarning() {
-        host.failure = new IOException("The saved game is broken.");
-        LauncherViewModel launcher = launcher(null);
-        launcher.selectedSavedGameProperty().set("saved");
-        launcher.next();
-
-        launcher.next();
-
-        assertEquals(Step.MAP_SELECTION, launcher.currentStepProperty().get());
-        assertEquals("The saved game is broken.", launcher.statusProperty().get());
+        assertEquals("The port is in use.", launcher.statusProperty().get());
         assertEquals(MessageKind.WARNING, launcher.statusKindProperty().get());
         assertFalse(launcher.busyProperty().get());
         assertTrue(launcher.nextEnabledProperty().get());
@@ -217,17 +230,22 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Records the operations asked of the local server. */
-    private static final class FakeHost implements HostServices {
+    private final class FakeHost implements HostServices {
 
         private final List<String> calls = new ArrayList<>();
-        private List<String> playerNames = List.of();
         private Exception failure;
         private Consumer<List<String>> listener;
 
         @Override
-        public CompletableFuture<Integer> startHosting(int port) {
-            calls.add("listen " + port);
+        public CompletableFuture<Integer> startHosting(int port, String hostName) {
+            calls.add("listen " + port + " as " + hostName);
             return result(port);
+        }
+
+        @Override
+        public CompletableFuture<GameLists> gameLists() {
+            calls.add("lists");
+            return result(new GameLists(scenarios, savedGames));
         }
 
         @Override
@@ -240,11 +258,6 @@ public class LauncherViewModelTest extends TestCase {
         public CompletableFuture<Void> startServerGame(String scenarioName) {
             calls.add("start " + scenarioName);
             return result(null);
-        }
-
-        @Override
-        public CompletableFuture<List<String>> playerNames() {
-            return result(playerNames);
         }
 
         @Override

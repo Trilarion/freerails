@@ -22,11 +22,14 @@ import java.io.Serial;
 import java.util.List;
 
 /**
- * Tells a client which players are logged on to the server.
+ * Tells a client who is logged on to the server, in the order they logged on, and who is the
+ * host, who alone may start, load, and save games.
  *
- * @param playerNames the names of the logged-on players, ordered by player id
+ * @param playerNames the names of the logged-on users, in the order they logged on
+ * @param host the name of the host, or {@code null} if the server has no host or the host is not
+ *             logged on
  */
-public record SetConnectedPlayersCommandToClient(List<String> playerNames) implements CommandToClient {
+public record SetConnectedPlayersCommandToClient(List<String> playerNames, String host) implements CommandToClient {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -34,7 +37,8 @@ public record SetConnectedPlayersCommandToClient(List<String> playerNames) imple
     /**
      * Creates a command with an unmodifiable copy of the list.
      *
-     * @param playerNames the names of the logged-on players, ordered by player id
+     * @param playerNames the names of the logged-on users, in the order they logged on
+     * @param host the name of the host, or {@code null}
      * @throws NullPointerException if the list or one of its names is null
      */
     public SetConnectedPlayersCommandToClient {

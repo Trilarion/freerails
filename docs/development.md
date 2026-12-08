@@ -67,9 +67,9 @@ infrastructure:
   and log-on timeout for the messages that client and server exchange over a
   `util.net.Connection`.
 - `freerails.server` holds the authoritative world in its `GameServer`, which
-  processes game actions and starts, loads, and saves games. Its `PlayerRegistry`
-  keeps the players' accounts and who is logged on, and decides log-ons;
-  `ConnectedClients` keeps the connections of the logged-on players and sends
+  processes game actions and starts, loads, and saves games. Its `Lobby` keeps
+  who is logged on, the host, and the seats of the running game, and decides
+  log-ons; `ConnectedClients` keeps the connections of the logged-on users and sends
   messages to them. `ServerHost` runs a server: it updates it at a fixed interval
   and lets clients connect over the network. `server.simulation` advances a running game: its
   `GameSimulation` decides which of the server's own moves are due and hands them
@@ -105,7 +105,7 @@ infrastructure:
     snapshots of the game); `service.notification` the `GameEvent`s of applied moves, the
     sounds and messages they cause, and the `GameMessages` the map shows; `service.audio`
     the `SoundService` and the `Sound`s; and `service.host` the asynchronous
-    `HostServices` and the game catalog of a local server.
+    `HostServices` of a local server.
   - `client.render`: Java2D drawing of the maps, with the tile-set graphics and tile
     geometry in `render.asset`. The detail map draws everything that is not part of the
     world, such as the cursor, the planned track, and the messages, from one immutable
@@ -145,8 +145,7 @@ infrastructure:
 - `freerails.app` holds the composition root `Start`, the `UserDataFolder` (the
   settings, log, and saved-game locations), and the generated build `Version`. `Start`
   alone creates the `io` implementations and the local server and passes them to
-  `ClientApplication.launch` as `HostServices` (host operations) and `GameCatalog`
-  (scenario and saved-game names). The root `freerails` package holds no production
+  `ClientApplication.launch` as `HostServices`. The root `freerails` package holds no production
   code.
 
 Each package may depend only on the packages listed for it:
@@ -379,7 +378,7 @@ the lists of connected clients, scenarios, and saved games, replacing a
 client's whole world, and showing one player a message from the server
 (`ShowMessageCommandToClient`). The game simulation reports such messages
 through a `PlayerMessageReceiver`, and the server sends them only to that
-player's connection; a player who is not logged on does not get them.
+player's connection; a player whose seat is free does not get them.
 Commands are not moves, because they may act on state
 outside the world or replace the world itself, which a move cannot do and
 which must bypass move pre-commitment. Commands get no reply. When a command
@@ -393,9 +392,50 @@ holding its lock, so a client that connects but does not log on cannot hold up
 the game or other clients, and `ServerHost` hands each accepted socket to the server
 on its own virtual thread. Each side waits at most `NetworkLimits.LOG_ON_TIMEOUT`
 for the other's part. A log-on that times out, or a client that sends anything
-else first, only closes that one connection. The server's `PlayerRegistry` keeps
-a `PlayerAccount` for each player who has logged on; the accounts are saved with
-the game.
+else first, only closes that one connection.
+
+#### Lobby, host, and seats
+
+Logging on enters the server's lobby (`server.Lobby`): the user gets a user id, in
+the order of the log-ons, but no player. A name logs on only once, regardless of
+case. The seats are the players of the running game, and a seat's index is the
+player id; each seat keeps its `PlayerAccount`, and the accounts are saved with the
+game. A logged-on user holds at most one seat. Users without a seat stay connected
+but get neither the world nor moves, only a message that they have no seat
+(`GameServer.NO_SEAT`); there is no watching a game. The server sends each seated
+user the world with that user's player id (`SetWorldCommandToClient`,
+`ResyncWorldCommandToClient`), and the client finds its player by that id.
+
+The host is the user who logs on with the name the server was given
+(`GameServer.setHostName`, from `HostServices.startHosting`). Only the host may
+start, load, and save games through the protocol (`NewGameCommandToServer`,
+`PrepareLoadGameCommandToServer`, `LoadGameCommandToServer`,
+`SaveGameCommandToServer`); other users get "Only the host may start, load, or save
+games." The host always holds the first seat, player 0, which alone may change the
+game speed. `LogOnResponse` tells the client whether it is the host, and
+`SetConnectedPlayersCommandToClient` tells everyone who is logged on and who the
+host is. The server-only role has no host, so only the local `GameServer` methods
+start and load its games.
+
+A new game seats every logged-on user: the host first, then the others in log-on
+order. A saved game is first prepared: the host sends
+`PrepareLoadGameCommandToServer`, the server reads the game and sends everyone its
+seats (`SetSeatsCommandToClient`), with the host on the first. Users claim a seat
+with `ClaimSeatCommandToServer`; the claim needs the seat's password, so a user may
+play a player of another name. When the host then loads the game, the claimers get
+their seats, and each other user takes the free seat of their own name if the
+password matches. A game loaded without being prepared, such as one loaded from the
+game menu, seats users only by name. A user who logs on with the name of a free seat
+takes it if the password matches and is refused otherwise ("Incorrect password."),
+so nobody else can take a player's seat by name.
+
+The launcher follows the same path for hosting and joining: the player enters a
+name and the server (for hosting, the local server's port; the local server then
+listens with the player as host), the client logs on, and the lobby page shows who
+is logged on and the seats of a prepared game. The host chooses a scenario or saved
+game from the server's lists and starts it; selecting a saved game prepares it. The
+launcher closes when the client's world arrives. The server-only role chooses its
+game from `HostServices.gameLists` and starts it through `HostServices` directly.
 
 The two sides hold different kinds of connection: the client a
 `ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a

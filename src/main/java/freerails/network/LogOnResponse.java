@@ -23,48 +23,44 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * Stores the result of a request to log onto the server.
+ * The server's answer to a log-on request. A successful log-on enters the server's lobby; it does
+ * not give the user a player: the server sends the user's player id with each world.
  *
- * @param id assigned player identifier, or {@code -1} for failure
- * @param message failure message, or {@code null} when not supplied
+ * @param success whether the user is logged on
+ * @param host whether the user is the host, who alone may start, load, and save games
+ * @param message why the log-on failed, or {@code null} if it succeeded
  */
-public record LogOnResponse(int id, String message) implements Serializable {
+public record LogOnResponse(boolean success, boolean host, String message) implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     /**
-     * Validates the consistency of the login result.
+     * Validates the consistency of the result.
      *
-     * @param id assigned player identifier, or {@code -1} when the login failed
-     * @param message failure message, or {@code null} when the login succeeded
+     * @param success whether the user is logged on
+     * @param host whether the user is the host
+     * @param message why the log-on failed, or {@code null} if it succeeded
+     * @throws IllegalArgumentException if a success has a message, or a failure has none or is
+     *                                  for the host
      */
     public LogOnResponse {
-        if (id >= 0 && message != null) {
+        if (success && message != null) {
             throw new IllegalArgumentException("A successful login response cannot include a failure message.");
         }
-        if (id < 0 && message == null) {
+        if (!success && (message == null || host)) {
             throw new IllegalArgumentException("A failed login response must include a failure message.");
         }
     }
 
     /**
-     * Returns whether the login succeeded.
+     * Creates a successful response.
      *
-     * @return {@code true} if a player identifier was assigned
-     */
-    public boolean success() {
-        return id >= 0;
-    }
-
-    /**
-     * Creates a successful response for an assigned player identifier.
-     *
-     * @param id assigned player identifier
+     * @param host whether the user is the host
      * @return a successful login response
      */
-    public static LogOnResponse success(int id) {
-        return new LogOnResponse(id, null);
+    public static LogOnResponse success(boolean host) {
+        return new LogOnResponse(true, host, null);
     }
 
     /**
@@ -74,6 +70,6 @@ public record LogOnResponse(int id, String message) implements Serializable {
      * @return a failed login response
      */
     public static LogOnResponse failure(String message) {
-        return new LogOnResponse(-1, Objects.requireNonNull(message, "message"));
+        return new LogOnResponse(false, false, Objects.requireNonNull(message, "message"));
     }
 }

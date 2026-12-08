@@ -54,6 +54,7 @@ import freerails.model.economy.EconomyConstants;
 import freerails.network.ConnectionToClient;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
+import freerails.util.TestUtils;
 import freerails.network.NetworkLimits;
 import junit.framework.TestCase;
 
@@ -63,6 +64,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -92,23 +94,28 @@ public class GameServerTest extends TestCase {
     }
 
     /**
-     * Tests that new players may log on only until a game has started, while registered players
-     * may log on again after it has. The log-on rules themselves are tested in
-     * {@link PlayerRegistryTest}.
+     * Tests that logging on enters the lobby, that a new game seats every logged-on user with the
+     * host first, and that a user who logs on during a game stays without a seat. The seat rules
+     * themselves are tested in {@link LobbyTest}.
      */
-    public void testNewPlayersOnlyBeforeTheGameStarts() {
-        LogOnRequest first = new LogOnRequest("Name", "password");
-        assertEquals(0, server.logOn(first).id());
-        assertEquals(1, server.logOn(new LogOnRequest("Name2", "password2")).id());
+    public void testLogOnEntersTheLobbyAndNewGameSeatsEveryone() {
+        server.setHostName("Host");
+        int guest = server.logOn(new LogOnRequest("Guest", "guest")).userId();
+        int host = server.logOn(new LogOnRequest("Host", "host")).userId();
 
         server.newGame(new ClasspathScenarioSource().names().getFirst());
-        assertFalse("New log-ons are not allowed.", server.logOn(new LogOnRequest("Name4", "password4")).success());
+        assertEquals(List.of("Host", "Guest"), server.getPlayerNames());
+        assertEquals(OptionalInt.of(0), server.seatOf(host));
+        assertEquals(OptionalInt.of(1), server.seatOf(guest));
 
-        server.disconnectPlayer(0);
-        assertEquals(List.of("Name2"), server.getConnectedPlayerNames());
-        LogOnResponse response = server.logOn(first);
-        assertTrue("A registered player may log on again.", response.success());
-        assertEquals(0, response.id());
+        int late = server.logOn(new LogOnRequest("Late", "late")).userId();
+        assertEquals(List.of("Guest", "Host", "Late"), server.getConnectedPlayerNames());
+        assertEquals("A late user has no seat.", OptionalInt.empty(), server.seatOf(late));
+
+        server.disconnectUser(guest);
+        assertFalse("Wrong password for a free seat.", server.logOn(new LogOnRequest("Guest", "wrong")).success());
+        int back = server.logOn(new LogOnRequest("Guest", "guest")).userId();
+        assertEquals("A player takes their seat again.", OptionalInt.of(1), server.seatOf(back));
     }
 
     /**
@@ -145,11 +152,11 @@ public class GameServerTest extends TestCase {
     }
 
     /**
-     * Tests that a new game has a player, with starting money, for each registered account.
+     * Tests that a new game has a player, with starting money, for each logged-on user.
      */
-    public void testNewGameHasAPlayerPerAccount() {
-        assertEquals(0, server.logOn(new LogOnRequest("Name", "password")).id());
-        assertEquals(1, server.logOn(new LogOnRequest("Name2", "password2")).id());
+    public void testNewGameHasAPlayerPerUser() {
+        assertTrue(server.logOn(new LogOnRequest("Name", "password")).success());
+        assertTrue(server.logOn(new LogOnRequest("Name2", "password2")).success());
         server.newGame(new ClasspathScenarioSource().names().getFirst());
 
         UnmodifiableWorld world = server.getWorld();
@@ -160,10 +167,12 @@ public class GameServerTest extends TestCase {
     }
 
     /**
-     * Tests that loading a game restores the saved players and their passwords.
+     * Tests that loading a game restores the saved players and their passwords, seats the
+     * logged-on users with a saved name and password, and keeps the others logged on without a
+     * seat.
      * @throws Exception if loading the game fails.
      */
-    public void testLoadGameRestoresSavedAccounts() throws Exception {
+    public void testLoadGameSeatsUsersByName() throws Exception {
         LogOnRequest first = new LogOnRequest("Name", "password");
         LogOnRequest second = new LogOnRequest("Name2", "password2");
         assertTrue(server.logOn(first).success());
@@ -172,45 +181,134 @@ public class GameServerTest extends TestCase {
         server.saveGame("game");
 
         GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
-        assertTrue(otherServer.logOn(new LogOnRequest("Other", "other")).success());
+        int name2 = otherServer.logOn(second).userId();
+        int other = otherServer.logOn(new LogOnRequest("Other", "other")).userId();
         otherServer.loadGame("game");
 
         assertEquals(2, otherServer.getWorld().getPlayers().size());
         assertEquals(List.of("Name", "Name2"), otherServer.getPlayerNames());
-        LogOnResponse response = otherServer.logOn(second);
-        assertTrue(response.success());
-        assertEquals(1, response.id());
+        assertEquals(OptionalInt.of(1), otherServer.seatOf(name2));
+        assertEquals("Other stays logged on without a seat.", OptionalInt.empty(), otherServer.seatOf(other));
+        assertEquals(List.of("Name2", "Other"), otherServer.getConnectedPlayerNames());
         assertFalse("Wrong password.", otherServer.logOn(new LogOnRequest("Name", "wrong")).success());
-        assertFalse("New players are not allowed.", otherServer.logOn(new LogOnRequest("New", "new")).success());
+        int name = otherServer.logOn(first).userId();
+        assertEquals(OptionalInt.of(0), otherServer.seatOf(name));
     }
 
     /**
-     * Tests that loading a game keeps logged-on participants under their saved
-     * player id and logs off everyone else.
+     * Tests that the host prepares a saved game, that users claim its seats by password, and that
+     * loading it gives each claimed seat to its claimer, whatever their name.
      * @throws Exception if loading the game fails.
      */
-    public void testLoadGameRemapsLoggedOnPlayers() throws Exception {
-        LogOnRequest first = new LogOnRequest("Name", "password");
-        LogOnRequest second = new LogOnRequest("Name2", "password2");
-        assertTrue(server.logOn(first).success());
-        assertTrue(server.logOn(second).success());
+    public void testPreparedGameSeatsTheClaimers() throws Exception {
+        assertTrue(server.logOn(new LogOnRequest("Alice", "a")).success());
+        assertTrue(server.logOn(new LogOnRequest("Bob", "b")).success());
+        assertTrue(server.logOn(new LogOnRequest("Carol", "c")).success());
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         server.saveGame("game");
 
         GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
-        assertEquals(0, otherServer.logOn(second).id());
-        assertEquals(1, otherServer.logOn(new LogOnRequest("Other", "other")).id());
+        otherServer.setHostName("Host");
+        int host = otherServer.logOn(new LogOnRequest("Host", "a")).userId();
+        int dave = otherServer.logOn(new LogOnRequest("Dave", "c")).userId();
+        int eve = otherServer.logOn(new LogOnRequest("Eve", "x")).userId();
+        int bob = otherServer.logOn(new LogOnRequest("Bob", "b")).userId();
+        otherServer.prepareLoadGame("game");
+
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(dave, "Alice"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(eve, "Carol"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(dave, "Nobody"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(host, "Carol"));
+        otherServer.claimSeat(dave, "Carol");
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(bob, "Carol"));
         otherServer.loadGame("game");
 
-        assertEquals(List.of("Name2"), otherServer.getConnectedPlayerNames());
-        assertFalse("Name2 is still logged on.", otherServer.logOn(second).success());
-        LogOnResponse response = otherServer.logOn(first);
-        assertTrue(response.success());
-        assertEquals(0, response.id());
+        assertEquals("The host holds the first seat.", OptionalInt.of(0), otherServer.seatOf(host));
+        assertEquals("Bob takes the seat of his name.", OptionalInt.of(1), otherServer.seatOf(bob));
+        assertEquals(OptionalInt.of(2), otherServer.seatOf(dave));
+        assertEquals(OptionalInt.empty(), otherServer.seatOf(eve));
+    }
 
-        otherServer.disconnectPlayer(1);
-        assertEquals(List.of("Name"), otherServer.getConnectedPlayerNames());
-        assertEquals("Name2 was logged off under its new id.", 1, otherServer.logOn(second).id());
+    /**
+     * Tests that a claim needs a prepared saved game.
+     */
+    public void testClaimNeedsAPreparedGame() {
+        int user = server.logOn(new LogOnRequest("Name", "password")).userId();
+
+        TestUtils.assertThrows(IllegalStateException.class, () -> server.claimSeat(user, "Name"));
+    }
+
+    /**
+     * Tests that only the host may start a game through the protocol and that a seatless user
+     * stays connected and is told so.
+     * @throws Exception if the connection test fails.
+     */
+    public void testOnlyTheHostStartsGamesAndSeatlessUsersStayConnected() throws Exception {
+        server.setHostName("Host");
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Connection[] clients = new Connection[3];
+            ConnectionToClient[] serverSides = new ConnectionToClient[3];
+            String[] names = {"Guest", "Host", "Late"};
+            try {
+                for (int i = 0; i < 2; i++) {
+                    connect(executor, listener, clients, serverSides, i, names[i]);
+                }
+                String scenario = new ClasspathScenarioSource().names().getFirst();
+                clients[0].sendObject(new NewGameCommandToServer(scenario));
+                ShowMessageCommandToClient refused = awaitMessage(clients[0], ShowMessageCommandToClient.class);
+                assertTrue(refused.message(), refused.message().contains("Only the host"));
+                assertNull(server.getWorld());
+
+                clients[1].sendObject(new NewGameCommandToServer(scenario));
+                assertEquals(0, awaitSeat(clients[1]));
+                assertEquals(1, awaitSeat(clients[0]));
+
+                connect(executor, listener, clients, serverSides, 2, names[2]);
+                ShowMessageCommandToClient noSeat = awaitMessage(clients[2], ShowMessageCommandToClient.class);
+                assertEquals(GameServer.NO_SEAT, noSeat.message());
+                assertTrue(serverSides[2].isOpen());
+                assertEquals(List.of("Guest", "Host", "Late"), server.getConnectedPlayerNames());
+            } finally {
+                for (int i = 0; i < 3; i++) {
+                    if (clients[i] != null) clients[i].close();
+                    if (serverSides[i] != null) serverSides[i].close();
+                }
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Connects a client and logs it on.
+     *
+     * @param executor accepts the connection
+     * @param listener the server socket
+     * @param clients the client ends
+     * @param serverSides the server ends
+     * @param i the index of the client
+     * @param name the username
+     * @throws Exception if the connection fails
+     */
+    private void connect(ExecutorService executor, ServerSocket listener, Connection[] clients,
+                         ConnectionToClient[] serverSides, int i, String name) throws Exception {
+        Future<ConnectionToClient> serverSide = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
+        clients[i] = Connection.make(new InetSocketAddress(
+                InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
+        serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
+        clients[i].sendObject(new LogOnRequest(name, "password"));
+        server.addConnection(serverSides[i]);
+    }
+
+    /**
+     * Updates the server until the client receives a new world and returns its seat.
+     *
+     * @param client the client connection
+     * @return the player id of the client's seat
+     * @throws InterruptedException if interrupted while waiting
+     */
+    private int awaitSeat(Connection client) throws InterruptedException {
+        return awaitMessage(client, SetWorldCommandToClient.class).playerId();
     }
 
     /**
@@ -447,6 +545,7 @@ public class GameServerTest extends TestCase {
      * @throws Exception if the connection test fails.
      */
     public void testFailedCommandIsShownToItsSender() throws Exception {
+        server.setHostName("Name");
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Connection client = null;
@@ -512,8 +611,8 @@ public class GameServerTest extends TestCase {
             for (Serializable message : client.getReceivedObjects()) {
                 if (commandType.isInstance(message)) {
                     return switch (message) {
-                        case SetWorldCommandToClient(World world) -> world;
-                        case ResyncWorldCommandToClient(World world) -> world;
+                        case SetWorldCommandToClient(World world, int playerId) -> world;
+                        case ResyncWorldCommandToClient(World world, int playerId) -> world;
                         default -> throw new AssertionError(commandType.getSimpleName() + " carries no world.");
                     };
                 }

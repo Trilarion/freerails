@@ -16,25 +16,29 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.client.service.host;
+package freerails.network.message;
+
+import java.io.Serial;
+import java.util.Objects;
 
 /**
- * Lists the scenarios and saved games available on this computer, so the launcher can offer
- * them before a server is started. The application entry point supplies the implementation.
+ * Claims a seat of the saved game the host prepared: the sender will play that player when the
+ * game is loaded. A user holds at most one seat, so a claim gives up the seat claimed before.
+ *
+ * @param playerName the name of the player in the saved game
  */
-public interface GameCatalog {
+public record ClaimSeatCommandToServer(String playerName) implements CommandToServer {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
-     * Returns the names of the available scenarios.
+     * Creates the command.
      *
-     * @return scenario names
+     * @param playerName the name of the player in the saved game
+     * @throws NullPointerException if the value is null
      */
-    String[] getScenarioNames();
-
-    /**
-     * Returns the names of the available saved games.
-     *
-     * @return saved-game names
-     */
-    String[] getSaveGameNames();
+    public ClaimSeatCommandToServer {
+        Objects.requireNonNull(playerName, "playerName");
+    }
 }

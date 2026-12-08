@@ -18,7 +18,6 @@
 
 package freerails.client;
 
-import freerails.client.service.host.GameCatalog;
 import freerails.client.service.host.HostServices;
 import freerails.client.service.audio.ClipSoundService;
 import freerails.client.service.audio.SoundService;
@@ -45,20 +44,17 @@ public final class ClientApplication {
      * Loads the settings and shows the launcher. Returns when the JavaFX application exits.
      *
      * @param services the local host operations, or {@code null} for a client-only role
-     * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode the launch mode required by the application role, or {@code null}
      * @param allowServerOnly whether the server-only launch mode is available
      * @param settingsFile the file the settings are loaded from and saved to
      */
-    public static void launch(HostServices services, GameCatalog catalog, LaunchMode forcedMode,
+    public static void launch(HostServices services, LaunchMode forcedMode,
                               boolean allowServerOnly, Path settingsFile) {
-        Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(settingsFile, "settingsFile");
         AtomicReference<ClientSettings> settings = new AtomicReference<>(SettingsStore.load(settingsFile));
         Runnable save = () -> SettingsStore.save(settingsFile, settings.get());
         LauncherWizard.launch(
                 services,
-                catalog,
                 forcedMode,
                 allowServerOnly,
                 settings.get(),

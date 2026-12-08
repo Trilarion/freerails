@@ -19,7 +19,6 @@
 package freerails.app;
 
 import freerails.client.ClientApplication;
-import freerails.client.service.host.GameCatalog;
 import freerails.client.settings.SettingsStore;
 import freerails.client.viewmodel.launcher.LaunchMode;
 import freerails.client.service.host.HostServices;
@@ -73,7 +72,6 @@ public final class Start {
         ScenarioSource scenarios = new ClasspathScenarioSource();
         SavedGameStore saveGames = new FileSavedGameStore(
                 UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
-        GameCatalog catalog = new LocalGameCatalog(scenarios, saveGames);
         HostServices services = null;
         if (role != Role.CLIENT) {
             int port = SettingsStore.load(UserDataFolder.SETTINGS_FILE).serverPort();
@@ -97,7 +95,7 @@ public final class Start {
             case CLIENT -> LaunchMode.JOIN_GAME;
             case SERVER -> LaunchMode.SERVER_ONLY;
         };
-        ClientApplication.launch(services, catalog, forcedMode, role == Role.SERVER,
+        ClientApplication.launch(services, forcedMode, role == Role.SERVER,
                 UserDataFolder.SETTINGS_FILE);
     }
 
@@ -146,36 +144,6 @@ public final class Start {
     }
 
     /**
-     * Lists the scenarios and saved games on this computer for the launcher.
-     *
-     * @param scenarios the scenario source
-     * @param saveGames the saved-game store
-     */
-    private record LocalGameCatalog(ScenarioSource scenarios, SavedGameStore saveGames)
-            implements GameCatalog {
-
-        /**
-         * Returns the names of the available scenarios.
-         *
-         * @return scenario names
-         */
-        @Override
-        public String[] getScenarioNames() {
-            return scenarios.names().toArray(String[]::new);
-        }
-
-        /**
-         * Returns the names of the available saved games.
-         *
-         * @return saved-game names
-         */
-        @Override
-        public String[] getSaveGameNames() {
-            return saveGames.names().toArray(String[]::new);
-        }
-    }
-
-    /**
      * Provides the local server operations used by the launcher. The operations run on virtual
      * threads, so the caller never waits for the server.
      */
@@ -183,6 +151,8 @@ public final class Start {
 
         private final Role role;
         private final GameServer server;
+        private final ScenarioSource scenarios;
+        private final SavedGameStore saveGames;
         private final ServerHost host;
         private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         private final CopyOnWriteArrayList<Consumer<List<String>>> playerListeners = new CopyOnWriteArrayList<>();
@@ -199,6 +169,8 @@ public final class Start {
         private LocalServerServices(Role role, ScenarioSource scenarios, SavedGameStore saveGames, int port)
                 throws IOException {
             this.role = Objects.requireNonNull(role, "role");
+            this.scenarios = Objects.requireNonNull(scenarios, "scenarios");
+            this.saveGames = Objects.requireNonNull(saveGames, "saveGames");
             server = new GameServer(scenarios, saveGames, new StandardSimulation());
             server.addConnectedPlayersListener(names -> notifyPlayerListeners());
             host = new ServerHost(server);
@@ -207,19 +179,32 @@ public final class Start {
         }
 
         /**
-         * Starts or reuses the local server socket on the requested port.
+         * Sets the host and starts or reuses the local server socket on the requested port.
          *
          * @param port the requested listening port, or zero to choose an available port
+         * @param hostName the name of the host, or {@code null} for none
          * @return the port actually bound
          */
         @Override
-        public CompletableFuture<Integer> startHosting(int port) {
-            return call(() -> host.listen(serverSocketAddress(role, port)));
+        public CompletableFuture<Integer> startHosting(int port, String hostName) {
+            return call(() -> {
+                server.setHostName(hostName);
+                return host.listen(serverSocketAddress(role, port));
+            });
         }
 
         /**
-         * Loads a saved game. The server tells the player listeners if the logged-on players
-         * change.
+         * Returns the scenarios and saved games of the local server.
+         *
+         * @return the lists
+         */
+        @Override
+        public CompletableFuture<GameLists> gameLists() {
+            return call(() -> new GameLists(scenarios.names(), saveGames.names()));
+        }
+
+        /**
+         * Loads a saved game; logged-on players take the seats of their names.
          *
          * @param saveGameName the saved game to load
          * @return completes when the game is loaded
@@ -233,7 +218,7 @@ public final class Start {
         }
 
         /**
-         * Starts a scenario on the local server. Starting a game does not change who is logged on.
+         * Starts a scenario on the local server, with a player for each logged-on user.
          *
          * @param scenarioName the scenario to start
          * @return completes when the game is started
@@ -244,16 +229,6 @@ public final class Start {
                 server.newGame(scenarioName);
                 return null;
             });
-        }
-
-        /**
-         * Returns the names of players currently connected to the local server.
-         *
-         * @return connected player names
-         */
-        @Override
-        public CompletableFuture<List<String>> playerNames() {
-            return call(server::getConnectedPlayerNames);
         }
 
         /**

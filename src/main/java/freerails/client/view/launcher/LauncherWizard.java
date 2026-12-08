@@ -19,27 +19,29 @@
 package freerails.client.view.launcher;
 
 import freerails.client.service.audio.SoundService;
-import freerails.client.service.host.GameCatalog;
 import freerails.client.service.host.HostServices;
 import freerails.client.settings.ClientSettings;
 import freerails.client.view.FxUiExecutor;
 import freerails.client.view.game.GameWindow;
 import freerails.client.viewmodel.game.GameViewModel;
+import freerails.client.viewmodel.game.LobbyViewModel;
 import freerails.client.viewmodel.launcher.LaunchMode;
 import freerails.client.viewmodel.launcher.LauncherViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
-import freerails.client.viewmodel.launcher.LauncherViewModel.PlayerNameMode;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.StringProperty;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
@@ -58,7 +60,7 @@ import java.util.function.Consumer;
 
 /**
  * The launcher window: its pages are bound to the {@link LauncherViewModel}. It opens the game
- * window once a client is connected and closes when the launcher is done.
+ * window once the game of the connected client begins and closes when the launcher is done.
  */
 public final class LauncherWizard extends Application {
 
@@ -72,16 +74,10 @@ public final class LauncherWizard extends Application {
     private final RadioButton startNetworkButton = new RadioButton("Start a network game");
     private final RadioButton joinNetworkButton = new RadioButton("Join a network game");
     private final RadioButton serverOnlyButton = new RadioButton("Server only");
-    private final ListView<String> scenarioList = new ListView<>();
-    private final ListView<String> saveGameList = new ListView<>();
-    private final TextField serverPortField = new TextField();
-    private final TextField playerNameField = new TextField();
-    private final ComboBox<String> savedPlayerNames = new ComboBox<>();
-    private final TextField remoteHostField = new TextField();
-    private final TextField remotePortField = new TextField();
-    private final RadioButton windowedButton = new RadioButton("Windowed");
-    private final RadioButton fullScreenButton = new RadioButton("Full screen");
-    private final ListView<String> connectedPlayersList = new ListView<>();
+    private final ListView<String> users = new ListView<>();
+    private final ListView<Seat> seats = new ListView<>();
+    private final Button takeSeat = new Button("Take seat");
+    private final Label seatsHeading = new Label();
     private Stage stage;
     private LauncherViewModel viewModel;
     private Map<Step, Node> pages;
@@ -94,7 +90,6 @@ public final class LauncherWizard extends Application {
      * Starts JavaFX with the launcher's services, role, settings, and lifecycle callbacks.
      *
      * @param services the operations of the local server, or {@code null} for a client-only role
-     * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode the launch mode required by the role, or {@code null}
      * @param allowServerOnly whether the server-only mode is available
      * @param settings the user's settings the launcher starts with
@@ -105,7 +100,6 @@ public final class LauncherWizard extends Application {
      */
     public static void launch(
             HostServices services,
-            GameCatalog catalog,
             LaunchMode forcedMode,
             boolean allowServerOnly,
             ClientSettings settings,
@@ -115,7 +109,6 @@ public final class LauncherWizard extends Application {
             SoundService soundService) {
         launchRequest = new LaunchRequest(
                 services,
-                Objects.requireNonNull(catalog, "catalog"),
                 forcedMode,
                 allowServerOnly,
                 Objects.requireNonNull(settings, "settings"),
@@ -135,12 +128,13 @@ public final class LauncherWizard extends Application {
     public void start(Stage primaryStage) {
         LaunchRequest request = Objects.requireNonNull(launchRequest, "launchRequest");
         stage = primaryStage;
-        viewModel = new LauncherViewModel(request.services(), request.catalog(), request.forcedMode(),
-                request.allowServerOnly(), request.settings(), request.settingsChanged(),
+        viewModel = new LauncherViewModel(request.services(), request.forcedMode(), request.allowServerOnly(),
+                request.settings(), request.settingsChanged(),
                 playerName -> new GameViewModel(playerName, request.soundService(), FxUiExecutor.INSTANCE),
                 FxUiExecutor.INSTANCE);
         pages = Map.of(Step.GAME_TYPE, gameTypePage(), Step.MAP_SELECTION, mapSelectionPage(),
-                Step.CLIENT_OPTIONS, clientOptionsPage(), Step.CONNECTED_PLAYERS, connectedPlayersPage());
+                Step.CLIENT_OPTIONS, clientOptionsPage(), Step.LOBBY, lobbyPage(),
+                Step.CONNECTED_PLAYERS, connectedPlayersPage());
         bindNavigation();
 
         HBox navigation = new HBox(8, backButton, nextButton);
@@ -156,7 +150,7 @@ public final class LauncherWizard extends Application {
         stage.setTitle("Freerails Launcher");
         stage.setMinWidth(600);
         stage.setMinHeight(450);
-        stage.setScene(new Scene(root, 650, 500));
+        stage.setScene(new Scene(root, 700, 520));
         stage.show();
         Platform.runLater(() -> {
             stage.toFront();
@@ -204,6 +198,7 @@ public final class LauncherWizard extends Application {
         viewModel.gameProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue != null) {
                 gameWindow = new GameWindow(viewModel.fullScreenProperty().get(), newValue);
+                bindLobby(newValue.lobby());
             }
         });
         viewModel.finishedProperty().addListener((observable, oldValue, newValue) -> {
@@ -223,9 +218,6 @@ public final class LauncherWizard extends Application {
      */
     private void showStep(Step step) {
         pageContainer.getChildren().setAll(pages.get(step));
-        if (step == Step.MAP_SELECTION) {
-            Platform.runLater(scenarioList::requestFocus);
-        }
     }
 
     /**
@@ -274,28 +266,52 @@ public final class LauncherWizard extends Application {
     }
 
     /**
-     * Creates the page that chooses a scenario or saved game and the server port.
+     * Creates the lists of scenarios and saved games, bound to the view model.
      *
-     * @return the page
+     * @return the lists side by side
      */
-    private Node mapSelectionPage() {
+    private HBox mapChoice() {
+        ListView<String> scenarioList = new ListView<>();
+        ListView<String> saveGameList = new ListView<>();
         scenarioList.setPlaceholder(new Label("No scenarios are available."));
         saveGameList.setPlaceholder(new Label("No saved games are available."));
         bindList(scenarioList, viewModel.scenarios(), viewModel.selectedScenarioProperty());
         bindList(saveGameList, viewModel.savedGames(), viewModel.selectedSavedGameProperty());
-        serverPortField.setPromptText("Port (0-65535)");
-        serverPortField.textProperty().bindBidirectional(viewModel.serverPortProperty());
         VBox newGame = titledList("New Game", scenarioList);
         VBox loadGame = titledList("Load game", saveGameList);
         HBox choices = new HBox(12, newGame, loadGame);
+        choices.disableProperty().bind(viewModel.mapChoiceEnabledProperty().not());
         HBox.setHgrow(newGame, Priority.ALWAYS);
         HBox.setHgrow(loadGame, Priority.ALWAYS);
-        HBox serverPort = new HBox(8, new Label("Server port:"), serverPortField);
-        serverPort.setAlignment(Pos.CENTER_LEFT);
-        VBox page = new VBox(12, choices, serverPort);
+        return choices;
+    }
+
+    /**
+     * Creates the page of the server-only role that chooses a scenario or saved game and the
+     * server port.
+     *
+     * @return the page
+     */
+    private Node mapSelectionPage() {
+        HBox choices = mapChoice();
+        VBox page = new VBox(12, choices, serverPortRow());
         page.setPadding(new Insets(8));
         VBox.setVgrow(choices, Priority.ALWAYS);
         return page;
+    }
+
+    /**
+     * Creates a row with a field for the port of the local server.
+     *
+     * @return the row
+     */
+    private HBox serverPortRow() {
+        TextField serverPortField = new TextField();
+        serverPortField.setPromptText("Port (0-65535)");
+        serverPortField.textProperty().bindBidirectional(viewModel.serverPortProperty());
+        HBox serverPort = new HBox(8, new Label("Server port:"), serverPortField);
+        serverPort.setAlignment(Pos.CENTER_LEFT);
+        return serverPort;
     }
 
     /**
@@ -305,12 +321,15 @@ public final class LauncherWizard extends Application {
      * @param items the items
      * @param selection the selected item
      */
-    private static void bindList(ListView<String> list, javafx.collections.ObservableList<String> items,
-                                 StringProperty selection) {
+    private static void bindList(ListView<String> list, ObservableList<String> items, StringProperty selection) {
         list.setItems(items);
         list.getSelectionModel().select(selection.get());
-        list.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, newValue) -> selection.set(newValue));
+        list.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            // Replacing the items clears the selection; that is not a choice of the user.
+            if (newValue != null || !items.contains(selection.get())) {
+                selection.set(newValue);
+            }
+        });
         selection.addListener((observable, oldValue, newValue) -> {
             if (newValue == null) {
                 list.getSelectionModel().clearSelection();
@@ -321,24 +340,26 @@ public final class LauncherWizard extends Application {
     }
 
     /**
-     * Creates the page with the player name, the remote server, and the screen mode.
+     * Creates the page with the player name, the local or remote server, and the screen mode.
      *
      * @return the page
      */
     private Node clientOptionsPage() {
+        TextField playerNameField = new TextField();
         playerNameField.textProperty().bindBidirectional(viewModel.playerNameProperty());
-        savedPlayerNames.setItems(viewModel.playerNameChoices());
-        savedPlayerNames.valueProperty().bindBidirectional(viewModel.selectedPlayerChoiceProperty());
-        viewModel.playerNameModeProperty().addListener((observable, oldValue, newValue) -> showPlayerNameMode(newValue));
-        showPlayerNameMode(viewModel.playerNameModeProperty().get());
         GridPane playerRow = new GridPane();
         playerRow.setHgap(8);
         playerRow.add(new Label("Player name:"), 0, 0);
         playerRow.add(playerNameField, 1, 0);
-        playerRow.add(savedPlayerNames, 1, 0);
         GridPane.setHgrow(playerNameField, Priority.ALWAYS);
-        GridPane.setHgrow(savedPlayerNames, Priority.ALWAYS);
 
+        HBox serverPort = serverPortRow();
+        VBox localServerBox = titledBox("Local server", serverPort);
+        localServerBox.visibleProperty().bind(viewModel.serverPortVisibleProperty());
+        localServerBox.managedProperty().bind(viewModel.serverPortVisibleProperty());
+
+        TextField remoteHostField = new TextField();
+        TextField remotePortField = new TextField();
         remoteHostField.textProperty().bindBidirectional(viewModel.remoteHostProperty());
         remotePortField.textProperty().bindBidirectional(viewModel.remotePortProperty());
         GridPane remoteGrid = new GridPane();
@@ -354,37 +375,82 @@ public final class LauncherWizard extends Application {
         remoteServerBox.managedProperty().bind(viewModel.remoteServerVisibleProperty());
 
         ToggleGroup screenModeGroup = new ToggleGroup();
+        RadioButton windowedButton = new RadioButton("Windowed");
+        RadioButton fullScreenButton = new RadioButton("Full screen");
         windowedButton.setToggleGroup(screenModeGroup);
         fullScreenButton.setToggleGroup(screenModeGroup);
         fullScreenButton.selectedProperty().bindBidirectional(viewModel.fullScreenProperty());
         windowedButton.setSelected(!viewModel.fullScreenProperty().get());
 
-        VBox page = new VBox(12, titledBox("Player Details", playerRow), remoteServerBox,
+        VBox page = new VBox(12, titledBox("Player Details", playerRow), localServerBox, remoteServerBox,
                 titledBox("Screen Mode", new VBox(6, windowedButton, fullScreenButton)));
         page.setPadding(new Insets(8));
         return page;
     }
 
     /**
-     * Shows the field or the choice of the player name.
+     * Creates the lobby page: the host's choice of a game, who is logged on, and the seats of a
+     * prepared saved game.
      *
-     * @param mode how the player name is chosen
+     * @return the page
      */
-    private void showPlayerNameMode(PlayerNameMode mode) {
-        boolean choice = mode == PlayerNameMode.CHOICE;
-        playerNameField.setVisible(!choice);
-        playerNameField.setManaged(!choice);
-        playerNameField.setEditable(mode == PlayerNameMode.FREE);
-        savedPlayerNames.setVisible(choice);
-        savedPlayerNames.setManaged(choice);
+    private Node lobbyPage() {
+        HBox choices = mapChoice();
+        users.setPlaceholder(new Label("Nobody is logged on."));
+        seats.setPlaceholder(new Label("The host has not chosen a saved game."));
+        takeSeat.setOnAction(event -> viewModel.claimSeat(seats.getSelectionModel().getSelectedItem()));
+        takeSeat.disableProperty().bind(seats.getSelectionModel().selectedItemProperty().isNull());
+        VBox usersBox = titledList("Logged on", users);
+        VBox seatsBox = new VBox(8, seatsHeading, seats, takeSeat);
+        seatsHeading.setStyle("-fx-font-weight: bold;");
+        VBox.setVgrow(seats, Priority.ALWAYS);
+        HBox people = new HBox(12, usersBox, seatsBox);
+        HBox.setHgrow(usersBox, Priority.ALWAYS);
+        HBox.setHgrow(seatsBox, Priority.ALWAYS);
+        VBox page = new VBox(12, choices, people);
+        page.setPadding(new Insets(8));
+        VBox.setVgrow(choices, Priority.ALWAYS);
+        VBox.setVgrow(people, Priority.ALWAYS);
+        return page;
     }
 
     /**
-     * Creates the page with the players connected to the local server.
+     * Shows the lobby of the connected client on the lobby page.
+     *
+     * @param lobby the lobby
+     */
+    private void bindLobby(LobbyViewModel lobby) {
+        users.setItems(lobby.users());
+        users.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(String name, boolean empty) {
+                super.updateItem(name, empty);
+                setText(empty || name == null ? null
+                        : name.equalsIgnoreCase(Objects.requireNonNullElse(lobby.hostNameProperty().get(), ""))
+                        ? name + " (host)" : name);
+            }
+        });
+        lobby.hostNameProperty().addListener((observable, oldValue, newValue) -> users.refresh());
+        seats.setItems(lobby.seats());
+        seats.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(Seat seat, boolean empty) {
+                super.updateItem(seat, empty);
+                setText(empty || seat == null ? null
+                        : seat.playerName() + " — " + (seat.holder() == null ? "free" : seat.holder()));
+            }
+        });
+        seatsHeading.textProperty().bind(Bindings.createStringBinding(() -> lobby.preparedGameProperty().get() == null
+                ? "Seats" : "Seats of " + lobby.preparedGameProperty().get(), lobby.preparedGameProperty()));
+    }
+
+    /**
+     * Creates the page of the server-only role with the players connected to the local server.
      *
      * @return the page
      */
     private Node connectedPlayersPage() {
+        ListView<String> connectedPlayersList = new ListView<>();
         Label heading = new Label("Connected Players");
         heading.setStyle("-fx-font-weight: bold;");
         connectedPlayersList.setPlaceholder(new Label("No players are connected."));
@@ -402,7 +468,7 @@ public final class LauncherWizard extends Application {
      * @param list the list
      * @return the section
      */
-    private static VBox titledList(String title, ListView<String> list) {
+    private static VBox titledList(String title, ListView<?> list) {
         VBox section = titledBox(title, list);
         VBox.setVgrow(list, Priority.ALWAYS);
         return section;
@@ -428,7 +494,6 @@ public final class LauncherWizard extends Application {
      * The launch configuration and lifecycle callbacks of the running application.
      *
      * @param services the operations of the local server, or {@code null}
-     * @param catalog the scenarios and saved games available on this computer
      * @param forcedMode the launch mode required by the role, or {@code null}
      * @param allowServerOnly whether the server-only mode is available
      * @param settings the user's settings the launcher starts with
@@ -439,7 +504,6 @@ public final class LauncherWizard extends Application {
      */
     private record LaunchRequest(
             HostServices services,
-            GameCatalog catalog,
             LaunchMode forcedMode,
             boolean allowServerOnly,
             ClientSettings settings,
