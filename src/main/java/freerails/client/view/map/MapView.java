@@ -30,6 +30,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Bounds;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -46,7 +47,6 @@ import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 
-import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -282,7 +282,7 @@ public final class MapView implements AutoCloseable {
         }
         boolean currentViewport = frame.x() == visibleX && frame.y() == visibleY;
         boolean backgroundCoversViewport = frame.backgroundPixels() != null
-                && new Rectangle(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
+                && new Rectangle2D(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
                 frame.backgroundHeight()).contains((int) visibleX, (int) visibleY,
                 (int) Math.ceil(viewport.width()), (int) Math.ceil(viewport.height()));
         if (backgroundCoversViewport) {

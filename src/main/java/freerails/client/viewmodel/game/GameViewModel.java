@@ -62,7 +62,6 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
-import java.awt.Dimension;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
@@ -413,7 +412,7 @@ public final class GameViewModel implements SessionListener {
             ConstructionService newConstruction = ConstructionService.create(session, gameExecutor,
                     this::cursorMessage, this::trackChanged);
             DetailMapRenderer mainMap = new DetailMapRenderer(world, graphicsAssets, player);
-            MapRenderer overviewMap = OverviewMapRenderer.create(world, new Dimension(200, 200),
+            MapRenderer overviewMap = OverviewMapRenderer.create(world, new IntPoint2D(200, 200),
                     graphicsAssets.getTerrainColors());
             MapFrameRenderer newRenderer = new MapFrameRenderer(session, session::getLastTickTime, newConstruction,
                     messages, mainMap, overviewMap);

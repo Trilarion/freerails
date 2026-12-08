@@ -45,8 +45,8 @@ infrastructure:
   than writing a private copy of it in another package. General-purpose code
   stays in `util` even if the application does not use it (yet); it is kept and
   tested like the rest. Outside the JDK, `util` may use only the JetBrains
-  annotations, and Gson only in `util.json`. Elsewhere only `io` and `client` use
-  Gson; `model` stays free of serialization annotations. Code in `util` does no
+  annotations, and Gson only in `util.json`. Elsewhere only `io` and two `client` packages
+  use Gson (see the library rules below); `model` stays free of serialization annotations. Code in `util` does no
   logging; it reports problems to its callers through return values and
   exceptions. Its subpackages are listed below.
 - `freerails.model` contains the game domain and world state, and owns as much
@@ -130,8 +130,9 @@ infrastructure:
   remains: `service.notification.GameEventNotifier` formats money with
   `viewmodel.format.MoneyFormatter`.
 
-  Threads: the view models run on the JavaFX application thread and reach the game
-  only through the services, whose work runs on the `GameExecutor`. Each game has one
+  Threads (see also "Threads" under the client/server design): the view models run on
+  the JavaFX application thread and reach the game only through the services, whose
+  work runs on the `GameExecutor`. Each game has one
   `session.GameThread` ("FreeRails game", not a daemon), which is the `GameExecutor`
   and runs the `GameLoop`; the session, its world, the pre-committed moves, the
   services, the network sends, and the renderers are confined to it, so the client
@@ -240,24 +241,63 @@ How client and server exchange moves is not part of `move`: the client's pre-com
 move generators, and the server's answers to them (`MoveReplyToClient`) are in
 `network.message`.
 
-JavaFX (`javafx.*`) and AWT (`java.awt.*`, including Java2D) may be used only in
-`freerails.client`. No other package may use them, not even for simple value types such
-as `Rectangle`, `Point`, or `Color`: use `IntPoint2D` and `IntRectangle` from
-`util.geometry` and `ARGBColor` from `util.color` instead, and convert to AWT or JavaFX
-types inside the client.
+Within `client`, the packages form the layers listed in the `freerails.client` entry
+above. Each layer may use only the layers listed for it, with their subpackages:
 
-There are no cycles between these packages. Code in `src/test` and `src/tools` may use
+- `client.concurrent` and `client.settings`: no other client package.
+- `client.session`: `concurrent`.
+- `client.service` (root): package documentation only; nothing.
+  - `service.audio` and `service.host`: nothing.
+  - `service.construction` and `service.game`: `session`, `concurrent`.
+  - `service.notification`: `session`, `concurrent`, `service.audio`. One exception
+    remains: `GameEventNotifier` formats money with `viewmodel.format.MoneyFormatter`.
+- `client.render`: `session`, `service`, `concurrent`, and its own packages.
+- `client.viewmodel`: `service`, `render`, `session`, `concurrent`, `settings`, and its
+  own packages. View models use `session` and `render` for types, such as the
+  `MapFrameRequest`, and leave the work to the services and the `MapFrameRenderer`.
+- `client.view`: `viewmodel`, the types of `service` and `render` (such as `BuildMode`
+  and `RenderedFrame`), `concurrent`, `settings`, and its own packages; not `session`.
+  Views reach the game only through view models.
+- the `client` root (`ClientApplication`): every layer.
+
+Inside `render`, `viewmodel`, and `view` the packages may use each other. Some of them
+depend on each other both ways: `render.asset` creates the tile and track renderers of
+`render.tile` and `render.track`, which use its graphics; `render.track` and
+`render.map.detail` use the `MapLayerRenderer`, `Painter`, and `MapOverlay` of
+`render.map`, whose `MapFrameRenderer` creates the `DetailMapRenderer`; and
+`viewmodel.map` uses the `DisplayOptions` of `viewmodel.game`, which creates the
+`MapViewModel`.
+
+Libraries may be used only where they are listed:
+
+- JavaFX outside `javafx.beans` and `javafx.collections` (the scene graph, stages, the
+  application, geometry, and events): only `client.view`.
+- `javafx.beans` and `javafx.collections`: only `client.view` and `client.viewmodel`.
+- AWT (`java.awt.*`, including Java2D) and `javax.imageio`: only `client.render`.
+- Java Sound (`javax.sound.*`): only `client.service.audio`.
+- Gson: `util.json`, `io`, and two client packages that read their JSON with
+  `util.json.JsonFiles` and their own Gson instance: `client.settings` (`SettingsStore`
+  maps the old keys of the settings file) and `client.render.asset` (`TerrainColors`).
+
+No package outside these may use them, not even for simple value types such as
+`Rectangle`, `Point`, `Dimension`, or `Color`: use `IntPoint2D` and `IntRectangle` from
+`util.geometry` and `ARGBColor` from `util.color` instead, and convert to AWT or JavaFX
+types where they are allowed.
+
+There are no cycles between these packages, except the ones inside the client layers
+named above. Code in `src/test` and `src/tools` may use
 any package. `freerails.PackageDependencyTest` checks the rules of this section on the
 sources in `src/main/java`: the dependencies between top-level packages and within `util`,
-`model`, `move`, and `server`, the use of JavaFX and AWT, and the libraries `util` uses. A reference counts
+`model`, `move`, `server`, and `client`, the library rules, and the libraries `util` uses. A reference counts
 when code names a class fully qualified, including imports, or a Javadoc `@link`, `@see`,
 or `@throws` does. The test holds its own copy of these lists, so change both together,
 and fix new violations rather than extending the lists.
 
 Further notes:
 
-- JavaFX is the production desktop UI framework. Java2D remains for map rendering and
-  image processing. Both stay inside `freerails.client`.
+- JavaFX is the production desktop UI framework, in `client.view` and, for properties
+  and collections, `client.viewmodel`. Java2D remains for map rendering and image
+  processing in `client.render`.
 - `freerails.app.Start` composes the JavaFX desktop client and optional local server.
   Run with no arguments or `--both` for the local server and interactive client
   setup (the default local-game option connects the client to that server, while
@@ -322,11 +362,18 @@ are in `freerails.move.station` and `freerails.move.train`; cargo delivery trans
 The server keeps the authoritative full game model. Each client is a thick
 client built on the model-view-viewmodel pattern:
 
-- The passive view, made of JavaFX views and renderers, shows the game state
-  and forwards user input.
-- The view models hold the state of the views and turn the input into calls of
-  the client services, which propose changes, expressed as moves, and read
-  snapshots of the game for the view models.
+- The views are JavaFX only: they build the controls, bind them to the view
+  models, and pass the user input on. They hold no game state and make no
+  decisions.
+- The view models hold the state of the views as JavaFX beans properties and
+  turn the input into calls of the client services. They stay on the JavaFX
+  application thread and receive the services' results through the `UiExecutor`.
+- The services and the session form the model side. The services propose
+  changes, expressed as moves, and read immutable snapshots of the game for the
+  view models; their API is asynchronous, and their work, like the session and
+  its world, is confined to the game thread (see Threads below).
+- `render` draws the map frames on the game thread from a request of the map
+  view model; the view shows the finished pixels.
 - The client keeps its own full copy of the game model. The model signals
   changes to the session's listeners.
 
@@ -507,6 +554,35 @@ server moves might not pass their own check on clients even in a normal game,
 for example because of pre-committed moves the server has not answered yet;
 each of them would then request the whole world. Before turning this on, use
 the logged warnings of a game session to see how often such moves occur.
+
+#### Threads
+
+The rule that matters most: **only the game thread touches a client's `World`**, and
+only the server's lock guards the server's.
+
+- **JavaFX application thread:** the views and the view models. They never read the
+  world; they get immutable snapshots and results from the services, through the
+  `UiExecutor` (`FxUiExecutor` in the application, a direct executor in tests).
+- **Game thread** ("FreeRails game", one per game, not a daemon): the `GameExecutor`
+  (`session.GameThread`). The session, its world, the move pre-commitment, the services,
+  the network sends, and the `MapFrameRenderer` are confined to it, and the `GameLoop`
+  ticks on it. A task submitted on the game thread runs at once.
+- **Connection reader** ("Connection Inbound Message Reader", a daemon, one per
+  connection, in `util.net.Connection`): reads and decodes the incoming messages and
+  queues them; it touches no game state. The game thread takes the queued messages in
+  each tick, and the server in each update.
+- **Virtual threads of `HostServices`** (`Start.LocalServerServices`): run the local
+  server's operations for the launcher, so it never waits for the server; their futures
+  complete on those threads, and the launcher moves the results to the JavaFX
+  application thread.
+- **Server threads** (daemons, in `ServerHost`): "Game Server" updates the server at a
+  fixed interval; "Server Connection Acceptor" and "Server Connection Dispatcher" accept
+  sockets and hand each to a virtual "Client Log-on" thread, which waits for the log-on
+  without holding the server's lock. Every other server method runs under the
+  `GameServer` lock.
+- **Audio:** Java Sound calls `ClipSoundService` on its own threads when a clip stops;
+  the service keeps its own synchronization.
+
 
 ## Persistence and game-state contracts
 

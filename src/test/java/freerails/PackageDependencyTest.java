@@ -70,6 +70,36 @@ public class PackageDependencyTest extends TestCase {
      */
     private static final Map<String, Map<String, List<String>>> INNER_RULES = new LinkedHashMap<>();
 
+    /**
+     * Allowed dependencies between the packages inside {@code client}, by package name relative
+     * to {@code client}: its layers. A key applies to that package and its subpackages unless a
+     * longer key does; {@code ""} is the client root package alone. An entry allows a package and
+     * its subpackages; an entry starting with {@code =} allows that package alone. A layer may use
+     * its own packages freely only where its rule lists itself.
+     */
+    private static final Map<String, List<String>> CLIENT_RULES = new LinkedHashMap<>();
+
+    /**
+     * Known exceptions to the client rules, in the same form. They are allowed but are not part
+     * of the layering, so the cycle check leaves them out; remove them as the code is fixed.
+     */
+    private static final Map<String, List<String>> CLIENT_EXCEPTIONS = new LinkedHashMap<>();
+
+    /**
+     * Where each library may be used: a pattern of its fully qualified names, and the packages,
+     * relative to the root package, that may use it with their subpackages.
+     */
+    private static final List<LibraryRule> LIBRARY_RULES = List.of(
+            new LibraryRule("JavaFX scene graph and application",
+                    "\\bjavafx\\.(?!beans\\.|collections\\.)\\w+", List.of("client.view")),
+            new LibraryRule("JavaFX properties and collections",
+                    "\\bjavafx\\.(?:beans|collections)\\.\\w+", List.of("client.view", "client.viewmodel")),
+            new LibraryRule("AWT and Image I/O",
+                    "\\b(?:java\\.awt|javax\\.imageio)\\.\\w+", List.of("client.render")),
+            new LibraryRule("Java Sound", "\\bjavax\\.sound\\.\\w+", List.of("client.service.audio")),
+            new LibraryRule("Gson", "\\bcom\\.google\\.gson\\.\\w+",
+                    List.of("util.json", "io", "client.settings", "client.render.asset")));
+
     static {
         TOP_LEVEL_RULES.put("util", List.of());
         TOP_LEVEL_RULES.put("model", List.of("util"));
@@ -155,6 +185,27 @@ public class PackageDependencyTest extends TestCase {
         // The game server, which uses both.
         server.put("", List.of("storage", "simulation"));
         INNER_RULES.put("server", server);
+
+        List<String> clientLayers = List.of("concurrent", "settings", "session", "service", "render",
+                "viewmodel", "view");
+        // The composition root wires all layers.
+        CLIENT_RULES.put("", clientLayers);
+        CLIENT_RULES.put("concurrent", List.of());
+        CLIENT_RULES.put("settings", List.of());
+        CLIENT_RULES.put("session", List.of("concurrent"));
+        // Root package: documentation only.
+        CLIENT_RULES.put("service", List.of());
+        CLIENT_RULES.put("service.audio", List.of());
+        CLIENT_RULES.put("service.host", List.of());
+        CLIENT_RULES.put("service.construction", List.of("concurrent", "session"));
+        CLIENT_RULES.put("service.game", List.of("concurrent", "session"));
+        CLIENT_RULES.put("service.notification", List.of("concurrent", "session", "service.audio"));
+        CLIENT_RULES.put("render", List.of("concurrent", "session", "service", "render"));
+        CLIENT_RULES.put("viewmodel", List.of("concurrent", "settings", "session", "service", "render", "viewmodel"));
+        // Views reach the game only through view models; they use service and render types.
+        CLIENT_RULES.put("view", List.of("concurrent", "settings", "service", "render", "viewmodel", "view"));
+        // GameEventNotifier formats money for its messages.
+        CLIENT_EXCEPTIONS.put("service.notification", List.of("=viewmodel.format"));
     }
 
     /** A fully qualified FreeRails class name or wildcard; group 1 is the package name. */
@@ -165,7 +216,6 @@ public class PackageDependencyTest extends TestCase {
             Pattern.compile("(?:\\{@link(?:plain)?|\\{@value|@see|@throws|@exception)\\s+([\\w.]+)");
     private static final Pattern PACKAGE_DECLARATION = Pattern.compile("^package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
     private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+)", Pattern.MULTILINE);
-    private static final Pattern DESKTOP_UI = Pattern.compile("\\b(?:javafx|java\\.awt)\\.\\w+");
 
     /**
      * Tests that every reference between FreeRails packages follows the package rules.
@@ -201,6 +251,11 @@ public class PackageDependencyTest extends TestCase {
                 }
             }
         }
+        for (String ruled : concat(List.copyOf(CLIENT_RULES.keySet()), List.copyOf(CLIENT_EXCEPTIONS.keySet()))) {
+            if (!packages.contains(qualify("client", ruled))) {
+                violations.add("Client rule for missing package " + qualify("client", ruled));
+            }
+        }
         for (String top : TOP_LEVEL_RULES.keySet()) {
             if (!packages.contains(qualify(top, ""))
                     && packages.stream().noneMatch(name -> name.startsWith(qualify(top, "") + "."))) {
@@ -230,35 +285,36 @@ public class PackageDependencyTest extends TestCase {
                 }
             }
         }
+        addClientRules(graph);
         List<String> cycle = findCycle(graph);
         assertTrue("The package rules allow the cycle " + cycle, cycle.isEmpty());
     }
 
     /**
-     * Tests that only the client uses JavaFX or AWT, that only {@code util.json}, {@code io},
-     * and the client use Gson, and that {@code util} uses no libraries outside the JDK except
-     * the JetBrains annotations, and Gson only in {@code util.json}.
+     * Tests that each library is used only where {@link #LIBRARY_RULES} allows it, and that
+     * {@code util} uses no libraries outside the JDK except the JetBrains annotations, and Gson
+     * only in {@code util.json}.
      */
     public void testLibraryUseFollowsTheRules() {
         List<String> violations = new ArrayList<>();
         for (SourceFile source : readSources()) {
-            String top = topLevel(relative(source.packageName));
-            if (!"client".equals(top)) {
-                Matcher matcher = DESKTOP_UI.matcher(source.code);
+            String relativePackage = relative(source.packageName);
+            for (LibraryRule rule : LIBRARY_RULES) {
+                if (rule.allowedIn().stream().anyMatch(allowed -> relativePackage.equals(allowed)
+                        || relativePackage.startsWith(allowed + "."))) {
+                    continue;
+                }
+                Matcher matcher = rule.names().matcher(source.code);
+                Set<String> found = new TreeSet<>();
                 while (matcher.find()) {
-                    violations.add(source.className + " uses " + matcher.group() + " outside the client");
+                    found.add(matcher.group());
+                }
+                for (String name : found) {
+                    violations.add(source.className + " uses " + name + " (" + rule.library()
+                            + " is only for " + String.join(", ", rule.allowedIn()) + ")");
                 }
             }
-            if (!"util".equals(top) && !"io".equals(top) && !"client".equals(top)) {
-                Matcher matcher = IMPORT.matcher(source.code);
-                while (matcher.find()) {
-                    if (matcher.group(1).startsWith("com.google.gson.")) {
-                        violations.add(source.className + " imports " + matcher.group(1)
-                                + " outside util.json, io, and the client");
-                    }
-                }
-            }
-            if ("util".equals(top)) {
+            if ("util".equals(topLevel(relativePackage))) {
                 Matcher matcher = IMPORT.matcher(source.code);
                 while (matcher.find()) {
                     String imported = matcher.group(1);
@@ -306,6 +362,9 @@ public class PackageDependencyTest extends TestCase {
             }
             return "not allowed for " + sourceTop;
         }
+        if ("client".equals(sourceTop)) {
+            return checkClientDependency(inner(sourceRelative), inner(targetRelative));
+        }
         Map<String, List<String>> inner = INNER_RULES.get(sourceTop);
         if (inner == null) {
             return null;
@@ -316,6 +375,85 @@ public class PackageDependencyTest extends TestCase {
             return "no rule for package " + source;
         }
         return allowed.contains(inner(targetRelative)) ? null : "not allowed for " + source;
+    }
+
+    /**
+     * Checks one reference between two packages inside {@code client}.
+     *
+     * @param source the referencing package, relative to {@code client}
+     * @param target the referenced package, relative to {@code client}
+     * @return the problem, or {@code null} if the reference is allowed
+     */
+    private static String checkClientDependency(String source, String target) {
+        String key = clientKey(source);
+        if (key == null) {
+            return "no client rule for package client." + source;
+        }
+        if (allows(CLIENT_RULES.get(key), target) || allows(CLIENT_EXCEPTIONS.get(key), target)) {
+            return null;
+        }
+        return "not allowed for client." + (key.isEmpty() ? "" : key);
+    }
+
+    /**
+     * Returns the client rule key that applies to a package: the longest key that is the package
+     * or one of its parent packages, and {@code ""} only for the client root package.
+     *
+     * @param relative a package name relative to {@code client}
+     * @return the key, or {@code null} if no rule applies
+     */
+    private static String clientKey(String relative) {
+        String key = relative;
+        while (!key.isEmpty()) {
+            if (CLIENT_RULES.containsKey(key)) {
+                return key;
+            }
+            int dot = key.lastIndexOf('.');
+            if (dot < 0) {
+                return null;
+            }
+            key = key.substring(0, dot);
+        }
+        return relative.isEmpty() ? "" : null;
+    }
+
+    /**
+     * Returns whether a list of rule entries allows a package.
+     *
+     * @param entries the entries, or {@code null} for none
+     * @param target the package, in the same form as the entries
+     * @return whether an entry allows it
+     */
+    private static boolean allows(List<String> entries, String target) {
+        if (entries == null) {
+            return false;
+        }
+        for (String entry : entries) {
+            boolean matches = entry.startsWith("=")
+                    ? target.equals(entry.substring(1))
+                    : target.equals(entry) || target.startsWith(entry + ".");
+            if (matches) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Adds the client rules to a dependency graph. An entry leads to every key it allows; a
+     * layer's use of itself is no edge, since a layer may use its own packages.
+     *
+     * @param graph the graph to add to
+     */
+    private static void addClientRules(Map<String, Set<String>> graph) {
+        for (Map.Entry<String, List<String>> rule : CLIENT_RULES.entrySet()) {
+            Set<String> targets = graph.computeIfAbsent("client:" + rule.getKey(), key -> new HashSet<>());
+            for (String key : CLIENT_RULES.keySet()) {
+                if (!key.equals(rule.getKey()) && !key.isEmpty() && allows(rule.getValue(), key)) {
+                    targets.add("client:" + key);
+                }
+            }
+        }
     }
 
     /**
@@ -567,6 +705,28 @@ public class PackageDependencyTest extends TestCase {
      * @param code the code without comments and literal contents
      * @param referencedPackages the other FreeRails packages it references
      */
+    /**
+     * Where a library may be used.
+     *
+     * @param library the library's name, for messages
+     * @param names matches the library's fully qualified names
+     * @param allowedIn the packages, relative to the root package, that may use it, with their
+     *                  subpackages
+     */
+    private record LibraryRule(String library, Pattern names, List<String> allowedIn) {
+
+        /**
+         * Creates a rule from a regular expression.
+         *
+         * @param library the library's name
+         * @param names a regular expression for the library's fully qualified names
+         * @param allowedIn the packages that may use it
+         */
+        LibraryRule(String library, String names, List<String> allowedIn) {
+            this(library, Pattern.compile(names), List.copyOf(allowedIn));
+        }
+    }
+
     private record SourceFile(String className, String packageName, String code, Set<String> referencedPackages) {
     }
 }

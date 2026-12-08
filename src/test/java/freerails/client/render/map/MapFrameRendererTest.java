@@ -31,7 +31,6 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.geometry.IntRectangle;
 import junit.framework.TestCase;
 
-import java.awt.Dimension;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -57,7 +56,7 @@ public class MapFrameRendererTest extends TestCase {
                 change -> {});
         renderer = new MapFrameRenderer(session, () -> 0, construction, new GameMessages(),
                 new DetailMapRenderer(world, assets, session.getPlayer()),
-                OverviewMapRenderer.create(world, new Dimension(200, 200), assets.getTerrainColors()));
+                OverviewMapRenderer.create(world, new IntPoint2D(200, 200), assets.getTerrainColors()));
     }
 
     /**

@@ -69,7 +69,7 @@ public class OverviewMapRendererTest extends TestCase {
         }
         world.setTile(new IntPoint2D(3, 4), new TerrainTile(OCEAN));
 
-        renderer = OverviewMapRenderer.create(world, new Dimension(20, 10),
+        renderer = OverviewMapRenderer.create(world, new IntPoint2D(20, 10),
                 Map.of(CLEAR, new ARGBColor(CLEAR_COLOR), OCEAN, new ARGBColor(OCEAN_COLOR)));
     }
 

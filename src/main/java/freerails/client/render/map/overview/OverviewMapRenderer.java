@@ -77,24 +77,24 @@ public class OverviewMapRenderer implements MapRenderer {
     }
 
     /**
-     * Returns the instance.
+     * Creates an overview of the whole map that fits into a size, keeping the map's aspect ratio.
      *
      * @param world the game world being queried
-     * @param maxSize the max size parameter
+     * @param maxSize the largest width (x) and height (y) of the overview, in pixels
      * @param terrainColors the overview color of every terrain type, keyed by terrain ID
-     * @return the instance produced by this method
+     * @return the overview renderer
      */
-    public static MapRenderer create(UnmodifiableWorld world, Dimension maxSize, Map<Integer, ARGBColor> terrainColors) {
+    public static MapRenderer create(UnmodifiableWorld world, IntPoint2D maxSize, Map<Integer, ARGBColor> terrainColors) {
         // Work with doubles to avoid rounding errors.
         IntPoint2D mapSize = world.getMapSize();
         double worldWidth = mapSize.x();
         double worldHeight = mapSize.y();
         double scale;
 
-        if (worldWidth / worldHeight > maxSize.getWidth() / maxSize.getHeight()) {
-            scale = maxSize.getWidth() / worldWidth;
+        if (worldWidth / worldHeight > (double) maxSize.x() / maxSize.y()) {
+            scale = maxSize.x() / worldWidth;
         } else {
-            scale = maxSize.getHeight() / worldHeight;
+            scale = maxSize.y() / worldHeight;
         }
 
         double height = scale * worldHeight;
