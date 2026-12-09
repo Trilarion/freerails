@@ -19,7 +19,8 @@
 /**
  * Provides the client's threading interfaces: {@link freerails.client.concurrent.UiExecutor} for
  * the user interface thread and {@link freerails.client.concurrent.GameExecutor} for the work on
- * the game. This package uses no other client package.
+ * the game, and the thread a game runs on with the loop that updates it. This package uses no
+ * other client package.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

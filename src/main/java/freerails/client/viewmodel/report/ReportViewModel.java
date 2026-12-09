@@ -20,10 +20,10 @@ package freerails.client.viewmodel.report;
 
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameQueries;
-import freerails.client.service.game.GameQueries.NetWorthGraph;
 import freerails.client.viewmodel.UiResults;
-import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.finance.reporting.Leaderboard;
+import freerails.client.service.game.NetWorthGraph;
+import freerails.client.format.MoneyFormatter;
 
 import java.util.List;
 import java.util.Objects;

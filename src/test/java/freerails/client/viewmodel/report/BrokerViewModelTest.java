@@ -20,6 +20,7 @@ package freerails.client.viewmodel.report;
 
 import freerails.client.viewmodel.TestGame;
 import freerails.model.finance.reporting.BrokerReport;
+import freerails.client.format.MoneyFormatter;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -41,8 +42,8 @@ public class BrokerViewModelTest extends TestCase {
         assertTrue(broker.htmlProperty().get().contains(game.player.getName()));
         BrokerReport report = BrokerReport.create(game.world, game.player);
         assertTrue(broker.summaryProperty().get().startsWith(
-                "Cash: " + report.cash() + "\nOutstanding bonds: " + report.bonds()));
-        assertTrue(broker.summaryProperty().get().contains("share price: " + report.pricePerShare()));
+                "Cash: " + MoneyFormatter.format(report.cash()) + "\nOutstanding bonds: " + report.bonds()));
+        assertTrue(broker.summaryProperty().get().contains("share price: " + MoneyFormatter.format(report.pricePerShare())));
         assertTrue(game.errors.isEmpty());
     }
 

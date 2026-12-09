@@ -18,9 +18,10 @@
 
 /**
  * Provides the game actions and queries apart from construction: {@link
- * freerails.client.service.game.GameActions} changes the game and
- * {@link freerails.client.service.game.GameQueries} answers questions about it with immutable
- * snapshots. Both run their work on the game executor.
+ * freerails.client.service.game.GameActions} changes the game,
+ * {@link freerails.client.service.game.ServerCommands} chooses the server's game, and
+ * {@link freerails.client.service.game.GameQueries} answers questions about the game with
+ * immutable snapshots. All run their work on the game executor.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

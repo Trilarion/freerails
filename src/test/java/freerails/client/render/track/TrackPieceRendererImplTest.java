@@ -18,11 +18,11 @@
 
 package freerails.client.render.track;
 
-import freerails.client.render.asset.GraphicsAssets;
 import freerails.io.scenario.ScenarioJson;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackType;
 import freerails.util.TestUtils;
+import freerails.client.render.asset.ImageLoader;
 import junit.framework.TestCase;
 
 import java.io.File;
@@ -59,7 +59,7 @@ public class TrackPieceRendererImplTest extends TestCase {
                 String fileName = TrackPieceRendererImpl.generateFilename(
                         configuration.getConfiguration(), trackType.getName());
                 // Same normalization as ImageLoader: spaces become underscores.
-                String resource = (GraphicsAssets.GRAPHICS_PATH + fileName)
+                String resource = (ImageLoader.GRAPHICS_PATH + fileName)
                         .replace(File.separatorChar, '/').replace(' ', '_');
                 assertNotNull("Missing track image " + resource, getClass().getResource(resource));
             }

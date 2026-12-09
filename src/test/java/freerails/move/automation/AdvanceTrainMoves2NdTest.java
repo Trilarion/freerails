@@ -22,17 +22,11 @@
 package freerails.move.automation;
 
 import freerails.util.serialization.SerializationUtils;
-import freerails.client.service.construction.TrackBuilder;
-import freerails.client.service.construction.StationBuilder;
-import freerails.client.service.construction.BuildSettings;
 import freerails.model.train.motion.TrainMotion;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.model.simulation.Time;
 import freerails.model.operations.OccupiedTracks;
 import freerails.model.train.schedule.TrainOrder;
-import freerails.client.session.MoveExecutor;
-import freerails.client.session.SimpleMoveExecutor;
-
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.*;
 import freerails.model.cargo.*;
@@ -52,6 +46,7 @@ import freerails.move.Move;
 import freerails.move.train.AddTrainMotionMove;
 import freerails.move.ContainerMove;
 import freerails.move.MoveStatus;
+import freerails.move.TestConstruction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -105,32 +100,26 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         super.setUp();
         world = MapFixtureFactory2.getCopy();
         int validEngineId = world.getEngines().iterator().next().getId();
-        MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        player = moveExecutor.getPlayer();
-        BuildSettings settings = BuildSettings.forWorld(world);
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, settings);
-        StationBuilder stationBuilder = new StationBuilder(moveExecutor);
+        player = world.getPlayer(0);
 
         // Build track.
-        stationBuilder
-                .setStationType(stationBuilder.getTrackTypeID("terminal"));
         TileTransition[] track = new TileTransition[20];
         for (int i = 0; i < track.length; i++) {
             track[i] = TileTransition.EAST;
         }
         IntPoint2D station0Location = new IntPoint2D(10, 10);
 
-        MoveStatus status1 = trackBuilder.buildTrack(station0Location, track);
+        MoveStatus status1 = TestConstruction.buildTrack(world, world.getPlayer(0), station0Location, track);
         assertTrue(status1.isSuccess());
 
         // Build 2 stations.
-        MoveStatus ms1 = stationBuilder.buildStation(station0Location);
+        MoveStatus ms1 = TestConstruction.buildTerminal(world, world.getPlayer(0), station0Location);
         assertTrue(ms1.isSuccess());
         station1Location = new IntPoint2D(20, 10);
-        MoveStatus ms2 = stationBuilder.buildStation(station1Location);
+        MoveStatus ms2 = TestConstruction.buildTerminal(world, world.getPlayer(0), station1Location);
         assertTrue(ms2.isSuccess());
         station2Location = new IntPoint2D(28, 10);
-        MoveStatus ms3 = stationBuilder.buildStation(station2Location);
+        MoveStatus ms3 = TestConstruction.buildTerminal(world, world.getPlayer(0), station2Location);
         assertTrue(ms3.isSuccess());
 
         TrainOrder order0 = TrainOrder.keepConsist(2);

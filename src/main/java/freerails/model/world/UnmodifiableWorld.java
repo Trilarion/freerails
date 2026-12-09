@@ -301,13 +301,6 @@ public interface UnmodifiableWorld extends Serializable {
     Speed getSpeed();
 
     /**
-     * Sets the current simulation speed.
-     *
-     * @param speed speed to use
-     */
-    void setSpeed(@NotNull Speed speed);
-
-    /**
      * Tests whether another world can take the place of this one for a player without changing
      * the map geometry or losing the player: it has the same map size, and the player, with the
      * same identity and name, takes part in it.

@@ -21,16 +21,13 @@
  */
 package freerails.model.routing;
 
-import freerails.client.service.construction.TrackBuilder;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
-import freerails.client.service.construction.BuildSettings;
 import freerails.model.MapFixtureFactory2;
-import freerails.client.session.MoveExecutor;
-import freerails.client.session.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
+import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
 import java.util.Arrays;
@@ -40,7 +37,7 @@ import java.util.Arrays;
  */
 public class PathOnTrackFinderTest extends TestCase {
 
-    private TrackBuilder producer;
+    private World world;
     private PathOnTrackFinder pathFinder;
 
     /**
@@ -50,10 +47,7 @@ public class PathOnTrackFinderTest extends TestCase {
     @Override
     protected void setUp() throws Exception {
         super.setUp();
-        World world = MapFixtureFactory2.getCopy();
-        MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        BuildSettings settings = BuildSettings.forWorld(world);
-        producer = new TrackBuilder(moveExecutor, settings);
+        world = MapFixtureFactory2.getCopy();
         pathFinder = new PathOnTrackFinder(world);
     }
 
@@ -64,7 +58,7 @@ public class PathOnTrackFinderTest extends TestCase {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH_EAST};
         IntPoint2D start = new IntPoint2D(5, 5);
         IntPoint2D end = TileTransition.move(start, path);
-        producer.buildTrack(start, path);
+        TestConstruction.buildTrack(world, world.getPlayer(0), start, path);
         try {
             pathFinder.setupSearch(start, end);
             pathFinder.search(-1);
@@ -83,7 +77,7 @@ public class PathOnTrackFinderTest extends TestCase {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH_EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.NORTH_EAST};
         IntPoint2D start = new IntPoint2D(5, 5);
         IntPoint2D end = TileTransition.move(start, path);
-        producer.buildTrack(start, path);
+        TestConstruction.buildTrack(world, world.getPlayer(0), start, path);
         try {
             pathFinder.setupSearch(start, end);
             pathFinder.search(-1);
@@ -102,7 +96,7 @@ public class PathOnTrackFinderTest extends TestCase {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH_EAST};
         IntPoint2D start = new IntPoint2D(5, 5);
         IntPoint2D end = TileTransition.move(start, path);
-        producer.buildTrack(start, path);
+        TestConstruction.buildTrack(world, world.getPlayer(0), start, path);
         try {
             pathFinder.setupSearch(start, end);
         } catch (PathNotFoundException e) {

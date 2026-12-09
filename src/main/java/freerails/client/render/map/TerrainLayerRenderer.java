@@ -32,7 +32,7 @@ import java.awt.*;
 /**
  * This inner class represents the terrain of the map.
  */
-public final class TerrainLayerRenderer implements MapLayerRenderer {
+public final class TerrainLayerRenderer {
 
     private static final TaggedLogger logger = Logger.tag("TerrainLayerRenderer");
 
@@ -58,7 +58,6 @@ public final class TerrainLayerRenderer implements MapLayerRenderer {
      * @param g the graphics context used for drawing
      * @param tileLocation the map coordinate
      */
-    @Override
     public void paintTile(Graphics g, IntPoint2D tileLocation) {
         IntPoint2D screenLocation = IntPoint2D.multiply(TileGeometry.TILE_SIZE, tileLocation);
 
@@ -66,7 +65,7 @@ public final class TerrainLayerRenderer implements MapLayerRenderer {
             TerrainTile terrainTile = world.getTile(tileLocation);
 
             int typeNumber = terrainTile.terrainTypeId();
-            TileRenderer tileRenderer = tiles.getTileRendererByIndex(typeNumber);
+            TileRenderer tileRenderer = tiles.getTileRenderer(typeNumber);
 
             if (null == tileRenderer) {
                 logger.warn("No tile renderer for " + typeNumber);
@@ -91,17 +90,6 @@ public final class TerrainLayerRenderer implements MapLayerRenderer {
     }
 
     /**
-     * Performs the paint rect operation.
-     *
-     * @param g the graphics context used for drawing
-     * @param visibleRect the visible area to render
-     */
-    @Override
-    public void paintRect(Graphics g, Rectangle visibleRect) {
-        throw new UnsupportedOperationException("Method not yet implemented.");
-    }
-
-    /**
      * Paint rectangle of tiles.
      * @param g the g
      * @param x the x
@@ -112,18 +100,4 @@ public final class TerrainLayerRenderer implements MapLayerRenderer {
     void paintRectangleOfTiles(Graphics g, int x, int y, int width, int height) {
         paintRectangleOfTiles(g, new Rectangle(x, y, width, height));
     }
-
-    /**
-     * Performs the refresh tile operation.
-     *
-     * @param tileLocation the map coordinate
-     */
-    @Override
-    public void refreshTile(IntPoint2D tileLocation) {}
-
-    /**
-     * Performs the refresh all operation.
-     */
-    @Override
-    public void refreshAll() {}
 }

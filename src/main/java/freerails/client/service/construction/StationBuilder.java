@@ -24,98 +24,106 @@ import freerails.client.session.MoveExecutor;
 import freerails.move.MoveStatus;
 import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.model.player.Player;
+
+import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.function.Consumer;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
-import java.util.List;
-import java.util.NoSuchElementException;
-
-
 /**
- * Class to build a station at a given point, names station after nearest city.
- * If that name is taken then a "Junction" or "Siding" is added to the name.
+ * Builds stations of the station type selected in the {@link BuildSettings}, and reports why a
+ * station could not be built as the cursor message.
  */
 public class StationBuilder {
 
     private static final TaggedLogger logger = Logger.tag("StationBuilder");
+
     private final MoveExecutor executor;
-    private int ruleNumber;
+    private final BuildSettings settings;
+    private final Consumer<String> cursorMessages;
 
     /**
-     * Creates a station builder instance.
+     * Creates a station builder.
      *
-     * @param executor the executor parameter
+     * @param executor sends the moves
+     * @param settings holds the selected station type
+     * @param cursorMessages receives the message to show at the cursor, or {@code null} to clear it
      */
-    public StationBuilder(MoveExecutor executor) {
-        this.executor = executor;
-        List<TrackType> stationTypes = TrackType.stationTypes(executor.getWorld().getTrackTypes());
-        if (!stationTypes.isEmpty()) {
-            ruleNumber = stationTypes.getFirst().getId();
-        }
+    public StationBuilder(MoveExecutor executor, BuildSettings settings, Consumer<String> cursorMessages) {
+        this.executor = Objects.requireNonNull(executor, "executor");
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.cursorMessages = Objects.requireNonNull(cursorMessages, "cursorMessages");
     }
 
     /**
-     * Performs the try building station operation.
+     * Selects the station type that the next station is built with.
      *
-     * @param location the map coordinate
-     * @return the try building station produced by this method
+     * @param trackTypeId the station's track type
+     * @throws IllegalArgumentException if the game has no such station type
+     */
+    public void chooseStationType(int trackTypeId) {
+        boolean known = TrackType.stationTypes(executor.getWorld().getTrackTypes()).stream()
+                .anyMatch(type -> type.getId() == trackTypeId);
+        if (!known) {
+            throw new IllegalArgumentException("Unknown station track type: " + trackTypeId);
+        }
+        settings.setStationType(OptionalInt.of(trackTypeId));
+    }
+
+    /**
+     * Returns whether a station type is selected.
+     *
+     * @return whether a station can be built
+     */
+    public boolean isStationTypeSelected() {
+        return settings.stationType().isPresent();
+    }
+
+    /**
+     * Returns whether a station of the selected type could be built, without building it.
+     *
+     * @param location the tile of the station
+     * @return success, or the reason it cannot be built
      */
     public MoveStatus tryBuildingStation(IntPoint2D location) {
+        OptionalInt stationType = settings.stationType();
+        if (stationType.isEmpty()) {
+            return MoveStatus.fail("Select a station type before building a station.");
+        }
         // The generated move checks every reason a station cannot be built: off the map, no
         // connected track, a station already there, overlap with another station, terrain,
         // another player's track, and not enough money. The server checks it again.
-        UnmodifiableWorld world = executor.getWorld();
-
-        Player player = executor.getPlayer();
-        BuildStationMoveGenerator generator = new BuildStationMoveGenerator(location, ruleNumber, player);
-        Move move = generator.generate(world);
-
+        Move move = generator(location, stationType.getAsInt()).generate(executor.getWorld());
         return executor.tryMove(move);
     }
 
     /**
-     * Builds the station.
+     * Builds a station of the selected type.
      *
-     * @param location the map coordinate
-     * @return the station produced by this method
+     * @param location the tile of the station
+     * @return success, or the reason it was not built
      */
     public MoveStatus buildStation(IntPoint2D location) {
-        // Only build a station if there is track at the specified point.
         MoveStatus status = tryBuildingStation(location);
         if (status.isSuccess()) {
-            Player player = executor.getPlayer();
-            BuildStationMoveGenerator generator = new BuildStationMoveGenerator(location, ruleNumber, player);
-            return executor.applyMoveGenerator(generator);
+            status = executor.applyMoveGenerator(generator(location, settings.stationType().getAsInt()));
         }
-
-        logger.debug(status.getMessage());
-
+        if (!status.isSuccess()) {
+            logger.debug(status.getMessage());
+        }
+        cursorMessages.accept(status.isSuccess() ? null : status.getMessage());
         return status;
     }
 
     /**
-     * Sets the station type.
+     * Returns the generator of the move that builds a station.
      *
-     * @param ruleNumber the rule number parameter
+     * @param location the tile of the station
+     * @param stationType the station's track type
+     * @return the generator
      */
-    public void setStationType(int ruleNumber) {
-        this.ruleNumber = ruleNumber;
-    }
-
-    /**
-     * Returns the track type id.
-     * @param string the string
-     * @return the track type id
-     */
-    public int getTrackTypeID(String string) {
-        UnmodifiableWorld world = executor.getWorld();
-        for (TrackType trackType: world.getTrackTypes()) {
-            if (string.equals(trackType.getName())) {
-                return trackType.getId();
-            }
-        }
-        throw new NoSuchElementException();
+    private BuildStationMoveGenerator generator(IntPoint2D location, int stationType) {
+        return new BuildStationMoveGenerator(location, stationType, executor.getPlayer());
     }
 }

@@ -47,7 +47,8 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
     protected synchronized void setUp() throws Exception {
         super.setUp();
 
-        server = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(), new StandardSimulation());
+        server = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(), new StandardSimulation(),
+                hostToken());
         host = new ServerHost(server);
         host.listen(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT));
     }
@@ -60,6 +61,14 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
     protected synchronized void tearDown() throws Exception {
         super.tearDown();
         host.close();
+    }
+
+    /**
+     * Returns the host token of the server.
+     * @return the token that makes a user the host, or {@code null} for none.
+     */
+    protected String hostToken() {
+        return null;
     }
 
     /**

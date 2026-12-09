@@ -20,9 +20,6 @@ package freerails.client.viewmodel;
 
 import freerails.client.concurrent.GameExecutor;
 import freerails.client.concurrent.UiExecutor;
-import freerails.client.service.construction.BuildSettings;
-import freerails.client.service.construction.StationBuilder;
-import freerails.client.service.construction.TrackBuilder;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.session.TestGameSessions;
@@ -36,6 +33,7 @@ import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.automation.BuildTrainMoves;
 import freerails.util.geometry.IntPoint2D;
+import freerails.move.TestConstruction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,15 +74,12 @@ public final class TestGame {
         actions = new GameActions(session, GAME);
         queries = new GameQueries(session, GAME);
 
-        TrackBuilder trackBuilder = new TrackBuilder(session, BuildSettings.forWorld(world));
-        StationBuilder stationBuilder = new StationBuilder(session);
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
         TileTransition[] track = new TileTransition[20];
         Arrays.fill(track, TileTransition.EAST);
-        check(trackBuilder.buildTrack(new IntPoint2D(10, 10), track).isSuccess());
-        check(stationBuilder.buildStation(new IntPoint2D(10, 10)).isSuccess());
-        check(stationBuilder.buildStation(new IntPoint2D(20, 10)).isSuccess());
-        check(stationBuilder.buildStation(new IntPoint2D(30, 10)).isSuccess());
+        check(TestConstruction.buildTrack(world, world.getPlayer(0), new IntPoint2D(10, 10), track).isSuccess());
+        check(TestConstruction.buildTerminal(world, world.getPlayer(0), new IntPoint2D(10, 10)).isSuccess());
+        check(TestConstruction.buildTerminal(world, world.getPlayer(0), new IntPoint2D(20, 10)).isSuccess());
+        check(TestConstruction.buildTerminal(world, world.getPlayer(0), new IntPoint2D(30, 10)).isSuccess());
 
         ScheduleState schedule = new ScheduleState()
                 .addOrder(TrainOrder.keepConsist(2))

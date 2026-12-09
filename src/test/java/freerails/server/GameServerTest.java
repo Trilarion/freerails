@@ -78,6 +78,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class GameServerTest extends TestCase {
 
+    private static final String HOST_TOKEN = "host-token";
+
     private GameServer server;
     private InMemorySavedGameStore savedGameStore;
     private TrackingSimulation simulation;
@@ -91,7 +93,7 @@ public class GameServerTest extends TestCase {
         super.setUp();
         savedGameStore = new InMemorySavedGameStore();
         simulation = new TrackingSimulation();
-        server = new GameServer(new ClasspathScenarioSource(), savedGameStore, simulation);
+        server = new GameServer(new ClasspathScenarioSource(), savedGameStore, simulation, HOST_TOKEN);
     }
 
     /**
@@ -100,9 +102,8 @@ public class GameServerTest extends TestCase {
      * themselves are tested in {@link LobbyTest}.
      */
     public void testLogOnEntersTheLobbyAndNewGameSeatsEveryone() {
-        server.setHostName("Host");
         int guest = server.logOn(new LogOnRequest("Guest", "guest")).userId();
-        int host = server.logOn(new LogOnRequest("Host", "host")).userId();
+        int host = server.logOn(new LogOnRequest("Host", "host", HOST_TOKEN)).userId();
 
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         assertEquals(List.of("Host", "Guest"), server.getPlayerNames());
@@ -208,9 +209,8 @@ public class GameServerTest extends TestCase {
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         server.saveGame("game");
 
-        GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
-        otherServer.setHostName("Host");
-        int host = otherServer.logOn(new LogOnRequest("Host", "a")).userId();
+        GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation(), HOST_TOKEN);
+        int host = otherServer.logOn(new LogOnRequest("Host", "a", HOST_TOKEN)).userId();
         int dave = otherServer.logOn(new LogOnRequest("Dave", "c")).userId();
         int eve = otherServer.logOn(new LogOnRequest("Eve", "x")).userId();
         int bob = otherServer.logOn(new LogOnRequest("Bob", "b")).userId();
@@ -245,7 +245,6 @@ public class GameServerTest extends TestCase {
      * @throws Exception if the connection test fails.
      */
     public void testOnlyTheHostStartsGamesAndSeatlessUsersStayConnected() throws Exception {
-        server.setHostName("Host");
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Connection[] clients = new Connection[3];
@@ -297,7 +296,7 @@ public class GameServerTest extends TestCase {
         clients[i] = Connection.make(new InetSocketAddress(
                 InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
         serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
-        clients[i].sendObject(new LogOnRequest(name, "password"));
+        clients[i].sendObject(new LogOnRequest(name, "password", "Host".equals(name) ? HOST_TOKEN : null));
         server.addConnection(serverSides[i]);
     }
 
@@ -416,6 +415,58 @@ public class GameServerTest extends TestCase {
             } finally {
                 clientConnection.close();
                 serverConnection.close();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    /**
+     * Tests that a server has one host at a time and that the host role is free again once the
+     * host's user is disconnected.
+     */
+    public void testHostRoleIsFreeAfterTheHostIsDisconnected() {
+        int host = server.logOn(new LogOnRequest("Host", "host", HOST_TOKEN)).userId();
+        Lobby.LogOnResult second = server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN));
+        assertFalse(second.success());
+        assertEquals("A host is already logged on.", second.refusal());
+
+        server.disconnectUser(host);
+
+        Lobby.LogOnResult again = server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN));
+        assertTrue(again.refusal(), again.success());
+        assertEquals(List.of("Other"), server.getConnectedPlayerNames());
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+        assertEquals(OptionalInt.of(0), server.seatOf(again.userId()));
+    }
+
+    /**
+     * Tests that a host whose connection drops is removed by the server, so the host role is free
+     * again without any call that no message reaches.
+     * @throws Exception if the connection test fails.
+     */
+    public void testHostRoleIsFreeAfterTheHostConnectionDrops() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            Connection[] clients = new Connection[1];
+            ConnectionToClient[] serverSides = new ConnectionToClient[1];
+            try {
+                connect(executor, listener, clients, serverSides, 0, "Host");
+                assertEquals(List.of("Host"), server.getConnectedPlayerNames());
+                assertFalse(server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN)).success());
+
+                clients[0].close();
+                long deadline = System.currentTimeMillis() + 2_000;
+                while (serverSides[0].isOpen() && System.currentTimeMillis() < deadline) {
+                    Thread.sleep(10);
+                }
+                server.update();
+
+                assertEquals(List.of(), server.getConnectedPlayerNames());
+                assertTrue("The host role is free again.",
+                        server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN)).success());
+            } finally {
+                if (clients[0] != null) clients[0].close();
+                if (serverSides[0] != null) serverSides[0].close();
                 executor.shutdownNow();
             }
         }
@@ -546,7 +597,6 @@ public class GameServerTest extends TestCase {
      * @throws Exception if the connection test fails.
      */
     public void testFailedCommandIsShownToItsSender() throws Exception {
-        server.setHostName("Name");
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
             Connection client = null;
@@ -556,7 +606,7 @@ public class GameServerTest extends TestCase {
                 client = Connection.make(new InetSocketAddress(
                         InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                 serverSide = accepted.get(2, TimeUnit.SECONDS);
-                client.sendObject(new LogOnRequest("Name", "password"));
+                client.sendObject(new LogOnRequest("Host", "password", HOST_TOKEN));
                 server.addConnection(serverSide);
 
                 client.sendObject(new NewGameCommandToServer("No such scenario"));

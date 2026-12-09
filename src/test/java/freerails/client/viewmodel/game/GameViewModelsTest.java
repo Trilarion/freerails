@@ -20,12 +20,12 @@ package freerails.client.viewmodel.game;
 
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
-import freerails.client.service.game.GameQueries.TrackChoice;
 import freerails.client.viewmodel.TestGame;
-import freerails.client.viewmodel.format.GameDateFormatter;
-import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.track.TrackCategory;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.service.game.TrackChoice;
+import freerails.client.format.GameDateFormatter;
+import freerails.client.format.MoneyFormatter;
 import junit.framework.TestCase;
 
 import java.util.List;

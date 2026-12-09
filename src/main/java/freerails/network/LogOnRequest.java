@@ -25,23 +25,27 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * The first message a client sends after it connected: the player who wants to log on and the
- * password. The server answers with a {@link LogOnResponse}.
+
+ * The first message a client sends after it connected: the player who wants to log on, the
+ * password, and optionally the host token, which makes the user the server's host. The server
+ * answers with a {@link LogOnResponse}.
  *
  * @param username the player's name
  * @param password the player's password
+ * @param hostToken the server's host token, or {@code null} for an ordinary user
  */
-public record LogOnRequest(String username, String password) implements Serializable {
+public record LogOnRequest(String username, String password, String hostToken) implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     /**
      * Creates a log-on request.
      *
      * @param username the player's name
      * @param password the player's password
-     * @throws NullPointerException if either value is null
+     * @param hostToken the server's host token, or {@code null} for an ordinary user
+     * @throws NullPointerException if the username or password is null
      */
     public LogOnRequest {
         Objects.requireNonNull(username, "username");
@@ -49,7 +53,19 @@ public record LogOnRequest(String username, String password) implements Serializ
     }
 
     /**
-     * Returns the username without including the password.
+     * Creates the log-on request of an ordinary user.
+     *
+     * @param username the player's name
+     * @param password the player's password
+     * @throws NullPointerException if either value is null
+     */
+    public LogOnRequest(String username, String password) {
+        this(username, password, null);
+    }
+
+    /**
+     * Returns the username without including the password or the host token, so that neither
+     * reaches a log.
      *
      * @return the username
      */

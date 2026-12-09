@@ -19,7 +19,6 @@
 package freerails.client.render.map.detail;
 
 import freerails.client.render.map.MapOverlay;
-import freerails.client.render.asset.GraphicsAssets;
 import freerails.client.render.asset.TileGeometry;
 import freerails.model.train.Train;
 import freerails.model.train.motion.TrainPositionOnMap;
@@ -27,6 +26,7 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.render.map.Painter;
+import freerails.client.render.GraphicsAssets;
 
 import java.awt.*;
 

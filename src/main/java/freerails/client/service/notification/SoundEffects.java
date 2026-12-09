@@ -18,8 +18,8 @@
 
 package freerails.client.service.notification;
 
-import freerails.client.service.audio.Sound;
-import freerails.client.service.audio.SoundService;
+import freerails.client.audio.Sound;
+import freerails.client.audio.SoundService;
 
 import java.util.Objects;
 import java.util.function.Consumer;

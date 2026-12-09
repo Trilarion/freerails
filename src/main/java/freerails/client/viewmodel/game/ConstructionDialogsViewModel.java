@@ -21,12 +21,13 @@ package freerails.client.viewmodel.game;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
-import freerails.client.service.game.GameQueries.Choice;
-import freerails.client.service.game.GameQueries.StationChoice;
 import freerails.client.viewmodel.UiResults;
 import freerails.model.economy.EconomyConstants;
 import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.service.game.StationChoice;
+import freerails.client.format.MoneyFormatter;
+import freerails.client.service.game.IndustryChoice;
 
 import java.util.List;
 import java.util.Objects;
@@ -70,16 +71,17 @@ public final class ConstructionDialogsViewModel {
      * @return the text
      */
     public String engineShopCost() {
-        return "Construction cost: " + EconomyConstants.ENGINE_SHOP_BUILD_COST;
+        return "Construction cost: " + MoneyFormatter.format(EconomyConstants.ENGINE_SHOP_BUILD_COST);
     }
 
     /**
-     * Returns the stations at which an engine shop may be built.
+     * Lets the player choose where to build an engine shop.
      *
-     * @return the stations, on the user interface thread
+     * @param choose receives the stations without an engine shop, if there are any
      */
-    public CompletableFuture<List<StationChoice>> engineShopSites() {
-        return UiResults.onUi(queries.engineShopSites(), ui);
+    public void chooseEngineShopSite(Consumer<List<StationChoice>> choose) {
+        UiResults.offer(queries.engineShopSites(), ui,
+                "Build a station first, or all stations already have an engine shop.", choose, errors);
     }
 
     /**
@@ -92,12 +94,12 @@ public final class ConstructionDialogsViewModel {
     }
 
     /**
-     * Returns the industries that may be built.
+     * Lets the player choose an industry to build.
      *
-     * @return the industries, on the user interface thread
+     * @param choose receives the industries, if any can be built
      */
-    public CompletableFuture<List<Choice>> industryOptions() {
-        return UiResults.onUi(queries.industryOptions(), ui);
+    public void chooseIndustry(Consumer<List<IndustryChoice>> choose) {
+        UiResults.offer(queries.industryOptions(), ui, "No industries can be built in this game.", choose, errors);
     }
 
     /**
@@ -105,7 +107,7 @@ public final class ConstructionDialogsViewModel {
      *
      * @param industry the industry's terrain type
      */
-    public void buildIndustry(Choice industry) {
+    public void buildIndustry(IndustryChoice industry) {
         report(actions.buildIndustry(cursor.get(), industry.id()));
     }
 

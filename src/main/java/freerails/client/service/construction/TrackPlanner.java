@@ -29,7 +29,6 @@ import freerails.move.map.ChangeTrackPieceMove;
 import freerails.move.map.DemolishStationMove;
 import freerails.model.routing.*;
 import freerails.model.construction.BuildTrackStrategy;
-import freerails.model.construction.PlacementRules;
 import freerails.move.CheckMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
@@ -41,6 +40,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.construction.TrackPathFinder;
+import freerails.move.generator.TrackUpgrades;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -157,7 +157,7 @@ public class TrackPlanner {
      *
      * @return boolean
      */
-    public boolean isBuilding() {
+    public boolean isPlanShown() {
         return visible;
     }
 
@@ -176,8 +176,8 @@ public class TrackPlanner {
      * @param from the tile the path starts from
      * @param track the tiles of the path
      */
-    private void moveCursorMoreTiles(IntPoint2D from, List<IntPoint2D> track) {
-        moveCursorMoreTiles(from, track, null);
+    private void layAlongPath(IntPoint2D from, List<IntPoint2D> track) {
+        layAlongPath(from, track, null);
     }
 
     /**
@@ -188,7 +188,7 @@ public class TrackPlanner {
      * @param track        the tiles of the path
      * @param trackBuilder TrackBuilder
      */
-    private MoveStatus moveCursorMoreTiles(IntPoint2D from, List<IntPoint2D> track, TrackBuilder trackBuilder) {
+    private MoveStatus layAlongPath(IntPoint2D from, List<IntPoint2D> track, TrackBuilder trackBuilder) {
         IntPoint2D oldPosition = requireOnMap(from);
 
         if (!TileTransition.checkValidity(oldPosition, track.getFirst())) {
@@ -453,7 +453,7 @@ public class TrackPlanner {
         if (result == PathFinderStatus.PATH_FOUND) {
             if (buildNewTrack) {
                 builtTrack = trackPathFinder.pathAsPoints();
-                moveCursorMoreTiles(startPoint, builtTrack);
+                layAlongPath(startPoint, builtTrack);
             } else {
                 boolean okSoFar = true;
                 path = pathOnTrackFinder.pathAsVectors();
@@ -462,57 +462,15 @@ public class TrackPlanner {
                 IntPoint2D location = new IntPoint2D(startPoint);
                 Player fp = gameSession.getPlayer();
                 for (TileTransition v : path) {
-                    Move move;
-                    attemptMove:
-                    {
-
-                        switch (mode) {
-                            case REMOVE_TRACK:
-
-                                try {
-                                    move = TrackMoves.removeTrack(location, v, preview, fp);
-                                } catch (NoTrackException | IllegalStateException e1) {
-                                    logger.error(e1, "Could not generate track removal move.");
-                                    break attemptMove;
-                                }
-                                break;
-
-                            case UPGRADE_TRACK:
-
-                                int trackRuleID = getBuildTrackStrategy().getRule(
-                                        preview.getTile(location).terrainTypeId());
-
-                                // Skip tiles without a selected track type, tiles that already have
-                                // it, stations, and other players' track, which are never upgraded.
-                                if (trackRuleID == -1
-                                        || !PlacementRules.shouldUpgradeTrack(preview, fp, location, trackRuleID)) {
-                                    break attemptMove;
-                                }
-
-                                ChangeTrackPieceMove m;
-                                try {
-                                    m = TrackMoves.upgradeTrack(
-                                            location, unmodifiableWorld.getTrackType(trackRuleID), preview, fp);
-                                } catch (NoTrackException | IllegalStateException e1) {
-                                    logger.error(e1, "Could not generate track upgrade move.");
-                                    break attemptMove;
-                                }
-                                move = m;
-                                break;
-
-                            default:
-                                throw new IllegalStateException(mode.toString());
-                        }
-
-                        // Only show and plan changes that the track rules allow.
-                        MoveStatus status = move.applicable(preview);
-                        if (status.isSuccess()) {
-                            propose(move);
-                        } else {
-                            okSoFar = false;
-                            setCursorMessage(status.getMessage());
-                        }
-                    }// end of attemptMove
+                    Optional<String> refusal = switch (mode) {
+                        case REMOVE_TRACK -> previewRemoval(location, v, fp);
+                        case UPGRADE_TRACK -> previewUpgrade(location, v, fp);
+                        default -> throw new IllegalStateException(mode.toString());
+                    };
+                    if (refusal.isPresent()) {
+                        okSoFar = false;
+                        setCursorMessage(refusal.get());
+                    }
                     location = IntPoint2D.add(location, v.getD());
                 }
                 startPoint = new IntPoint2D(location);
@@ -523,6 +481,68 @@ public class TrackPlanner {
             }
             show();
         }
+    }
+
+    /**
+     * Shows the removal of a track section in the preview.
+     *
+     * @param from the tile at which the section starts
+     * @param direction the direction to the other tile
+     * @param owner the player who removes the track
+     * @return the reason why the track rules refuse the removal, or empty
+     */
+    private Optional<String> previewRemoval(IntPoint2D from, TileTransition direction, Player owner) {
+        try {
+            return proposeIfAllowed(TrackMoves.removeTrack(from, direction, preview, owner));
+        } catch (NoTrackException | IllegalStateException e) {
+            logger.error(e, "Could not generate track removal move.");
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Shows the upgrade of a track section in the preview, on the same tiles that building
+     * upgrades.
+     *
+     * @param from the tile at which the section starts
+     * @param direction the direction to the other tile
+     * @param owner the player who upgrades the track
+     * @return the reason why the section cannot be upgraded, or empty
+     */
+    private Optional<String> previewUpgrade(IntPoint2D from, TileTransition direction, Player owner) {
+        BuildTrackStrategy strategy = getBuildTrackStrategy();
+        Optional<String> refusal = strategy.checkSection(preview, from, direction);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        BuildTrackStrategy.SectionTrackTypes types = strategy.getSectionRules(preview, from, direction);
+        for (TrackUpgrades.Upgrade upgrade : TrackUpgrades.ofSection(preview, owner, from, direction, types)) {
+            try {
+                Optional<String> refused = proposeIfAllowed(TrackMoves.upgradeTrack(upgrade.location(),
+                        unmodifiableWorld.getTrackType(upgrade.trackTypeId()), preview, owner));
+                if (refused.isPresent()) {
+                    refusal = refused;
+                }
+            } catch (NoTrackException | IllegalStateException e) {
+                logger.error(e, "Could not generate track upgrade move.");
+            }
+        }
+        return refusal;
+    }
+
+    /**
+     * Shows a change in the preview if the track rules allow it.
+     *
+     * @param move the change
+     * @return the reason why the rules refuse it, or empty
+     */
+    private Optional<String> proposeIfAllowed(Move move) {
+        MoveStatus status = move.applicable(preview);
+        if (!status.isSuccess()) {
+            return Optional.of(status.getMessage());
+        }
+        propose(move);
+        return Optional.empty();
     }
 
     /**
@@ -555,12 +575,12 @@ public class TrackPlanner {
      * @return the tile the cursor moves to: the end of the track if it was built, otherwise
      *         {@code from}
      */
-    public IntPoint2D updateWorld(IntPoint2D from, TrackBuilder trackBuilder) {
+    public IntPoint2D buildPlanned(IntPoint2D from, TrackBuilder trackBuilder) {
         IntPoint2D actPoint = requireOnMap(from);
 
         if (buildNewTrack) {
             if (!builtTrack.isEmpty()) {
-                MoveStatus status = moveCursorMoreTiles(actPoint, builtTrack, trackBuilder);
+                MoveStatus status = layAlongPath(actPoint, builtTrack, trackBuilder);
 
                 // Note, reset() will have been called if moveStatus.success == false
                 if (status.isSuccess()) {

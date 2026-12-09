@@ -90,48 +90,57 @@ infrastructure:
     class per game dialog. The root holds `FxUiExecutor`.
   - `client.viewmodel`: the state and commands of the views as JavaFX bean properties,
     confined to the JavaFX application thread and without `Platform` calls.
-    `viewmodel.launcher` holds the `LauncherViewModel`; `viewmodel.game` the
-    `GameViewModel`, which runs a game, and the `GameScreen` of each new game with the
-    view models of the build panel, train list, tile texts, status bar, train orders, and
-    dialogs; `viewmodel.map` the `MapViewModel` (the cursor, the map input, the frames,
-    and the map names) and the `DisplayOptions`; `viewmodel.report` the broker and report view models and the
-    HTML templates; `viewmodel.format` the text formats of money and game dates. The root
-    holds `UiResults`, which hands service results to the user interface thread.
+    `viewmodel.launcher` holds the `LauncherViewModel` with its `LaunchForm`,
+    `GameChoice`, and `LobbyViewModel`; `viewmodel.game` the
+    `GameViewModel`, the game window's view of a running client, and the
+    `GameViewModelSet` of each new game with the view models of the build panel, train
+    list, tile texts, status bar, train orders, and dialogs; `viewmodel.map` the
+    `MapViewModel` (the cursor, the map input, the frames, and the map names), the
+    `GameOptions`, and the scrolling arithmetic (`MapViewport` and `MapGeometry`);
+    `viewmodel.report` the broker and report view models and the HTML templates. The
+    root holds `UiResults`, which hands service results to the user interface thread.
+  - `client.runtime`: the running client without a user interface. `GameClient` owns the
+    session, the game thread, and the game loop, creates the services and renderers of
+    each new world, and reports what happens to a `GameClientListener`.
   - `client.service`: what the view models ask of the game, all running on the
     `GameExecutor` and returning futures. `service.construction` holds the
     `ConstructionService` (planning and building track and stations) and the
     `BuildSettings` it shares; `service.game` the `GameActions` (speed, engine shops,
-    industries, trains, schedules, broker, and game files) and `GameQueries` (immutable
-    snapshots of the game); `service.notification` the `GameEvent`s of applied moves, the
-    sounds and messages they cause, and the `GameMessages` the map shows; `service.audio`
-    the `SoundService` and the `Sound`s; and `service.host` the asynchronous
-    `HostServices` of a local server.
-  - `client.render`: Java2D drawing of the maps, with the tile-set graphics and tile
-    geometry in `render.asset`. The detail map draws everything that is not part of the
-    world, such as the cursor, the planned track, and the messages, from one immutable
+    industries, trains, schedules, and broker), the `ServerCommands` (new, saved, and
+    loaded games and their seats), and `GameQueries` (immutable snapshots of the game as
+    data, without display text); `service.notification` the `GameEvent`s of applied
+    moves, the sounds and messages they cause, and the `MapMessages` the map shows; and
+    `service.host` the `LocalServer`, which only starts a local server.
+  - `client.render`: Java2D drawing of the maps. The root holds the `GraphicsAssets` of a
+    game; `render.asset` loads images and tile geometry; `render.tile` and `render.track`
+    draw single tiles and track pieces; `render.map` the layers and overlays of a map.
+    The detail map draws everything that is not part of the world, such as the cursor, the planned track, and the messages, from one immutable
     `MapOverlay` per frame, so the renderers read no client state of their own.
-    `render.map.MapFrameRenderer` renders whole frames of both maps on the game thread
+    `render.frame.MapFrameRenderer` renders whole frames of both maps on the game thread
     from a `MapFrameRequest` and returns their pixels as a `RenderedFrame`.
   - `client.session`: the connection to the server and the local game: the
     `ClientSession`, which tells `SessionListener`s about new worlds, rejections,
     messages, game lists, and a lost connection; the `GameSession` that the services
-    read; the `GameThread` of a game and the `GameLoop` that updates the session on it
-    every 25 ms; the pre-commitment of moves; and the `MoveDispatcher` that hands applied
+    read; the pre-commitment of moves; and the `MoveDispatcher` that hands applied
     moves to listeners.
-  - `client.concurrent`: the threading interfaces `UiExecutor` and `GameExecutor`; no
-    other client package.
+  - `client.concurrent`: the threading interfaces `UiExecutor` and `GameExecutor`, the
+    `GameThread` of a game, and the `GameLoop` that updates the game on it every 25 ms.
+  - `client.audio`: the `SoundService` and the `Sound`s.
+  - `client.format`: the text formats of money and game dates.
   - `client.settings`: the user's `ClientSettings` and the `SettingsStore` that reads
     and writes them as JSON.
   - the root package with the composition root `ClientApplication`, which loads the
-    settings and starts the launcher.
+    settings, creates the launcher's view model and, for each connection, the
+    `GameClient` and its `GameViewModel`, and starts the launcher.
 
-  Each client layer uses only the layers below it, in the order `concurrent` and
-  `settings`, `session`, `service`, `render`, `viewmodel`, `view`, root.
+  Each client layer uses only the layers below it, in the order `concurrent`,
+  `settings`, `audio`, and `format`, then `session`, `service`, `render`, `runtime`,
+  `viewmodel`, `view`, root.
 
   Threads (see also "Threads" under the client/server design): the view models run on
   the JavaFX application thread and reach the game only through the services, whose
   work runs on the `GameExecutor`. Each game has one
-  `session.GameThread` ("FreeRails game", not a daemon), which is the `GameExecutor`
+  `concurrent.GameThread` ("FreeRails game", not a daemon), which is the `GameExecutor`
   and runs the `GameLoop`; the session, its world, the pre-committed moves, the
   services, the network sends, and the renderers are confined to it, so the client
   needs no lock. A task submitted on the game thread itself runs at once. Each tick
@@ -144,7 +153,7 @@ infrastructure:
 - `freerails.app` holds the composition root `Start`, the `UserDataFolder` (the
   settings, log, and saved-game locations), and the generated build `Version`. `Start`
   alone creates the `io` implementations and the local server and passes them to
-  `ClientApplication.launch` as `HostServices`. The root `freerails` package holds no production
+  `ClientApplication.launch` as `LocalServer`. The root `freerails` package holds no production
   code.
 
 Each package may depend only on the packages listed for it:
@@ -167,7 +176,7 @@ Within `util`, each package may depend only on the packages listed for it:
 - `util.geometry`: points, rectangles, segments, and 2D arrays; nothing.
 - `util.color`: `ARGBColor`; nothing.
 - `util.collections`: `CollectionUtils`, iterators, and `Pair`; nothing.
-- `util.text`: `Templates` and `BinaryNumberFormatter`; nothing.
+- `util.text`: `Templates`, `Html`, and `BinaryNumberFormatter`; nothing.
 - `util.serialization`: `SerializationUtils` and `SerializationFilter`; nothing.
 - `util.io`: `FileUtils`; nothing.
 - `util.graph`: `Graph` (integer vertices, edges reported to a callback) and incremental A*
@@ -242,28 +251,34 @@ move generators, and the server's answers to them (`MoveReplyToClient`) are in
 Within `client`, the packages form the layers listed in the `freerails.client` entry
 above. Each layer may use only the layers listed for it, with their subpackages:
 
-- `client.concurrent` and `client.settings`: no other client package.
+- `client.concurrent`, `client.settings`, `client.audio`, and `client.format`: no other
+  client package.
 - `client.session`: `concurrent`.
 - `client.service` (root): package documentation only; nothing.
-  - `service.audio` and `service.host`: nothing.
+  - `service.host`: nothing.
   - `service.construction` and `service.game`: `session`, `concurrent`.
-  - `service.notification`: `session`, `concurrent`, `service.audio`.
-- `client.render`: `session`, `service`, `concurrent`, and its own packages.
-- `client.viewmodel`: `service`, `render`, `session`, `concurrent`, `settings`, and its
-  own packages. `GameViewModel` assembles each game: it creates and drives the
-  `ClientSession`, its `GameThread` and `GameLoop`, and, for each world, the graphics,
-  the services, and the renderers. The other view models reach the game through the
-  services and use `render` for types, such as the `MapFrameRequest`.
+  - `service.notification`: `session`, `concurrent`, `audio`, `format`.
+- `client.render`, whose packages each have their own rule:
+  - `render.asset`: nothing.
+  - `render.tile` and `render.track`: `render.asset`.
+  - `render` (root): `render.asset`, `render.tile`, `render.track`.
+  - `render.map`: the three above and the `render` root, `service.construction`.
+  - `render.map.detail`: `render.map`, the `render` root, `render.asset`, `render.track`,
+    `service.construction`.
+  - `render.map.overview`: `render.map`.
+  - `render.frame`: `render.map`, `render.map.detail`.
+- `client.runtime`: `render`, `service`, `session`, `concurrent`, `audio`.
+- `client.viewmodel`: `runtime`, `service`, `render`, `session`, `concurrent`,
+  `settings`, `audio`, `format`, and its own packages. The view models reach the game
+  through the `GameClient` and the services and use `render` for types, such as the
+  `MapFrameRequest`.
 - `client.view`: `viewmodel`, the types of `service` and `render` (such as `BuildMode`
-  and `RenderedFrame`), `concurrent`, `settings`, and its own packages; not `session`.
+  and `RenderedFrame`), `concurrent`, `settings`, `audio`, and its own packages; not
+  `session`.
   Views reach the game only through view models.
 - the `client` root (`ClientApplication`): every layer.
 
-Inside `render`, `viewmodel`, and `view` the packages may use each other. Some in
-`render` depend on each other both ways: `render.asset` creates the tile and track
-renderers of `render.tile` and `render.track`, which use its graphics; `render.track`
-and `render.map.detail` use the `MapLayerRenderer`, `Painter`, and `MapOverlay` of
-`render.map`, whose `MapFrameRenderer` uses the `DetailMapRenderer`.
+Inside `viewmodel` and `view` the packages may use each other.
 
 Libraries may be used only where they are listed:
 
@@ -271,7 +286,7 @@ Libraries may be used only where they are listed:
   application, geometry, and events): only `client.view`.
 - `javafx.beans` and `javafx.collections`: only `client.view` and `client.viewmodel`.
 - AWT (`java.awt.*`, including Java2D) and `javax.imageio`: only `client.render`.
-- Java Sound (`javax.sound.*`): only `client.service.audio`.
+- Java Sound (`javax.sound.*`): only `client.audio`.
 - Gson: `util.json`, `io`, and two client packages that read their JSON with
   `util.json.JsonFiles` and their own Gson instance: `client.settings` (`SettingsStore`
   maps the old keys of the settings file) and `client.render.asset` (`TerrainColors`).
@@ -299,10 +314,12 @@ Further notes:
   Run with no arguments or `--both` for the local server and interactive client
   setup (the default local-game option connects the client to that server, while
   the client can also join another server). Use `--client` to launch remote-client
-  setup, or `--server` to launch server-only setup. The server-only setup lets
-  the user choose a scenario or saved game and listening port. The standalone
-  server listens on all network interfaces for remote clients; a locally hosted
-  game remains bound to loopback.
+  setup, or `--server` to launch server-only setup. The server-only setup starts the
+  server and logs a host client on to it, which chooses the scenario or saved game in
+  the lobby like any host and does not show the game. The standalone
+  server starts open to remote clients and a locally hosted game starts closed; both
+  are one setting of the launcher ("Allow other computers to join"), which decides
+  between listening on all network interfaces and on loopback only.
 - The JavaFX gameplay shell includes the map,
   overview, terrain and station details, track and station building, train
   production and schedule editing, save/load and exit dialogs, broker
@@ -438,6 +455,57 @@ on its own virtual thread. Each side waits at most `NetworkLimits.LOG_ON_TIMEOUT
 for the other's part. A log-on that times out, or a client that sends anything
 else first, only closes that one connection.
 
+#### Architectural decision: local and remote servers are equal
+
+A server is a server, wherever it runs. A server started inside the application
+(the local server) and a server on another machine are treated absolutely equally,
+and a client that plays on the local server follows the same protocol as a client
+on a remote one.
+
+- **One way in.** A client reaches every server through a socket and the
+  protocol in `network.message`: log-on, lobby, seats, commands, moves. The client
+  has no in-process shortcut to a server, and nothing in `client` may use a type
+  of `server`.
+- **No privileged local caller.** The application that starts a server gets no
+  rights over it that a client of another machine could not get through the protocol.
+  Starting, loading, and saving games, choosing scenarios and saved games, and
+  seeing who is logged on are protocol features that every user with the right
+  role has, local or not.
+- **Roles belong to the server, not to the place.** Who may do what (the host)
+  is decided by the server's own rules and configuration, applied the same way to
+  every connection. Being local, or connecting over loopback, is never a role.
+- **Same server behavior.** A server does not know whether it is embedded.
+  Its game, lobby, seat, and security rules, its limits (`NetworkLimits`), and
+  its use of its scenario source and saved-game store are the same. What differs
+  is only what the application passes in when it composes the server (the stores,
+  the port, and whether it listens on loopback only or on all interfaces; the launcher's
+  option "Allow other computers to join" decides that for every role, and
+  `Start.serverSocketAddress` knows no role).
+- **Starting a server is not a server operation.** The only thing the application
+  may do with a local server beyond composing it is to start and stop it
+  (`LocalServer.start`: create the server with a new host token, listen on an address).
+  Everything else goes through a client.
+- **Same testing.** A game test that must hold for remote play runs over the
+  protocol as a client would, and does not call `GameServer` methods that no message
+  reaches.
+
+The server-only role is the same server, controlled by a host client that does not show
+the game: its launcher logs on with the host token, chooses the game in the lobby, and
+starts it through the protocol, as any host does. The host client still holds the first
+seat, which nobody plays. The host token is part of the server's configuration
+(`GameServer`'s constructor), made new at every start, and is the same rule for every
+server.
+
+The launcher has one way to reach a server: joining it by address (`LauncherViewModel.join`).
+Hosting only starts the local server first and then joins the loopback address like any
+client. `PackageDependencyTest` keeps the decision: `client` and `network` name no type of
+`freerails.server`, and `LobbyProtocolTest` starts, saves, and loads games through two
+clients over the protocol only.
+
+Not yet done: the host token travels unencrypted at log-on, like passwords, so on a server
+open to the network it protects against other users but not against someone who can read
+the traffic.
+
 #### Lobby, host, and seats
 
 Logging on enters the server's lobby (`server.Lobby`): the user gets a user id, in
@@ -451,16 +519,38 @@ watching a game. The server sends each seated
 user the world with that user's player id (`SetWorldCommandToClient`,
 `ResyncWorldCommandToClient`), and the client finds its player by that id.
 
-The host is the user who logs on with the name the server was given
-(`GameServer.setHostName`, from `HostServices.startHosting`). Only the host may
+The host is the user who logs on with the host token of the server (the `hostToken` of
+`GameServer`'s constructor, a secret that `LocalServer.start` makes new at every start).
+`LogOnRequest` carries it as an optional field. A log-on without a token is an ordinary
+user; a wrong token is refused ("Incorrect host token.").
+
+A server has at most one host at a time, and that is an invariant of the server, not a
+convention of the clients. `Lobby` keeps a single host user id: it is set only by a log-on
+with the right token and cleared when that user logs off, whatever the reason (the user
+leaves, the connection fails, or the server drops it). A log-on with the token while a host
+is logged on is refused ("A host is already logged on."), so a leaked token cannot add a
+second host. The host role never moves to another user, and the server without a host
+stays without one until the token is presented again. The host may log on again after
+logging off. A host whose connection has died but that the server has not noticed yet still
+counts as logged on, so the host cannot log on again until the server drops that connection. The token is compared in constant time and never appears in a log
+(`LogOnRequest.toString` prints the user name only). Only the host may
 start, load, and save games through the protocol (`NewGameCommandToServer`,
 `PrepareLoadGameCommandToServer`, `LoadGameCommandToServer`,
 `SaveGameCommandToServer`); other users get "Only the host may start, load, or save
 games." The host always holds the first seat, player 0, which alone may change the
 game speed. `LogOnResponse` tells the client whether it is the host, and
 `SetConnectedPlayersCommandToClient` tells everyone who is logged on and who the
-host is. The server-only role has no host, so only the local `GameServer` methods
-start and load its games.
+host is. A server without a host token, as created in tests, has no host and can only
+start and load games through the `GameServer` methods.
+
+The host token reaches the host in the way that suits the place. The application's own
+launcher gets it from `LocalServer.start` and uses it automatically, so a player who
+hosts a game becomes its host. The application also writes it to the file `host-token-<port>`
+in the user data folder (`HostTokenFile`), readable by its owner only and removed when the
+server stops, so that another process of the same user, such as a `--client` joining a
+`--server` on this computer, can read it; the launcher's join page has a "Host token"
+field for it. An operator of a remote server gets the token from that server's machine the
+same way. The file is only how the token is handed over: the server knows nothing about it.
 
 A new game seats every logged-on user: the host first, then the others in log-on
 order. A saved game is first prepared: the host sends
@@ -477,12 +567,12 @@ client sends a fixed default, so such a seat is open to anyone who uses its name
 Passwords travel unencrypted and are stored as plain text in saved games.
 
 The launcher follows the same path for hosting and joining: the player enters a
-name and the server (for hosting, the local server's port; the local server then
-listens with the player as host), the client logs on, and the lobby page shows who
+name and the server (for hosting and the server-only role, the local server's port; the
+local server is then started and the client logs on to it with its host token), the client logs on, and the lobby page shows who
 is logged on and the seats of a prepared game. The host chooses a scenario or saved
 game from the server's lists and starts it; selecting a saved game prepares it. The
-launcher closes when the client's world arrives. The server-only role chooses its
-game from `HostServices.gameLists` and starts it through `HostServices` directly.
+launcher closes when the client's world arrives. In the server-only role it stays on the
+lobby page, which shows who is logged on, until the user closes it.
 
 The two sides hold different kinds of connection: the client a
 `ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a
@@ -564,15 +654,15 @@ only the server's lock guards the server's.
   world; they get immutable snapshots and results from the services, through the
   `UiExecutor` (`FxUiExecutor` in the application, a direct executor in tests).
 - **Game thread** ("FreeRails game", one per game, not a daemon): the `GameExecutor`
-  (`session.GameThread`). The session, its world, the move pre-commitment, the services,
+  (`concurrent.GameThread`). The session, its world, the move pre-commitment, the services,
   the network sends, and the `MapFrameRenderer` are confined to it, and the `GameLoop`
   ticks on it. A task submitted on the game thread runs at once.
 - **Connection reader** ("Connection Inbound Message Reader", a daemon, one per
   connection, in `util.net.Connection`): reads and decodes the incoming messages and
   queues them; it touches no game state. The game thread takes the queued messages in
   each tick, and the server in each update.
-- **Virtual threads of `HostServices`** (`Start.LocalServerServices`): run the local
-  server's operations for the launcher, so it never waits for the server; their futures
+- **Virtual threads of `LocalServer`** (`Start.EmbeddedLocalServer`): start the local
+  server for the launcher, so it never waits for the server; their futures
   complete on those threads, and the launcher moves the results to the JavaFX
   application thread.
 - **Server threads** (daemons, in `ServerHost`): "Game Server" updates the server at a

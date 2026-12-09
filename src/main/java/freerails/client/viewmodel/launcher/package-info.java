@@ -17,7 +17,8 @@
  */
 
 /**
- * The launcher view model and the choices that the launcher offers.
+ * The view models of the launcher: its pages, the entered values, the chosen game, the server's
+ * lobby, and the role that runs a server without a client.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

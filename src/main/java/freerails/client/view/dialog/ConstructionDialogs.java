@@ -18,11 +18,9 @@
 
 package freerails.client.view.dialog;
 
-import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.game.ConstructionDialogsViewModel;
+import freerails.client.viewmodel.game.ChoiceLabels;
 import javafx.stage.Stage;
-
-import java.util.function.Consumer;
 
 /**
  * The dialogs that build an engine shop at a station and an industry on the cursor tile. Each
@@ -38,21 +36,10 @@ public final class ConstructionDialogs {
      *
      * @param owner the game window
      * @param viewModel the construction dialogs
-     * @param errors shows an error to the player
      */
-    public static void showBuildEngineShop(Stage owner, ConstructionDialogsViewModel viewModel,
-                                           Consumer<String> errors) {
-        viewModel.engineShopSites().thenAccept(sites -> {
-            if (sites.isEmpty()) {
-                errors.accept("Build a station first, or all stations already have an engine shop.");
-                return;
-            }
-            Choices.choose(owner, "Build Engine Shop", viewModel.engineShopCost(), "Choose a station:", sites,
-                    site -> site.label()).ifPresent(viewModel::buildEngineShop);
-        }).exceptionally(error -> {
-            errors.accept(UiResults.message(error));
-            return null;
-        });
+    public static void showBuildEngineShop(Stage owner, ConstructionDialogsViewModel viewModel) {
+        viewModel.chooseEngineShopSite(sites -> Choices.choose(owner, "Build Engine Shop", viewModel.engineShopCost(),
+                "Choose a station:", sites, ChoiceLabels::of).ifPresent(viewModel::buildEngineShop));
     }
 
     /**
@@ -60,20 +47,10 @@ public final class ConstructionDialogs {
      *
      * @param owner the game window
      * @param viewModel the construction dialogs
-     * @param errors shows an error to the player
      */
-    public static void showBuildIndustry(Stage owner, ConstructionDialogsViewModel viewModel,
-                                         Consumer<String> errors) {
-        viewModel.industryOptions().thenAccept(options -> {
-            if (options.isEmpty()) {
-                errors.accept("No industries can be built in this game.");
-                return;
-            }
-            Choices.choose(owner, "Build Industry", "Choose an industry for the selected map tile", null,
-                    options, option -> option.label()).ifPresent(viewModel::buildIndustry);
-        }).exceptionally(error -> {
-            errors.accept(UiResults.message(error));
-            return null;
-        });
+    public static void showBuildIndustry(Stage owner, ConstructionDialogsViewModel viewModel) {
+        viewModel.chooseIndustry(options -> Choices.choose(owner, "Build Industry",
+                "Choose an industry for the selected map tile", null, options, ChoiceLabels::of)
+                .ifPresent(viewModel::buildIndustry));
     }
 }

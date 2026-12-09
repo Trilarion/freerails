@@ -21,15 +21,13 @@ package freerails.client.render.map.detail;
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.MapBackgroundRenderer;
 import freerails.client.render.map.MapOverlay;
-import freerails.client.render.map.SquareTileBackgroundRenderer;
-import freerails.client.render.asset.GraphicsAssets;
-import freerails.client.render.map.MapLayerRenderer;
 import freerails.client.render.map.MapRenderer;
-import freerails.client.render.track.BuildTrackRenderer;
 import freerails.client.render.map.Painter;
 import freerails.model.player.Player;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.client.render.GraphicsAssets;
+import freerails.client.render.map.BufferedBackgroundRenderer;
 
 import java.awt.*;
 import java.io.IOException;
@@ -40,7 +38,7 @@ import java.util.List;
  */
 public class DetailMapRenderer implements MapRenderer {
 
-    private final MapLayerRenderer background;
+    private final BufferedBackgroundRenderer background;
     private final IntPoint2D mapSizeInPixels;
     /** The layers painted over the background, bottom first. */
     private final List<Painter> overlays;
@@ -56,7 +54,7 @@ public class DetailMapRenderer implements MapRenderer {
     public DetailMapRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, Player player)
             throws IOException {
         MapBackgroundRenderer mapBackgroundRenderer = new MapBackgroundRenderer(world, graphicsAssets);
-        background = new SquareTileBackgroundRenderer(mapBackgroundRenderer);
+        background = new BufferedBackgroundRenderer(mapBackgroundRenderer);
 
         IntPoint2D mapSize = world.getMapSize();
         mapSizeInPixels = IntPoint2D.multiply(mapSize, TileGeometry.TILE_SIZE);

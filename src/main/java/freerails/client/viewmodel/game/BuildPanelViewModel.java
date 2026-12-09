@@ -21,8 +21,8 @@ package freerails.client.viewmodel.game;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
-import freerails.client.service.game.GameQueries.TrackChoice;
 import freerails.client.viewmodel.UiResults;
+import freerails.client.service.game.TrackChoice;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ObjectProperty;
@@ -39,8 +39,8 @@ import java.util.function.Consumer;
  * The build tab: the build mode and the track, bridge, tunnel, and station types to build with.
  * Confined to the user interface thread.
  * <p>
- * Switching to the station mode selects the chosen station type for building; a successful
- * build clears that choice, so the player picks a station type for each station.
+ * Switching to the station mode selects the chosen station type for building; the type stays
+ * selected after a station is built.
  */
 public final class BuildPanelViewModel {
 

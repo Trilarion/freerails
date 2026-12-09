@@ -21,6 +21,7 @@ package freerails.client.service.notification;
 import freerails.model.economy.Money;
 import freerails.model.simulation.Speed;
 
+import java.util.Optional;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,22 +34,51 @@ public sealed interface GameEvent {
     /**
      * The player's trains delivered cargo.
      *
-     * @param messages one message per train and station, with a line for the stop, one per cargo
-     *                 type, and one for the revenue
-     * @param revenue the revenue of all the deliveries
+     * @param deliveries the deliveries, one for each train and station
+     * @param revenue the revenue of all of them
      */
-    record DeliveryEvent(List<String> messages, Money revenue) implements GameEvent {
+    record DeliveryEvent(List<Delivery> deliveries, Money revenue) implements GameEvent {
         /**
-         * Copies the messages.
+         * Copies the deliveries.
          *
-         * @param messages the messages
-         * @param revenue the revenue
+         * @throws NullPointerException if a value is null
          */
         public DeliveryEvent {
-            messages = List.copyOf(messages);
+            deliveries = List.copyOf(deliveries);
             Objects.requireNonNull(revenue, "revenue");
         }
     }
+
+    /**
+     * The cargo one train delivered at one station.
+     *
+     * @param trainId the train
+     * @param stationId the station
+     * @param stationName the station's name, empty if the station has been removed since
+     * @param cargos the cargo delivered
+     * @param revenue the revenue
+     */
+    record Delivery(int trainId, int stationId, Optional<String> stationName, List<CargoQuantity> cargos,
+                    Money revenue) {
+        /**
+         * Copies the cargo.
+         *
+         * @throws NullPointerException if a value is null
+         */
+        public Delivery {
+            Objects.requireNonNull(stationName, "stationName");
+            cargos = List.copyOf(cargos);
+            Objects.requireNonNull(revenue, "revenue");
+        }
+    }
+
+    /**
+     * An amount of one kind of cargo.
+     *
+     * @param cargo the cargo's name
+     * @param quantity the amount
+     */
+    record CargoQuantity(String cargo, int quantity) {}
 
     /**
      * The game speed changed.

@@ -19,13 +19,14 @@
 package freerails.client.view.map;
 
 import freerails.client.render.asset.TileGeometry;
-import freerails.client.render.map.RenderedFrame;
-import freerails.client.service.game.GameQueries.MapLabels;
-import freerails.client.viewmodel.map.DisplayOptions;
 import freerails.client.viewmodel.map.MapGeometry;
 import freerails.client.viewmodel.map.MapViewModel;
-import freerails.client.viewmodel.map.MapViewModel.MapViewport;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.render.frame.RenderedFrame;
+import freerails.client.service.game.MapLabels;
+import freerails.client.viewmodel.map.GameOptions;
+import freerails.client.viewmodel.map.MapViewport;
+import freerails.util.geometry.IntRectangle;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
@@ -60,7 +61,7 @@ public final class MapView implements AutoCloseable {
 
     private final MapViewModel viewModel;
     private final MapGeometry geometry;
-    private final DisplayOptions displayOptions;
+    private final GameOptions gameOptions;
     private final ScrollPane scrollPane = new ScrollPane();
     private final Pane mapContent = new Pane();
     private final ImageView backgroundImage = new ImageView();
@@ -74,14 +75,13 @@ public final class MapView implements AutoCloseable {
     private final ChangeListener<Boolean> stationNamesListener;
     private final int mapWidth;
     private final int mapHeight;
-    private double visibleX;
-    private double visibleY;
+    private int visibleX;
+    private int visibleY;
     private double retainedViewportX;
     private double retainedViewportY;
     private double panStartScreenX;
     private double panStartScreenY;
-    private double panStartHorizontalValue;
-    private double panStartVerticalValue;
+    private MapViewport panStart;
     private boolean panning;
     private MapViewport viewport = new MapViewport(1, 1, 0, 0);
 
@@ -89,11 +89,11 @@ public final class MapView implements AutoCloseable {
      * Creates the controls of the detailed and the overview map.
      *
      * @param viewModel the map
-     * @param displayOptions what the map shows
+     * @param gameOptions what the map shows
      */
-    public MapView(MapViewModel viewModel, DisplayOptions displayOptions) {
+    public MapView(MapViewModel viewModel, GameOptions gameOptions) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
-        this.displayOptions = Objects.requireNonNull(displayOptions, "displayOptions");
+        this.gameOptions = Objects.requireNonNull(gameOptions, "gameOptions");
         geometry = viewModel.geometry();
         mapWidth = geometry.pixels().x();
         mapHeight = geometry.pixels().y();
@@ -130,15 +130,14 @@ public final class MapView implements AutoCloseable {
         mapImage.setOnMousePressed(this::handleMousePressed);
         mapImage.setOnMouseDragged(this::handleMouseDragged);
         mapImage.setOnMouseReleased(this::handleMouseReleased);
-        overviewPane.setOnMouseClicked(event -> centerOnTile(new IntPoint2D(
-                (int) (event.getX() / geometry.overviewScale()), (int) (event.getY() / geometry.overviewScale()))));
+        overviewPane.setOnMouseClicked(event -> centerOnTile(geometry.tileOnOverview(event.getX(), event.getY())));
 
         viewModel.setCenterHandler(this::centerOnTile);
         viewModel.currentFrameProperty().addListener((observable, oldValue, newValue) -> publish(newValue));
         viewModel.labelsProperty().addListener((observable, oldValue, newValue) -> showLabels(newValue));
         stationNamesListener = (observable, oldValue, newValue) -> stationLabels.setVisible(newValue);
-        displayOptions.showStationNamesProperty().addListener(stationNamesListener);
-        stationLabels.setVisible(displayOptions.showStationNamesProperty().get());
+        gameOptions.showStationNamesProperty().addListener(stationNamesListener);
+        stationLabels.setVisible(gameOptions.showStationNamesProperty().get());
         showLabels(viewModel.labelsProperty().get());
         animation = new Timeline(new KeyFrame(Duration.millis(40), event -> viewModel.requestFrame(viewport)));
         animation.setCycleCount(Timeline.INDEFINITE);
@@ -171,12 +170,18 @@ public final class MapView implements AutoCloseable {
      */
     private void centerOnTile(IntPoint2D tile) {
         Bounds bounds = scrollPane.getViewportBounds();
-        double maxX = Math.max(0, mapWidth - bounds.getWidth());
-        double maxY = Math.max(0, mapHeight - bounds.getHeight());
-        double x = tile.x() * geometry.scale() - bounds.getWidth() / 2;
-        double y = tile.y() * geometry.scale() - bounds.getHeight() / 2;
-        scrollPane.setHvalue(maxX == 0 ? 0 : Math.clamp(x / maxX, 0, 1));
-        scrollPane.setVvalue(maxY == 0 ? 0 : Math.clamp(y / maxY, 0, 1));
+        scrollTo(new MapViewport(bounds.getWidth(), bounds.getHeight(), 0, 0)
+                .centeredOn(tile.x() * geometry.scale(), tile.y() * geometry.scale(), geometry.pixels()));
+    }
+
+    /**
+     * Scrolls the detailed map to the position of a viewport.
+     *
+     * @param target the viewport
+     */
+    private void scrollTo(MapViewport target) {
+        scrollPane.setHvalue(target.horizontalValue());
+        scrollPane.setVvalue(target.verticalValue());
     }
 
     /**
@@ -185,7 +190,7 @@ public final class MapView implements AutoCloseable {
     @Override
     public void close() {
         animation.stop();
-        displayOptions.showStationNamesProperty().removeListener(stationNamesListener);
+        gameOptions.showStationNamesProperty().removeListener(stationNamesListener);
     }
 
     /**
@@ -195,15 +200,10 @@ public final class MapView implements AutoCloseable {
         Bounds bounds = scrollPane.getViewportBounds();
         double width = Math.max(1, bounds.getWidth());
         double height = Math.max(1, bounds.getHeight());
-        double horizontalValue = scrollPane.getHvalue();
-        double verticalValue = scrollPane.getVvalue();
-        viewport = new MapViewport(width, height, horizontalValue, verticalValue);
-        int visibleWidth = (int) Math.ceil(width);
-        int visibleHeight = (int) Math.ceil(height);
-        visibleX = Math.clamp(Math.round(horizontalValue * Math.max(0, mapWidth - width)), 0,
-                Math.max(0, mapWidth - visibleWidth));
-        visibleY = Math.clamp(Math.round(verticalValue * Math.max(0, mapHeight - height)), 0,
-                Math.max(0, mapHeight - visibleHeight));
+        viewport = new MapViewport(width, height, scrollPane.getHvalue(), scrollPane.getVvalue());
+        IntRectangle area = viewport.visibleArea(geometry.pixels());
+        visibleX = area.x();
+        visibleY = area.y();
         retainDisplayedFrame(visibleX, visibleY);
         viewModel.requestFrame(viewport);
     }
@@ -283,7 +283,7 @@ public final class MapView implements AutoCloseable {
         boolean currentViewport = frame.x() == visibleX && frame.y() == visibleY;
         boolean backgroundCoversViewport = frame.backgroundPixels() != null
                 && new Rectangle2D(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
-                frame.backgroundHeight()).contains((int) visibleX, (int) visibleY,
+                frame.backgroundHeight()).contains(visibleX, visibleY,
                 (int) Math.ceil(viewport.width()), (int) Math.ceil(viewport.height()));
         if (backgroundCoversViewport) {
             backgroundImage.setImage(image(frame.backgroundWidth(), frame.backgroundHeight(), frame.backgroundPixels()));
@@ -368,8 +368,7 @@ public final class MapView implements AutoCloseable {
             panning = true;
             panStartScreenX = event.getScreenX();
             panStartScreenY = event.getScreenY();
-            panStartHorizontalValue = scrollPane.getHvalue();
-            panStartVerticalValue = scrollPane.getVvalue();
+            panStart = viewport;
         }
     }
 
@@ -380,12 +379,8 @@ public final class MapView implements AutoCloseable {
      */
     private void handleMouseDragged(MouseEvent event) {
         if (event.isSecondaryButtonDown() && panning) {
-            double maxX = Math.max(0, mapWidth - viewport.width());
-            double maxY = Math.max(0, mapHeight - viewport.height());
-            double deltaX = event.getScreenX() - panStartScreenX;
-            double deltaY = event.getScreenY() - panStartScreenY;
-            scrollPane.setHvalue(maxX == 0 ? 0 : Math.clamp(panStartHorizontalValue - deltaX / maxX, 0, 1));
-            scrollPane.setVvalue(maxY == 0 ? 0 : Math.clamp(panStartVerticalValue - deltaY / maxY, 0, 1));
+            scrollTo(panStart.draggedBy(event.getScreenX() - panStartScreenX, event.getScreenY() - panStartScreenY,
+                    geometry.pixels()));
             event.consume();
         } else if (event.isPrimaryButtonDown()) {
             viewModel.drag(mapPoint(event.getX(), event.getY()));
@@ -413,24 +408,6 @@ public final class MapView implements AutoCloseable {
      * @return the tile
      */
     private IntPoint2D mapPoint(double x, double y) {
-        return mapPointToTile(visibleX, visibleY, x, y, geometry.scale());
-    }
-
-    /**
-     * Converts a position in the viewport to a tile.
-     *
-     * @param visibleX the horizontal map offset in pixels
-     * @param visibleY the vertical map offset in pixels
-     * @param x the horizontal position in the viewport
-     * @param y the vertical position in the viewport
-     * @param tileSize the size of a tile in pixels
-     * @return the tile under the position
-     * @throws IllegalArgumentException if the tile size is not positive and finite
-     */
-    static IntPoint2D mapPointToTile(double visibleX, double visibleY, double x, double y, double tileSize) {
-        if (!Double.isFinite(tileSize) || tileSize <= 0) {
-            throw new IllegalArgumentException("Tile size must be positive and finite.");
-        }
-        return new IntPoint2D((int) ((visibleX + x) / tileSize), (int) ((visibleY + y) / tileSize));
+        return geometry.tileAt(visibleX + x, visibleY + y);
     }
 }

@@ -40,18 +40,6 @@ public interface MapLayerRenderer {
     void paintTile(Graphics g, IntPoint2D tileLocation);
 
     /**
-     * Performs the refresh tile operation.
-     *
-     * @param tileLocation the map coordinate
-     */
-    void refreshTile(IntPoint2D tileLocation);
-
-    /**
-     * Performs the refresh all operation.
-     */
-    void refreshAll();
-
-    /**
      * Performs the paint rect operation.
      *
      * @param g the graphics context used for drawing

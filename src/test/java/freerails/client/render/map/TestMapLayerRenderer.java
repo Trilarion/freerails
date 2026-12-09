@@ -35,19 +35,6 @@ public class TestMapLayerRenderer implements MapLayerRenderer {
     public void paintTile(Graphics g, IntPoint2D tileLocation) {}
 
     /**
-     * Performs refresh tile.
-     * @param tileLocation the tile location to use in the test.
-     */
-    @Override
-    public void refreshTile(IntPoint2D tileLocation) {}
-
-    /**
-     * Performs refresh all.
-     */
-    @Override
-    public void refreshAll() {}
-
-    /**
      * Performs refresh all.
      */
     @Override

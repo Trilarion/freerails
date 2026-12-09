@@ -17,7 +17,7 @@
  */
 
 /*
- * ForestStyleTileView.java
+ * ForestStyleTileRenderer.java
  *
  */
 package freerails.client.render.tile;

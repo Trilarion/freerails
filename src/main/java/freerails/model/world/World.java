@@ -806,8 +806,11 @@ public class World implements UnmodifiableWorld {
         return speed;
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Sets the game speed.
+     *
+     * @param speed the new speed
+     */
     public void setSpeed(@NotNull Speed speed) {
         this.speed = speed;
     }

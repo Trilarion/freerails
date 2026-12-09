@@ -120,4 +120,22 @@ public class TrainOrderTest extends TestCase {
         assertEquals(order, restored);
         assertTrue(restored.isOneShot());
     }
+
+    /** Tests adding and removing wagons and waiting until full. */
+    public void testEditingWagons() {
+        TrainOrder order = TrainOrder.keepConsist(1).withWagon(2).withWagon(3).withWaitUntilFullToggled();
+
+        assertEquals(TrainOrder.specifiedConsist(1, List.of(2, 3), true), order);
+        assertEquals(TrainOrder.specifiedConsist(1, List.of(2), true), order.withoutLastWagon());
+        assertEquals(TrainOrder.specifiedConsist(1, List.of(), false), order.withoutLastWagon().withoutLastWagon());
+    }
+
+    /** Tests that a stop takes at most six wagons and needs wagons to wait or to lose one. */
+    public void testRefusedWagonEdits() {
+        TrainOrder full = TrainOrder.specifiedConsist(1, List.of(0, 0, 0, 0, 0, 0), false);
+
+        TestUtils.assertThrows(IllegalStateException.class, () -> full.withWagon(0));
+        TestUtils.assertThrows(IllegalStateException.class, () -> TrainOrder.keepConsist(1).withoutLastWagon());
+        TestUtils.assertThrows(IllegalStateException.class, () -> TrainOrder.autoConsist(1).withWaitUntilFullToggled());
+    }
 }

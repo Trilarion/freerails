@@ -58,22 +58,49 @@ public class LobbyTest extends TestCase {
         assertEquals(List.of(1, 2), lobby.userIds());
     }
 
-    /** Tests that the host is the user with the host name, ignoring case. */
+    /** Tests that the user who logs on with the host token is the host, and nobody else. */
     public void testHost() {
+        lobby.setHostToken("secret");
         int anna = lobby.logOn(new PlayerAccount("Anna", "a")).userId();
         assertFalse(lobby.isHost(anna));
         assertEquals(OptionalInt.empty(), lobby.host());
 
-        lobby.setHostName("ANNA");
-        assertTrue(lobby.isHost(anna));
-        assertEquals(OptionalInt.of(anna), lobby.host());
+        int boss = lobby.logOn(new PlayerAccount("Boss", "b"), "secret").userId();
+        assertTrue(lobby.isHost(boss));
+        assertFalse(lobby.isHost(anna));
+        assertEquals(OptionalInt.of(boss), lobby.host());
+    }
+
+    /** Tests that a wrong token, or a token on a server without a host, refuses the log-on. */
+    public void testWrongHostTokenIsRefused() {
+        lobby.setHostToken("secret");
+        Lobby.LogOnResult wrong = lobby.logOn(new PlayerAccount("Boss", "b"), "Secret");
+        assertFalse(wrong.success());
+        assertEquals("Incorrect host token.", wrong.refusal());
+        assertEquals(List.of(), lobby.userNames());
+
+        Lobby withoutHost = new Lobby();
+        assertEquals("Incorrect host token.", withoutHost.logOn(new PlayerAccount("Boss", "b"), "secret").refusal());
+    }
+
+    /** Tests that there is one host at a time, and that the host may come back after logging off. */
+    public void testOneHostAtATime() {
+        lobby.setHostToken("secret");
+        int first = lobby.logOn(new PlayerAccount("One", "1"), "secret").userId();
+        Lobby.LogOnResult second = lobby.logOn(new PlayerAccount("Two", "2"), "secret");
+        assertEquals("A host is already logged on.", second.refusal());
+
+        lobby.logOff(first);
+        assertEquals(OptionalInt.empty(), lobby.host());
+        int back = lobby.logOn(new PlayerAccount("One", "1"), "secret").userId();
+        assertEquals(OptionalInt.of(back), lobby.host());
     }
 
     /** Tests that a new game seats the host first, then the others in log-on order. */
     public void testSeatEveryone() {
-        lobby.setHostName("Host");
+        lobby.setHostToken("secret");
         int anna = lobby.logOn(new PlayerAccount("Anna", "a")).userId();
-        int host = lobby.logOn(new PlayerAccount("Host", "h")).userId();
+        int host = lobby.logOn(new PlayerAccount("Host", "h"), "secret").userId();
         int ben = lobby.logOn(new PlayerAccount("Ben", "b")).userId();
 
         assertEquals(List.of("Host", "Anna", "Ben"), lobby.seatEveryone());

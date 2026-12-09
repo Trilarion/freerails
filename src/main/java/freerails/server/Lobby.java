@@ -20,6 +20,8 @@ package freerails.server;
 
 import freerails.server.storage.PlayerAccount;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -35,7 +37,7 @@ import java.util.TreeMap;
  * its index is the player id. A logged-on user holds at most one seat; users without a seat get
  * nothing of the game.
  *
- * <p>The host is the user with the host name the server was given; only the host may start, load,
+ * <p>The host is the user who logged on with the server's host token; only the host may start, load,
  * and save games, and the host always holds the first seat, the player that may change the game
  * speed. Usernames are told apart regardless of case, as player names in the game world are. It
  * knows nothing about connections, messages, or the game world. This class is not thread-safe:
@@ -88,15 +90,27 @@ final class Lobby {
     // The accounts of the running game's players; the index is the player id.
     private List<PlayerAccount> seats = List.of();
     private int nextUserId;
-    private String hostName;
+    // The host token as UTF-8 bytes, or null if the server has no host.
+    private byte[] hostToken;
+    private Integer hostUserId;
 
     /**
-     * Sets the name of the host.
+     * Sets the host token: the user who logs on with it is the host.
      *
-     * @param name the host's username, or {@code null} for no host
+     * @param token the token, or {@code null} for a server without a host
      */
-    void setHostName(String name) {
-        hostName = name;
+    void setHostToken(String token) {
+        hostToken = token == null ? null : token.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Logs an ordinary user on. See {@link #logOn(PlayerAccount, String)}.
+     *
+     * @param credentials the username and password the user logs on with
+     * @return the outcome
+     */
+    LogOnResult logOn(PlayerAccount credentials) {
+        return logOn(credentials, null);
     }
 
     /**
@@ -105,9 +119,21 @@ final class Lobby {
      * seat. Other users stay without a seat.
      *
      * @param credentials the username and password the user logs on with
+     * @param presentedToken the host token the user presents, or {@code null} for none; the right
+     *                       token makes the user the host, a wrong one refuses the log-on, and so
+     *                       does a second host
      * @return the outcome
      */
-    LogOnResult logOn(PlayerAccount credentials) {
+    LogOnResult logOn(PlayerAccount credentials, String presentedToken) {
+        if (presentedToken != null) {
+            if (hostToken == null || !MessageDigest.isEqual(hostToken,
+                    presentedToken.getBytes(StandardCharsets.UTF_8))) {
+                return LogOnResult.refused("Incorrect host token.");
+            }
+            if (hostUserId != null) {
+                return LogOnResult.refused("A host is already logged on.");
+            }
+        }
         if (userNamed(credentials.username()).isPresent()) {
             return LogOnResult.refused("Already logged on.");
         }
@@ -118,6 +144,9 @@ final class Lobby {
         }
         int userId = nextUserId++;
         users.put(userId, credentials);
+        if (presentedToken != null) {
+            hostUserId = userId;
+        }
         if (takesSeat) {
             holders.put(seat, userId);
         }
@@ -131,6 +160,9 @@ final class Lobby {
      * @return true if the user was logged on
      */
     boolean logOff(int userId) {
+        if (hostUserId != null && hostUserId == userId) {
+            hostUserId = null;
+        }
         holders.values().remove(userId);
         return users.remove(userId) != null;
     }
@@ -139,11 +171,10 @@ final class Lobby {
      * Returns whether a user is the host.
      *
      * @param userId the user id
-     * @return true if the user is logged on and has the host's name
+     * @return true if the user is logged on and logged on with the host token
      */
     boolean isHost(int userId) {
-        PlayerAccount user = users.get(userId);
-        return user != null && hostName != null && user.username().equalsIgnoreCase(hostName);
+        return hostUserId != null && hostUserId == userId && users.containsKey(userId);
     }
 
     /**
@@ -152,12 +183,7 @@ final class Lobby {
      * @return the host's user id, or empty if the host is not logged on
      */
     OptionalInt host() {
-        for (int userId : users.keySet()) {
-            if (isHost(userId)) {
-                return OptionalInt.of(userId);
-            }
-        }
-        return OptionalInt.empty();
+        return hostUserId == null ? OptionalInt.empty() : OptionalInt.of(hostUserId);
     }
 
     /**

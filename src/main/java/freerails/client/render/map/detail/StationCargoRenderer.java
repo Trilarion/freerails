@@ -20,13 +20,13 @@ package freerails.client.render.map.detail;
 
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.MapOverlay;
-import freerails.client.render.asset.GraphicsAssets;
 import freerails.model.cargo.*;
 import freerails.model.world.*;
 import freerails.client.render.map.Painter;
 import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.operations.CargoHandling;
+import freerails.client.render.GraphicsAssets;
 
 import java.awt.*;
 import java.io.IOException;

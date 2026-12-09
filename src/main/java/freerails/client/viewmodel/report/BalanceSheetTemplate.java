@@ -21,6 +21,7 @@ package freerails.client.viewmodel.report;
 import freerails.model.finance.Statistics;
 import freerails.model.finance.reporting.BalanceSheet;
 import freerails.util.text.Templates;
+import freerails.client.format.MoneyFormatter;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -68,15 +69,15 @@ public final class BalanceSheetTemplate {
      * @param statistics the figures of the period
      */
     private static void putFigures(Map<String, String> values, String prefix, Statistics statistics) {
-        values.put(prefix + "operatingFunds", statistics.getOperatingFunds().toString());
-        values.put(prefix + "track", statistics.getTrack().toString());
-        values.put(prefix + "stations", statistics.getStations().toString());
-        values.put(prefix + "rollingStock", statistics.getRollingStock().toString());
-        values.put(prefix + "industries", statistics.getIndustries().toString());
-        values.put(prefix + "treasuryStock", statistics.getTreasuryStock().toString());
-        values.put(prefix + "otherRrStock", statistics.getOtherRrStock().toString());
-        values.put(prefix + "loans", statistics.getLoans().toString());
-        values.put(prefix + "equity", statistics.getEquity().toString());
-        values.put(prefix + "profit", statistics.getProfit().toString());
+        values.put(prefix + "operatingFunds", MoneyFormatter.format(statistics.getOperatingFunds()));
+        values.put(prefix + "track", MoneyFormatter.format(statistics.getTrack()));
+        values.put(prefix + "stations", MoneyFormatter.format(statistics.getStations()));
+        values.put(prefix + "rollingStock", MoneyFormatter.format(statistics.getRollingStock()));
+        values.put(prefix + "industries", MoneyFormatter.format(statistics.getIndustries()));
+        values.put(prefix + "treasuryStock", MoneyFormatter.format(statistics.getTreasuryStock()));
+        values.put(prefix + "otherRrStock", MoneyFormatter.format(statistics.getOtherRrStock()));
+        values.put(prefix + "loans", MoneyFormatter.format(statistics.getLoans()));
+        values.put(prefix + "equity", MoneyFormatter.format(statistics.getEquity()));
+        values.put(prefix + "profit", MoneyFormatter.format(statistics.getProfit()));
     }
 }

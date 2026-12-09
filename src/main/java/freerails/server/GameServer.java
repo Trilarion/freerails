@@ -84,30 +84,35 @@ public class GameServer {
     private PreparedGame prepared;
 
     /**
-     * Creates a server.
+     * Creates a server without a host, which only the methods of this class can start games on.
      *
      * @param scenarioSource the source used to list and load scenarios
      * @param savedGameStore the store used to list, load, and save games
      * @param simulation the simulation that advances a running game
      */
     public GameServer(ScenarioSource scenarioSource, SavedGameStore savedGameStore, GameSimulation simulation) {
+        this(scenarioSource, savedGameStore, simulation, null);
+    }
+
+    /**
+     * Creates a server. The host is part of the server's configuration, the same for a server
+     * on this machine and one elsewhere: the user who logs on with its host token may start, load,
+     * and save games through the protocol, and holds the first seat.
+     *
+     * @param scenarioSource the source used to list and load scenarios
+     * @param savedGameStore the store used to list, load, and save games
+     * @param simulation the simulation that advances a running game
+     * @param hostToken the secret that makes a user the host, or {@code null} for no host
+     */
+    public GameServer(ScenarioSource scenarioSource, SavedGameStore savedGameStore, GameSimulation simulation,
+                      String hostToken) {
         this.scenarioSource = Objects.requireNonNull(scenarioSource, "scenarioSource");
         this.savedGameStore = Objects.requireNonNull(savedGameStore, "savedGameStore");
         this.simulation = Objects.requireNonNull(simulation, "simulation");
+        lobby.setHostToken(hostToken);
     }
 
     // ---- Connections and log-on ----
-
-    /**
-     * Sets the host: the user who logs on with this name may start, load, and save games through
-     * the protocol, and holds the first seat. Without a host, only the methods of this class start
-     * and load games, as in the server-only role.
-     *
-     * @param name the host's username, or {@code null} for no host
-     */
-    public synchronized void setHostName(String name) {
-        lobby.setHostName(name);
-    }
 
     /**
      * Handles a new client connection: waits for the client's log-on request, then logs the user
@@ -174,7 +179,7 @@ public class GameServer {
      * @return the outcome, with the user id
      */
     synchronized Lobby.LogOnResult logOn(LogOnRequest request) {
-        return lobby.logOn(new PlayerAccount(request.username(), request.password()));
+        return lobby.logOn(new PlayerAccount(request.username(), request.password()), request.hostToken());
     }
 
     /**
@@ -228,7 +233,8 @@ public class GameServer {
         logger.debug("Trying to log on user: " + request.username());
 
         try {
-            Lobby.LogOnResult result = lobby.logOn(new PlayerAccount(request.username(), request.password()));
+            Lobby.LogOnResult result = lobby.logOn(new PlayerAccount(request.username(), request.password()),
+                    request.hostToken());
             if (!result.success()) {
                 connection.answerLogOn(LogOnResponse.failure(result.refusal()));
                 connection.close();

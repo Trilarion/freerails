@@ -45,7 +45,7 @@ public final class TileRendererList {
      * @return the tile renderer for the terrain type
      * @throws IllegalArgumentException if no renderer exists for the terrain ID
      */
-    public TileRenderer getTileRendererByIndex(int terrainId) {
+    public TileRenderer getTileRenderer(int terrainId) {
         TileRenderer renderer = tileRenderer.get(terrainId);
         if (renderer == null) {
             throw new IllegalArgumentException("Unknown terrain ID: " + terrainId);

@@ -21,12 +21,7 @@
  */
 package freerails.move.automation;
 
-import freerails.client.service.construction.TrackBuilder;
-import freerails.client.service.construction.StationBuilder;
-import freerails.client.service.construction.BuildSettings;
-import freerails.client.session.MoveExecutor;
 import freerails.move.MoveStatus;
-import freerails.client.session.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TilePosition;
@@ -34,6 +29,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.model.world.TerrainTile;
 import freerails.model.routing.TrackRouting;
+import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
 /**
@@ -54,20 +50,15 @@ public class AdvanceTrainMoves3RdTest extends TestCase {
     protected void setUp() throws Exception {
         super.setUp();
         world = MapFixtureFactory2.getCopy();
-        MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        BuildSettings settings = BuildSettings.forWorld(world);
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, settings);
-        StationBuilder stationBuilder = new StationBuilder(moveExecutor);
 
         // Build track.
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
 
         IntPoint2D stationA = new IntPoint2D(10, 10);
-        MoveStatus status = trackBuilder.buildTrack(stationA, line1);
+        MoveStatus status = TestConstruction.buildTrack(world, world.getPlayer(0), stationA, line1);
         assertTrue(status.isSuccess());
-        status = trackBuilder.buildTrack(stationA, line2);
+        status = TestConstruction.buildTrack(world, world.getPlayer(0), stationA, line2);
         assertTrue(status.isSuccess());
-        status = trackBuilder.buildTrack(stationA, line3);
+        status = TestConstruction.buildTrack(world, world.getPlayer(0), stationA, line3);
         assertTrue(status.isSuccess());
     }
 

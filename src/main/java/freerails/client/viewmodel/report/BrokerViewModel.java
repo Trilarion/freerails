@@ -21,11 +21,14 @@ package freerails.client.viewmodel.report;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
-import freerails.client.service.game.GameQueries.BrokerSnapshot;
 import freerails.client.viewmodel.UiResults;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.player.Player;
 import freerails.move.MoveStatus;
+import freerails.client.service.game.BrokerSnapshot;
+
+import java.util.Locale;
+import freerails.client.format.MoneyFormatter;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -34,7 +37,6 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -181,10 +183,10 @@ public final class BrokerViewModel {
             return;
         }
         html.set(BrokerReportTemplate.html(snapshot.players(), snapshot.reports()));
-        String text = "Cash: " + snapshot.cash() + "\nOutstanding bonds: " + snapshot.bonds();
+        String text = "Cash: " + MoneyFormatter.format(snapshot.cash()) + "\nOutstanding bonds: " + snapshot.bonds();
         if (snapshot.target().isPresent()) {
             BrokerSnapshot.Target shares = snapshot.target().get();
-            text += "\n" + shares.player().getName() + " share price: " + shares.pricePerShare()
+            text += "\n" + shares.player().getName() + " share price: " + MoneyFormatter.format(shares.pricePerShare())
                     + "\nShares held: " + shares.sharesHeld();
         }
         summary.set(text);
@@ -192,6 +194,33 @@ public final class BrokerViewModel {
         canRepayBond.set(snapshot.canRepayBond());
         canBuy.set(snapshot.target().map(BrokerSnapshot.Target::canBuy).orElse(false));
         canSell.set(snapshot.target().map(BrokerSnapshot.Target::canSell).orElse(false));
+    }
+
+    /**
+     * Returns the text of the command that buys shares.
+     *
+     * @return the text, with the number of shares traded at once
+     */
+    public String buyText() {
+        return "Buy " + bundle() + " shares";
+    }
+
+    /**
+     * Returns the text of the command that sells shares.
+     *
+     * @return the text, with the number of shares traded at once
+     */
+    public String sellText() {
+        return "Sell " + bundle() + " shares";
+    }
+
+    /**
+     * Returns the number of shares traded at once.
+     *
+     * @return the number with digit grouping
+     */
+    private static String bundle() {
+        return String.format(Locale.US, "%,d", EconomyConstants.STOCK_BUNDLE_SIZE);
     }
 
     /** Buys a bundle of the target's shares. */

@@ -28,14 +28,6 @@ import java.awt.*;
 public interface TrackPieceRenderer {
 
     /**
-     * Returns the track piece icon.
-     *
-     * @param trackTemplate the track template parameter
-     * @return the track piece icon produced by this method
-     */
-    Image getTrackPieceIcon(int trackTemplate);
-
-    /**
      * Draws the track piece icon.
      *
      * @param g the graphics context used for drawing

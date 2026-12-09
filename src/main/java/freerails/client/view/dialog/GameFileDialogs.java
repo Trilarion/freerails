@@ -23,8 +23,6 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.TextInputDialog;
 import javafx.stage.Stage;
 
-import java.util.function.Consumer;
-
 /**
  * The dialogs that save a game and start a new one.
  */
@@ -54,11 +52,9 @@ public final class GameFileDialogs {
      *
      * @param owner the game window
      * @param files the game files
-     * @param errors shows an error to the player
      */
-    public static void showNewGame(Stage owner, GameFilesViewModel files, Consumer<String> errors) {
-        if (files.scenarios().isEmpty()) {
-            errors.accept("No scenarios are available.");
+    public static void showNewGame(Stage owner, GameFilesViewModel files) {
+        if (!files.requireScenarios()) {
             return;
         }
         ChoiceDialog<String> dialog = new ChoiceDialog<>(files.scenarios().getFirst(), files.scenarios());

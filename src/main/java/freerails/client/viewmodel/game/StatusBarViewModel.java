@@ -18,9 +18,9 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.client.service.game.GameQueries.StatusSnapshot;
-import freerails.client.viewmodel.format.GameDateFormatter;
-import freerails.client.viewmodel.format.MoneyFormatter;
+import freerails.client.service.game.StatusSnapshot;
+import freerails.client.format.GameDateFormatter;
+import freerails.client.format.MoneyFormatter;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 

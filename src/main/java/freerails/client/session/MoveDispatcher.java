@@ -21,7 +21,6 @@ package freerails.client.session;
 import freerails.move.map.MapUpdateMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.WorldMapListener;
-
 import freerails.util.geometry.IntRectangle;
 import freerails.move.game.AdvanceClockMove;
 import freerails.move.ContainerMove;
@@ -38,7 +37,6 @@ import java.util.Collection;
 public class MoveDispatcher implements MoveReceiver {
 
     private final Collection<MoveReceiver> moveReceivers = new ArrayList<>();
-    private final Collection<MoveReceiver> splitMoveReceivers = new ArrayList<>();
     private final Collection<WorldMapListener> mapListeners = new ArrayList<>();
     private long lastTickTime = System.currentTimeMillis();
 
@@ -67,15 +65,6 @@ public class MoveDispatcher implements MoveReceiver {
      */
     public void removeCompleteMoveReceiver(MoveReceiver moveReceiver) {
         moveReceivers.remove(moveReceiver);
-    }
-
-    /**
-     * Adds the split move receiver.
-     *
-     * @param moveReceiver the move receiver parameter
-     */
-    public void addSplitMoveReceiver(MoveReceiver moveReceiver) {
-        splitMoveReceivers.add(Objects.requireNonNull(moveReceiver));
     }
 
     /**
@@ -121,23 +110,17 @@ public class MoveDispatcher implements MoveReceiver {
             moveReceiver.process(move);
         }
 
-        // split the move and process it
-        splitMove(move);
+        processLeaves(move);
     }
 
     /**
-     * Passes every non-container move inside the supplied move to the split move receivers and
-     * map listeners.
+     * Tells the map listeners about each non-container move inside a move, and notes when the
+     * clock advances.
      *
-     * @param move the move to split
+     * @param move the move
      */
-    private void splitMove(Move move) {
+    private void processLeaves(Move move) {
         for (Move leaf : ContainerMove.leaves(move)) {
-
-            // all split move receivers process the move
-            for (MoveReceiver moveReceiver : splitMoveReceivers) {
-                moveReceiver.process(leaf);
-            }
 
             if (leaf instanceof MapUpdateMove mapUpdateMove) {
                 IntRectangle rectangle = mapUpdateMove.getUpdatedTiles();

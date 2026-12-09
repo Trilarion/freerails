@@ -19,8 +19,8 @@
 package freerails.client.view.game;
 
 import freerails.client.view.game.Shortcuts.Command;
-import freerails.client.viewmodel.game.GameScreen;
 import freerails.client.viewmodel.game.TrainListViewModel;
+import freerails.client.viewmodel.game.GameViewModelSet;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -37,7 +37,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * The side panel of the game window: the overview map and the tabs with the terrain and station
- * texts, the build tab, and the train list. It binds to the {@link GameScreen} of the current
+ * texts, the build tab, and the train list. It binds to the {@link GameViewModelSet} of the current
  * game.
  */
 final class SidePanel {
@@ -60,7 +60,7 @@ final class SidePanel {
             trainList.getSelectionModel().select(newValue);
         }
     };
-    private GameScreen screen;
+    private GameViewModelSet viewModels;
 
     /**
      * Creates the side panel.
@@ -80,13 +80,13 @@ final class SidePanel {
             }
         });
         trainList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            if (screen != null) {
-                screen.trains().selectedTrainProperty().set(newValue);
+            if (viewModels != null) {
+                viewModels.trains().selectedTrainProperty().set(newValue);
             }
         });
         trainList.setOnMouseClicked(event -> {
-            if (screen != null) {
-                screen.centerOnSelectedTrain();
+            if (viewModels != null) {
+                viewModels.centerOnSelectedTrain();
             }
         });
         Button trainOrders = new Button("Train orders");
@@ -122,32 +122,32 @@ final class SidePanel {
     /**
      * Binds the side panel to a new game.
      *
-     * @param newScreen the view models of the game
+     * @param newViewModels the view models of the game
      * @param overview the overview map
      */
-    void bind(GameScreen newScreen, Node overview) {
-        if (screen != null) {
-            screen.trains().selectedTrainProperty().removeListener(selectedTrainListener);
+    void bind(GameViewModelSet newViewModels, Node overview) {
+        if (viewModels != null) {
+            viewModels.trains().selectedTrainProperty().removeListener(selectedTrainListener);
         }
-        screen = newScreen;
+        viewModels = newViewModels;
         buildPanel.content().setDisable(false);
         overviewHolder.getChildren().setAll(overview);
-        terrainInfo.textProperty().bind(newScreen.tileInfo().terrainTextProperty());
-        stationInfo.textProperty().bind(newScreen.tileInfo().stationTextProperty());
-        TrainListViewModel trains = newScreen.trains();
+        terrainInfo.textProperty().bind(newViewModels.tileInfo().terrainTextProperty());
+        stationInfo.textProperty().bind(newViewModels.tileInfo().stationTextProperty());
+        TrainListViewModel trains = newViewModels.trains();
         trainList.setItems(trains.trains());
         trains.selectedTrainProperty().addListener(selectedTrainListener);
-        buildPanel.bind(newScreen.buildPanel());
+        buildPanel.bind(newViewModels.buildPanel());
     }
 
     /**
      * Empties the side panel when there is no game to show.
      */
     void unbind() {
-        if (screen != null) {
-            screen.trains().selectedTrainProperty().removeListener(selectedTrainListener);
+        if (viewModels != null) {
+            viewModels.trains().selectedTrainProperty().removeListener(selectedTrainListener);
         }
-        screen = null;
+        viewModels = null;
         overviewHolder.getChildren().clear();
         terrainInfo.textProperty().unbind();
         terrainInfo.setText("");

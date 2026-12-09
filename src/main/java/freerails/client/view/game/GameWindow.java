@@ -29,10 +29,9 @@ import freerails.client.view.dialog.TrainOrdersDialog;
 import freerails.client.view.game.GameMenus.Report;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.view.map.MapView;
-import freerails.client.viewmodel.game.GameScreen;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.game.GameViewModel.StatusMessage;
-import freerails.client.viewmodel.game.TrainOrdersViewModel;
+import freerails.client.viewmodel.game.GameViewModelSet;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -121,9 +120,9 @@ public final class GameWindow {
 
         game.statusMessageProperty().addListener((observable, oldValue, newValue) -> showStatus(newValue));
         showStatus(game.statusMessageProperty().get());
-        game.screenProperty().addListener((observable, oldValue, newValue) -> showScreen(newValue));
-        if (game.screenProperty().get() != null) {
-            showScreen(game.screenProperty().get());
+        game.viewModelsProperty().addListener((observable, oldValue, newValue) -> showGame(newValue));
+        if (game.viewModelsProperty().get() != null) {
+            showGame(game.viewModelsProperty().get());
         }
     }
 
@@ -141,13 +140,13 @@ public final class GameWindow {
     /**
      * Binds the map and the side panel to a new game.
      *
-     * @param screen the view models of the game
+     * @param viewModels the view models of the game
      */
-    private void showScreen(GameScreen screen) {
+    private void showGame(GameViewModelSet viewModels) {
         if (mapView != null) {
             mapView.close();
         }
-        if (screen == null) {
+        if (viewModels == null) {
             mapView = null;
             mapHolder.getChildren().clear();
             sidePanel.unbind();
@@ -157,11 +156,11 @@ public final class GameWindow {
             cashLabel.setText("");
             return;
         }
-        mapView = new MapView(screen.map(), game.displayOptions());
+        mapView = new MapView(viewModels.map(), game.gameOptions());
         mapHolder.getChildren().setAll(mapView.getMainView());
-        sidePanel.bind(screen, mapView.getOverviewView());
-        dateLabel.textProperty().bind(screen.statusBar().dateProperty());
-        cashLabel.textProperty().bind(screen.statusBar().cashProperty());
+        sidePanel.bind(viewModels, mapView.getOverviewView());
+        dateLabel.textProperty().bind(viewModels.statusBar().dateProperty());
+        cashLabel.textProperty().bind(viewModels.statusBar().cashProperty());
     }
 
     /**
@@ -236,8 +235,8 @@ public final class GameWindow {
         actions.put(Command.BUILD_INDUSTRY, this::showBuildIndustry);
         actions.put(Command.BUILD_TRAIN, this::showBuildTrain);
         actions.put(Command.BUILD_ENGINE_SHOP, this::showBuildEngineShop);
-        actions.put(Command.CALL_BROKER, () -> withScreen(screen -> BrokerDialog.show(stage, screen.broker())));
-        actions.put(Command.NEW_GAME, () -> GameFileDialogs.showNewGame(stage, game.files(), game::showError));
+        actions.put(Command.CALL_BROKER, () -> withViewModels(viewModels -> BrokerDialog.show(stage, viewModels.broker())));
+        actions.put(Command.NEW_GAME, () -> GameFileDialogs.showNewGame(stage, game.files()));
         actions.put(Command.SAVE_GAME, () -> GameFileDialogs.showSaveGame(stage, game.files(), game.playerName()));
         actions.put(Command.LOAD_GAME, () -> LoadGameDialog.show(stage, game.files()));
         actions.put(Command.PAUSE, game::togglePause);
@@ -252,14 +251,14 @@ public final class GameWindow {
      */
     private Map<Report, Runnable> reportActions() {
         Map<Report, Runnable> reports = new EnumMap<>(Report.class);
-        reports.put(Report.BALANCE_SHEET, () -> withReportScreen(
-                screen -> ReportDialogs.showBalanceSheet(stage, screen.reports(), game::showError)));
-        reports.put(Report.INCOME_STATEMENT, () -> withReportScreen(
-                screen -> ReportDialogs.showIncomeStatement(stage, screen.reports(), game::showError)));
-        reports.put(Report.LEADERBOARD, () -> withReportScreen(
-                screen -> ReportDialogs.showLeaderboard(stage, screen.reports(), game::showError)));
-        reports.put(Report.NET_WORTH, () -> withReportScreen(
-                screen -> ReportDialogs.showNetWorthGraph(stage, screen.reports(), game::showError)));
+        reports.put(Report.BALANCE_SHEET, () -> game.withReports(
+                viewModels -> ReportDialogs.showBalanceSheet(stage, viewModels.reports(), game::showError)));
+        reports.put(Report.INCOME_STATEMENT, () -> game.withReports(
+                viewModels -> ReportDialogs.showIncomeStatement(stage, viewModels.reports(), game::showError)));
+        reports.put(Report.LEADERBOARD, () -> game.withReports(
+                viewModels -> ReportDialogs.showLeaderboard(stage, viewModels.reports(), game::showError)));
+        reports.put(Report.NET_WORTH, () -> game.withReports(
+                viewModels -> ReportDialogs.showNetWorthGraph(stage, viewModels.reports(), game::showError)));
         return reports;
     }
 
@@ -268,62 +267,39 @@ public final class GameWindow {
      *
      * @param action the action
      */
-    private void withScreen(Consumer<GameScreen> action) {
-        GameScreen screen = game.screenProperty().get();
-        if (screen != null) {
-            action.accept(screen);
+    private void withViewModels(Consumer<GameViewModelSet> action) {
+        GameViewModelSet viewModels = game.viewModelsProperty().get();
+        if (viewModels != null) {
+            action.accept(viewModels);
         }
-    }
-
-    /**
-     * Shows a report of the current game, or says that there is no game yet.
-     *
-     * @param action shows the report
-     */
-    private void withReportScreen(Consumer<GameScreen> action) {
-        if (game.screenProperty().get() == null) {
-            game.showError("The game is not ready to display reports.");
-            return;
-        }
-        withScreen(action);
     }
 
     /**
      * Opens the build train dialog.
      */
     private void showBuildTrain() {
-        withScreen(screen -> BuildTrainDialog.show(stage, screen.buildTrain(), game::showError));
+        withViewModels(viewModels -> BuildTrainDialog.show(stage, viewModels.buildTrain()));
     }
 
     /**
      * Opens the build engine shop dialog.
      */
     private void showBuildEngineShop() {
-        withScreen(screen -> ConstructionDialogs.showBuildEngineShop(stage, screen.constructionDialogs(),
-                game::showError));
+        withViewModels(viewModels -> ConstructionDialogs.showBuildEngineShop(stage, viewModels.constructionDialogs()));
     }
 
     /**
      * Opens the build industry dialog for the cursor tile.
      */
     private void showBuildIndustry() {
-        withScreen(screen -> ConstructionDialogs.showBuildIndustry(stage, screen.constructionDialogs(),
-                game::showError));
+        withViewModels(viewModels -> ConstructionDialogs.showBuildIndustry(stage, viewModels.constructionDialogs()));
     }
 
     /**
      * Opens the orders of the selected train.
      */
     private void showTrainOrders() {
-        GameScreen screen = game.screenProperty().get();
-        if (screen == null) {
-            game.showError("Select a train to view its orders.");
-            return;
-        }
-        TrainOrdersViewModel orders = screen.ordersOfSelectedTrain();
-        if (orders != null) {
-            TrainOrdersDialog.show(stage, orders, game::showError);
-        }
+        game.showTrainOrders(orders -> TrainOrdersDialog.show(stage, orders));
     }
 
     /**

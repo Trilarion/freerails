@@ -270,9 +270,4 @@ public final class ReplaceableWorld implements UnmodifiableWorld {
     public Speed getSpeed() {
         return world.getSpeed();
     }
-
-    @Override
-    public void setSpeed(@NotNull Speed speed) {
-        world.setSpeed(speed);
-    }
 }

@@ -216,7 +216,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
             throw new IllegalArgumentException(String.valueOf(orderNumber));
         }
         if (!canAddOrder()) {
-            throw new IllegalStateException("Schedule is full.");
+            throw new IllegalStateException("The train schedule is full.");
         }
         List<TrainOrder> updatedOrders = new ArrayList<>(orders());
         updatedOrders.add(orderNumber, order);

@@ -18,135 +18,84 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.client.concurrent.GameExecutor;
 import freerails.client.concurrent.UiExecutor;
-import freerails.client.render.asset.GraphicsAssets;
-import freerails.client.render.asset.TileSetGraphicsAssets;
-import freerails.client.render.map.MapFrameRenderer;
-import freerails.client.render.map.MapRenderer;
-import freerails.client.render.map.detail.DetailMapRenderer;
-import freerails.client.render.map.overview.OverviewMapRenderer;
-import freerails.client.service.audio.SoundService;
-import freerails.client.service.construction.ConstructionService;
-import freerails.client.service.construction.TrackChange;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
-import freerails.client.service.game.GameQueries.StatusSnapshot;
-import freerails.client.service.game.GameQueries.TrackChoice;
 import freerails.client.service.notification.GameEvent;
-import freerails.client.service.notification.GameEventNotifier;
-import freerails.client.service.notification.GameMessages;
-import freerails.client.service.notification.SoundEffects;
-import freerails.client.session.ClientSession;
-import freerails.client.session.GameLoop;
-import freerails.client.session.GameThread;
 import freerails.client.session.SessionListener;
 import freerails.client.viewmodel.UiResults;
-import freerails.client.viewmodel.format.MoneyFormatter;
-import freerails.client.viewmodel.map.DisplayOptions;
 import freerails.client.viewmodel.map.MapGeometry;
 import freerails.client.viewmodel.map.MapViewModel;
-import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
-import freerails.model.world.UnmodifiableWorld;
-import freerails.model.world.WorldMapListener;
 import freerails.move.MoveStatus;
 import freerails.network.LogOnResponse;
-import freerails.network.message.SetSeatsCommandToClient.Seat;
-import freerails.util.concurrent.DirectExecutor;
-import freerails.util.geometry.IntPoint2D;
+import freerails.client.service.game.StatusSnapshot;
+import freerails.client.viewmodel.map.GameOptions;
+import freerails.client.service.game.ServerCommands;
+import freerails.client.runtime.GameClient;
+import freerails.client.runtime.GameClientListener;
+import freerails.client.runtime.StartedGame;
+
+import java.util.function.Consumer;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
-import org.tinylog.Logger;
-import org.tinylog.TaggedLogger;
-
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Runs a game for the game window: it owns the {@link ClientSession}, its {@link GameThread} and
- * its {@link GameLoop}, listens to the session on the game thread, and creates the services, renderers, and view models of each new game
- * as a {@link GameScreen}. Its properties are confined to the user interface thread.
+ * The game window's view of a {@link GameClient}: the title, the status bar, the speed, and the
+ * view models of each new game as a {@link GameViewModelSet}, with the commands of the window.
+ * Its properties are confined to the user interface thread.
  */
-public final class GameViewModel implements SessionListener {
+public final class GameViewModel {
 
-    /** How often the date, cash, trains, and tile texts are read again, in milliseconds. */
-    private static final long REFRESH_MILLIS = 250;
-    /** The password of a player who enters none, so that games saved without one still load. */
-    private static final String DEFAULT_PASSWORD = "password";
-    private static final TaggedLogger LOGGER = Logger.tag("GameViewModel");
-
-    private final ClientSession session;
-    private final GameThread gameThread = new GameThread();
-    private final GameExecutor gameExecutor = gameThread;
-    private final GameLoop loop;
-    private final SoundService soundService;
+    private final GameClient client;
     private final UiExecutor ui;
-    private final DisplayOptions displayOptions = new DisplayOptions();
-    private final GameMessages messages = new GameMessages();
-    private final GameEventNotifier notifier;
+    private final GameOptions gameOptions = new GameOptions();
     private final GameActions actions;
     private final GameQueries queries;
     private final GameFilesViewModel files;
-    private final LobbyViewModel lobby;
-    private final AtomicBoolean stopped = new AtomicBoolean();
+    private final ServerCommands serverCommands;
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "Freerails");
     private final ReadOnlyObjectWrapper<StatusMessage> statusMessage = new ReadOnlyObjectWrapper<>(this, "statusMessage",
             new StatusMessage("Waiting for the game to start...", null));
-    private final ReadOnlyObjectWrapper<GameScreen> screen = new ReadOnlyObjectWrapper<>(this, "screen");
+    private final ReadOnlyObjectWrapper<GameViewModelSet> viewModels = new ReadOnlyObjectWrapper<>(this, "viewModels");
     private final ReadOnlyObjectWrapper<Speed> speed = new ReadOnlyObjectWrapper<>(this, "speed");
     private final ReadOnlyBooleanWrapper host = new ReadOnlyBooleanWrapper(this, "host");
-    /** Confined to the game thread. */
-    private GraphicsAssets graphicsAssets;
-    private ConstructionService construction;
-    private MapFrameRenderer frameRenderer;
-    private long lastRefresh;
 
     /**
-     * Creates the game of a player.
+     * Creates the view model of a client.
      *
-     * @param playerName the player's name
-     * @param soundService plays the sounds of the game
+     * @param client the client, not yet connected
+     * @param playSounds whether sounds are switched on at the start
+     * @param playSoundsChanged receives the choice whenever the user switches sounds on or off
      * @param ui the user interface thread
      */
-    public GameViewModel(String playerName, SoundService soundService, UiExecutor ui) {
-        session = new ClientSession(playerName);
-        this.soundService = Objects.requireNonNull(soundService, "soundService");
+    public GameViewModel(GameClient client, boolean playSounds, Consumer<Boolean> playSoundsChanged,
+                         UiExecutor ui) {
+        this.client = Objects.requireNonNull(client, "client");
         this.ui = Objects.requireNonNull(ui, "ui");
-        actions = new GameActions(session, gameExecutor);
-        queries = new GameQueries(session, gameExecutor);
-        files = new GameFilesViewModel(actions, messages, ui, this::showError);
-        lobby = new LobbyViewModel(actions, ui, this::showError);
-        notifier = new GameEventNotifier(session, MoneyFormatter::format);
-        session.addCompleteMoveReceiver(notifier);
-        notifier.subscribe(messages::show, DirectExecutor.INSTANCE);
-        notifier.subscribe(new SoundEffects(soundService), DirectExecutor.INSTANCE);
-        notifier.subscribe(this::showInStatusBar, ui);
-        session.subscribe(this, DirectExecutor.INSTANCE);
-        session.addMapListener(new WorldMapListener() {
-            @Override
-            public void tilesChanged(freerails.util.geometry.IntRectangle changedTiles) {
-                if (frameRenderer != null) {
-                    frameRenderer.tilesChanged(changedTiles);
-                }
-                ui.execute(GameViewModel.this::refreshLabels);
-            }
+        actions = client.actions();
+        queries = client.queries();
+        serverCommands = client.serverCommands();
+        files = new GameFilesViewModel(serverCommands, client.messages(), ui, this::showError);
+        client.setListener(new ClientEvents());
+        client.subscribeToSession(new ServerEvents(), ui);
+        client.subscribeToEvents(this::showInStatusBar, ui);
+        Objects.requireNonNull(playSoundsChanged, "playSoundsChanged");
+        gameOptions.playSoundsProperty().set(playSounds);
+        gameOptions.playSoundsProperty().addListener((observable, oldValue, newValue) -> {
+            client.setSoundsEnabled(newValue);
+            playSoundsChanged.accept(newValue);
         });
-        loop = new GameLoop(session, gameThread, exception -> ui.execute(
-                () -> showError("The game update loop stopped: " + exception.getMessage())));
-        loop.addTickParticipant(this::tick);
-        displayOptions.playSoundsProperty().addListener(
-                (observable, oldValue, newValue) -> soundService.setEnabled(newValue));
-        soundService.setEnabled(displayOptions.playSoundsProperty().get());
+        client.setSoundsEnabled(playSounds);
     }
 
     /**
@@ -155,7 +104,7 @@ public final class GameViewModel implements SessionListener {
      * @return the name
      */
     public String playerName() {
-        return session.getPlayerName();
+        return client.playerName();
     }
 
     /**
@@ -182,8 +131,8 @@ public final class GameViewModel implements SessionListener {
      *
      * @return the property
      */
-    public ReadOnlyObjectProperty<GameScreen> screenProperty() {
-        return screen.getReadOnlyProperty();
+    public ReadOnlyObjectProperty<GameViewModelSet> viewModelsProperty() {
+        return viewModels.getReadOnlyProperty();
     }
 
     /**
@@ -196,7 +145,7 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Returns whether the player hosts the game, so may change its speed.
+     * Returns whether the player is the host, who may start games and change the speed.
      *
      * @return the property
      */
@@ -209,8 +158,8 @@ public final class GameViewModel implements SessionListener {
      *
      * @return the display options
      */
-    public DisplayOptions displayOptions() {
-        return displayOptions;
+    public GameOptions gameOptions() {
+        return gameOptions;
     }
 
     /**
@@ -223,12 +172,22 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Returns the server's lobby, before and between games.
+     * Returns the commands about the server's games.
      *
-     * @return the view model
+     * @return the commands
      */
-    public LobbyViewModel lobby() {
-        return lobby;
+    public ServerCommands serverCommands() {
+        return serverCommands;
+    }
+
+    /**
+     * Adds a listener of what the server says, run on the user interface thread. Added before
+     * {@link #start()}, it misses nothing.
+     *
+     * @param listener the listener
+     */
+    public void subscribeToSession(SessionListener listener) {
+        client.subscribeToSession(listener, ui);
     }
 
     /**
@@ -240,13 +199,21 @@ public final class GameViewModel implements SessionListener {
      * @return the server's answer
      */
     public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String password) {
-        String logOnPassword = password.isBlank() ? DEFAULT_PASSWORD : password;
-        return gameThread.supply(() -> {
-            LogOnResponse response = session.connect(serverHost, port, logOnPassword);
-            boolean localUserIsHost = session.isHost();
-            ui.execute(() -> lobby.loggedOn(localUserIsHost));
-            return response;
-        });
+        return connect(serverHost, port, password, null);
+    }
+
+    /**
+     * Logs on to a server as its host.
+     *
+     * @param serverHost the server's host name or address
+     * @param port the server's port
+     * @param password the password that protects the player's seat, or blank for none
+     * @param hostToken the server's host token, or {@code null} or blank for none
+     * @return the server's answer
+     */
+    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String password,
+                                                    String hostToken) {
+        return client.connect(serverHost, port, password, hostToken);
     }
 
     /**
@@ -255,7 +222,7 @@ public final class GameViewModel implements SessionListener {
      * @throws IllegalStateException if the loop was started or stopped before
      */
     public void start() {
-        loop.start();
+        client.start();
     }
 
     /**
@@ -264,21 +231,7 @@ public final class GameViewModel implements SessionListener {
      * game thread unless called there.
      */
     public void stop() {
-        if (!stopped.compareAndSet(false, true)) {
-            return;
-        }
-        try {
-            gameThread.execute(() -> {
-                loop.stop();
-                if (frameRenderer != null) {
-                    frameRenderer.close();
-                }
-                session.disconnect();
-            });
-        } catch (RejectedExecutionException exception) {
-            LOGGER.debug("The game thread had already ended.");
-        }
-        gameThread.shutdown();
+        client.stop();
     }
 
     /**
@@ -320,29 +273,38 @@ public final class GameViewModel implements SessionListener {
     }
 
     /**
-     * Runs on each tick of the game loop: continues the search for planned track, every
-     * {@link #REFRESH_MILLIS} has the user interface read the game again, and renders the newest
-     * requested map frame.
+     * Shows a report of the running game, or says that there is none yet.
+     *
+     * @param show shows the report
      */
-    private void tick() {
-        if (construction == null) {
-            // no game has been loaded yet
+    public void withReports(Consumer<GameViewModelSet> show) {
+        GameViewModelSet current = viewModels.get();
+        if (current == null) {
+            showError("The game is not ready to display reports.");
             return;
         }
-        construction.step();
-        long now = System.currentTimeMillis();
-        if (now - lastRefresh >= REFRESH_MILLIS) {
-            lastRefresh = now;
-            ui.execute(this::refresh);
+        show.accept(current);
+    }
+
+    /**
+     * Shows the orders of the selected train, or says that one has to be selected.
+     *
+     * @param show shows the orders and returns when they are closed
+     */
+    public void showTrainOrders(Consumer<TrainOrdersViewModel> show) {
+        GameViewModelSet current = viewModels.get();
+        if (current == null) {
+            showError("Select a train to view its orders.");
+            return;
         }
-        frameRenderer.renderPending();
+        current.showOrdersOfSelectedTrain(show);
     }
 
     /**
      * Reads the date, cash, speed, trains, and tile texts again.
      */
     private void refresh() {
-        GameScreen current = screen.get();
+        GameViewModelSet current = viewModels.get();
         if (current == null) {
             return;
         }
@@ -356,7 +318,7 @@ public final class GameViewModel implements SessionListener {
      * @param snapshot the snapshot
      */
     private void showStatus(StatusSnapshot snapshot) {
-        GameScreen current = screen.get();
+        GameViewModelSet current = viewModels.get();
         if (current != null) {
             current.statusBar().show(snapshot);
         }
@@ -368,10 +330,30 @@ public final class GameViewModel implements SessionListener {
      * Reads the names on the map again.
      */
     private void refreshLabels() {
-        GameScreen current = screen.get();
+        GameViewModelSet current = viewModels.get();
         if (current != null) {
             current.map().refreshLabels();
         }
+    }
+
+    /**
+     * Shows a new game.
+     *
+     * @param game the game
+     */
+    private void showGame(StartedGame game) {
+        MapGeometry geometry = new MapGeometry(game.mapSize(), game.renderer().mapSizeInPixels(),
+                game.renderer().scale(), game.renderer().overviewScale());
+        MapViewModel map = new MapViewModel(geometry, game.construction(), game.renderer()::request,
+                queries::mapLabels, gameOptions, ui, this::showError);
+        GameViewModelSet next = new GameViewModelSet(map, game.construction(), actions, queries, ui,
+                this::showError);
+        next.buildPanel().load(game.trackTypes());
+        title.set(game.playerName() + " - Freerails");
+        statusMessage.set(new StatusMessage("", null));
+        viewModels.set(next);
+        map.refreshLabels();
+        refresh();
     }
 
     /**
@@ -391,180 +373,65 @@ public final class GameViewModel implements SessionListener {
         }
     }
 
-    /**
-     * Builds the services, renderers, and view models of a new world, or keeps the current ones
-     * when the world replaced the previous one in place and the graphics fit it. A planned route
-     * is then dropped, because it was planned on the old world. Runs on the game thread.
-     *
-     * @param world the session's world
-     * @param player the local player
-     * @param resynchronized whether the world replaced the previous one in place
-     */
-    @Override
-    public void worldInstalled(UnmodifiableWorld world, Player player, boolean resynchronized) {
-        if (resynchronized && construction != null && graphicsAssets != null && graphicsAssets.validate(world)) {
-            construction.worldReplaced();
-            // Refresh the date, cash, trains, tile texts, and names on this update.
-            lastRefresh = 0;
-            ui.execute(this::refreshLabels);
-            return;
+    /** Follows the client on the game thread and carries what happens to the user interface. */
+    private final class ClientEvents implements GameClientListener {
+
+        @Override
+        public void loggedOn(boolean localUserIsHost) {
+            ui.execute(() -> host.set(localUserIsHost));
         }
-        try {
-            if (graphicsAssets == null || !graphicsAssets.validate(world)) {
-                graphicsAssets = new TileSetGraphicsAssets(world);
-            }
-            if (frameRenderer != null) {
-                frameRenderer.close();
-            }
-            ConstructionService newConstruction = ConstructionService.create(session, gameExecutor,
-                    this::cursorMessage, this::trackChanged);
-            DetailMapRenderer mainMap = new DetailMapRenderer(world, graphicsAssets, player);
-            MapRenderer overviewMap = OverviewMapRenderer.create(world, new IntPoint2D(200, 200),
-                    graphicsAssets.getTerrainColors());
-            MapFrameRenderer newRenderer = new MapFrameRenderer(session, session::getLastTickTime, newConstruction,
-                    messages, mainMap, overviewMap);
-            MapGeometry geometry = new MapGeometry(world.getMapSize(), newRenderer.mapSizeInPixels(),
-                    newRenderer.scale(), newRenderer.overviewScale());
-            List<TrackChoice> trackTypes = queries.trackTypes().join();
-            construction = newConstruction;
-            frameRenderer = newRenderer;
-            String newTitle = player.getName() + " - Freerails";
-            ui.execute(() -> showGame(geometry, newConstruction, newRenderer, trackTypes, newTitle));
-        } catch (IOException | RuntimeException exception) {
-            LOGGER.error(exception, "Could not initialize the game for the new world.");
-            ui.execute(() -> showError("Could not initialize the game: " + exception.getMessage()));
-            loop.stop();
+
+        @Override
+        public void gameStarted(StartedGame game) {
+            ui.execute(() -> showGame(game));
+        }
+
+        @Override
+        public void gameRefreshed() {
+            ui.execute(GameViewModel.this::refresh);
+        }
+
+        @Override
+        public void mapChanged() {
+            ui.execute(GameViewModel.this::refreshLabels);
+        }
+
+        @Override
+        public void cursorMessage(String message) {
+            ui.execute(() -> {
+                GameViewModelSet current = viewModels.get();
+                if (current != null) {
+                    current.map().cursorMessageProperty().set(message);
+                }
+            });
+        }
+
+        @Override
+        public void gameClosed(String reason) {
+            ui.execute(() -> {
+                viewModels.set(null);
+                statusMessage.set(new StatusMessage(reason, null));
+            });
+        }
+
+        @Override
+        public void failed(String message) {
+            ui.execute(() -> showError(message));
         }
     }
 
-    /**
-     * Creates the view models of a new game.
-     *
-     * @param geometry the sizes of the map
-     * @param newConstruction the construction services of the game
-     * @param renderer the frame renderer of the game
-     * @param trackTypes the track types of the game
-     * @param newTitle the title of the window
-     */
-    private void showGame(MapGeometry geometry, ConstructionService newConstruction, MapFrameRenderer renderer,
-                          List<TrackChoice> trackTypes, String newTitle) {
-        MapViewModel map = new MapViewModel(geometry, newConstruction, renderer::request, queries::mapLabels,
-                displayOptions, ui, this::showError);
-        GameScreen next = new GameScreen(map, newConstruction, actions, queries, ui, this::showError);
-        next.buildPanel().load(trackTypes);
-        title.set(newTitle);
-        statusMessage.set(new StatusMessage("", null));
-        screen.set(next);
-        map.refreshLabels();
-        refresh();
-    }
+    /** Follows what the server says besides the games, on the user interface thread. */
+    private final class ServerEvents implements SessionListener {
 
-    /**
-     * Shows a message at the map cursor. Called on the game thread.
-     *
-     * @param message the message, or {@code null} for none
-     */
-    private void cursorMessage(String message) {
-        ui.execute(() -> {
-            GameScreen current = screen.get();
-            if (current != null) {
-                current.map().cursorMessageProperty().set(message);
-            }
-        });
-    }
-
-    /**
-     * Publishes the track the planner built or removed. Called on the game thread.
-     *
-     * @param change the change
-     */
-    private void trackChanged(TrackChange change) {
-        notifier.publish(switch (change) {
-            case BUILT -> new GameEvent.TrackBuiltEvent();
-            case REMOVED -> new GameEvent.TrackRemovedEvent();
-        });
-    }
-
-    /**
-     * Tells the player why the server rejected a move; the resync that follows takes it back.
-     *
-     * @param reason the server's reason
-     */
-    @Override
-    public void moveRejected(String reason) {
-        notifier.publish(new GameEvent.MoveRejectedEvent(reason));
-    }
-
-    /**
-     * Shows a message from the server.
-     *
-     * @param message the text
-     */
-    @Override
-    public void serverMessage(String message) {
-        notifier.publish(new GameEvent.ServerMessageEvent(message));
-    }
-
-    /**
-     * Drops the game on screen, because the server runs one in which the player has no seat, and
-     * says so until another message replaces it.
-     *
-     * @param message why there is nothing to show
-     */
-    @Override
-    public void seatLost(String message) {
-        if (frameRenderer != null) {
-            frameRenderer.close();
+        @Override
+        public void gameListsChanged(List<String> scenarios, List<String> savedGames) {
+            files.gameListsChanged(scenarios, savedGames);
         }
-        frameRenderer = null;
-        construction = null;
-        ui.execute(() -> {
-            screen.set(null);
-            statusMessage.set(new StatusMessage(message, null));
-        });
-    }
 
-    /**
-     * Shows the server's scenarios and saved games.
-     *
-     * @param scenarios the scenario names
-     * @param savedGames the saved-game names
-     */
-    @Override
-    public void gameListsChanged(List<String> scenarios, List<String> savedGames) {
-        ui.execute(() -> files.gameListsChanged(scenarios, savedGames));
-    }
-
-    /**
-     * Shows who is logged on to the server.
-     *
-     * @param playerNames the user names, in the order they logged on
-     * @param hostName the name of the host, or {@code null}
-     */
-    @Override
-    public void connectedPlayersChanged(List<String> playerNames, String hostName) {
-        ui.execute(() -> lobby.usersChanged(playerNames, hostName));
-    }
-
-    /**
-     * Shows the seats of the saved game the host prepared.
-     *
-     * @param savedGame the saved game, or {@code null}
-     * @param seats the seats
-     */
-    @Override
-    public void seatsChanged(String savedGame, List<Seat> seats) {
-        ui.execute(() -> lobby.seatsChanged(savedGame, seats));
-    }
-
-    /**
-     * Shows that the connection to the server was lost.
-     *
-     * @param cause what went wrong
-     */
-    @Override
-    public void connectionLost(IOException cause) {
-        ui.execute(() -> showError("The connection to the server was lost: " + cause.getMessage()));
+        @Override
+        public void connectionLost(IOException cause) {
+            showError("The connection to the server was lost: " + cause.getMessage());
+        }
     }
 
     /**

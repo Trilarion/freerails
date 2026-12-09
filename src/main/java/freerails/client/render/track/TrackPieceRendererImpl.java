@@ -89,19 +89,4 @@ public class TrackPieceRendererImpl implements TrackPieceRenderer {
             g.drawImage(trackPieceIcons[trackTemplate], drawLocation.x(), drawLocation.y(), null);
         }
     }
-
-    /**
-     * Returns the track piece icon.
-     *
-     * @param trackTemplate the track template parameter
-     * @return the track piece icon produced by this method
-     */
-    @Override
-    public Image getTrackPieceIcon(int trackTemplate) {
-        if (trackTemplate > 255 || trackTemplate < 0) {
-            throw new IllegalArgumentException("trackTemplate = " + trackTemplate + ", it should be in the range 0-255");
-        }
-
-        return trackPieceIcons[trackTemplate];
-    }
 }

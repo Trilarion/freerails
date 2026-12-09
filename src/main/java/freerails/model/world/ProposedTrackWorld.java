@@ -52,7 +52,7 @@ import java.util.Objects;
  * tile's terrain with the proposed piece; a proposed {@code null} piece means the
  * track there is removed. Everything else, including stations, trains, and
  * transactions, is read from the live world, so only track differs from it. The
- * view changes no state: {@link #setSpeed} is not supported.
+ * view changes no state.
  */
 public final class ProposedTrackWorld implements UnmodifiableWorld {
 
@@ -118,17 +118,6 @@ public final class ProposedTrackWorld implements UnmodifiableWorld {
             return liveTile;
         }
         return new TerrainTile(liveTile.terrainTypeId(), proposedTrack.get(location));
-    }
-
-    /**
-     * Not supported: the view changes no state.
-     *
-     * @param speed ignored
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public void setSpeed(@NotNull Speed speed) {
-        throw new UnsupportedOperationException("A proposed-track view cannot change the game speed.");
     }
 
     // Everything else is read from the live world.

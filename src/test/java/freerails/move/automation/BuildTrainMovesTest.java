@@ -21,19 +21,13 @@
  */
 package freerails.move.automation;
 
-import freerails.client.service.construction.TrackBuilder;
-import freerails.client.service.construction.StationBuilder;
-import freerails.client.service.construction.BuildSettings;
 import freerails.model.train.motion.TrainMotion;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
-import freerails.client.session.MoveExecutor;
-import freerails.client.session.SimpleMoveExecutor;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
-
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.model.map.TileTransition;
@@ -46,6 +40,7 @@ import freerails.model.operations.TrainMovement;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
+import freerails.move.TestConstruction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -66,24 +61,19 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
     protected void setupWorld() {
         world = MapFixtureFactory2.getCopy();
         validEngineId = world.getEngines().iterator().next().getId();
-        MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        player = moveExecutor.getPlayer();
-        BuildSettings settings = BuildSettings.forWorld(world);
-        TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, settings);
-        StationBuilder stationBuilder = new StationBuilder(moveExecutor);
+        player = world.getPlayer(0);
 
         // Build track.
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
         TileTransition[] track = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
         stationA = new IntPoint2D(10, 10);
-        MoveStatus ms0 = trackBuilder.buildTrack(stationA, track);
+        MoveStatus ms0 = TestConstruction.buildTrack(world, world.getPlayer(0), stationA, track);
         assertTrue(ms0.isSuccess());
 
         // Build 2 stations.
-        MoveStatus ms1 = stationBuilder.buildStation(stationA);
+        MoveStatus ms1 = TestConstruction.buildTerminal(world, world.getPlayer(0), stationA);
         assertTrue(ms1.isSuccess());
         IntPoint2D stationB = new IntPoint2D(19, 10);
-        MoveStatus ms2 = stationBuilder.buildStation(stationB);
+        MoveStatus ms2 = TestConstruction.buildTerminal(world, world.getPlayer(0), stationB);
         assertTrue(ms2.isSuccess());
 
         TrainOrder order0 = TrainOrder.keepConsist(0);
@@ -167,14 +157,11 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
      */
     public void testGetSchedule() {
         world = MapFixtureFactory2.getCopy();
-        MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
-        player = moveExecutor.getPlayer();
-        BuildSettings settings = BuildSettings.forWorld(world);
-        TrackBuilder producer = new TrackBuilder(moveExecutor, settings);
+        player = world.getPlayer(0);
         TileTransition[] trackPath = {TileTransition.EAST, TileTransition.SOUTH_EAST, TileTransition.SOUTH, TileTransition.SOUTH_WEST, TileTransition.WEST,
                 TileTransition.NORTH_WEST, TileTransition.NORTH, TileTransition.NORTH_EAST};
         IntPoint2D from = new IntPoint2D(5, 5);
-        MoveStatus status = producer.buildTrack(from, trackPath);
+        MoveStatus status = TestConstruction.buildTrack(world, world.getPlayer(0), from, trackPath);
         if (!status.isSuccess())
             throw new IllegalStateException(status.getMessage());
 

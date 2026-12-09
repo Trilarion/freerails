@@ -18,10 +18,10 @@
 
 package freerails.client.view.dialog;
 
-import freerails.client.service.game.GameQueries.NetWorthGraph;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.report.ReportViewModel;
 import freerails.model.finance.reporting.NetWorthHistory;
+import freerails.client.service.game.NetWorthGraph;
 import javafx.scene.Node;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;

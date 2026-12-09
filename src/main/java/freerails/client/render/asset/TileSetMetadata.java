@@ -29,7 +29,7 @@ import java.util.Properties;
  */
 public record TileSetMetadata(int tilePixelSize) {
 
-    private static final String DEFAULT_RESOURCE = GraphicsAssets.GRAPHICS_PATH + "tile-set.properties";
+    private static final String DEFAULT_RESOURCE = ImageLoader.GRAPHICS_PATH + "tile-set.properties";
 
     /**
      * Creates a tile set metadata instance.

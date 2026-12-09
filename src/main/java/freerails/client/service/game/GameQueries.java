@@ -20,10 +20,8 @@ package freerails.client.service.game;
 
 import freerails.client.concurrent.GameExecutor;
 import freerails.client.session.GameSession;
-import freerails.model.cargo.Cargo;
 import freerails.model.cargo.WagonLoad;
 import freerails.model.construction.PlacementRules;
-import freerails.model.economy.Money;
 import freerails.model.finance.Broker;
 import freerails.model.finance.reporting.BalanceSheet;
 import freerails.model.finance.reporting.BrokerReport;
@@ -36,12 +34,8 @@ import freerails.model.operations.StationCargoSummary;
 import freerails.model.operations.StationLookup;
 import freerails.model.player.Player;
 import freerails.model.simulation.Clock;
-import freerails.model.simulation.Speed;
-import freerails.model.simulation.Time;
 import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
-import freerails.model.track.TrackCategory;
-import freerails.model.track.TrackType;
 import freerails.model.train.Train;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
@@ -177,11 +171,11 @@ public final class GameQueries {
     public CompletableFuture<BuildTrainOptions> buildTrainOptions() {
         return executor.supply(() -> {
             UnmodifiableWorld world = session.getWorld();
-            List<Choice> shops = world.getEngineShops(session.getPlayer()).stream()
-                    .map(shop -> new Choice(shop.getId(), "Engine Shop " + shop.getId() + " at " + shop.getLocation()))
+            List<ShopChoice> shops = world.getEngineShops(session.getPlayer()).stream()
+                    .map(shop -> new ShopChoice(shop.getId(), shop.getLocation()))
                     .toList();
-            List<Choice> engines = world.getEngines().stream()
-                    .map(engine -> new Choice(engine.getId(), engine.getName() + " (" + engine.getPrice() + ")"))
+            List<EngineChoice> engines = world.getEngines().stream()
+                    .map(engine -> new EngineChoice(engine.getId(), engine.getName(), engine.getPrice()))
                     .toList();
             return new BuildTrainOptions(shops, engines, cargoChoices(world));
         });
@@ -192,7 +186,7 @@ public final class GameQueries {
      *
      * @return the cargo types, by name
      */
-    public CompletableFuture<List<Choice>> cargoTypes() {
+    public CompletableFuture<List<CargoChoice>> cargoTypes() {
         return executor.supply(() -> cargoChoices(session.getWorld()));
     }
 
@@ -202,8 +196,8 @@ public final class GameQueries {
      * @param world the world
      * @return the choices
      */
-    private static List<Choice> cargoChoices(UnmodifiableWorld world) {
-        return world.getCargos().stream().map(cargo -> new Choice(cargo.getId(), cargo.getName())).toList();
+    private static List<CargoChoice> cargoChoices(UnmodifiableWorld world) {
+        return world.getCargos().stream().map(cargo -> new CargoChoice(cargo.getId(), cargo.getName())).toList();
     }
 
     /**
@@ -267,9 +261,7 @@ public final class GameQueries {
      * @return the choice
      */
     private static StationChoice stationChoice(Station station) {
-        IntPoint2D location = station.getLocation();
-        return new StationChoice(station.getId(),
-                station.getStationName() + " (" + location.x() + ", " + location.y() + ")", location);
+        return new StationChoice(station.getId(), station.getStationName(), station.getLocation());
     }
 
     /**
@@ -277,11 +269,10 @@ public final class GameQueries {
      *
      * @return the industries' terrain types
      */
-    public CompletableFuture<List<Choice>> industryOptions() {
+    public CompletableFuture<List<IndustryChoice>> industryOptions() {
         return executor.supply(() -> session.getWorld().getTerrains().stream()
                 .filter(terrain -> terrain.getIndustryBuildCost() != null)
-                .map(terrain -> new Choice(terrain.getId(),
-                        "Build " + terrain.getName() + " ($" + terrain.getIndustryBuildCost() + ")"))
+                .map(terrain -> new IndustryChoice(terrain.getId(), terrain.getName(), terrain.getIndustryBuildCost()))
                 .toList());
     }
 
@@ -376,172 +367,5 @@ public final class GameQueries {
             }
             return new MapLabels(cities, stations);
         });
-    }
-
-    /**
-     * The date, the player's cash, the game speed, and whether the player is the host.
-     *
-     * @param clock the game's clock, whose start year and year length are used
-     * @param time the time of the snapshot
-     * @param cash the player's cash
-     * @param speed the game speed
-     * @param host whether the player is the host
-     */
-    public record StatusSnapshot(Clock clock, Time time, Money cash, Speed speed, boolean host) {}
-
-    /**
-     * Something to choose, with its id.
-     *
-     * @param id the id
-     * @param label the text shown
-     */
-    public record Choice(int id, String label) {}
-
-    /**
-     * A station to choose.
-     *
-     * @param id the station's id
-     * @param label the station's name and tile
-     * @param location the station's tile
-     */
-    public record StationChoice(int id, String label, IntPoint2D location) {}
-
-    /**
-     * A track type to choose.
-     *
-     * @param id the track type's id
-     * @param name the track type's name
-     * @param category the track type's category
-     */
-    public record TrackChoice(int id, String name, TrackCategory category) {}
-
-    /**
-     * The options to build a train from.
-     *
-     * @param shops the player's engine shops
-     * @param engines the engine types
-     * @param cargos the wagon types
-     */
-    public record BuildTrainOptions(List<Choice> shops, List<Choice> engines, List<Choice> cargos) {}
-
-    /**
-     * A train's schedule.
-     *
-     * @param orders the orders
-     * @param currentIndex the index of the current order, or -1
-     * @param stationNames the names of the player's stations by id
-     */
-    public record ScheduleSnapshot(List<TrainOrder> orders, int currentIndex, Map<Integer, String> stationNames) {
-        /**
-         * Copies the orders and names.
-         *
-         * @param orders the orders
-         * @param currentIndex the index of the current order
-         * @param stationNames the station names
-         */
-        public ScheduleSnapshot {
-            orders = List.copyOf(orders);
-            stationNames = Map.copyOf(stationNames);
-        }
-    }
-
-    /**
-     * The broker's figures.
-     *
-     * @param players the players, in the order of the world's player indices
-     * @param reports the broker report of each player
-     * @param cash the player's cash
-     * @param bonds the player's outstanding bonds
-     * @param canIssueBond whether the player may issue a bond
-     * @param canRepayBond whether the player may repay a bond
-     * @param target the railroad whose shares the player looks at, if any
-     */
-    public record BrokerSnapshot(List<Player> players, List<BrokerReport> reports, Money cash, int bonds,
-                                 boolean canIssueBond, boolean canRepayBond, Optional<Target> target) {
-
-        /**
-         * The railroad whose shares the player looks at.
-         *
-         * @param player the railroad's player
-         * @param pricePerShare the price of one share
-         * @param sharesHeld the shares the player holds
-         * @param canBuy whether the player may buy a bundle of shares
-         * @param canSell whether the player may sell a bundle of shares
-         */
-        public record Target(Player player, Money pricePerShare, int sharesHeld, boolean canBuy, boolean canSell) {}
-    }
-
-    /**
-     * The data of the net worth graph.
-     *
-     * @param startYear the year the game started
-     * @param series each player's yearly net worth
-     */
-    public record NetWorthGraph(int startYear, List<NetWorthHistory.Series> series) {}
-
-    /**
-     * The names shown on the map.
-     *
-     * @param cities the cities
-     * @param stations the stations of all players
-     */
-    public record MapLabels(List<Label> cities, List<Label> stations) {
-
-        /**
-         * A name at a tile.
-         *
-         * @param name the name
-         * @param location the tile
-         */
-        public record Label(String name, IntPoint2D location) {}
-    }
-
-    /**
-     * The terrain of a tile and the player's station on it.
-     *
-     * @param position the tile
-     * @param terrainName the terrain's name
-     * @param trackCostPerMile the cost of track per mile
-     * @param industryCost the cost of building the terrain as an industry, or {@code null}
-     * @param supplies the cargo the terrain supplies
-     * @param demands the cargo the terrain demands
-     * @param conversions the cargo the terrain converts
-     * @param station the player's station on the tile, if any
-     */
-    public record TileInfo(IntPoint2D position, String terrainName, Money trackCostPerMile, Money industryCost,
-                           List<Supply> supplies, List<Demand> demands, List<Conversion> conversions,
-                           Optional<StationInfo> station) {
-
-        /**
-         * Cargo the terrain supplies.
-         *
-         * @param cargo the cargo's name
-         * @param carLoadsPerYear the car loads per year
-         */
-        public record Supply(String cargo, double carLoadsPerYear) {}
-
-        /**
-         * Cargo the terrain demands.
-         *
-         * @param cargo the cargo's name
-         * @param tilesNeeded the number of such tiles a station needs to demand the cargo
-         */
-        public record Demand(String cargo, int tilesNeeded) {}
-
-        /**
-         * Cargo the terrain converts.
-         *
-         * @param from the cargo it takes
-         * @param to the cargo it makes
-         */
-        public record Conversion(String from, String to) {}
-
-        /**
-         * The player's station on the tile.
-         *
-         * @param name the station's name
-         * @param cargos the station's cargo lines
-         */
-        public record StationInfo(String name, List<StationCargoSummary.CargoLine> cargos) {}
     }
 }

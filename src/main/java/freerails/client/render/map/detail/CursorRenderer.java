@@ -18,12 +18,11 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.GraphicsAssets;
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
-import freerails.client.render.track.BuildTrackRenderer;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.render.GraphicsAssets;
 
 import java.awt.*;
 import java.awt.font.FontRenderContext;

@@ -51,7 +51,7 @@ public class ReportTemplatesTest extends TestCase {
         String html = BalanceSheetTemplate.html(BalanceSheet.of(world, player));
         assertTrue(html.startsWith("<html>"));
         assertTrue(html.contains("Balance Sheet: " + world.getClock().getCurrentYear()));
-        assertFalse(html.contains("$"));
+        assertFalse("A token is left", html.matches("(?s).*[$][a-zA-Z][a-zA-Z.]*[$].*"));
     }
 
     /**
@@ -61,7 +61,7 @@ public class ReportTemplatesTest extends TestCase {
         String html = IncomeStatementTemplate.html(IncomeStatement.of(world, player));
         assertTrue(html.startsWith("<html>"));
         assertTrue(html.contains("Income Statement: " + world.getClock().getCurrentYear()));
-        assertFalse(html.contains("$"));
+        assertFalse("A token is left", html.matches("(?s).*[$][a-zA-Z][a-zA-Z.]*[$].*"));
     }
 
     /**
@@ -72,6 +72,6 @@ public class ReportTemplatesTest extends TestCase {
         String html = BrokerReportTemplate.html(players,
                 players.stream().map(each -> BrokerReport.create(world, each)).toList());
         assertTrue(html.contains(player.getName()));
-        assertFalse(html.contains("$"));
+        assertFalse("A token is left", html.matches("(?s).*[$][a-zA-Z][a-zA-Z.]*[$].*"));
     }
 }

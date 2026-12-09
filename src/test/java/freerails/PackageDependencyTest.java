@@ -18,6 +18,7 @@
 
 package freerails;
 
+import freerails.client.audio.Sound;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -90,7 +91,7 @@ public class PackageDependencyTest extends TestCase {
                     "\\bjavafx\\.(?:beans|collections)\\.\\w+", List.of("client.view", "client.viewmodel")),
             new LibraryRule("AWT and Image I/O",
                     "\\b(?:java\\.awt|javax\\.imageio)\\.\\w+", List.of("client.render")),
-            new LibraryRule("Java Sound", "\\bjavax\\.sound\\.\\w+", List.of("client.service.audio")),
+            new LibraryRule("Java Sound", "\\bjavax\\.sound\\.\\w+", List.of("client.audio")),
             new LibraryRule("Gson", "\\bcom\\.google\\.gson\\.\\w+",
                     List.of("util.json", "io", "client.settings", "client.render.asset")));
 
@@ -180,24 +181,36 @@ public class PackageDependencyTest extends TestCase {
         server.put("", List.of("storage", "simulation"));
         INNER_RULES.put("server", server);
 
-        List<String> clientLayers = List.of("concurrent", "settings", "session", "service", "render",
+        List<String> clientLayers = List.of("concurrent", "settings", "audio", "format", "session", "service", "render", "runtime",
                 "viewmodel", "view");
         // The composition root wires all layers.
         CLIENT_RULES.put("", clientLayers);
         CLIENT_RULES.put("concurrent", List.of());
+        CLIENT_RULES.put("audio", List.of());
+        CLIENT_RULES.put("format", List.of());
         CLIENT_RULES.put("settings", List.of());
         CLIENT_RULES.put("session", List.of("concurrent"));
         // Root package: documentation only.
         CLIENT_RULES.put("service", List.of());
-        CLIENT_RULES.put("service.audio", List.of());
         CLIENT_RULES.put("service.host", List.of());
         CLIENT_RULES.put("service.construction", List.of("concurrent", "session"));
         CLIENT_RULES.put("service.game", List.of("concurrent", "session"));
-        CLIENT_RULES.put("service.notification", List.of("concurrent", "session", "service.audio"));
-        CLIENT_RULES.put("render", List.of("concurrent", "session", "service", "render"));
-        CLIENT_RULES.put("viewmodel", List.of("concurrent", "settings", "session", "service", "render", "viewmodel"));
+        CLIENT_RULES.put("service.notification", List.of("concurrent", "session", "audio", "format"));
+        // The graphics of a game; "=" allows a package without its subpackages.
+        CLIENT_RULES.put("render", List.of("render.asset", "render.tile", "render.track"));
+        CLIENT_RULES.put("render.asset", List.of());
+        CLIENT_RULES.put("render.tile", List.of("render.asset"));
+        CLIENT_RULES.put("render.track", List.of("render.asset"));
+        CLIENT_RULES.put("render.map", List.of("=render", "render.asset", "render.tile", "render.track",
+                "service.construction"));
+        CLIENT_RULES.put("render.map.detail", List.of("=render", "render.asset", "render.track", "=render.map",
+                "service.construction"));
+        CLIENT_RULES.put("render.map.overview", List.of("=render.map"));
+        CLIENT_RULES.put("render.frame", List.of("=render.map", "render.map.detail"));
+        CLIENT_RULES.put("runtime", List.of("concurrent", "audio", "session", "service", "render"));
+        CLIENT_RULES.put("viewmodel", List.of("runtime", "concurrent", "settings", "audio", "format", "session", "service", "render", "viewmodel"));
         // Views reach the game only through view models; they use service and render types.
-        CLIENT_RULES.put("view", List.of("concurrent", "settings", "service", "render", "viewmodel", "view"));
+        CLIENT_RULES.put("view", List.of("concurrent", "settings", "audio", "service", "render", "viewmodel", "view"));
     }
 
     /** A fully qualified FreeRails class name or wildcard; group 1 is the package name. */
@@ -280,6 +293,29 @@ public class PackageDependencyTest extends TestCase {
         addClientRules(graph);
         List<String> cycle = findCycle(graph);
         assertTrue("The package rules allow the cycle " + cycle, cycle.isEmpty());
+    }
+
+    /**
+     * Tests the architectural decision that a local and a remote server are treated equally: a
+     * client reaches every server only through the protocol in {@code network}, so no code of the
+     * client or the protocol names a type of {@code freerails.server}, in code or in a qualified
+     * name. Only the application, which starts a local server, and the I/O layer, which
+     * implements its storage, may.
+     */
+    public void testOnlyTheApplicationAndStorageNameTheServer() {
+        Pattern serverName = Pattern.compile("\\bfreerails\\.server\\b");
+        List<String> violations = new ArrayList<>();
+        for (SourceFile source : readSources()) {
+            String top = topLevel(relative(source.packageName));
+            if (top.equals("client") || top.equals("network")) {
+                Matcher matcher = serverName.matcher(source.code);
+                if (matcher.find()) {
+                    violations.add(source.className + " names freerails.server; a client uses a server"
+                            + " only through the protocol");
+                }
+            }
+        }
+        assertNoViolations("The local server is not treated like a remote one", violations);
     }
 
     /**

@@ -18,11 +18,11 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.client.service.game.GameQueries.Choice;
-import freerails.client.service.game.GameQueries.StationChoice;
 import freerails.client.viewmodel.TestGame;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.service.game.StationChoice;
+import freerails.client.service.game.CargoChoice;
 import junit.framework.TestCase;
 
 import java.util.List;
@@ -97,7 +97,7 @@ public class TrainOrdersViewModelTest extends TestCase {
     /** Tests the wagons of the selected stop. */
     public void testChangesTheWagons() {
         orders.selectedIndexProperty().set(1);
-        orders.addWagon(new Choice(0, "Mail"));
+        orders.addWagon(new CargoChoice(0, "Mail"));
         TrainOrder order = orders.orders().get(1);
         assertEquals(TrainOrder.LoadingPolicy.SPECIFIED_CONSIST, order.getLoadingPolicy());
         assertEquals(List.of(0), order.getConsist());

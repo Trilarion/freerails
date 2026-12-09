@@ -21,23 +21,20 @@ package freerails.client.viewmodel.game;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
-import freerails.client.service.game.GameQueries.Choice;
-import freerails.client.service.game.GameQueries.ScheduleSnapshot;
-import freerails.client.service.game.GameQueries.StationChoice;
 import freerails.client.viewmodel.UiResults;
-import freerails.model.train.TrainConfiguration;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
+import freerails.client.service.game.ScheduleSnapshot;
+import freerails.client.service.game.StationChoice;
+import freerails.client.service.game.CargoChoice;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
@@ -137,21 +134,34 @@ public final class TrainOrdersViewModel {
     }
 
     /**
-     * Returns the player's stations to choose a stop from.
+     * Lets the player choose the station of a new stop.
      *
-     * @return the stations, on the user interface thread
+     * @param choose receives the player's stations, if there are any
      */
-    public CompletableFuture<List<StationChoice>> stationChoices() {
-        return UiResults.onUi(queries.stations(), ui);
+    public void chooseStation(Consumer<List<StationChoice>> choose) {
+        UiResults.offer(queries.stations(), ui, "Build a station before editing a train schedule.", choose, errors);
     }
 
     /**
-     * Returns the wagon types.
+     * Lets the player choose another station for the selected stop.
      *
-     * @return the cargo types, on the user interface thread
+     * @param choose receives the player's stations, if a stop is selected and there are any
      */
-    public CompletableFuture<List<Choice>> cargoChoices() {
-        return UiResults.onUi(queries.cargoTypes(), ui);
+    public void chooseStationForSelected(Consumer<List<StationChoice>> choose) {
+        if (requireSelection()) {
+            chooseStation(choose);
+        }
+    }
+
+    /**
+     * Lets the player choose a wagon to add to the selected stop.
+     *
+     * @param choose receives the cargo types, if a stop is selected and there are any
+     */
+    public void chooseWagon(Consumer<List<CargoChoice>> choose) {
+        if (requireSelection()) {
+            UiResults.offer(queries.cargoTypes(), ui, "This game has no wagon types.", choose, errors);
+        }
     }
 
     /**
@@ -159,7 +169,7 @@ public final class TrainOrdersViewModel {
      *
      * @return whether a stop is selected
      */
-    public boolean requireSelection() {
+    private boolean requireSelection() {
         if (selectedIndex.get() < 0) {
             errors.accept("Select a train stop first.");
             return false;
@@ -174,19 +184,8 @@ public final class TrainOrdersViewModel {
      * @param urgent whether the train goes there next, once
      */
     public void addStop(StationChoice station, boolean urgent) {
-        change(schedule -> {
-            TrainOrder order = TrainOrder.keepConsist(station.id());
-            if (urgent) {
-                if (!schedule.canAddUrgentOrder()) {
-                    throw new IllegalStateException("An urgent stop already exists or the schedule is full.");
-                }
-                return schedule.addUrgentOrder(order);
-            }
-            if (!schedule.canAddOrder()) {
-                throw new IllegalStateException("The train schedule is full.");
-            }
-            return schedule.addOrder(order);
-        });
+        TrainOrder order = TrainOrder.keepConsist(station.id());
+        change(schedule -> urgent ? schedule.addUrgentOrder(order) : schedule.addOrder(order));
     }
 
     /** Sends the train to the selected stop now. */
@@ -232,14 +231,8 @@ public final class TrainOrdersViewModel {
 
     /** Toggles whether the train waits at the selected stop until it is full. */
     public void toggleWait() {
-        changeSelected((schedule, index) -> {
-            TrainOrder order = schedule.getOrder(index);
-            if (!order.hasSpecifiedConsist() || order.getConsist().isEmpty()) {
-                throw new IllegalStateException("Select a stop with a specified wagon consist first.");
-            }
-            return schedule.setOrder(index, order.withPolicy(TrainOrder.LoadingPolicy.SPECIFIED_CONSIST,
-                    order.getConsist(), !order.isWaitUntilFull()));
-        });
+        changeSelected((schedule, index) -> schedule.setOrder(index,
+                schedule.getOrder(index).withWaitUntilFullToggled()));
     }
 
     /**
@@ -247,31 +240,13 @@ public final class TrainOrdersViewModel {
      *
      * @param cargo the wagon's cargo type
      */
-    public void addWagon(Choice cargo) {
-        changeSelected((schedule, index) -> {
-            TrainOrder order = schedule.getOrder(index);
-            List<Integer> consist = new ArrayList<>(order.hasSpecifiedConsist() ? order.getConsist() : List.of());
-            if (!TrainConfiguration.canAddWagon(consist)) {
-                throw new IllegalStateException("The selected stop already has the maximum number of wagons.");
-            }
-            consist.add(cargo.id());
-            return schedule.setOrder(index, order.withPolicy(TrainOrder.LoadingPolicy.SPECIFIED_CONSIST,
-                    consist, order.isWaitUntilFull()));
-        });
+    public void addWagon(CargoChoice cargo) {
+        changeSelected((schedule, index) -> schedule.setOrder(index, schedule.getOrder(index).withWagon(cargo.id())));
     }
 
     /** Removes the last wagon of the selected stop's consist. */
     public void removeLastWagon() {
-        changeSelected((schedule, index) -> {
-            TrainOrder order = schedule.getOrder(index);
-            if (!order.hasSpecifiedConsist() || order.getConsist().isEmpty()) {
-                throw new IllegalStateException("The selected stop has no specified wagons.");
-            }
-            List<Integer> consist = new ArrayList<>(order.getConsist());
-            consist.removeLast();
-            return schedule.setOrder(index, order.withPolicy(TrainOrder.LoadingPolicy.SPECIFIED_CONSIST,
-                    consist, order.isWaitUntilFull() && !consist.isEmpty()));
-        });
+        changeSelected((schedule, index) -> schedule.setOrder(index, schedule.getOrder(index).withoutLastWagon()));
     }
 
     /**

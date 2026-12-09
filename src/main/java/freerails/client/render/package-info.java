@@ -17,8 +17,9 @@
  */
 
 /**
- * Java2D drawing of the map. Map, tile, and track renderers are organized in
- * subpackages; the graphics they draw come from {@code render.asset}.
+ * Java2D drawing of the map. This package holds the graphics of a game, which create the tile and
+ * track renderers; {@code render.asset} loads images and tile geometry, {@code render.map} draws
+ * the maps, and {@code render.frame} renders whole frames of them.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
  */

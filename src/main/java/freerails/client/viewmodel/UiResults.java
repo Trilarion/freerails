@@ -20,6 +20,7 @@ package freerails.client.viewmodel;
 
 import freerails.client.concurrent.UiExecutor;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -54,6 +55,28 @@ public final class UiResults {
                 failure.accept(message(error));
             }
         }, ui);
+    }
+
+    /**
+     * Offers the player a choice once the things to choose from are known, or says why there is
+     * nothing to choose.
+     *
+     * @param future the things to choose from
+     * @param ui the user interface thread
+     * @param nothing the message if there are none
+     * @param choose lets the player choose
+     * @param errors shows an error to the player
+     * @param <T> the type of the things
+     */
+    public static <T> void offer(CompletableFuture<List<T>> future, UiExecutor ui, String nothing,
+                                 Consumer<? super List<T>> choose, Consumer<String> errors) {
+        handle(future, ui, choices -> {
+            if (choices.isEmpty()) {
+                errors.accept(nothing);
+            } else {
+                choose.accept(choices);
+            }
+        }, errors);
     }
 
     /**

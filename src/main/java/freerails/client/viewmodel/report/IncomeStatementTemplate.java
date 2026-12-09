@@ -20,6 +20,7 @@ package freerails.client.viewmodel.report;
 
 import freerails.model.finance.reporting.IncomeStatement;
 import freerails.util.text.Templates;
+import freerails.client.format.MoneyFormatter;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -67,15 +68,15 @@ public final class IncomeStatementTemplate {
      * @param figures the figures of the period
      */
     private static void putFigures(Map<String, String> values, String suffix, IncomeStatement.Figures figures) {
-        values.put("mail" + suffix, figures.mail().toString());
-        values.put("passengers" + suffix, figures.passengers().toString());
-        values.put("fastFreight" + suffix, figures.fastFreight().toString());
-        values.put("slowFreight" + suffix, figures.slowFreight().toString());
-        values.put("bulkFreight" + suffix, figures.bulkFreight().toString());
-        values.put("interest" + suffix, figures.interest().toString());
-        values.put("trainMaintenance" + suffix, figures.trainMaintenance().toString());
-        values.put("trackMaintenance" + suffix, figures.trackMaintenance().toString());
-        values.put("stationMaintenance" + suffix, figures.stationMaintenance().toString());
-        values.put("profit" + suffix, figures.profit().toString());
+        values.put("mail" + suffix, MoneyFormatter.format(figures.mail()));
+        values.put("passengers" + suffix, MoneyFormatter.format(figures.passengers()));
+        values.put("fastFreight" + suffix, MoneyFormatter.format(figures.fastFreight()));
+        values.put("slowFreight" + suffix, MoneyFormatter.format(figures.slowFreight()));
+        values.put("bulkFreight" + suffix, MoneyFormatter.format(figures.bulkFreight()));
+        values.put("interest" + suffix, MoneyFormatter.format(figures.interest()));
+        values.put("trainMaintenance" + suffix, MoneyFormatter.format(figures.trainMaintenance()));
+        values.put("trackMaintenance" + suffix, MoneyFormatter.format(figures.trackMaintenance()));
+        values.put("stationMaintenance" + suffix, MoneyFormatter.format(figures.stationMaintenance()));
+        values.put("profit" + suffix, MoneyFormatter.format(figures.profit()));
     }
 }

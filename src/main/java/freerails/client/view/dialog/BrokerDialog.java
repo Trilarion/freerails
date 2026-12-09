@@ -57,8 +57,8 @@ public final class BrokerDialog {
         targetPlayer.setButtonCell(playerCell());
         targetPlayer.valueProperty().bindBidirectional(viewModel.targetProperty());
 
-        Button buy = new Button("Buy 10,000 shares");
-        Button sell = new Button("Sell 10,000 shares");
+        Button buy = new Button(viewModel.buyText());
+        Button sell = new Button(viewModel.sellText());
         Button issueBond = new Button("Issue bond");
         Button repayBond = new Button("Repay bond");
         buy.disableProperty().bind(viewModel.canBuyProperty().not());

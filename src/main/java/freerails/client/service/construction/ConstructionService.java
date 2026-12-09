@@ -49,7 +49,8 @@ public final class ConstructionService {
     private final BuildSettings settings;
     private final TrackPlanner planner;
     private final TrackBuilder trackBuilder;
-    private final StationPlacement stationPlacement;
+    private final StationBuilder stationBuilder;
+    private final Consumer<TrackChange> trackChanges;
 
     /**
      * Creates the services.
@@ -59,16 +60,19 @@ public final class ConstructionService {
      * @param settings the build settings
      * @param planner the track planner
      * @param trackBuilder the track builder, or {@code null} if the game has no track types
-     * @param stationPlacement the station placement, or {@code null} if the game has no track types
+     * @param stationBuilder the station builder, or {@code null} if the game has no track types
+     * @param trackChanges hears of track built or removed
      */
     ConstructionService(GameExecutor executor, UnmodifiableWorld world, BuildSettings settings, TrackPlanner planner,
-                        TrackBuilder trackBuilder, StationPlacement stationPlacement) {
+                        TrackBuilder trackBuilder, StationBuilder stationBuilder,
+                        Consumer<TrackChange> trackChanges) {
         this.executor = Objects.requireNonNull(executor, "executor");
         this.world = Objects.requireNonNull(world, "world");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.planner = Objects.requireNonNull(planner, "planner");
         this.trackBuilder = trackBuilder;
-        this.stationPlacement = stationPlacement;
+        this.stationBuilder = stationBuilder;
+        this.trackChanges = Objects.requireNonNull(trackChanges, "trackChanges");
     }
 
     /**
@@ -77,8 +81,8 @@ public final class ConstructionService {
      *
      * @param session the session, whose world and player are known
      * @param executor runs the work on the game
-     * @param cursorMessages receives the message to show at the cursor, or {@code null} for none
-     * @param trackChanges hears of track the planner built or removed
+     * @param cursorMessages receives the message to show at the cursor, or {@code null} to clear it
+     * @param trackChanges hears of track built or removed
      * @return the services
      */
     public static ConstructionService create(GameSession session, GameExecutor executor,
@@ -87,10 +91,10 @@ public final class ConstructionService {
         BuildSettings settings = BuildSettings.forWorld(world);
         TrackPlanner planner = new TrackPlanner(world, session, settings, cursorMessages, trackChanges);
         if (world.getTrackTypes().isEmpty()) {
-            return new ConstructionService(executor, world, settings, planner, null, null);
+            return new ConstructionService(executor, world, settings, planner, null, null, trackChanges);
         }
         return new ConstructionService(executor, world, settings, planner, new TrackBuilder(session, settings),
-                new StationPlacement(new StationBuilder(session), session, settings, cursorMessages));
+                new StationBuilder(session, settings, cursorMessages), trackChanges);
     }
 
     /**
@@ -161,13 +165,13 @@ public final class ConstructionService {
      */
     public CompletableFuture<Optional<IntPoint2D>> finishDrag(IntPoint2D from, IntPoint2D to) {
         return executor.supply(() -> {
-            if (stationPlacement != null && settings.mode() == BuildMode.BUILD_STATION
-                    && stationPlacement.isStationTypeSelected()) {
-                stationPlacement.buildStationAt(to);
+            if (stationBuilder != null && settings.mode() == BuildMode.BUILD_STATION
+                    && stationBuilder.isStationTypeSelected()) {
+                stationBuilder.buildStation(to);
                 return Optional.empty();
             }
-            if (trackBuilder != null && planner.isBuilding() && planner.isBuildTrackSuccessful()) {
-                return Optional.of(planner.updateWorld(from, trackBuilder));
+            if (trackBuilder != null && planner.isPlanShown() && planner.isBuildTrackSuccessful()) {
+                return Optional.of(planner.buildPlanned(from, trackBuilder));
             }
             planner.hide();
             return Optional.empty();
@@ -187,7 +191,11 @@ public final class ConstructionService {
             if (trackBuilder == null || settings.mode() != BuildMode.BUILD_TRACK) {
                 return Optional.empty();
             }
-            return Optional.of(trackBuilder.buildTrack(from, direction));
+            MoveStatus status = trackBuilder.buildTrack(from, direction);
+            if (status.isSuccess()) {
+                trackChanges.accept(TrackChange.BUILT);
+            }
+            return Optional.of(status);
         });
     }
 
@@ -202,8 +210,8 @@ public final class ConstructionService {
     public CompletableFuture<Void> selectMode(BuildMode mode, Integer stationTypeId) {
         Objects.requireNonNull(mode, "mode");
         return executor.run(() -> {
-            if (mode == BuildMode.BUILD_STATION && stationTypeId != null && stationPlacement != null) {
-                stationPlacement.chooseStationType(stationTypeId);
+            if (mode == BuildMode.BUILD_STATION && stationTypeId != null && stationBuilder != null) {
+                stationBuilder.chooseStationType(stationTypeId);
             } else {
                 settings.setStationType(OptionalInt.empty());
             }
@@ -219,8 +227,8 @@ public final class ConstructionService {
      */
     public CompletableFuture<Void> chooseStationType(int stationTypeId) {
         return executor.run(() -> {
-            if (stationPlacement != null) {
-                stationPlacement.chooseStationType(stationTypeId);
+            if (stationBuilder != null) {
+                stationBuilder.chooseStationType(stationTypeId);
             }
         });
     }

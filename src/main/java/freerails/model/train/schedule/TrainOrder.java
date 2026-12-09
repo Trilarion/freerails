@@ -18,6 +18,7 @@
 
 package freerails.model.train.schedule;
 
+import java.util.ArrayList;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
@@ -113,6 +114,51 @@ public final class TrainOrder implements Serializable {
     /** Returns this stop with a new policy and the same station and one-shot status. */
     public TrainOrder withPolicy(LoadingPolicy newPolicy, List<Integer> newConsist, boolean newWaitUntilFull) {
         return new TrainOrder(stationId, newPolicy, newConsist, newWaitUntilFull, oneShot);
+    }
+
+    /**
+     * Returns this stop with the train waiting until it is full switched on or off.
+     *
+     * @return the changed stop
+     * @throws IllegalStateException if the stop specifies no wagons
+     */
+    public TrainOrder withWaitUntilFullToggled() {
+        if (!hasSpecifiedConsist() || consist.isEmpty()) {
+            throw new IllegalStateException("Select a stop with a specified wagon consist first.");
+        }
+        return withPolicy(LoadingPolicy.SPECIFIED_CONSIST, consist, !waitUntilFull);
+    }
+
+    /**
+     * Returns this stop with one more wagon in its specified consist. A stop with another
+     * policy gets a specified consist of just this wagon.
+     *
+     * @param cargoTypeId the wagon's cargo type
+     * @return the changed stop
+     * @throws IllegalStateException if the consist has the maximum number of wagons
+     */
+    public TrainOrder withWagon(int cargoTypeId) {
+        List<Integer> wagons = new ArrayList<>(hasSpecifiedConsist() ? consist : List.of());
+        if (wagons.size() >= MAXIMUM_NUMBER_OF_WAGONS) {
+            throw new IllegalStateException("The selected stop already has the maximum number of wagons.");
+        }
+        wagons.add(cargoTypeId);
+        return withPolicy(LoadingPolicy.SPECIFIED_CONSIST, wagons, waitUntilFull);
+    }
+
+    /**
+     * Returns this stop without the last wagon of its specified consist. A stop left without
+     * wagons does not wait until full.
+     *
+     * @return the changed stop
+     * @throws IllegalStateException if the stop specifies no wagons
+     */
+    public TrainOrder withoutLastWagon() {
+        if (!hasSpecifiedConsist() || consist.isEmpty()) {
+            throw new IllegalStateException("The selected stop has no specified wagons.");
+        }
+        List<Integer> wagons = consist.subList(0, consist.size() - 1);
+        return withPolicy(LoadingPolicy.SPECIFIED_CONSIST, wagons, waitUntilFull && !wagons.isEmpty());
     }
 
     /**

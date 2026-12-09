@@ -18,9 +18,9 @@
 
 package freerails.client.view.dialog;
 
-import freerails.client.service.game.GameQueries.Choice;
-import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.game.BuildTrainViewModel;
+import freerails.client.service.game.CargoChoice;
+import freerails.client.viewmodel.game.ChoiceLabels;
 import javafx.collections.FXCollections;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -32,8 +32,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-
-import java.util.function.Consumer;
 
 /**
  * The dialogs that build a train: the engine shop, the engine, and then the wagons. They open
@@ -49,30 +47,17 @@ public final class BuildTrainDialog {
      *
      * @param owner the game window
      * @param viewModel the train to build
-     * @param errors shows an error to the player
      */
-    public static void show(Stage owner, BuildTrainViewModel viewModel, Consumer<String> errors) {
-        viewModel.options().thenAccept(options -> {
-            if (options.shops().isEmpty()) {
-                errors.accept("Build an engine shop at a station before building trains.");
-                return;
-            }
-            if (options.engines().isEmpty() || options.cargos().isEmpty()) {
-                errors.accept("This game has no available engine or wagon types.");
-                return;
-            }
-            Choices.choose(owner, "Build Train", "Choose an engine shop", null, options.shops(), Choice::label)
-                    .ifPresent(shop -> Choices.choose(owner, "Build Train", "Choose an engine", null,
-                            options.engines(), Choice::label)
-                            .ifPresent(engine -> {
-                                if (chooseWagons(owner, viewModel, options.cargos())) {
-                                    viewModel.order(shop, engine);
-                                }
-                            }));
-        }).exceptionally(error -> {
-            errors.accept(UiResults.message(error));
-            return null;
-        });
+    public static void show(Stage owner, BuildTrainViewModel viewModel) {
+        viewModel.chooseTrain(options -> Choices
+                .choose(owner, "Build Train", "Choose an engine shop", null, options.shops(), ChoiceLabels::of)
+                .ifPresent(shop -> Choices
+                        .choose(owner, "Build Train", "Choose an engine", null, options.engines(), ChoiceLabels::of)
+                        .ifPresent(engine -> {
+                            if (chooseWagons(owner, viewModel, options.cargos())) {
+                                viewModel.order(shop, engine);
+                            }
+                        })));
     }
 
     /**
@@ -83,7 +68,7 @@ public final class BuildTrainDialog {
      * @param cargos the wagon types
      * @return whether the player queued the train
      */
-    private static boolean chooseWagons(Stage owner, BuildTrainViewModel viewModel, java.util.List<Choice> cargos) {
+    private static boolean chooseWagons(Stage owner, BuildTrainViewModel viewModel, java.util.List<CargoChoice> cargos) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
         dialog.setTitle("Build Train");
@@ -91,10 +76,10 @@ public final class BuildTrainDialog {
         ButtonType build = new ButtonType("Queue Train", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(build, ButtonType.CANCEL);
 
-        ComboBox<Choice> cargoSelector = new ComboBox<>(FXCollections.observableArrayList(cargos));
+        ComboBox<CargoChoice> cargoSelector = new ComboBox<>(FXCollections.observableArrayList(cargos));
         cargoSelector.setCellFactory(list -> choiceCell());
         cargoSelector.setButtonCell(choiceCell());
-        ListView<Choice> consist = new ListView<>(viewModel.consist());
+        ListView<CargoChoice> consist = new ListView<>(viewModel.consist());
         consist.setCellFactory(list -> choiceCell());
         consist.setPrefHeight(150);
         Button add = new Button("Add wagon");
@@ -108,16 +93,16 @@ public final class BuildTrainDialog {
     }
 
     /**
-     * Creates a cell that shows the label of a choice.
+     * Creates a cell that shows a wagon type.
      *
      * @return the cell
      */
-    static ListCell<Choice> choiceCell() {
+    static ListCell<CargoChoice> choiceCell() {
         return new ListCell<>() {
             @Override
-            protected void updateItem(Choice choice, boolean empty) {
+            protected void updateItem(CargoChoice choice, boolean empty) {
                 super.updateItem(choice, empty);
-                setText(empty || choice == null ? null : choice.label());
+                setText(empty || choice == null ? null : ChoiceLabels.of(choice));
             }
         };
     }

@@ -28,8 +28,8 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.player.Player;
 import freerails.model.map.TileTransition;
 import freerails.model.construction.BuildTrackStrategy;
-import freerails.model.construction.PlacementRules;
 import freerails.move.MoveStatus;
+import freerails.move.generator.TrackUpgrades;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -113,16 +113,8 @@ public class TrackBuilder {
 
         switch (getBuildMode()) {
             case UPGRADE_TRACK: {
-                // Upgrade the tiles if necessary; stations and other players' track are never upgraded.
-                if (PlacementRules.shouldUpgradeTrack(world, player, from, trackTypes.fromTrackTypeId())) {
-                    MoveStatus status = upgradeTrack(from, trackTypes.fromTrackTypeId());
-                    if (!status.isSuccess()) {
-                        return status;
-                    }
-                }
-                IntPoint2D point = IntPoint2D.add(from, trackVector.getD());
-                if (PlacementRules.shouldUpgradeTrack(world, player, point, trackTypes.toTrackTypeId())) {
-                    MoveStatus status = upgradeTrack(point, trackTypes.toTrackTypeId());
+                for (TrackUpgrades.Upgrade upgrade : TrackUpgrades.ofSection(world, player, from, trackVector, trackTypes)) {
+                    MoveStatus status = send(new UpgradeTrackMoveGenerator(upgrade.location(), upgrade.trackTypeId(), player));
                     if (!status.isSuccess()) {
                         return status;
                     }
@@ -136,16 +128,6 @@ public class TrackBuilder {
             default:
                 throw new IllegalArgumentException(String.valueOf(getBuildMode()));
         }
-    }
-
-    /**
-     * Creates and submits the move that upgrades track at the specified point.
-     * @param point the point
-     * @param trackRuleID the track rule id
-     * @return the status of the submitted upgrade move
-     */
-    private MoveStatus upgradeTrack(IntPoint2D point, int trackRuleID) {
-        return send(new UpgradeTrackMoveGenerator(point, trackRuleID, executor.getPlayer()));
     }
 
     /**

@@ -25,7 +25,6 @@ import org.junit.rules.TemporaryFolder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -66,7 +65,7 @@ public class SettingsStoreTest {
         SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234));
 
         String json = Files.readString(file, StandardCharsets.UTF_8);
-        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "SOUNDTRACK_MUTE", "IP", "PORT"}) {
+        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT"}) {
             assertTrue(key, json.contains('"' + key + '"'));
         }
     }
@@ -86,7 +85,7 @@ public class SettingsStoreTest {
 
         assertEquals("Old", settings.playerName());
         assertTrue(settings.fullScreen());
-        assertFalse(settings.soundtrackMute());
+        assertFalse(settings.playSounds());
         assertEquals(ClientSettings.defaults().serverHost(), settings.serverHost());
         assertEquals(4000, settings.serverPort());
     }

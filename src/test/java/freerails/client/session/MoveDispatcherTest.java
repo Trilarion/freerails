@@ -25,7 +25,6 @@ import freerails.model.world.World;
 import freerails.move.map.MapUpdateMove;
 import junit.framework.TestCase;
 import org.jetbrains.annotations.NotNull;
-
 import freerails.util.geometry.IntRectangle;
 import freerails.move.game.ChangeGameSpeedMove;
 import freerails.move.CompositeMove;
@@ -53,26 +52,6 @@ public class MoveDispatcherTest extends TestCase {
         fork.mapReplaced(new freerails.util.geometry.IntPoint2D(20, 10));
 
         assertEquals(List.of(new IntRectangle(0, 0, 20, 10)), changed);
-    }
-
-    /**
-     * Tests that complete receivers get the container and split receivers get its components.
-     */
-    public void testSplitsContainers() {
-        Move slow = new ChangeGameSpeedMove(PLAYER, Speed.SLOW);
-        Move fast = new ChangeGameSpeedMove(PLAYER, Speed.FAST);
-        Move pause = new ChangeGameSpeedMove(PLAYER, Speed.PAUSE);
-        Move move = CompositeMove.of(slow, CompositeMove.of(fast, pause));
-
-        MoveDispatcher fork = new MoveDispatcher();
-        List<Move> complete = new ArrayList<>();
-        List<Move> split = new ArrayList<>();
-        fork.addCompleteMoveReceiver(complete::add);
-        fork.addSplitMoveReceiver(split::add);
-        fork.process(move);
-
-        assertEquals(List.of(move), complete);
-        assertEquals(List.of(slow, fast, pause), split);
     }
 
     /**

@@ -36,6 +36,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.move.MoveStatus;
+import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -103,7 +104,7 @@ public class TrackPlannerTest extends TestCase {
         // See if any track has actually been built.
         TerrainTile tile = world.getTile(new IntPoint2D(10, 10));
         assertFalse(tile.hasTrack());
-        trackPlanner.updateWorld(cursor, trackBuilder);
+        trackPlanner.buildPlanned(cursor, trackBuilder);
         tile = world.getTile(new IntPoint2D(10, 10));
         assertTrue(tile.hasTrack());
         tile = world.getTile(new IntPoint2D(20, 10));
@@ -130,7 +131,7 @@ public class TrackPlannerTest extends TestCase {
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
-        trackPlanner.updateWorld(cursor, trackBuilder);
+        trackPlanner.buildPlanned(cursor, trackBuilder);
 
         TerrainTile tile = world.getTile(new IntPoint2D(10, 10));
         assertEquals(singleTrackRuleID, tile.trackPiece().trackType().getId());
@@ -143,6 +144,25 @@ public class TrackPlannerTest extends TestCase {
 
         tile = world.getTile(new IntPoint2D(20, 10));
         assertEquals(doubleTrackRuleID, tile.trackPiece().trackType().getId());
+    }
+
+    /** Tests that the preview of an upgrade shows every tile that building upgrades. */
+    public void testUpgradePreviewMatchesWhatIsBuilt() {
+        testBuildTrack();
+        settings.setTrackStrategy(
+                BuildTrackStrategy.getSingleRuleInstance(doubleTrackRuleID, gameSession.getWorld()));
+        settings.setMode(BuildMode.UPGRADE_TRACK);
+        cursor = new IntPoint2D(15, 10);
+
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
+        completeSearch();
+
+        Map<IntPoint2D, TrackPiece> proposed = trackPlanner.proposedTrack();
+        for (int x = 15; x <= 20; x++) {
+            TrackPiece piece = proposed.get(new IntPoint2D(x, 10));
+            assertNotNull("No preview at x=" + x, piece);
+            assertEquals(doubleTrackRuleID, piece.trackType().getId());
+        }
     }
 
     /**
@@ -163,7 +183,7 @@ public class TrackPlannerTest extends TestCase {
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
-        trackPlanner.updateWorld(cursor, trackBuilder);
+        trackPlanner.buildPlanned(cursor, trackBuilder);
         assertEquals(TrackChange.REMOVED, trackChanges.getLast());
     }
 
@@ -232,8 +252,9 @@ public class TrackPlannerTest extends TestCase {
      */
     public void testRemovalPreviewAcrossAStation() {
         testBuildTrack();
-        StationBuilder stationBuilder = new StationBuilder(new SimpleMoveExecutor(world, world.getPlayer(0)));
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("station"));
+        StationBuilder stationBuilder = new StationBuilder(new SimpleMoveExecutor(world, world.getPlayer(0)),
+                BuildSettings.forWorld(world), message -> { });
+        stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "station"));
         IntPoint2D stationLocation = new IntPoint2D(15, 10);
         MoveStatus status = stationBuilder.buildStation(stationLocation);
         assertTrue(status.getMessage(), status.isSuccess());

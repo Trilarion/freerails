@@ -41,7 +41,7 @@ public final class SettingsStore {
     private static final Map<String, String> KEYS = Map.of(
             "playerName", "NAME",
             "fullScreen", "MAINWINDOW_FULLSCREEN",
-            "soundtrackMute", "SOUNDTRACK_MUTE",
+            "playSounds", "PLAY_SOUNDS",
             "serverHost", "IP",
             "serverPort", "PORT");
 

@@ -18,9 +18,10 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.client.service.game.GameQueries.TileInfo;
 import freerails.model.operations.StationCargoSummary;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.service.game.TileInfo;
+import freerails.client.format.MoneyFormatter;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 
@@ -76,9 +77,9 @@ public final class TileInfoViewModel {
         IntPoint2D position = tile.position();
         StringBuilder terrain = new StringBuilder()
                 .append(tile.terrainName()).append(" at ").append(position).append('\n')
-                .append("Track construction: $").append(tile.trackCostPerMile()).append(" per mile.\n");
+                .append("Track construction: ").append(MoneyFormatter.format(tile.trackCostPerMile())).append(" per mile.\n");
         if (tile.industryCost() != null) {
-            terrain.append("Industry construction: $").append(tile.industryCost()).append('\n');
+            terrain.append("Industry construction: ").append(MoneyFormatter.format(tile.industryCost())).append('\n');
         }
         tile.supplies().forEach(supply -> terrain.append("Supplies ").append(supply.cargo())
                 .append(": ").append(supply.carLoadsPerYear()).append(" cars/year\n"));

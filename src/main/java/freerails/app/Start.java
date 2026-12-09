@@ -19,9 +19,7 @@
 package freerails.app;
 
 import freerails.client.ClientApplication;
-import freerails.client.settings.SettingsStore;
 import freerails.client.viewmodel.launcher.LaunchMode;
-import freerails.client.service.host.HostServices;
 import freerails.io.savegame.FileSavedGameStore;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.server.GameServer;
@@ -29,19 +27,17 @@ import freerails.server.ServerHost;
 import freerails.server.simulation.StandardSimulation;
 import freerails.server.storage.SavedGameStore;
 import freerails.server.storage.ScenarioSource;
+import freerails.client.service.host.LocalServer;
 import org.tinylog.Logger;
 
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.util.List;
+import java.nio.file.Path;
 import java.util.Objects;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 
 /**
  * Composes the desktop client and optional local game server. This is the application's
@@ -72,16 +68,15 @@ public final class Start {
         ScenarioSource scenarios = new ClasspathScenarioSource();
         SavedGameStore saveGames = new FileSavedGameStore(
                 UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
-        HostServices services = null;
+        EmbeddedLocalServer localServer = null;
         if (role != Role.CLIENT) {
-            int port = SettingsStore.load(UserDataFolder.SETTINGS_FILE).serverPort();
-            try {
-                services = new LocalServerServices(role, scenarios, saveGames, port);
-            } catch (IOException e) {
-                throw new IllegalStateException("Could not start the local server.", e);
-            }
+            localServer = new EmbeddedLocalServer(scenarios, saveGames, UserDataFolder.FOLDER);
         }
+        EmbeddedLocalServer embedded = localServer;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (embedded != null) {
+                embedded.stop();
+            }
             if (role != Role.CLIENT) {
                 Logger.tag("Start").info("Server stopped.");
             }
@@ -95,7 +90,7 @@ public final class Start {
             case CLIENT -> LaunchMode.JOIN_GAME;
             case SERVER -> LaunchMode.SERVER_ONLY;
         };
-        ClientApplication.launch(services, forcedMode, role == Role.SERVER,
+        ClientApplication.launch(localServer, forcedMode, role == Role.SERVER,
                 UserDataFolder.SETTINGS_FILE);
     }
 
@@ -131,142 +126,128 @@ public final class Start {
     }
 
     /**
-     * Selects the interface address used by the local server for the application role.
+     * Selects the interface address a server listens on. The rule is the same for every role: only
+     * this computer, unless the user opens the server to the network.
      *
-     * @param role application role
+     * @param openToNetwork whether other computers may connect
      * @param port requested listening port
-     * @return loopback for local-host games, or a wildcard address for server-only games
+     * @return a wildcard address if the server is open to the network, otherwise loopback
      */
-    static InetSocketAddress serverSocketAddress(Role role, int port) {
-        return role == Role.SERVER
+    static InetSocketAddress serverSocketAddress(boolean openToNetwork, int port) {
+        return openToNetwork
                 ? new InetSocketAddress(port)
                 : new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
     }
 
     /**
-     * Provides the local server operations used by the launcher. The operations run on virtual
-     * threads, so the caller never waits for the server.
+     * Runs a server inside the application. Like any server, it is configured with its host token,
+     * the address to listen on, and its scenario and saved-game sources; the application only starts
+     * it, on a virtual thread so the caller never waits for it. Everything else goes through
+     * clients. The host token is new at every start; it also goes to a file for other processes of
+     * the user (see {@link HostTokenFile}).
      */
-    private static final class LocalServerServices implements HostServices {
+    private static final class EmbeddedLocalServer implements LocalServer {
 
-        private final Role role;
-        private final GameServer server;
         private final ScenarioSource scenarios;
         private final SavedGameStore saveGames;
-        private final ServerHost host;
+        private final Path tokenFolder;
         private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-        private final CopyOnWriteArrayList<Consumer<List<String>>> playerListeners = new CopyOnWriteArrayList<>();
+        private ServerHost host;
+        private int tokenPort = -1;
 
         /**
-         * Creates the local server, starts its updates, and lets clients connect to it.
+         * Creates the local server, which does nothing until it is started.
          *
-         * @param role the application role
          * @param scenarios the scenario source used by the server
          * @param saveGames the saved-game store used by the server
-         * @param port the port to listen on, or zero to choose an available port
-         * @throws IOException if the local server cannot bind its listening socket
+         * @param tokenFolder the folder the host token file goes to
          */
-        private LocalServerServices(Role role, ScenarioSource scenarios, SavedGameStore saveGames, int port)
-                throws IOException {
-            this.role = Objects.requireNonNull(role, "role");
+        private EmbeddedLocalServer(ScenarioSource scenarios, SavedGameStore saveGames, Path tokenFolder) {
             this.scenarios = Objects.requireNonNull(scenarios, "scenarios");
             this.saveGames = Objects.requireNonNull(saveGames, "saveGames");
-            server = new GameServer(scenarios, saveGames, new StandardSimulation());
-            server.addConnectedPlayersListener(names -> notifyPlayerListeners());
-            host = new ServerHost(server);
-            host.startUpdates();
-            host.listen(serverSocketAddress(role, port));
+            this.tokenFolder = Objects.requireNonNull(tokenFolder, "tokenFolder");
         }
 
         /**
-         * Sets the host and starts or reuses the local server socket on the requested port.
+         * Starts a server with a new host token and lets it listen on the requested port, replacing
+         * a server started before.
          *
          * @param port the requested listening port, or zero to choose an available port
-         * @param hostName the name of the host, or {@code null} for none
-         * @return the port actually bound
+         * @param openToNetwork whether other computers may connect
+         * @return the port actually bound and the host token
          */
         @Override
-        public CompletableFuture<Integer> startHosting(int port, String hostName) {
-            return call(() -> {
-                server.setHostName(hostName);
-                return host.listen(serverSocketAddress(role, port));
-            });
-        }
-
-        /**
-         * Returns the scenarios and saved games of the local server.
-         *
-         * @return the lists
-         */
-        @Override
-        public CompletableFuture<GameLists> gameLists() {
-            return call(() -> new GameLists(scenarios.names(), saveGames.names()));
-        }
-
-        /**
-         * Loads a saved game; logged-on players take the seats of their names.
-         *
-         * @param saveGameName the saved game to load
-         * @return completes when the game is loaded
-         */
-        @Override
-        public CompletableFuture<Void> loadGame(String saveGameName) {
-            return call(() -> {
-                server.loadGame(saveGameName);
-                return null;
-            });
-        }
-
-        /**
-         * Starts a scenario on the local server, with a player for each logged-on user.
-         *
-         * @param scenarioName the scenario to start
-         * @return completes when the game is started
-         */
-        @Override
-        public CompletableFuture<Void> startServerGame(String scenarioName) {
-            return call(() -> {
-                server.newGame(scenarioName);
-                return null;
-            });
-        }
-
-        /**
-         * Registers a listener and immediately supplies the current player names.
-         *
-         * @param listener receives connected-player updates
-         */
-        @Override
-        public void addConnectedPlayersListener(Consumer<List<String>> listener) {
-            playerListeners.add(Objects.requireNonNull(listener, "listener"));
-            listener.accept(List.copyOf(server.getConnectedPlayerNames()));
-        }
-
-        /** Sends the current player names to registered listeners on the calling thread. */
-        private void notifyPlayerListeners() {
-            List<String> playerNames = List.copyOf(server.getConnectedPlayerNames());
-            for (Consumer<List<String>> listener : playerListeners) {
-                listener.accept(playerNames);
-            }
-        }
-
-        /**
-         * Runs a task on a virtual thread.
-         *
-         * @param task the task
-         * @param <T> the result type
-         * @return the result, completed exceptionally with the exception the task throws
-         */
-        private <T> CompletableFuture<T> call(Callable<T> task) {
-            CompletableFuture<T> result = new CompletableFuture<>();
+        public CompletableFuture<Started> start(int port, boolean openToNetwork) {
+            CompletableFuture<Started> result = new CompletableFuture<>();
             executor.execute(() -> {
                 try {
-                    result.complete(task.call());
-                } catch (Exception | Error exception) {
+                    result.complete(startServer(port, openToNetwork));
+                } catch (IOException | RuntimeException | Error exception) {
                     result.completeExceptionally(exception);
                 }
             });
             return result;
+        }
+
+        /**
+         * Stops the server from listening and removes its host token file.
+         */
+        private synchronized void stop() {
+            if (host != null) {
+                host.close();
+                host = null;
+            }
+            removeTokenFile();
+        }
+
+        /**
+         * Creates the server with a new host token, starts its updates, and lets clients connect.
+         *
+         * @param port the port to listen on
+         * @param openToNetwork whether other computers may connect
+         * @return the port actually bound and the host token
+         * @throws IOException if the server cannot bind its listening socket
+         */
+        private synchronized Started startServer(int port, boolean openToNetwork) throws IOException {
+            stop();
+            String token = HostTokenFile.generate();
+            ServerHost newHost = new ServerHost(new GameServer(scenarios, saveGames, new StandardSimulation(),
+                    token));
+            newHost.startUpdates();
+            try {
+                int bound = newHost.listen(serverSocketAddress(openToNetwork, port));
+                host = newHost;
+                publishToken(bound, token);
+                return new Started(bound, token);
+            } catch (IOException | RuntimeException e) {
+                newHost.close();
+                host = null;
+                throw e;
+            }
+        }
+
+        /**
+         * Writes the token file for other processes. A file that cannot be written is not fatal,
+         * because the application's own client gets the token directly.
+         *
+         * @param port the port the server listens on
+         * @param token the token
+         */
+        private void publishToken(int port, String token) {
+            try {
+                HostTokenFile.write(tokenFolder, port, token);
+                tokenPort = port;
+            } catch (IOException e) {
+                Logger.tag("Start").warn(e, "Could not write the host token file.");
+            }
+        }
+
+        /** Removes the token file of the server that ran last. */
+        private void removeTokenFile() {
+            if (tokenPort >= 0) {
+                HostTokenFile.delete(tokenFolder, tokenPort);
+                tokenPort = -1;
+            }
         }
     }
 }

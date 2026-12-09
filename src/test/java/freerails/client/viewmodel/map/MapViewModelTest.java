@@ -20,12 +20,9 @@ package freerails.client.viewmodel.map;
 
 import freerails.client.concurrent.GameExecutor;
 import freerails.client.concurrent.UiExecutor;
-import freerails.client.render.map.MapFrameRequest;
-import freerails.client.render.map.RenderedFrame;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.construction.TrackChange;
-import freerails.client.service.game.GameQueries.MapLabels;
 import freerails.client.session.TestGameSessions;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.map.TileTransition;
@@ -33,6 +30,9 @@ import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.render.frame.MapFrameRequest;
+import freerails.client.render.frame.RenderedFrame;
+import freerails.client.service.game.MapLabels;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -88,7 +88,7 @@ public class MapViewModelTest extends TestCase {
                     return frame;
                 },
                 () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
-                new DisplayOptions(), UI, errors::add);
+                new GameOptions(), UI, errors::add);
         map.cursorProperty().set(START);
     }
 
@@ -213,9 +213,9 @@ public class MapViewModelTest extends TestCase {
 
     /** Tests that frames are rendered one at a time and only the last waiting request is kept. */
     public void testFrameRequestsAreCoalesced() {
-        map.requestFrame(new MapViewModel.MapViewport(100, 100, 0, 0));
-        map.requestFrame(new MapViewModel.MapViewport(200, 100, 0, 0));
-        map.requestFrame(new MapViewModel.MapViewport(300, 100, 0, 0));
+        map.requestFrame(new MapViewport(100, 100, 0, 0));
+        map.requestFrame(new MapViewport(200, 100, 0, 0));
+        map.requestFrame(new MapViewport(300, 100, 0, 0));
         assertEquals(1, requests.size());
 
         RenderedFrame frame = new RenderedFrame(0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1);
@@ -223,17 +223,17 @@ public class MapViewModelTest extends TestCase {
 
         assertSame(frame, map.currentFrameProperty().get());
         assertEquals(2, requests.size());
-        assertEquals(300.0, requests.get(1).viewportWidth());
+        assertEquals(300, requests.get(1).visibleArea().width());
         assertEquals(START, requests.get(1).cursor());
     }
 
     /** Tests that a failed frame is reported and stops rendering. */
     public void testFailedFrameStopsRendering() {
-        map.requestFrame(new MapViewModel.MapViewport(100, 100, 0, 0));
+        map.requestFrame(new MapViewport(100, 100, 0, 0));
         frames.getFirst().completeExceptionally(new IllegalStateException("broken"));
 
         assertEquals(List.of("Map rendering stopped: broken"), errors);
-        map.requestFrame(new MapViewModel.MapViewport(100, 100, 0, 0));
+        map.requestFrame(new MapViewport(100, 100, 0, 0));
         assertEquals(1, requests.size());
     }
 

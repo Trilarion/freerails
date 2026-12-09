@@ -51,14 +51,14 @@ public class StartTest {
         assertEquals(Start.Role.SERVER, Start.parseRole(new String[]{"--server"}));
     }
 
-    /** Keeps ordinary hosted games local and exposes the standalone server to remote clients. */
+    /** Keeps a server local unless it is opened to the network, whatever the role. */
     @Test
-    public void selectsServerBindAddressForRole() {
-        InetSocketAddress localGame = Start.serverSocketAddress(Start.Role.BOTH, 0);
-        InetSocketAddress standaloneServer = Start.serverSocketAddress(Start.Role.SERVER, 0);
+    public void selectsServerBindAddressFromTheOpenSetting() {
+        InetSocketAddress closed = Start.serverSocketAddress(false, 0);
+        InetSocketAddress open = Start.serverSocketAddress(true, 0);
 
-        assertTrue(localGame.getAddress().isLoopbackAddress());
-        assertTrue(standaloneServer.getAddress().isAnyLocalAddress());
+        assertTrue(closed.getAddress().isLoopbackAddress());
+        assertTrue(open.getAddress().isAnyLocalAddress());
     }
 
     /** Checks that an unsupported argument is rejected. */

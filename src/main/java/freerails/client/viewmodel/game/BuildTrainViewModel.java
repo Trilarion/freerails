@@ -21,16 +21,17 @@ package freerails.client.viewmodel.game;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
-import freerails.client.service.game.GameQueries.BuildTrainOptions;
-import freerails.client.service.game.GameQueries.Choice;
 import freerails.client.viewmodel.UiResults;
 import freerails.model.train.TrainConfiguration;
 import freerails.model.train.motion.TrainConstants;
+import freerails.client.service.game.BuildTrainOptions;
+import freerails.client.service.game.CargoChoice;
+import freerails.client.service.game.EngineChoice;
+import freerails.client.service.game.ShopChoice;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 import java.util.Objects;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
@@ -43,7 +44,7 @@ public final class BuildTrainViewModel {
     private final GameQueries queries;
     private final UiExecutor ui;
     private final Consumer<String> errors;
-    private final ObservableList<Choice> consist = FXCollections.observableArrayList();
+    private final ObservableList<CargoChoice> consist = FXCollections.observableArrayList();
 
     /**
      * Creates the view model.
@@ -61,13 +62,22 @@ public final class BuildTrainViewModel {
     }
 
     /**
-     * Returns the engine shops, engines, and wagon types; it also empties the consist.
+     * Starts a new order: empties the consist and lets the player choose, or says what is
+     * missing to build a train.
      *
-     * @return the options, on the user interface thread
+     * @param choose receives the shops, engines, and wagon types
      */
-    public CompletableFuture<BuildTrainOptions> options() {
+    public void chooseTrain(Consumer<BuildTrainOptions> choose) {
         consist.clear();
-        return UiResults.onUi(queries.buildTrainOptions(), ui);
+        UiResults.handle(queries.buildTrainOptions(), ui, options -> {
+            if (options.shops().isEmpty()) {
+                errors.accept("Build an engine shop at a station before building trains.");
+            } else if (options.engines().isEmpty() || options.cargos().isEmpty()) {
+                errors.accept("This game has no available engine or wagon types.");
+            } else {
+                choose.accept(options);
+            }
+        }, errors);
     }
 
     /**
@@ -75,7 +85,7 @@ public final class BuildTrainViewModel {
      *
      * @return the wagons' cargo types
      */
-    public ObservableList<Choice> consist() {
+    public ObservableList<CargoChoice> consist() {
         return consist;
     }
 
@@ -93,7 +103,7 @@ public final class BuildTrainViewModel {
      *
      * @param cargo the wagon's cargo type, or {@code null} if none is selected
      */
-    public void addWagon(Choice cargo) {
+    public void addWagon(CargoChoice cargo) {
         if (cargo == null) {
             return;
         }
@@ -121,8 +131,8 @@ public final class BuildTrainViewModel {
      * @param shop the engine shop
      * @param engine the engine
      */
-    public void order(Choice shop, Choice engine) {
-        UiResults.handle(actions.orderTrain(shop.id(), engine.id(), consist.stream().map(Choice::id).toList()), ui,
+    public void order(ShopChoice shop, EngineChoice engine) {
+        UiResults.handle(actions.orderTrain(shop.id(), engine.id(), consist.stream().map(CargoChoice::id).toList()), ui,
                 status -> {
                     if (!status.isSuccess()) {
                         errors.accept(status.getMessage());

@@ -18,8 +18,6 @@
 
 package freerails.client.service.notification;
 
-import freerails.client.service.audio.Sound;
-import freerails.client.service.audio.SoundService;
 import freerails.util.concurrent.DirectExecutor;
 import freerails.client.service.construction.BuildSettings;
 import freerails.client.session.GameSession;
@@ -29,7 +27,6 @@ import freerails.client.session.TestGameSessions;
 import freerails.util.serialization.SerializationUtils;
 import freerails.client.service.construction.StationBuilder;
 import freerails.client.service.construction.TrackBuilder;
-import freerails.client.viewmodel.format.MoneyFormatter;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
@@ -53,6 +50,10 @@ import freerails.move.finance.AddTransactionMove;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
+import freerails.client.audio.Sound;
+import freerails.client.audio.SoundService;
+import freerails.client.format.MoneyFormatter;
+import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
@@ -78,7 +79,7 @@ public class GameEventNotifierTest extends TestCase {
     private GameEventNotifier generator;
     private final List<Sound> sounds = new ArrayList<>();
     private final List<GameEvent> events = new ArrayList<>();
-    private final GameMessages messages = new GameMessages();
+    private final MapMessages messages = new MapMessages();
 
     /**
      * Builds the track, the stations and the train, and the generator under test.
@@ -95,8 +96,8 @@ public class GameEventNotifierTest extends TestCase {
 
         // Build the track and the stations.
         TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, BuildSettings.forWorld(world));
-        StationBuilder stationBuilder = new StationBuilder(moveExecutor);
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
+        StationBuilder stationBuilder = new StationBuilder(moveExecutor, BuildSettings.forWorld(world), message -> { });
+        stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "terminal"));
         TileTransition[] track = new TileTransition[20];
         Arrays.fill(track, TileTransition.EAST);
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), track).isSuccess());
@@ -114,7 +115,7 @@ public class GameEventNotifierTest extends TestCase {
         assertTrue(addTrain.applicable(world).isSuccess());
         addTrain.apply(world);
 
-        generator = new GameEventNotifier(gameSession, MoneyFormatter::format);
+        generator = new GameEventNotifier(gameSession);
         generator.subscribe(events::add, DirectExecutor.INSTANCE);
         generator.subscribe(messages::show, DirectExecutor.INSTANCE);
         generator.subscribe(new SoundEffects(new SoundService() {
@@ -208,7 +209,9 @@ public class GameEventNotifierTest extends TestCase {
         assertEquals(List.of(Sound.CASH), sounds);
         GameEvent.DeliveryEvent event = (GameEvent.DeliveryEvent) events.getFirst();
         assertEquals(new Money(300), event.revenue());
-        assertEquals(List.of(message), event.messages());
+        assertEquals(1, event.deliveries().size());
+        assertEquals(2, event.deliveries().getFirst().stationId());
+        assertEquals(30, event.deliveries().getFirst().cargos().getFirst().quantity());
     }
 
     /**

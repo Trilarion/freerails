@@ -57,7 +57,7 @@ public class TrackPieceRendererList {
      * @return the track piece renderer for the track type
      * @throws IllegalArgumentException if no renderer exists for the track type ID
      */
-    public TrackPieceRenderer getTrackPieceView(int trackTypeId) {
+    public TrackPieceRenderer getTrackPieceRenderer(int trackTypeId) {
         TrackPieceRenderer renderer = trackPieceRenderers.get(trackTypeId);
         if (renderer == null) {
             throw new IllegalArgumentException("Unknown track type ID: " + trackTypeId);

@@ -18,9 +18,7 @@
 
 package freerails.client.service.construction;
 
-import freerails.client.service.construction.BuildSettings;
 import freerails.util.graph.PathFinderStatus;
-import freerails.util.graph.PathNotFoundException;
 import freerails.model.construction.TrackPathFinder;
 import freerails.model.construction.BuildTrackStrategy;
 import freerails.client.session.MoveExecutor;
@@ -33,6 +31,7 @@ import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.model.player.Player;
 import freerails.model.track.TrackPiece;
+import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
 import java.util.Arrays;
@@ -62,7 +61,7 @@ public class TrackBuildingTest extends TestCase {
         producer = new TrackBuilder(moveExecutor, settings);
         Player player = world.getPlayer(0);
         pathFinder = new TrackPathFinder(world, player);
-        stationBuilder = new StationBuilder(moveExecutor);
+        stationBuilder = new StationBuilder(moveExecutor, settings, message -> { });
         bts = BuildTrackStrategy.getDefault(world);
     }
 
@@ -162,8 +161,8 @@ public class TrackBuildingTest extends TestCase {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
         MoveStatus status = producer.buildTrack(from, path);
         assertTrue(status.isSuccess());
-        int terminalStationType = stationBuilder.getTrackTypeID("terminal");
-        stationBuilder.setStationType(terminalStationType);
+        int terminalStationType = TestConstruction.trackTypeId(world, "terminal");
+        stationBuilder.chooseStationType(terminalStationType);
         status = stationBuilder.buildStation(new IntPoint2D(8, 5));
         assertTrue(status.isSuccess());
         pathFinder.setupSearch(new IntPoint2D(7, 5), new IntPoint2D(9, 5), bts);
@@ -182,7 +181,7 @@ public class TrackBuildingTest extends TestCase {
      */
     public void testDoubleTrackProblem() {
 
-        int trackTypeID = stationBuilder.getTrackTypeID("double track");
+        int trackTypeID = TestConstruction.trackTypeId(world, "double track");
         bts = BuildTrackStrategy.getSingleRuleInstance(trackTypeID, world);
         settings.setTrackStrategy(bts);
         IntPoint2D a = new IntPoint2D(5, 5);

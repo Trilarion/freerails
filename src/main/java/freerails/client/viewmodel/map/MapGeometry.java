@@ -56,4 +56,15 @@ public record MapGeometry(IntPoint2D tiles, IntPoint2D pixels, double scale, dou
     public IntPoint2D tileAt(double x, double y) {
         return new IntPoint2D((int) (x / scale), (int) (y / scale));
     }
+
+    /**
+     * Returns the tile at a point of the overview map.
+     *
+     * @param x the horizontal position in pixels of the overview
+     * @param y the vertical position in pixels of the overview
+     * @return the tile
+     */
+    public IntPoint2D tileOnOverview(double x, double y) {
+        return new IntPoint2D((int) (x / overviewScale), (int) (y / overviewScale));
+    }
 }

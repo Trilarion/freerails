@@ -55,11 +55,13 @@ import java.util.concurrent.Executor;
  * world of the same game replaces the current one in place or counts as a new game.
  * <p>
  * Except {@link #getPlayerName()} and {@link #subscribe}, the session is confined to the
- * {@link GameThread}: the game loop updates it there, and every other caller goes through the game
+ * {@link freerails.client.concurrent.GameThread}: the game loop updates it there, and every other caller goes through the game
  * executor. The listeners are called there too.
  */
 public final class ClientSession implements GameSession {
 
+    /** The password of a player who enters none, so that games saved without one still load. */
+    private static final String DEFAULT_PASSWORD = "password";
     private static final TaggedLogger logger = Logger.tag("ClientSession");
     private final String playerName;
     private final MoveDispatcher moveDispatcher = new MoveDispatcher();
@@ -68,9 +70,6 @@ public final class ClientSession implements GameSession {
     private World world;
     private ReplaceableWorld worldView;
     private Player player;
-    private List<String> scenarioNames = List.of();
-    private List<String> savedGameNames = List.of();
-    private List<String> connectedPlayerNames = List.of();
     private boolean host;
     private MovePrecommitter movePrecommitter;
     private boolean connectionLost;
@@ -106,16 +105,31 @@ public final class ClientSession implements GameSession {
     }
 
     /**
+     * Connects this session to a server and logs on as an ordinary user.
+     *
+     * @param address the server's host name or address
+     * @param port the server's port
+     * @param password the player's password, or empty for none
+     * @return the server's answer, or a failure that says why the log-on did not happen
+     * @see #connect(String, int, String, String)
+     */
+    public LogOnResponse connect(String address, int port, String password) {
+        return connect(address, port, password, null);
+    }
+
+    /**
      * Connects this session to a server and logs on with the player name. A server that does
      * not answer the log-on within {@link NetworkLimits#LOG_ON_TIMEOUT} counts as a failed
      * log-on.
      *
      * @param address the server's host name or address
      * @param port the server's port
-     * @param password the player's password
+     * @param password the player's password, or empty for none
+     * @param hostToken the server's host token, which makes the user the host, or {@code null}
+     *                  or blank for none
      * @return the server's answer, or a failure that says why the log-on did not happen
      */
-    public LogOnResponse connect(String address, int port, String password) {
+    public LogOnResponse connect(String address, int port, String password, String hostToken) {
         logger.debug("Connect to remote server.  " + address + ':' + port);
 
         try {
@@ -126,7 +140,9 @@ public final class ClientSession implements GameSession {
         }
 
         try {
-            LogOnResponse response = connectionToServer.logOn(new LogOnRequest(playerName, password));
+            LogOnResponse response = connectionToServer.logOn(new LogOnRequest(playerName,
+                    password.isBlank() ? DEFAULT_PASSWORD : password,
+                    hostToken == null || hostToken.isBlank() ? null : hostToken.strip()));
             host = response.success() && response.host();
             return response;
         } catch (IOException | RuntimeException e) {
@@ -217,15 +233,6 @@ public final class ClientSession implements GameSession {
             connectionToServer.send(new RequestWorldCommandToServer());
             worldRequested = true;
         }
-    }
-
-    /**
-     * Waits for the next message from the server.
-     *
-     * @return the next message
-     */
-    public MessageToClient read() {
-        return connectionToServer.awaitMessage();
     }
 
     /**
@@ -329,7 +336,7 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Keeps the scenarios and saved games available on the server and tells the listeners.
+     * Tells the listeners which scenarios and saved games the server offers.
      *
      * @param scenarios the names of the scenarios available on the server
      * @param savedGames the names of the saved games available on the server
@@ -337,48 +344,18 @@ public final class ClientSession implements GameSession {
     private void setGameLists(List<String> scenarios, List<String> savedGames) {
         List<String> scenarioCopy = List.copyOf(scenarios);
         List<String> savedGameCopy = List.copyOf(savedGames);
-        scenarioNames = scenarioCopy;
-        savedGameNames = savedGameCopy;
         listeners.fire(listener -> listener.gameListsChanged(scenarioCopy, savedGameCopy));
     }
 
     /**
-     * Keeps the names of the users logged on to the server and tells the listeners.
+     * Tells the listeners who is logged on to the server.
      *
      * @param playerNames the names of the logged-on users, in the order they logged on
      * @param hostName the name of the host, or {@code null}
      */
     private void setConnectedPlayers(List<String> playerNames, String hostName) {
         List<String> copy = List.copyOf(playerNames);
-        connectedPlayerNames = copy;
         listeners.fire(listener -> listener.connectedPlayersChanged(copy, hostName));
-    }
-
-    /**
-     * Returns the names of the scenarios available on the server.
-     *
-     * @return the scenario names, empty until the server sent them
-     */
-    public List<String> getScenarioNames() {
-        return scenarioNames;
-    }
-
-    /**
-     * Returns the names of the saved games available on the server.
-     *
-     * @return the saved-game names, empty until the server sent them
-     */
-    public List<String> getSavedGameNames() {
-        return savedGameNames;
-    }
-
-    /**
-     * Returns the names of the users logged on to the server.
-     *
-     * @return the user names, in the order they logged on, empty until the server sent them
-     */
-    public List<String> getConnectedPlayerNames() {
-        return connectedPlayerNames;
     }
 
     /**

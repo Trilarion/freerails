@@ -19,9 +19,9 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
-import freerails.client.service.game.GameActions;
-import freerails.client.service.notification.GameMessages;
 import freerails.client.viewmodel.UiResults;
+import freerails.client.service.notification.MapMessages;
+import freerails.client.service.game.ServerCommands;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -35,8 +35,8 @@ import java.util.function.Consumer;
  */
 public final class GameFilesViewModel {
 
-    private final GameActions actions;
-    private final GameMessages messages;
+    private final ServerCommands commands;
+    private final MapMessages messages;
     private final UiExecutor ui;
     private final Consumer<String> errors;
     private final ObservableList<String> scenarios = FXCollections.observableArrayList();
@@ -45,13 +45,13 @@ public final class GameFilesViewModel {
     /**
      * Creates the view model.
      *
-     * @param actions sends the commands to the server
+     * @param commands sends the commands to the server
      * @param messages shows that a game is saved
      * @param ui the user interface thread
      * @param errors shows an error to the player
      */
-    public GameFilesViewModel(GameActions actions, GameMessages messages, UiExecutor ui, Consumer<String> errors) {
-        this.actions = Objects.requireNonNull(actions, "actions");
+    public GameFilesViewModel(ServerCommands commands, MapMessages messages, UiExecutor ui, Consumer<String> errors) {
+        this.commands = Objects.requireNonNull(commands, "actions");
         this.messages = Objects.requireNonNull(messages, "messages");
         this.ui = Objects.requireNonNull(ui, "ui");
         this.errors = Objects.requireNonNull(errors, "errors");
@@ -90,7 +90,7 @@ public final class GameFilesViewModel {
      * Asks the server for its lists.
      */
     public void refresh() {
-        UiResults.handle(actions.refreshGameLists(), ui, ignored -> {}, errors);
+        UiResults.handle(commands.refreshGameLists(), ui, ignored -> {}, errors);
     }
 
     /**
@@ -105,7 +105,7 @@ public final class GameFilesViewModel {
             return;
         }
         messages.showQuickMessage("Saving game " + trimmed);
-        UiResults.handle(actions.saveGame(trimmed), ui, ignored -> {}, errors);
+        UiResults.handle(commands.saveGame(trimmed), ui, ignored -> {}, errors);
     }
 
     /**
@@ -118,7 +118,20 @@ public final class GameFilesViewModel {
             errors.accept("Select a saved game to load.");
             return;
         }
-        UiResults.handle(actions.loadGame(name), ui, ignored -> {}, errors);
+        UiResults.handle(commands.loadGame(name), ui, ignored -> {}, errors);
+    }
+
+    /**
+     * Returns whether there are scenarios to start a new game from, and tells the player if not.
+     *
+     * @return whether there is a scenario
+     */
+    public boolean requireScenarios() {
+        if (scenarios.isEmpty()) {
+            errors.accept("No scenarios are available.");
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -127,6 +140,6 @@ public final class GameFilesViewModel {
      * @param scenario the scenario
      */
     public void newGame(String scenario) {
-        UiResults.handle(actions.newGame(Objects.requireNonNull(scenario, "scenario")), ui, ignored -> {}, errors);
+        UiResults.handle(commands.newGame(Objects.requireNonNull(scenario, "scenario")), ui, ignored -> {}, errors);
     }
 }

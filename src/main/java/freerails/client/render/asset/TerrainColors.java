@@ -34,7 +34,7 @@ import java.util.Map;
 /**
  * Reads the overview map colors of the terrain types, a client resource keyed by terrain name.
  */
-final class TerrainColors {
+public final class TerrainColors {
 
     private static final Gson GSON = new GsonBuilder()
             .registerTypeAdapter(ARGBColor.class, new ARGBColorAdapter())
@@ -54,7 +54,7 @@ final class TerrainColors {
      * @return map of terrain names to colors
      * @throws IOException if the stream cannot be read or holds no JSON object
      */
-    static Map<String, ARGBColor> load(InputStream in) throws IOException {
+    public static Map<String, ARGBColor> load(InputStream in) throws IOException {
         Map<String, ARGBColor> colors;
         try {
             colors = JsonFiles.load(GSON, in, COLORS_BY_NAME);

@@ -19,7 +19,6 @@
 package freerails.model.world;
 
 import freerails.model.MapFixtureFactory2;
-import freerails.model.simulation.Speed;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.util.geometry.IntPoint2D;
@@ -100,19 +99,13 @@ public class ProposedTrackWorldTest extends TestCase {
     }
 
     /**
-     * Tests that proposals off the map and state changes are refused.
+     * Tests that proposals off the map and changes through the proposal view are refused.
      */
     public void testInvalidUseIsRefused() {
         try {
             view.propose(new IntPoint2D(-1, 0), piece);
             fail("Track off the map must not be proposed.");
         } catch (IllegalArgumentException expected) {
-            // expected
-        }
-        try {
-            view.setSpeed(Speed.FAST);
-            fail("The view must not change the game speed.");
-        } catch (UnsupportedOperationException expected) {
             // expected
         }
         try {

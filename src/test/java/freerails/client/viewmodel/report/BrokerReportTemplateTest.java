@@ -95,6 +95,17 @@ public class BrokerReportTemplateTest extends TestCase {
         assertNotNull(values.get("othersRRsStockRows"));
     }
 
+    /** Tests that a player name with markup is shown as text. */
+    public void testEscapesPlayerNames() {
+        Player intruder = new Player(world.getPlayers().size(), "<script>x</script>");
+        new AddPlayerMove(intruder).apply(world);
+
+        Map<String, String> values = BrokerReportTemplate.values(List.copyOf(world.getPlayers()),
+                world.getPlayerIndex(intruder.getId()), BrokerReport.create(world, intruder));
+
+        assertEquals("&lt;script&gt;x&lt;/script&gt;", values.get("playername"));
+    }
+
     /**
      * Returns the template values of the player's current broker report.
      *

@@ -17,7 +17,7 @@
  */
 
 /*
- * TileView.java
+ * AbstractTileRenderer.java
  *
  */
 package freerails.client.render.tile;

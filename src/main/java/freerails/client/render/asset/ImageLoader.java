@@ -39,6 +39,9 @@ import java.util.Objects;
  */
 
 public class ImageLoader {
+
+    /** The classpath folder of the graphics. */
+    public static final String GRAPHICS_PATH = "/freerails/client/graphics/";
     private final GraphicsConfiguration defaultConfiguration;
     private final Map<String, Image> imageHashMap = new HashMap<>();
     private final RenderingHints renderingHints;

@@ -18,7 +18,6 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.GraphicsAssets;
 import freerails.model.train.*;
 import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.client.render.asset.TileGeometry;
@@ -29,6 +28,7 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.PathWalkerImpl;
 import freerails.model.map.PathWalker;
 import freerails.model.train.motion.TrainConstants;
+import freerails.client.render.GraphicsAssets;
 
 import java.awt.*;
 

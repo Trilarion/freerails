@@ -19,13 +19,13 @@
 package freerails.client.viewmodel.map;
 
 import freerails.client.concurrent.UiExecutor;
-import freerails.client.render.map.MapFrameRequest;
-import freerails.client.render.map.RenderedFrame;
 import freerails.client.service.construction.ConstructionService;
-import freerails.client.service.game.GameQueries.MapLabels;
 import freerails.client.viewmodel.UiResults;
 import freerails.model.map.TileTransition;
 import freerails.util.geometry.IntPoint2D;
+import freerails.client.render.frame.MapFrameRequest;
+import freerails.client.render.frame.RenderedFrame;
+import freerails.client.service.game.MapLabels;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -54,7 +54,7 @@ public final class MapViewModel {
     private final ConstructionService construction;
     private final Function<MapFrameRequest, CompletableFuture<RenderedFrame>> frames;
     private final Supplier<CompletableFuture<MapLabels>> labelSource;
-    private final DisplayOptions displayOptions;
+    private final GameOptions gameOptions;
     private final UiExecutor ui;
     private final Consumer<String> errors;
     private final ObjectProperty<IntPoint2D> cursor = new SimpleObjectProperty<>(this, "cursor", IntPoint2D.ZERO);
@@ -74,19 +74,19 @@ public final class MapViewModel {
      * @param construction the construction services of the game
      * @param frames renders a frame
      * @param labelSource reads the names on the map
-     * @param displayOptions what the map shows
+     * @param gameOptions what the map shows
      * @param ui the user interface thread
      * @param errors shows an error to the player
      */
     public MapViewModel(MapGeometry geometry, ConstructionService construction,
                         Function<MapFrameRequest, CompletableFuture<RenderedFrame>> frames,
-                        Supplier<CompletableFuture<MapLabels>> labelSource, DisplayOptions displayOptions,
+                        Supplier<CompletableFuture<MapLabels>> labelSource, GameOptions gameOptions,
                         UiExecutor ui, Consumer<String> errors) {
         this.geometry = Objects.requireNonNull(geometry, "geometry");
         this.construction = Objects.requireNonNull(construction, "construction");
         this.frames = Objects.requireNonNull(frames, "frames");
         this.labelSource = Objects.requireNonNull(labelSource, "labelSource");
-        this.displayOptions = Objects.requireNonNull(displayOptions, "displayOptions");
+        this.gameOptions = Objects.requireNonNull(gameOptions, "gameOptions");
         this.ui = Objects.requireNonNull(ui, "ui");
         this.errors = Objects.requireNonNull(errors, "errors");
         cursorMessage.addListener((observable, oldValue, newValue) -> {
@@ -269,9 +269,9 @@ public final class MapViewModel {
             return;
         }
         rendering = true;
-        MapFrameRequest request = new MapFrameRequest(viewport.width(), viewport.height(),
-                viewport.horizontalValue(), viewport.verticalValue(), cursor.get(), cursorMessage.get(),
-                displayOptions.showCargoAtStationsProperty().get(), displayOptions.showStationBordersProperty().get());
+        MapFrameRequest request = new MapFrameRequest(viewport.visibleArea(geometry.pixels()),
+                cursor.get(), cursorMessage.get(),
+                gameOptions.showCargoAtStationsProperty().get(), gameOptions.showStationBordersProperty().get());
         frames.apply(request).whenCompleteAsync((frame, error) -> {
             rendering = false;
             if (error != null) {
@@ -296,14 +296,4 @@ public final class MapViewModel {
     public void refreshLabels() {
         UiResults.handle(labelSource.get(), ui, labels::set, errors);
     }
-
-    /**
-     * The visible part of the map.
-     *
-     * @param width the width in pixels
-     * @param height the height in pixels
-     * @param horizontalValue the horizontal scroll position, from 0 to 1
-     * @param verticalValue the vertical scroll position, from 0 to 1
-     */
-    public record MapViewport(double width, double height, double horizontalValue, double verticalValue) {}
 }

@@ -19,9 +19,9 @@
 package freerails.client.view.game;
 
 import freerails.client.view.game.Shortcuts.Command;
-import freerails.client.viewmodel.map.DisplayOptions;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.model.simulation.Speed;
+import freerails.client.viewmodel.map.GameOptions;
 import javafx.beans.property.BooleanProperty;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Menu;
@@ -53,7 +53,7 @@ final class GameMenus {
      */
     static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Map<Report, Runnable> reports) {
         MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(gameMenu(game, actions), brokerMenu(actions), displayMenu(game.displayOptions(), actions),
+        menuBar.getMenus().setAll(gameMenu(game, actions), brokerMenu(actions), displayMenu(game.gameOptions(), actions),
                 reportsMenu(reports), helpMenu(actions));
         return menuBar;
     }
@@ -93,7 +93,7 @@ final class GameMenus {
      */
     private static void populateSpeedMenu(Menu speedMenu, GameViewModel game) {
         speedMenu.getItems().clear();
-        if (game.screenProperty().get() == null) {
+        if (game.viewModelsProperty().get() == null) {
             return;
         }
         ToggleGroup group = new ToggleGroup();
@@ -126,7 +126,7 @@ final class GameMenus {
      * @param actions the actions
      * @return the menu
      */
-    private static Menu displayMenu(DisplayOptions options, Map<Command, Runnable> actions) {
+    private static Menu displayMenu(GameOptions options, Map<Command, Runnable> actions) {
         Menu menu = new Menu("Display");
         menu.getItems().setAll(item("Terrain Info", Command.TERRAIN_INFO, actions),
                 item("Station Info", Command.STATION_INFO, actions),

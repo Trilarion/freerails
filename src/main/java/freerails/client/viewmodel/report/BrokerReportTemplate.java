@@ -21,6 +21,8 @@ package freerails.client.viewmodel.report;
 import freerails.model.finance.reporting.BrokerReport;
 import freerails.model.player.Player;
 import freerails.util.text.Templates;
+import freerails.client.format.MoneyFormatter;
+import freerails.util.text.Html;
 
 import java.text.DecimalFormat;
 import java.util.List;
@@ -76,19 +78,19 @@ public final class BrokerReportTemplate {
                 otherRRsStakes.append("<tr> ");
                 otherRRsStakes.append("<td> </td>");
                 otherRRsStakes.append("<td> </td>");
-                otherRRsStakes.append("<td>").append(players.get(i).getName()).append("</td>");
+                otherRRsStakes.append("<td>").append(Html.escape(players.get(i).getName())).append("</td>");
                 otherRRsStakes.append("<td>").append(count.format(stockInThisRRs.get(i))).append("</td>");
                 otherRRsStakes.append("</tr>");
             }
         }
 
         return Map.of(
-                "playername", player.getName(),
-                "netWorth", report.netWorth().toString(),
-                "pricePerShare", report.pricePerShare().toString(),
-                "cash", report.cash().toString(),
+                "playername", Html.escape(player.getName()),
+                "netWorth", MoneyFormatter.format(report.netWorth()),
+                "pricePerShare", MoneyFormatter.format(report.pricePerShare()),
+                "cash", MoneyFormatter.format(report.cash()),
                 "publicShares", count.format(report.publicShares()),
-                "loansTotal", report.loansTotal().toString(),
+                "loansTotal", MoneyFormatter.format(report.loansTotal()),
                 "treasuryStock", count.format(report.treasuryStock()),
                 "othersRRsStockRows", otherRRsStakes.toString());
     }

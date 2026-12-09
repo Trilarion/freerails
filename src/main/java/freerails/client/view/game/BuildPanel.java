@@ -19,9 +19,9 @@
 package freerails.client.view.game;
 
 import freerails.client.service.construction.BuildMode;
-import freerails.client.service.game.GameQueries.TrackChoice;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.BuildPanelViewModel;
+import freerails.client.service.game.TrackChoice;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;

@@ -17,7 +17,7 @@
  */
 
 /*
- * SpecialTileView.java
+ * SpecialTileRenderer.java
  *
  */
 package freerails.client.render.tile;
@@ -40,7 +40,7 @@ import java.util.Set;
 public class SpecialTileRenderer extends AbstractTileRenderer {
 
     private static final TaggedLogger logger = Logger.tag("SpecialTileRenderer");
-    private final TileRenderer parentTileView;
+    private final TileRenderer parentRenderer;
 
     /**
      * Creates a special tile renderer instance.
@@ -48,13 +48,13 @@ public class SpecialTileRenderer extends AbstractTileRenderer {
      * @param imageLoader the image manager parameter
      * @param treatTypeAsSame the treat type as same parameter
      * @param tileModel the tile model parameter
-     * @param parentTileView the parent tile view parameter
+     * @param parentRenderer renders the tile underneath, or {@code null}
      * @throws IOException if the requested I/O operation cannot be completed.
      */
-    public SpecialTileRenderer(ImageLoader imageLoader, Set<Integer> treatTypeAsSame, Terrain tileModel, TileRenderer parentTileView) throws IOException {
+    public SpecialTileRenderer(ImageLoader imageLoader, Set<Integer> treatTypeAsSame, Terrain tileModel, TileRenderer parentRenderer) throws IOException {
         super(tileModel, treatTypeAsSame, 1);
         getTileIcons()[0] = imageLoader.getImage("terrain" + File.separator + getTerrainTypeName() + ".png");
-        this.parentTileView = parentTileView;
+        this.parentRenderer = parentRenderer;
     }
 
     /**
@@ -67,10 +67,10 @@ public class SpecialTileRenderer extends AbstractTileRenderer {
      */
     @Override
     public void render(Graphics g, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world) {
-        if (parentTileView != null) {
-            parentTileView.render(g, renderLocation, mapLocation, world);
+        if (parentRenderer != null) {
+            parentRenderer.render(g, renderLocation, mapLocation, world);
         } else {
-            logger.warn("parent tileView==null");
+            logger.warn("No parent renderer");
         }
 
         super.render(g, renderLocation, mapLocation, world);

@@ -21,7 +21,6 @@
  */
 package freerails.client.service.construction;
 
-import freerails.client.service.construction.BuildSettings;
 import freerails.client.session.MoveExecutor;
 import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
@@ -29,6 +28,7 @@ import freerails.client.session.SimpleMoveExecutor;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
+import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
 /**
@@ -36,6 +36,7 @@ import junit.framework.TestCase;
  */
 public class StationBuilderTest extends TestCase {
 
+    private World world;
     private TrackBuilder trackBuilder;
     private StationBuilder stationBuilder;
 
@@ -46,18 +47,18 @@ public class StationBuilderTest extends TestCase {
     @Override
     protected void setUp() throws Exception {
         super.setUp();
-        World world = MapFixtureFactory2.getCopy();
+        world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         BuildSettings settings = BuildSettings.forWorld(world);
         trackBuilder = new TrackBuilder(moveExecutor, settings);
-        stationBuilder = new StationBuilder(moveExecutor);
+        stationBuilder = new StationBuilder(moveExecutor, settings, message -> { });
     }
 
     /**
      * Tests build station behavior.
      */
     public void testBuildStation() {
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
+        stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "terminal"));
         TileTransition[] track = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
 
         MoveStatus status = trackBuilder.buildTrack(new IntPoint2D(10, 10), track);
@@ -76,7 +77,7 @@ public class StationBuilderTest extends TestCase {
      * the map is refused with a reason instead of an exception.
      */
     public void testImpossibleStationsAreRefused() {
-        stationBuilder.setStationType(stationBuilder.getTrackTypeID("terminal"));
+        stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "terminal"));
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), TileTransition.EAST).isSuccess());
         assertTrue(stationBuilder.buildStation(new IntPoint2D(10, 10)).isSuccess());
 

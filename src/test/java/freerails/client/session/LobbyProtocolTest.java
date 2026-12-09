@@ -41,6 +41,29 @@ import java.util.function.BooleanSupplier;
  */
 public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
 
+    private static final String HOST_TOKEN = "host-token";
+
+    @Override
+    protected String hostToken() {
+        return HOST_TOKEN;
+    }
+
+    /** Tests that a wrong host token refuses the log-on and a second host is refused. */
+    public void testWrongAndSecondHostTokensAreRefused() {
+        ClientSession wrong = new ClientSession("Impostor");
+        var refused = wrong.connect(getIpAddress(), getPort(), "secret", "wrong-token");
+        assertFalse(refused.success());
+        assertEquals("Incorrect host token.", refused.message());
+
+        ClientSession host = new ClientSession("Host");
+        assertTrue(host.connect(getIpAddress(), getPort(), "secret", HOST_TOKEN).success());
+        ClientSession second = new ClientSession("Second");
+        var secondRefused = second.connect(getIpAddress(), getPort(), "secret", HOST_TOKEN);
+        assertFalse(secondRefused.success());
+        assertEquals("A host is already logged on.", secondRefused.message());
+        host.disconnect();
+    }
+
     /**
      * Tests that the host starts a scenario that seats both users, and that a saved game prepared by
      * the host seats a guest who claimed a seat of another name.
@@ -48,12 +71,11 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * @throws Exception if waiting is interrupted
      */
     public void testHostStartsAndLoadsGamesThroughTheProtocol() throws Exception {
-        server.setHostName("Host");
         ClientSession host = new ClientSession("Host");
         ClientSession guest = new ClientSession("Guest");
         Recorder hostEvents = listen(host);
         Recorder guestEvents = listen(guest);
-        assertTrue(host.connect(getIpAddress(), getPort(), "secret").success());
+        assertTrue(host.connect(getIpAddress(), getPort(), "secret", HOST_TOKEN).success());
         assertTrue(guest.connect(getIpAddress(), getPort(), "secret").success());
         assertTrue(host.isHost());
         assertFalse(guest.isHost());
@@ -73,7 +95,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         UnmodifiableWorld started = guest.getWorld();
 
         host.sendCommand(new SaveGameCommandToServer("lobby"));
-        updateUntil(() -> guest.getSavedGameNames() != null && guest.getSavedGameNames().contains("lobby"),
+        updateUntil(() -> guestEvents.savedGames.contains("lobby"),
                 host, guest);
 
         // The guest leaves; another user claims the guest's seat with its password.
@@ -135,6 +157,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         private List<String> users = List.of();
         private String host;
         private List<Seat> seats = List.of();
+        private List<String> savedGames = List.of();
         private int worlds;
 
         @Override
@@ -145,6 +168,11 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         @Override
         public void serverMessage(String message) {
             messages.add(message);
+        }
+
+        @Override
+        public void gameListsChanged(List<String> scenarios, List<String> saved) {
+            savedGames = saved;
         }
 
         @Override

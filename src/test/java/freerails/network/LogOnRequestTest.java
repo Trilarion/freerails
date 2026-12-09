@@ -21,19 +21,19 @@ package freerails.network;
 import junit.framework.TestCase;
 
 /**
- * Tests the log-on request.
+ * Tests {@link LogOnRequest}.
  */
 public class LogOnRequestTest extends TestCase {
 
-    /**
-     * Tests string representation omits password behavior.
-     */
-    public void testStringRepresentationOmitsPassword() {
-        LogOnRequest request = new LogOnRequest("player", "secret");
+    /** Tests that the request prints the user name only, so that no secret reaches a log. */
+    public void testToStringHidesTheSecrets() {
+        LogOnRequest request = new LogOnRequest("Anna", "my password", "my token");
 
-        assertEquals("player", request.toString());
-        assertFalse(request.toString().contains("secret"));
-        assertEquals(request, new LogOnRequest("player", "secret"));
-        assertFalse(request.equals(new LogOnRequest("player", "different")));
+        assertEquals("Anna", request.toString());
+    }
+
+    /** Tests that an ordinary user presents no host token. */
+    public void testOrdinaryUserHasNoToken() {
+        assertNull(new LogOnRequest("Anna", "password").hostToken());
     }
 }

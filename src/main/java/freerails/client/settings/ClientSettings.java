@@ -25,11 +25,11 @@ import java.util.Objects;
  *
  * @param playerName the player name used to log on
  * @param fullScreen whether the game window starts in full-screen mode
- * @param soundtrackMute whether the soundtrack is muted
+ * @param playSounds whether the game plays sounds
  * @param serverHost host of the remote server to join
  * @param serverPort port to host on or to join, from 0 to 65535
  */
-public record ClientSettings(String playerName, boolean fullScreen, boolean soundtrackMute,
+public record ClientSettings(String playerName, boolean fullScreen, boolean playSounds,
                              String serverHost, int serverPort) {
 
     /** Port used when none is configured. */
@@ -51,7 +51,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean soun
 
     /**
      * Returns the default settings: the operating system's user name as player name, a
-     * window, sound on, and the default port on this computer.
+     * window, sound off, and the default port on this computer.
      *
      * @return the default settings
      */
@@ -67,7 +67,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean soun
      * @return the changed settings
      */
     public ClientSettings withPlayerName(String name) {
-        return new ClientSettings(name, fullScreen, soundtrackMute, serverHost, serverPort);
+        return new ClientSettings(name, fullScreen, playSounds, serverHost, serverPort);
     }
 
     /**
@@ -77,7 +77,17 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean soun
      * @return the changed settings
      */
     public ClientSettings withFullScreen(boolean full) {
-        return new ClientSettings(playerName, full, soundtrackMute, serverHost, serverPort);
+        return new ClientSettings(playerName, full, playSounds, serverHost, serverPort);
+    }
+
+    /**
+     * Returns these settings with sounds switched on or off.
+     *
+     * @param sounds whether the game plays sounds
+     * @return the changed settings
+     */
+    public ClientSettings withPlaySounds(boolean sounds) {
+        return new ClientSettings(playerName, fullScreen, sounds, serverHost, serverPort);
     }
 
     /**
@@ -87,7 +97,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean soun
      * @return the changed settings
      */
     public ClientSettings withServerHost(String host) {
-        return new ClientSettings(playerName, fullScreen, soundtrackMute, host, serverPort);
+        return new ClientSettings(playerName, fullScreen, playSounds, host, serverPort);
     }
 
     /**
@@ -97,6 +107,6 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean soun
      * @return the changed settings
      */
     public ClientSettings withServerPort(int port) {
-        return new ClientSettings(playerName, fullScreen, soundtrackMute, serverHost, port);
+        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, port);
     }
 }

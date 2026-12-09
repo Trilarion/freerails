@@ -18,15 +18,20 @@
 
 package freerails.client;
 
-import freerails.client.service.host.HostServices;
-import freerails.client.service.audio.ClipSoundService;
-import freerails.client.service.audio.SoundService;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.SettingsStore;
-import freerails.client.view.launcher.LauncherWizard;
 import freerails.client.viewmodel.launcher.LaunchMode;
-import org.tinylog.Logger;
+import freerails.client.service.host.LocalServer;
+import freerails.client.audio.ClipSoundService;
+import freerails.client.audio.SoundService;
+import freerails.client.view.launcher.LauncherApplication;
+import freerails.client.runtime.GameClient;
+import freerails.client.view.FxUiExecutor;
+import freerails.client.viewmodel.game.GameViewModel;
+import freerails.client.viewmodel.launcher.LauncherViewModel;
 
+import java.util.function.Function;
+import org.tinylog.Logger;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,29 +48,35 @@ public final class ClientApplication {
     /**
      * Loads the settings and shows the launcher. Returns when the JavaFX application exits.
      *
-     * @param services the local host operations, or {@code null} for a client-only role
+     * @param localServer the local host operations, or {@code null} for a client-only role
      * @param forcedMode the launch mode required by the application role, or {@code null}
      * @param allowServerOnly whether the server-only launch mode is available
      * @param settingsFile the file the settings are loaded from and saved to
      */
-    public static void launch(HostServices services, LaunchMode forcedMode,
+    public static void launch(LocalServer localServer, LaunchMode forcedMode,
                               boolean allowServerOnly, Path settingsFile) {
         Objects.requireNonNull(settingsFile, "settingsFile");
         AtomicReference<ClientSettings> settings = new AtomicReference<>(SettingsStore.load(settingsFile));
         Runnable save = () -> SettingsStore.save(settingsFile, settings.get());
-        LauncherWizard.launch(
-                services,
-                forcedMode,
-                allowServerOnly,
-                settings.get(),
-                settings::set,
+        SoundService soundService =
+                forcedMode == LaunchMode.SERVER_ONLY ? SoundService.SILENT : new ClipSoundService();
+        Function<String, GameViewModel> games = playerName -> new GameViewModel(
+                new GameClient(playerName, soundService), settings.get().playSounds(),
+                sounds -> settings.updateAndGet(old -> old.withPlaySounds(sounds)), FxUiExecutor.INSTANCE);
+        LauncherApplication.launch(
+                () -> new LauncherViewModel(localServer, forcedMode, allowServerOnly, settings.get(),
+                        // The launcher does not change the sound choice, which the game does.
+                        changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())),
+                        games, FxUiExecutor.INSTANCE),
                 () -> {
                     if (forcedMode != LaunchMode.SERVER_ONLY) {
                         Logger.tag("ClientApplication").info("Client started.");
                     }
                     save.run();
                 },
-                save,
-                forcedMode == LaunchMode.SERVER_ONLY ? SoundService.SILENT : new ClipSoundService());
+                () -> {
+                    soundService.close();
+                    save.run();
+                });
     }
 }
