@@ -319,7 +319,11 @@ Further notes:
   the lobby like any host and does not show the game. The standalone
   server starts open to remote clients and a locally hosted game starts closed; both
   are one setting of the launcher ("Allow other computers to join"), which decides
-  between listening on all network interfaces and on loopback only.
+  between listening on all network interfaces and on loopback only. Only one server runs
+  per user: `--both` and `--server` take an exclusive lock on `server.lock` in the user
+  data folder (`InstanceLock`), held until the application ends and released by the
+  operating system after a crash, and a second one exits with a message. Clients are not
+  limited, so a `--client` can join the running server on the same computer.
 - The JavaFX gameplay shell includes the map,
   overview, terrain and station details, track and station building, train
   production and schedule editing, save/load and exit dialogs, broker

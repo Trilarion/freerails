@@ -32,6 +32,8 @@ public final class UserDataFolder {
     public static final Path FOLDER = Path.of(System.getProperty("user.home"), "FreeRails User Data");
     /** File the client settings are saved to. */
     public static final Path SETTINGS_FILE = FOLDER.resolve("Freerails.options");
+    /** Lock file that lets only one server run for the user at a time. */
+    public static final Path SERVER_LOCK_FILE = FOLDER.resolve("server.lock");
     /** File the application log is written to. */
     public static final Path LOG_FILE = FOLDER.resolve("freerails.log");
 

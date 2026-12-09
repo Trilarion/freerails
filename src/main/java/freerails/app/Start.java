@@ -35,6 +35,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -65,6 +66,12 @@ public final class Start {
         Role role = parseRole(args);
         UserDataFolder.create();
         System.setProperty("tinylog.writerFile.file", UserDataFolder.LOG_FILE.toAbsolutePath().toString());
+        // Only one server may run for the user: it owns the port and the host token file. Clients
+        // are not limited, so a client can join a server on the same computer.
+        InstanceLock serverLock = null;
+        if (role != Role.CLIENT) {
+            serverLock = acquireServerLock();
+        }
         ScenarioSource scenarios = new ClasspathScenarioSource();
         SavedGameStore saveGames = new FileSavedGameStore(
                 UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
@@ -73,9 +80,17 @@ public final class Start {
             localServer = new EmbeddedLocalServer(scenarios, saveGames, UserDataFolder.FOLDER);
         }
         EmbeddedLocalServer embedded = localServer;
+        InstanceLock heldLock = serverLock;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             if (embedded != null) {
                 embedded.stop();
+            }
+            if (heldLock != null) {
+                try {
+                    heldLock.close();
+                } catch (IOException e) {
+                    Logger.tag("Start").warn(e, "Could not release the server lock.");
+                }
             }
             if (role != Role.CLIENT) {
                 Logger.tag("Start").info("Server stopped.");
@@ -92,6 +107,29 @@ public final class Start {
         };
         ClientApplication.launch(localServer, forcedMode, role == Role.SERVER,
                 UserDataFolder.SETTINGS_FILE);
+    }
+
+    /**
+     * Takes the lock that lets only one server run for the user. If another server runs, the
+     * application says so and exits.
+     *
+     * @return the lock, which is held until the application ends
+     */
+    private static InstanceLock acquireServerLock() {
+        try {
+            Optional<InstanceLock> lock = InstanceLock.tryAcquire(UserDataFolder.SERVER_LOCK_FILE);
+            if (lock.isPresent()) {
+                return lock.get();
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not check for a running server.", e);
+        }
+        String message = "Another FreeRails server of this user is already running. Close it first, or start "
+                + "this one with --client to join it.";
+        Logger.tag("Start").error(message);
+        System.err.println(message);
+        System.exit(1);
+        throw new IllegalStateException(message);
     }
 
     /**
