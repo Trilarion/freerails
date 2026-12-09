@@ -1,0 +1,93 @@
+import java.text.SimpleDateFormat
+
+plugins {
+    id 'java-library'
+    id 'application'
+}
+
+dependencies {
+    api 'org.tinylog:tinylog-api:2.8.1'
+    implementation 'org.tinylog:tinylog-impl:2.8.1'
+    api 'com.google.code.gson:gson:2.15.0'
+    compileOnlyApi 'org.jetbrains:annotations:26.1.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// The headless server: distZip builds freerails-server-<version>.zip with the start script
+// bin/freerails-server, which needs a Java 21 runtime but no JavaFX.
+application {
+    applicationName = 'freerails-server'
+    mainModule = 'freerails.core'
+    mainClass = 'freerails.app.ServerMain'
+}
+
+test {
+    // PackageDependencyTest (in the client project) reads the sources, so a change that leaves
+    // the classes alone, such as an import or a Javadoc reference, must also run the tests again.
+    inputs.dir("src/main/java")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("mainSources")
+    // Regenerates the save-game format golden file, see SaveGameFormatTest.
+    def updateSaveGameFormat = providers.systemProperty("freerails.updateSaveGameFormat")
+    if (updateSaveGameFormat.isPresent()) {
+        systemProperty "freerails.updateSaveGameFormat", updateSaveGameFormat.get()
+    }
+}
+
+def versionFile = layout.projectDirectory.file("src/main/java/freerails/app/Version.java").asFile
+def projectVersion = project.version
+
+tasks.register('generateVersionInfo') {
+    outputs.file versionFile
+    outputs.upToDateWhen { false }
+
+    doLast {
+        String gitRevision = providers.exec {
+            commandLine("git", "rev-parse", "--short", "HEAD")
+        }.standardOutput.asText.get().trim()
+        def diffResult = providers.exec {
+            commandLine("git", "diff-index", "--quiet", "HEAD", "--")
+            ignoreExitValue = true
+        }.result.get()
+        if (diffResult.exitValue != 0 && diffResult.exitValue != 1) {
+            throw new GradleException("git diff-index failed with exit code ${diffResult.exitValue}")
+        }
+        if (diffResult.exitValue == 1) {
+            gitRevision += "-M"
+        }
+
+        SimpleDateFormat sdfDate = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
+        String date = sdfDate.format(new Date())
+
+        versionFile.write(
+                """
+package freerails.app;
+
+/**
+ * Holds build-time version information for the application.
+ */
+public final class Version {
+    public static final String VERSION = "$projectVersion";
+    public static final String GIT_REVISION = "$gitRevision";
+    public static final String CREATION_DATE = "$date";
+}
+""")
+    }
+}
+
+tasks.named('jar') {
+    dependsOn tasks.named('generateVersionInfo')
+}
+
+tasks.named('compileJava') {
+    mustRunAfter tasks.named('generateVersionInfo')
+}
+
+test {
+    // ModulePathServerTest starts the server as a module on the module path.
+    dependsOn tasks.named('jar')
+    doFirst {
+        systemProperty 'freerails.modulePath',
+                (files(tasks.named('jar').get().archiveFile) + configurations.runtimeClasspath).asPath
+    }
+}

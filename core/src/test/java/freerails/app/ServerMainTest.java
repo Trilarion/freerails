@@ -1,0 +1,75 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.app;
+
+import freerails.network.NetworkLimits;
+import junit.framework.TestCase;
+
+/**
+ * Tests the command line of the headless server.
+ */
+public class ServerMainTest extends TestCase {
+
+    /** Tests that the server is open to the network on the default port unless told otherwise. */
+    public void testDefaults() {
+        ServerMain.Options options = ServerMain.parse(new String[0]);
+
+        assertEquals(NetworkLimits.DEFAULT_PORT, options.port());
+        assertTrue(options.openToNetwork());
+    }
+
+    /** Tests that the port and the local-only option are read. */
+    public void testPortAndLocalOnly() {
+        ServerMain.Options options = ServerMain.parse(new String[] {"--port", "1234", "--local-only"});
+
+        assertEquals(1234, options.port());
+        assertFalse(options.openToNetwork());
+        assertEquals("Zero chooses a free port.", 0, ServerMain.parse(new String[] {"--port", "0"}).port());
+    }
+
+    /** Tests that the stop option asks for a running server on a given port, and for no other option. */
+    public void testStop() {
+        ServerMain.Options options = ServerMain.parse(new String[] {"--stop", "--port", "1234"});
+
+        assertTrue(options.stop());
+        assertEquals(1234, options.port());
+        assertFalse(ServerMain.parse(new String[0]).stop());
+        for (String[] args : new String[][] {{"--stop", "--local-only"}, {"--stop", "--port", "0"}}) {
+            try {
+                ServerMain.parse(args);
+                fail("Accepted " + String.join(" ", args));
+            } catch (IllegalArgumentException expected) {
+                assertEquals(ServerMain.usage(), expected.getMessage());
+            }
+        }
+    }
+
+    /** Tests that unknown options and bad ports are refused with the usage. */
+    public void testRefusesWrongArguments() {
+        for (String[] args : new String[][] {{"--client"}, {"--port"}, {"--port", "x"}, {"--port", "70000"},
+                {"--port", "-1"}}) {
+            try {
+                ServerMain.parse(args);
+                fail("Accepted " + String.join(" ", args));
+            } catch (IllegalArgumentException expected) {
+                assertEquals(ServerMain.usage(), expected.getMessage());
+            }
+        }
+    }
+}

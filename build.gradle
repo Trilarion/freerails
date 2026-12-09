@@ -1,129 +1,24 @@
-import java.text.SimpleDateFormat
+// Settings shared by the subprojects; see core/build.gradle and client/build.gradle.
+allprojects {
+    group = 'org.freerails'
+    version = '0.4.1'
 
-plugins {
-    id 'java'
-    id 'application'
-    id 'org.openjfx.javafxplugin' version '0.1.0'
-}
-
-group = 'org.freerails'
-version = '0.4.1'
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-}
-
-repositories {
-    mavenCentral()
-}
-
-javafx {
-    version = '21.0.6'
-    modules = ['javafx.controls', 'javafx.web']
-}
-
-sourceSets {
-    tools
-}
-
-dependencies {
-    implementation 'org.tinylog:tinylog-api:2.8.1'
-    implementation 'org.tinylog:tinylog-impl:2.8.1'
-    implementation 'com.google.code.gson:gson:2.15.0'
-    implementation 'org.jetbrains:annotations:26.1.0'
-    testImplementation 'junit:junit:4.13.2'
-    toolsImplementation sourceSets.main.output
-}
-
-application {
-    mainClass = 'freerails.app.Start'
-}
-
-test {
-    testLogging {
-        events "failed"
-        exceptionFormat = "full"
-    }
-    // PackageDependencyTest reads the sources, so a change that leaves the classes alone, such
-    // as an import or a Javadoc reference, must also run the tests again.
-    inputs.dir("src/main/java")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-        .withPropertyName("mainSources")
-    // Regenerates the save-game format golden file, see SaveGameFormatTest.
-    def updateSaveGameFormat = providers.systemProperty("freerails.updateSaveGameFormat")
-    if (updateSaveGameFormat.isPresent()) {
-        systemProperty "freerails.updateSaveGameFormat", updateSaveGameFormat.get()
+    repositories {
+        mavenCentral()
     }
 }
 
-jar {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+subprojects {
+    apply plugin: 'java'
 
-    manifest {
-        attributes(
-                 'Main-Class': 'freerails.app.Start'
-        )
+    java {
+        sourceCompatibility = JavaVersion.VERSION_21
     }
-    from {
-        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
-    }
-}
 
-def versionFile = layout.projectDirectory.file("src/main/java/freerails/app/Version.java").asFile
-def projectVersion = project.version
-
-tasks.register('generateVersionInfo') {
-    outputs.file versionFile
-    outputs.upToDateWhen { false }
-
-    doLast {
-        String gitRevision = providers.exec {
-            commandLine("git", "rev-parse", "--short", "HEAD")
-        }.standardOutput.asText.get().trim()
-        def diffResult = providers.exec {
-            commandLine("git", "diff-index", "--quiet", "HEAD", "--")
-            ignoreExitValue = true
-        }.result.get()
-        if (diffResult.exitValue != 0 && diffResult.exitValue != 1) {
-            throw new GradleException("git diff-index failed with exit code ${diffResult.exitValue}")
+    test {
+        testLogging {
+            events "failed"
+            exceptionFormat = "full"
         }
-        if (diffResult.exitValue == 1) {
-            gitRevision += "-M"
-        }
-
-        SimpleDateFormat sdfDate = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-        String date = sdfDate.format(new Date())
-
-        versionFile.write(
-                """
-package freerails.app;
-
-/**
- * Holds build-time version information for the application.
- */
-public final class Version {
-    public static final String VERSION = "$projectVersion";
-    public static final String GIT_REVISION = "$gitRevision";
-    public static final String CREATION_DATE = "$date";
-}
-""")
     }
-}
-
-tasks.named('jar') {
-    dependsOn tasks.named('generateVersionInfo')
-}
-
-tasks.named('compileJava') {
-    mustRunAfter tasks.named('generateVersionInfo')
-}
-
-// Draws the track tiles and writes them over the game's track graphics in
-// src/main/resources/freerails/client/graphics/track, see TrackTilesGenerator.
-tasks.register('generateTrackTiles', JavaExec) {
-    group = 'tools'
-    description = 'Generates the track tile images into the main resources.'
-    classpath = sourceSets.tools.runtimeClasspath + sourceSets.main.runtimeClasspath
-    mainClass = 'freerails.TrackTilesGenerator'
-    args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics').asFile.path
 }

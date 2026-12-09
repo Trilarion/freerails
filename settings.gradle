@@ -1,2 +1,5 @@
 rootProject.name = 'FreeRails'
 
+// core: model, moves, protocol, server, and persistence; it has no user interface, so it also
+// runs as the headless server. client: the JavaFX desktop client and the desktop application.
+include 'core', 'client'

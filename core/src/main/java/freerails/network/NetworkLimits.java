@@ -1,0 +1,47 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.network;
+
+import freerails.util.serialization.SerializationFilter;
+
+import java.time.Duration;
+import java.util.List;
+
+/**
+ * Limits for the messages that client and server exchange over a
+ * {@link freerails.util.net.Connection}.
+ */
+public final class NetworkLimits {
+
+    /** Deserialization limits and class allowlist, applied to each received message. */
+    public static final SerializationFilter MESSAGE_FILTER =
+            new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000, List.of("freerails."));
+
+    /** The longest time each side waits for the other side's part of the log-on handshake. */
+    public static final Duration LOG_ON_TIMEOUT = Duration.ofSeconds(10);
+
+    /** Port a server listens on when none is configured. */
+    public static final int DEFAULT_PORT = 55000;
+
+    /**
+     * Prevents instantiation of this constants class.
+     */
+    private NetworkLimits() {
+    }
+}

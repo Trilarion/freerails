@@ -1,0 +1,143 @@
+plugins {
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+javafx {
+    version = '21.0.6'
+    modules = ['javafx.controls', 'javafx.web']
+}
+
+sourceSets {
+    tools
+}
+
+evaluationDependsOn(':core')
+
+dependencies {
+    implementation project(':core')
+    implementation 'org.tinylog:tinylog-api:2.8.1'
+    implementation 'com.google.code.gson:gson:2.15.0'
+    compileOnly 'org.jetbrains:annotations:26.1.0'
+    testImplementation 'junit:junit:4.13.2'
+    // The tests of the client use the test helpers of the core, such as the server test case.
+    testImplementation rootProject.project(':core').sourceSets.test.output
+    testImplementation 'org.jetbrains:annotations:26.1.0'
+    toolsImplementation sourceSets.main.output
+}
+
+// The desktop application, which also runs the embedded server (--both, --server) and the client
+// alone (--client): distZip builds freerails-<version>-<os>.zip with the start script bin/freerails.
+// The zip holds the JavaFX natives of the operating system that builds it.
+application {
+    applicationName = 'freerails'
+    mainModule = 'freerails.client'
+    mainClass = 'freerails.desktop.Start'
+}
+
+def osName = org.gradle.internal.os.OperatingSystem.current().isWindows() ? 'win'
+        : org.gradle.internal.os.OperatingSystem.current().isMacOsX() ? 'mac' : 'linux'
+
+tasks.named('distZip') {
+    archiveClassifier = osName
+}
+
+test {
+    // PackageDependencyTest reads the sources of both projects, so a change that leaves the
+    // classes alone, such as an import or a Javadoc reference, must also run the tests again.
+    inputs.dir("src/main/java")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("mainSources")
+    inputs.dir(project(':core').file("src/main/java"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("coreSources")
+}
+
+// Draws the track tiles and writes them over the game's track graphics in
+// src/main/resources/freerails/client/graphics/track, see TrackTilesGenerator.
+tasks.register('generateTrackTiles', JavaExec) {
+    group = 'tools'
+    description = 'Generates the track tile images into the main resources.'
+    classpath = sourceSets.tools.runtimeClasspath + sourceSets.main.runtimeClasspath
+    mainClass = 'freerails.TrackTilesGenerator'
+    args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics').asFile.path
+}
+
+test {
+    // ModulePathClientTest runs the client as a module on the module path.
+    dependsOn tasks.named('jar')
+    doFirst {
+        systemProperty 'freerails.modulePath',
+                (files(tasks.named('jar').get().archiveFile) + configurations.runtimeClasspath).asPath
+        systemProperty 'freerails.testClasses', sourceSets.test.output.classesDirs.asPath
+    }
+}
+
+// Native packages with jpackage, which builds a runtime with only the modules the client needs:
+// no Java installation is required to run them. Each task builds for the operating system it
+// runs on, so build every platform on that platform.
+//
+//   gradlew :client:jpackageImage      a folder with the application and its runtime (any OS)
+//   gradlew :client:jpackageInstaller  an installer: msi on Windows (needs the WiX Toolset),
+//                                      dmg on macOS, deb on Linux (needs fakeroot); choose
+//                                      another type with -PinstallerType=exe, pkg, or rpm
+def currentOs = org.gradle.internal.os.OperatingSystem.current()
+def jpackageExecutable = file("${System.getProperty('java.home')}/bin/jpackage${currentOs.isWindows() ? '.exe' : ''}")
+def packageVersion = project.version.toString().replaceAll(/[^0-9.].*/, '')
+def installDistLib = layout.buildDirectory.dir('install/freerails/lib')
+
+def jpackageArguments = { String type, File destination ->
+    def arguments = [
+            jpackageExecutable.absolutePath,
+            '--type', type,
+            '--name', 'FreeRails',
+            '--app-version', packageVersion,
+            '--vendor', 'The FreeRails Team',
+            '--description', 'FreeRails, a railroad strategy game',
+            '--module-path', installDistLib.get().asFile.absolutePath,
+            '--module', 'freerails.client/freerails.desktop.Start',
+            '--dest', destination.absolutePath,
+    ]
+    if (type != 'app-image') {
+        arguments += ['--license-file', rootProject.file('LICENSE.txt').absolutePath]
+        if (currentOs.isWindows()) {
+            // Keeps an update of the application replacing its earlier versions.
+            arguments += ['--win-menu', '--win-shortcut', '--win-dir-chooser',
+                          '--win-upgrade-uuid', '8d2c3f56-6f0e-4a63-9d5e-3b7a1c9e4f10']
+        } else if (currentOs.isLinux()) {
+            arguments += ['--linux-shortcut', '--linux-menu-group', 'Game']
+        } else if (currentOs.isMacOsX()) {
+            arguments += ['--mac-package-name', 'FreeRails']
+        }
+    }
+    return arguments
+}
+
+tasks.register('jpackageImage', Exec) {
+    group = 'distribution'
+    description = 'Builds the application with its own runtime as a folder, with jpackage.'
+    dependsOn tasks.named('installDist')
+    def destination = layout.buildDirectory.dir('jpackage/image').get().asFile
+    inputs.dir(installDistLib)
+    outputs.dir(destination)
+    doFirst {
+        delete destination
+        destination.mkdirs()
+        commandLine jpackageArguments('app-image', destination)
+    }
+}
+
+tasks.register('jpackageInstaller', Exec) {
+    group = 'distribution'
+    description = 'Builds a native installer with its own runtime, with jpackage.'
+    dependsOn tasks.named('installDist')
+    def destination = layout.buildDirectory.dir('jpackage/installer').get().asFile
+    inputs.dir(installDistLib)
+    outputs.dir(destination)
+    doFirst {
+        delete destination
+        destination.mkdirs()
+        String defaultType = currentOs.isWindows() ? 'msi' : currentOs.isMacOsX() ? 'dmg' : 'deb'
+        commandLine jpackageArguments(project.findProperty('installerType') ?: defaultType, destination)
+    }
+}

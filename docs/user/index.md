@@ -9,6 +9,7 @@ and II games.
 
 introduction
 manual
+multiplayer
 history
 changelog
 ```

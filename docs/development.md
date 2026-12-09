@@ -12,19 +12,38 @@ player experience are defined by the game design document,
 
 ## Repository layout
 
-Paths in this guide are relative to the repository root.
+Paths in this guide are relative to the repository root. The build has two Gradle projects,
+and each is a Java module (`module-info.java`):
 
-- `src/main/java/freerails` — Java application code, organized into packages for the
-  client UI, game model, moves, networking, persistence, server, and
-  shared utilities.
-- `src/main/resources` — game graphics, sounds, interface content, and scenario data.
-- `src/test/java` and `src/test/resources` — automated tests and their supporting data.
+- `core` (module `freerails.core`) — everything that has no user interface: the game
+  model, moves, networking, persistence, the server, and shared utilities
+  (`freerails.util`, `model`, `move`, `network`, `server`, `io`) and the server side of
+  `freerails.app`. It does not use JavaFX, so it also runs as the headless server
+  (`freerails.app.ServerMain`).
+- `client` (module `freerails.client`) — the JavaFX desktop client (`freerails.client`) and
+  the desktop application `freerails.desktop.Start`, which starts the client and, when the
+  player hosts a game, the server of `core`. It depends on `core`; `core` never depends on it.
+- `<project>/src/main/java/freerails` — Java application code of that project.
+- `<project>/src/main/resources` — game graphics, sounds, interface content (`client`) and
+  scenario data (`core`).
+- `<project>/src/test/java` and `src/test/resources` — automated tests and their supporting
+  data. The tests of `client` use the test helpers of `core`.
+- `client/src/tools` — tools that generate resources, such as the track tiles.
 - `docs` — the game design document (`specification.md`), this development guide, and
   the non-binding *Railroad Tycoon* inspiration documents
   (`inspiration_railroad_tycoon_1.md`, `inspiration_railroad_tycoon_2.md`); the Sphinx
   player manual is in `docs/user`.
-- `build.gradle`, `settings.gradle`, and `gradle` — Gradle build configuration and the Gradle wrapper.
+- `build.gradle`, `settings.gradle`, `core/build.gradle`, `client/build.gradle`, and `gradle` —
+  Gradle build configuration and the Gradle wrapper.
 - `docs/user/history.md` — project history.
+
+A package belongs to exactly one module, so the `freerails.app` package, which the headless
+server uses, is in `core` and the desktop application has its own package, `freerails.desktop`.
+Each module exports its packages explicitly and opens to Gson only those packages whose
+classes it reads reflectively (the scenario types, the settings); add an `opens` when a new
+class is read that way. `ModulePathServerTest` and `ModulePathClientTest` run the server and
+the client as modules, because the other tests run on the class path, where the encapsulation of
+modules, such as of resources, does not show.
 
 ## Architecture and design principles
 
@@ -151,9 +170,11 @@ infrastructure:
   reach the view models through the `UiExecutor`; an exception in a tick stops the loop
   and is shown in the status bar. A game ends in this order: the view closes, the loop
   stops, the session disconnects, the game thread ends, and the sound service closes.
-- `freerails.app` holds the composition root `Start`, the `UserDataFolder` (the
-  settings, log, and saved-game locations), and the generated build `Version`. `Start`
-  alone creates the `io` implementations and the local server and passes them to
+- `freerails.app` (in `core`) holds the composition root of the headless server, `ServerMain`,
+  the `ServerRunner` that runs a server for both applications, the `UserDataFolder` (the
+  settings, log, and saved-game locations), and the generated build `Version`.
+  `freerails.desktop` (in `client`) holds the composition root of the desktop application,
+  `Start`, which alone creates the `io` implementations and the local server and passes them to
   `ClientApplication.launch` as `LocalServer`. The root `freerails` package holds no production
   code.
 
@@ -168,7 +189,9 @@ Each package may depend only on the packages listed for it:
   package nor `network`, and the `server` root may use both.
 - `freerails.io`: `model`, `server.storage`, `util`; nothing else in `server`.
 - `freerails.client`: `model`, `move`, `network`, `util`.
-- `freerails.app`: everything. No other package may depend on it.
+- `freerails.app`: everything but `client` and `desktop`.
+- `freerails.desktop`: everything. `app` and `desktop` are the composition roots; no other
+  package may depend on them.
 
 Within `util`, each package may depend only on the packages listed for it:
 
@@ -300,7 +323,7 @@ types where they are allowed.
 There are no cycles between these packages, except the ones inside the client layers
 named above. Code in `src/test` and `src/tools` may use
 any package. `freerails.PackageDependencyTest` checks the rules of this section on the
-sources in `src/main/java`: the dependencies between top-level packages and within `util`,
+sources in `src/main/java` of both projects: the dependencies between top-level packages and within `util`,
 `model`, `move`, `server`, and `client`, the library rules, and the libraries `util` uses. A reference counts
 when code names a class fully qualified, including imports, or a Javadoc `@link`, `@see`,
 or `@throws` does. The test holds its own copy of these lists, so change both together,
@@ -311,7 +334,8 @@ Further notes:
 - JavaFX is the production desktop UI framework, in `client.view` and, for properties
   and collections, `client.viewmodel`. Java2D remains for map rendering and image
   processing in `client.render`.
-- `freerails.app.Start` composes the JavaFX desktop client and optional local server.
+- `freerails.desktop.Start` composes the JavaFX desktop client and optional local server.
+  (The headless server, `freerails.app.ServerMain`, composes only the server.)
   Run with no arguments or `--both` for the local server and interactive client
   setup (the default local-game option connects the client to that server, while
   the client can also join another server). Use `--client` to launch remote-client
@@ -342,7 +366,7 @@ starting finances of a new player, and `AddPlayerMove` uses it too. Player names
 usernames on the server, must differ in more than case. Scenario JSON layout and
 classpath resource access belong to
 `freerails.io.scenario`; the server requests scenarios through its `ScenarioSource`
-interface, implemented by the I/O layer and wired by `freerails.app.Start`. Save-game
+interface, implemented by the I/O layer and wired by `freerails.desktop.Start`. Save-game
 persistence implementations belong to `freerails.io.savegame`, while the server-facing
 `SavedGameStore` contract remains in `freerails.server.storage`. Player-specific live
 state remains outside
@@ -609,6 +633,20 @@ server's lists and starts it with the number of extra seats; selecting a saved g
 it. The launcher closes when the client's world arrives. In the server-only role it stays on
 the lobby page until the user closes it.
 
+The lobby messages are, to the server: `JoinGameCommandToServer` (a seat name, or none for
+the first open seat), `LeaveGameCommandToServer`, `RenameCommandToServer`,
+`ReleaseSeatCommandToServer` (seat name and whether to kick; host only),
+`RequestServerStatsCommandToServer` (host only), `ShutdownCommandToServer` (host only; the
+server stops only if its owner allows it: the headless `ServerMain` does, the server inside the
+desktop application refuses, through `GameServer.setShutdownHandler`), and `NewGameCommandToServer` (scenario and
+extra seats). To the client: `SetSeatsCommandToClient` (phase, saved game name, and the
+seats with their holders and states), `SetNameCommandToClient` (confirms the user's name),
+`SetServerStatsCommandToClient` (uptime, users, connections, seat counts, ticks, memory),
+`SetConnectedPlayersCommandToClient`, and `NoSeatCommandToClient`. A command that fails
+comes back as a `ShowMessageCommandToClient` to its sender only. The server handles all
+commands one at a time on its update path, so of two simultaneous claims of one seat the
+first processed wins and the other gets that message.
+
 The two sides hold different kinds of connection: the client a
 `ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a
 `util.net.Connection`, apply `NetworkLimits.MESSAGE_FILTER`, carry out the
@@ -732,10 +770,10 @@ save never damages an existing savegame.
 
 `SaveGameFormatTest` describes the serialized structure of every FreeRails class that can
 be stored in a savegame and compares it with
-`src/test/resources/freerails/io/savegame/savegame-format.txt`. When it fails, the
+`core/src/test/resources/freerails/io/savegame/savegame-format.txt`. When it fails, the
 savegame structure changed: bump `FileSavedGameStore.FORMAT_VERSION` and regenerate the
 golden file with
-`./gradlew test --tests freerails.io.savegame.SaveGameFormatTest -Dfreerails.updateSaveGameFormat=true`.
+`./gradlew :core:test --tests freerails.io.savegame.SaveGameFormatTest -Dfreerails.updateSaveGameFormat=true`.
 Do not edit the golden file by hand or regenerate it without bumping the version. A class
 that is only reachable through a field of type `Object` or `Serializable` is not found
 automatically; add it to `SaveGameFormatTest.EXTRA_ROOTS`.
@@ -990,12 +1028,42 @@ from the repository root:
 ```shell
 .\gradlew.bat test
 .\gradlew.bat check
-.\gradlew.bat run
-.\gradlew.bat run --args="--client"
+.\gradlew.bat :client:run
+.\gradlew.bat :client:run --args="--client"
+.\gradlew.bat :core:run --args="--port 55000"
 ```
 
-On Unix-like systems, use `./gradlew` instead of `.\gradlew.bat`.
+On Unix-like systems, use `./gradlew` instead of `.\gradlew.bat`. `:client:run` starts the
+desktop application and `:core:run` the headless server.
 
-`.\gradlew.bat generateTrackTiles` draws the track tile images and writes them
+`.\gradlew.bat :client:generateTrackTiles` draws the track tile images and writes them
 over the game's track graphics in
-`src/main/resources/freerails/client/graphics/track`.
+`client/src/main/resources/freerails/client/graphics/track`.
+
+### Distributions
+
+- **Headless server:** `.\gradlew.bat :core:distZip` builds `core/build/distributions/
+  freerails-server-<version>.zip`. It holds the module jars and the start script
+  `bin/freerails-server [--port <port>] [--local-only]`, needs a Java 21 runtime but no
+  JavaFX, and runs on any operating system. The server is open to the network unless
+  `--local-only` is given, and writes its host token to the file `host-token-<port>` in
+  `FreeRails User Data` in the user's home folder. It runs until Ctrl+C or `kill`, until the
+  host presses "Shut down server" in the server console, or until `bin/freerails-server
+  --stop [--port <port>]` is run by the same user, which reads the token file, logs on as the
+  host, and sends `ShutdownCommandToServer`. All of these run the shutdown hook, which stops the
+  server, removes the token file, and releases the lock.
+- **Desktop application:** `.\gradlew.bat :client:distZip` builds
+  `client/build/distributions/freerails-<version>-<os>.zip` with the start script
+  `bin/freerails [--both|--client|--server]`. The zip contains the JavaFX natives of the
+  operating system that built it, so build it on each operating system. It needs a Java 21
+  runtime.
+- **Native package:** `.\gradlew.bat :client:jpackageImage` builds a folder with the
+  application and its own Java runtime, so that nothing needs to be installed;
+  `.\gradlew.bat :client:jpackageInstaller` builds an installer from it (`msi` on Windows, which
+  needs the WiX Toolset 3, `dmg` on macOS, `deb` on Linux, which needs `fakeroot`; `-PinstallerType=exe`,
+  `pkg`, or `rpm` choose another type). Both build for the operating system they run on. The
+  GitHub workflow `.github/workflows/build.yml` runs the tests and builds all of these on Linux,
+  Windows, and macOS.
+
+There is no single "fat" jar: the dependencies stay separate jars on the module path, which
+keeps JavaFX and its natives working.

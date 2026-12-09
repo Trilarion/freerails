@@ -1,5 +1,5 @@
 # gradle
-/build
+build/
 /.gradle
 /gradle.properties
 
@@ -10,9 +10,11 @@
 /.idea
 /*.iml
 /out
+*.log
 
 # copilot
-/.github
+/.github/*
+!/.github/workflows/
 
 # netbeans
 /.nb-gradle

@@ -114,6 +114,31 @@ computer-controlled railroads. Every railroad should operate within the same gam
 and competition should emerge from decisions about service, investment, and control of
 companies rather than from separate rule sets.
 
+### Joining, seats, and the host
+
+A game belongs to a server, and a server runs one game at a time. Taking part is in two
+steps: a person first logs on to the server, which gives them no railroad, and then joins
+the game by taking a seat. Each seat is one railroad.
+
+- A seat is open, held by a person who is logged on, or reserved for a person who lost
+  the connection. A reserved seat keeps its railroad and stays theirs until the host
+  releases it; nobody else may take it.
+- Someone who joins a game in progress can only take an open seat. Joining never creates
+  a railroad, so the host chooses at the start how many extra open seats the game has for
+  latecomers. A seat also opens when its player leaves or the host releases it.
+- A person is recognised by a token that the server gives them at their first log-on, not
+  by a password or by their name. With the token they get their seat back after losing the
+  connection, even after the server has restarted with a saved game. A saved game from
+  before tokens loads with all seats open.
+- A person may change their name at any time without logging on again; the name of their
+  railroad changes with it.
+- The host is a player like any other. Besides playing, the host starts, loads, and saves
+  games, changes the game speed, releases seats, and kicks players. A kicked player may not
+  take that seat again, but may take another open seat. A server has at most one host.
+- Every railroad plays under the same rules, whoever the host is.
+
+Multiplayer is described for players in the user manual.
+
 ## Visual and interaction style
 
 The map is the main way players understand and shape the world. It should make terrain,
