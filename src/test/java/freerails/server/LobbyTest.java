@@ -18,15 +18,21 @@
 
 package freerails.server;
 
+import freerails.network.LogOnResponse;
+import freerails.network.message.SetSeatsCommandToClient;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
+import freerails.network.message.SetSeatsCommandToClient.State;
 import freerails.server.storage.PlayerAccount;
+import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 
 /**
- * Tests the {@link Lobby}: log-ons, the host, and the seats of new and loaded games.
+ * Tests the {@link Lobby}: log-ons with tokens, the host, joining, and the seats of new and loaded
+ * games.
  */
 public class LobbyTest extends TestCase {
 
@@ -43,29 +49,68 @@ public class LobbyTest extends TestCase {
         lobby = new Lobby();
     }
 
-    /** Tests that user ids follow the log-ons and that a name logs on only once, ignoring case. */
+    /**
+     * Logs on a new user.
+     *
+     * @param name the name
+     * @return the result
+     */
+    private Lobby.LogOnResult logOn(String name) {
+        Lobby.LogOnResult result = lobby.logOn(name, null, null);
+        assertTrue(result.refusal(), result.success());
+        return result;
+    }
+
+    /** Tests that user ids follow the creation of users and that a name is used only once, ignoring case. */
     public void testLogOn() {
-        assertEquals(0, lobby.logOn(new PlayerAccount("Anna", "a")).userId());
-        assertEquals(1, lobby.logOn(new PlayerAccount("Ben", "b")).userId());
-        Lobby.LogOnResult again = lobby.logOn(new PlayerAccount("anna", "a"));
+        assertEquals(0, logOn("Anna").userId());
+        assertEquals(1, logOn("Ben").userId());
+        Lobby.LogOnResult again = lobby.logOn("anna", null, null);
         assertFalse(again.success());
-        assertEquals("Already logged on.", again.refusal());
+        assertEquals("That name is already taken.", again.refusal());
         assertEquals(List.of("Anna", "Ben"), lobby.userNames());
 
         assertTrue(lobby.logOff(0));
         assertFalse(lobby.logOff(0));
-        assertEquals("Ids are not reused.", 2, lobby.logOn(new PlayerAccount("Anna", "a")).userId());
+        assertEquals("Ids are not reused.", 2, logOn("Anna").userId());
         assertEquals(List.of(1, 2), lobby.userIds());
+    }
+
+    /** Tests that names must not be empty, long, or contain control characters. */
+    public void testNamesAreChecked() {
+        assertEquals("Please enter a name.", lobby.logOn("   ", null, null).refusal());
+        assertFalse(lobby.logOn("x".repeat(Lobby.MAX_NAME_LENGTH + 1), null, null).success());
+        assertFalse(lobby.logOn("a\nb", null, null).success());
+        assertTrue(lobby.logOn("  padded  ", null, null).success());
+        assertEquals(List.of("padded"), lobby.userNames());
+    }
+
+    /** Tests that a token makes a user the same user again, also while the old log-on is still there. */
+    public void testTokenIdentifiesTheUser() {
+        Lobby.LogOnResult first = logOn("Anna");
+        assertNotNull(first.token());
+
+        Lobby.LogOnResult again = lobby.logOn("Somebody else", first.token(), null);
+        assertTrue(again.success());
+        assertEquals("The same user.", first.userId(), again.userId());
+        assertEquals("The server's name stays.", List.of("Anna"), lobby.userNames());
+
+        Lobby.LogOnResult unknown = lobby.logOn("Anna", "not a token", null);
+        assertEquals(LogOnResponse.UNKNOWN_TOKEN, unknown.refusal());
+
+        lobby.logOff(first.userId());
+        assertEquals("Without a seat, the token is worth nothing after the log-off.",
+                LogOnResponse.UNKNOWN_TOKEN, lobby.logOn("Anna", first.token(), null).refusal());
     }
 
     /** Tests that the user who logs on with the host token is the host, and nobody else. */
     public void testHost() {
         lobby.setHostToken("secret");
-        int anna = lobby.logOn(new PlayerAccount("Anna", "a")).userId();
+        int anna = logOn("Anna").userId();
         assertFalse(lobby.isHost(anna));
         assertEquals(OptionalInt.empty(), lobby.host());
 
-        int boss = lobby.logOn(new PlayerAccount("Boss", "b"), "secret").userId();
+        int boss = lobby.logOn("Boss", null, "secret").userId();
         assertTrue(lobby.isHost(boss));
         assertFalse(lobby.isHost(anna));
         assertEquals(OptionalInt.of(boss), lobby.host());
@@ -74,80 +119,217 @@ public class LobbyTest extends TestCase {
     /** Tests that a wrong token, or a token on a server without a host, refuses the log-on. */
     public void testWrongHostTokenIsRefused() {
         lobby.setHostToken("secret");
-        Lobby.LogOnResult wrong = lobby.logOn(new PlayerAccount("Boss", "b"), "Secret");
+        Lobby.LogOnResult wrong = lobby.logOn("Boss", null, "Secret");
         assertFalse(wrong.success());
         assertEquals("Incorrect host token.", wrong.refusal());
         assertEquals(List.of(), lobby.userNames());
 
         Lobby withoutHost = new Lobby();
-        assertEquals("Incorrect host token.", withoutHost.logOn(new PlayerAccount("Boss", "b"), "secret").refusal());
-    }
-
-    /** Tests that there is one host at a time, and that the host may come back after logging off. */
-    public void testOneHostAtATime() {
-        lobby.setHostToken("secret");
-        int first = lobby.logOn(new PlayerAccount("One", "1"), "secret").userId();
-        Lobby.LogOnResult second = lobby.logOn(new PlayerAccount("Two", "2"), "secret");
-        assertEquals("A host is already logged on.", second.refusal());
-
-        lobby.logOff(first);
-        assertEquals(OptionalInt.empty(), lobby.host());
-        int back = lobby.logOn(new PlayerAccount("One", "1"), "secret").userId();
-        assertEquals(OptionalInt.of(back), lobby.host());
-    }
-
-    /** Tests that a new game seats the host first, then the others in log-on order. */
-    public void testSeatEveryone() {
-        lobby.setHostToken("secret");
-        int anna = lobby.logOn(new PlayerAccount("Anna", "a")).userId();
-        int host = lobby.logOn(new PlayerAccount("Host", "h"), "secret").userId();
-        int ben = lobby.logOn(new PlayerAccount("Ben", "b")).userId();
-
-        assertEquals(List.of("Host", "Anna", "Ben"), lobby.seatEveryone());
-
-        assertEquals(OptionalInt.of(0), lobby.seatOf(host));
-        assertEquals(OptionalInt.of(1), lobby.seatOf(anna));
-        assertEquals(OptionalInt.of(2), lobby.seatOf(ben));
-        assertEquals(OptionalInt.of(anna), lobby.holderOf(1));
-        assertEquals(List.of(host, anna, ben), lobby.seatedUserIds());
-    }
-
-    /** Tests that a seat becomes free on log-off and is taken again only with its password. */
-    public void testFreeSeatNeedsItsPassword() {
-        int anna = lobby.logOn(new PlayerAccount("Anna", "a")).userId();
-        lobby.seatEveryone();
-        lobby.logOff(anna);
-        assertEquals(OptionalInt.empty(), lobby.holderOf(0));
-
-        Lobby.LogOnResult wrong = lobby.logOn(new PlayerAccount("Anna", "x"));
-        assertEquals("Incorrect password.", wrong.refusal());
-        int back = lobby.logOn(new PlayerAccount("ANNA", "a")).userId();
-        assertEquals(OptionalInt.of(0), lobby.seatOf(back));
-
-        int ben = lobby.logOn(new PlayerAccount("Ben", "b")).userId();
-        assertEquals("A user without a player stays seatless.", OptionalInt.empty(), lobby.seatOf(ben));
-        assertEquals(List.of("Anna"), lobby.seatNames());
+        assertEquals("Incorrect host token.", withoutHost.logOn("Boss", null, "secret").refusal());
     }
 
     /**
-     * Tests that a loaded game seats the claimers first, then users by name and password, and
-     * ignores claims of users who logged off.
+     * Tests that there is one host at a time, that the host may come back after logging off, and
+     * that the host replaces their own stale log-on with their token.
      */
-    public void testSeatLoaded() {
-        int anna = lobby.logOn(new PlayerAccount("Anna", "a")).userId();
-        int ben = lobby.logOn(new PlayerAccount("Ben", "b")).userId();
-        int cleo = lobby.logOn(new PlayerAccount("Cleo", "c")).userId();
-        int gone = lobby.logOn(new PlayerAccount("Gone", "g")).userId();
-        lobby.logOff(gone);
-        List<PlayerAccount> accounts = List.of(new PlayerAccount("Xena", "a"), new PlayerAccount("Ben", "b"),
-                new PlayerAccount("Cleo", "wrong"), new PlayerAccount("Yuri", "y"));
+    public void testOneHostAtATime() {
+        lobby.setHostToken("secret");
+        Lobby.LogOnResult first = lobby.logOn("One", null, "secret");
+        Lobby.LogOnResult second = lobby.logOn("Two", null, "secret");
+        assertEquals("A host is already logged on.", second.refusal());
+        Lobby.LogOnResult same = lobby.logOn("One", first.token(), "secret");
+        assertEquals("The host's own stale log-on is replaced.", first.userId(), same.userId());
 
-        lobby.seatLoaded(accounts, Map.of(0, anna, 3, gone));
+        lobby.logOff(first.userId());
+        assertEquals(OptionalInt.empty(), lobby.host());
+        int back = lobby.logOn("One", null, "secret").userId();
+        assertEquals(OptionalInt.of(back), lobby.host());
+    }
 
-        assertEquals(OptionalInt.of(0), lobby.seatOf(anna));
+    /** Tests that a new game seats the users who joined in the order they joined, and then open seats. */
+    public void testNewGameSeatsTheUsersWhoJoined() {
+        int anna = logOn("Anna").userId();
+        int host = logOn("Host").userId();
+        int ben = logOn("Ben").userId();
+        lobby.join(host, null);
+        lobby.join(anna, null);
+
+        List<String> names = lobby.newGameNames(2);
+        assertEquals(List.of("Host", "Anna", "Open seat 1", "Open seat 2"), names);
+        lobby.seatNewGame(names);
+
+        assertEquals(OptionalInt.of(0), lobby.seatOf(host));
+        assertEquals(OptionalInt.of(1), lobby.seatOf(anna));
+        assertEquals("Ben did not join.", OptionalInt.empty(), lobby.seatOf(ben));
+        assertEquals(OptionalInt.of(anna), lobby.holderOf(1));
+        assertEquals(OptionalInt.empty(), lobby.holderOf(2));
+        assertEquals(List.of(host, anna), lobby.seatedUserIds());
+        assertEquals(new Lobby.Counts(2, 0, 2, 1), lobby.counts());
+    }
+
+    /** Tests that a name of an open seat does not clash with a user's name. */
+    public void testOpenSeatNamesAvoidUserNames() {
+        int user = logOn("open SEAT 1").userId();
+        lobby.join(user, null);
+
+        assertEquals(List.of("open SEAT 1", "Open seat 2"), lobby.newGameNames(1));
+    }
+
+    /** Tests that the players of the running game play the next new game, too. */
+    public void testPlayersPlayOn() {
+        int anna = logOn("Anna").userId();
+        int ben = logOn("Ben").userId();
+        lobby.join(anna, null);
+        lobby.seatNewGame(lobby.newGameNames(1));
+        lobby.join(ben, null);
+
         assertEquals(OptionalInt.of(1), lobby.seatOf(ben));
-        assertEquals("The password does not match.", OptionalInt.empty(), lobby.seatOf(cleo));
-        assertEquals(OptionalInt.empty(), lobby.holderOf(3));
-        assertEquals(List.of("Xena", "Ben", "Cleo", "Yuri"), lobby.seatNames());
+        assertEquals(List.of("Anna", "Ben"), lobby.newGameNames(0));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(logOn("Cleo").userId(), null));
+    }
+
+    /**
+     * Tests that a seat stays reserved when its user logs off, that only the user's token takes it
+     * back, and that the host's release opens it.
+     */
+    public void testSeatStaysReservedForItsUser() {
+        Lobby.LogOnResult anna = logOn("Anna");
+        int ben = logOn("Ben").userId();
+        lobby.join(anna.userId(), null);
+        lobby.seatNewGame(lobby.newGameNames(0));
+        lobby.logOff(anna.userId());
+
+        assertEquals(OptionalInt.empty(), lobby.holderOf(0));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(ben, "Anna"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(ben, null));
+        assertEquals(State.RESERVED, lobby.seats().seats().getFirst().state());
+
+        Lobby.LogOnResult back = lobby.logOn("Anna", anna.token(), null);
+        assertTrue(back.success());
+        assertEquals(OptionalInt.of(0), lobby.seatOf(back.userId()));
+        assertEquals(State.HELD, lobby.seats().seats().getFirst().state());
+
+        lobby.logOff(back.userId());
+        Lobby.Removal removal = lobby.release("Anna", false);
+        assertEquals("Nobody was logged on to lose it.", OptionalInt.empty(), removal.user());
+        assertTrue(removal.running());
+        lobby.join(ben, "Anna");
+        assertEquals(OptionalInt.of(0), lobby.seatOf(ben));
+        assertEquals(LogOnResponse.UNKNOWN_TOKEN, lobby.logOn("Anna", anna.token(), null).refusal());
+    }
+
+    /** Tests that a kick bars the user from the seat, and a release does not. */
+    public void testKickBarsTheUser() {
+        int anna = logOn("Anna").userId();
+        lobby.join(anna, null);
+        lobby.seatNewGame(lobby.newGameNames(1));
+
+        Lobby.Removal removal = lobby.release("Anna", true);
+        assertEquals(OptionalInt.of(anna), removal.user());
+        assertEquals(OptionalInt.empty(), lobby.seatOf(anna));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(anna, "Anna"));
+        lobby.join(anna, null);
+        assertEquals("The first open seat that is not barred.", OptionalInt.of(1), lobby.seatOf(anna));
+
+        lobby.leave(anna);
+        lobby.release("Open seat 1", false);
+        lobby.join(anna, "Open seat 1");
+        assertEquals(OptionalInt.of(1), lobby.seatOf(anna));
+    }
+
+    /** Tests that a user holds one seat, which only leaving gives up in the running game. */
+    public void testOneSeatPerUser() {
+        int anna = logOn("Anna").userId();
+        lobby.join(anna, null);
+        lobby.seatNewGame(lobby.newGameNames(1));
+
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(anna, "Open seat 1"));
+        lobby.join(anna, "Anna");
+        assertEquals(OptionalInt.of(0), lobby.seatOf(anna));
+
+        lobby.leave(anna);
+        assertEquals(OptionalInt.empty(), lobby.seatOf(anna));
+        assertEquals(OptionalInt.empty(), lobby.holderOf(0));
+        lobby.join(anna, "Open seat 1");
+        assertEquals(OptionalInt.of(1), lobby.seatOf(anna));
+    }
+
+    /** Tests that a rename changes the user and the player, and refuses names that are in use. */
+    public void testRename() {
+        int anna = logOn("Anna").userId();
+        int ben = logOn("Ben").userId();
+        lobby.join(anna, null);
+        lobby.seatNewGame(lobby.newGameNames(1));
+
+        Lobby.Renamed renamed = lobby.rename(anna, "Annabel");
+        assertEquals("Annabel", renamed.name());
+        assertEquals(OptionalInt.of(0), renamed.seat());
+        assertEquals(List.of("Annabel"), lobby.seatNames().subList(0, 1));
+        assertEquals("Annabel", lobby.name(anna));
+
+        assertEquals("Ben has no seat.", OptionalInt.empty(), lobby.rename(ben, "Benjamin").seat());
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.rename(ben, "annabel"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.rename(anna, "Open seat 1"));
+        assertEquals("A change of case is a rename, too.", "ANNABEL", lobby.rename(anna, "ANNABEL").name());
+    }
+
+    /** Tests that a prepared saved game shows its seats, and that the users take them before it is loaded. */
+    public void testPreparedGame() {
+        Lobby.LogOnResult anna = logOn("Anna");
+        int ben = logOn("Ben").userId();
+        List<PlayerAccount> accounts = List.of(new PlayerAccount("Xena", Lobby.hash(anna.token())),
+                new PlayerAccount("Yuri"), new PlayerAccount("Zed"));
+
+        lobby.prepare("saved", accounts);
+        SetSeatsCommandToClient shown = lobby.seats();
+        assertEquals(Phase.PREPARED, shown.phase());
+        assertEquals("saved", shown.savedGame());
+        assertEquals(new Seat("Xena", "Anna", State.HELD), shown.seats().get(0));
+        assertEquals(new Seat("Yuri", null, State.OPEN), shown.seats().get(1));
+        assertTrue(lobby.isPrepared("saved"));
+
+        lobby.join(ben, "Yuri");
+        lobby.join(ben, "Zed");
+        assertEquals("In a prepared game a user changes the seat.", State.OPEN, lobby.seats().seats().get(1).state());
+        assertFalse(lobby.isGameRunning());
+
+        lobby.seatLoaded(accounts, true);
+        assertTrue(lobby.isGameRunning());
+        assertFalse(lobby.hasPrepared());
+        assertEquals(OptionalInt.of(0), lobby.seatOf(anna.userId()));
+        assertEquals(OptionalInt.of(2), lobby.seatOf(ben));
+        assertEquals(List.of("Xena", "Yuri", "Zed"), lobby.seatNames());
+    }
+
+    /** Tests that a loaded game that was not prepared gives seats only to the users it remembers. */
+    public void testLoadedGameWithoutPreparation() {
+        Lobby.LogOnResult anna = logOn("Anna");
+        int ben = logOn("Ben").userId();
+
+        lobby.seatLoaded(List.of(new PlayerAccount("Xena", Lobby.hash(anna.token())), new PlayerAccount("Yuri")),
+                false);
+
+        assertEquals(OptionalInt.of(0), lobby.seatOf(anna.userId()));
+        assertEquals(OptionalInt.empty(), lobby.seatOf(ben));
+        assertEquals(List.of(new PlayerAccount("Xena", Lobby.hash(anna.token())), new PlayerAccount("Yuri")),
+                lobby.seatAccounts());
+        assertEquals(new Lobby.Counts(1, 0, 1, 1), lobby.counts());
+    }
+
+    /** Tests the seats shown before any game: the users who joined. */
+    public void testRosterIsShownBeforeAGame() {
+        int anna = logOn("Anna").userId();
+        lobby.join(anna, null);
+
+        SetSeatsCommandToClient shown = lobby.seats();
+        assertEquals(Phase.ROSTER, shown.phase());
+        assertEquals(List.of(new Seat("Anna", "Anna", State.HELD)), shown.seats());
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(anna, "Anna"));
+
+        lobby.leave(anna);
+        assertEquals(List.of(), lobby.seats().seats());
+        lobby.join(anna, null);
+        lobby.logOff(anna);
+        assertEquals("A user who logs off drops off the list.", List.of(), lobby.seats().seats());
     }
 }

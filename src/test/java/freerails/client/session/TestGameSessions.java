@@ -73,6 +73,16 @@ public final class TestGameSessions {
         }
 
         /**
+         * Returns that the local user is the host, so tests of the host's actions need no server.
+         *
+         * @return true
+         */
+        @Override
+        public boolean isHost() {
+            return true;
+        }
+
+        /**
          * Returns the commands sent so far.
          *
          * @return the commands

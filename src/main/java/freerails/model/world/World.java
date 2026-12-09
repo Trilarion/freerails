@@ -751,6 +751,18 @@ public class World implements UnmodifiableWorld {
     }
 
     /**
+     * Gives a player another name. The player keeps the identifier and everything it owns.
+     *
+     * @param playerId stable player identifier
+     * @param name the new display name
+     * @throws IllegalArgumentException if the player identifier is unknown
+     */
+    public void renamePlayer(int playerId, String name) {
+        Objects.requireNonNull(name, "name");
+        players.set(getPlayerIndex(playerId), new Player(playerId, name));
+    }
+
+    /**
      * Adds a transaction to the player's history and updates the current
      * balance by its amount. History preserves append order and does not
      * require transaction timestamps to be chronological, but transactions

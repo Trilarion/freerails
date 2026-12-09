@@ -20,6 +20,7 @@ package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.util.TestUtils;
@@ -48,7 +49,7 @@ public class LauncherViewModelTest extends TestCase {
      * @return the launcher
      */
     private LauncherViewModel launcher(LaunchMode forcedMode) {
-        return new LauncherViewModel(host, forcedMode, true, ClientSettings.defaults(), savedSettings::add,
+        return new LauncherViewModel(host, ServerTokens.inMemory(), forcedMode, true, ClientSettings.defaults(), savedSettings::add,
                 name -> {
                     throw new AssertionError("No client is connected in these tests.");
                 }, UI);
@@ -110,7 +111,7 @@ public class LauncherViewModelTest extends TestCase {
 
     /** Tests that a client-only role may only join. */
     public void testClientOnlyRoleJoins() {
-        LauncherViewModel launcher = new LauncherViewModel(null, null, false, ClientSettings.defaults(),
+        LauncherViewModel launcher = new LauncherViewModel(null, ServerTokens.inMemory(), null, false, ClientSettings.defaults(),
                 savedSettings::add, name -> {
                     throw new AssertionError("No client is connected in these tests.");
                 }, UI);

@@ -20,11 +20,15 @@ package freerails.client.service.game;
 
 import freerails.client.concurrent.GameExecutor;
 import freerails.client.session.GameSession;
-import freerails.network.message.ClaimSeatCommandToServer;
+import freerails.network.message.JoinGameCommandToServer;
+import freerails.network.message.LeaveGameCommandToServer;
 import freerails.network.message.LoadGameCommandToServer;
 import freerails.network.message.NewGameCommandToServer;
 import freerails.network.message.PrepareLoadGameCommandToServer;
 import freerails.network.message.RefreshGameListsCommandToServer;
+import freerails.network.message.ReleaseSeatCommandToServer;
+import freerails.network.message.RenameCommandToServer;
+import freerails.network.message.RequestServerStatsCommandToServer;
 import freerails.network.message.SaveGameCommandToServer;
 
 import java.util.Objects;
@@ -71,13 +75,15 @@ public final class ServerCommands {
     }
 
     /**
-     * Asks the server to start a new game; only the host may.
+     * Asks the server to start a new game; only the host may. The users who joined play it, and
+     * open seats are left for latecomers.
      *
      * @param scenario the scenario of the new game
+     * @param extraSeats the number of open seats besides those of the users who joined
      * @return completes when the command is sent
      */
-    public CompletableFuture<Void> newGame(String scenario) {
-        return executor.run(() -> session.sendCommand(new NewGameCommandToServer(scenario)));
+    public CompletableFuture<Void> newGame(String scenario, int extraSeats) {
+        return executor.run(() -> session.sendCommand(new NewGameCommandToServer(scenario, extraSeats)));
     }
 
     /**
@@ -91,13 +97,54 @@ public final class ServerCommands {
     }
 
     /**
-     * Claims a seat of the saved game the host prepared.
+     * Joins the game: before a game starts, the user will play the next new game; otherwise the
+     * user takes an open seat.
      *
-     * @param playerName the name of the player in the saved game
+     * @param playerName the name of the seat to take, or {@code null} for the first open seat
      * @return completes when the command is sent
      */
-    public CompletableFuture<Void> claimSeat(String playerName) {
-        return executor.run(() -> session.sendCommand(new ClaimSeatCommandToServer(playerName)));
+    public CompletableFuture<Void> joinGame(String playerName) {
+        return executor.run(() -> session.sendCommand(new JoinGameCommandToServer(playerName)));
+    }
+
+    /**
+     * Leaves the game and stays logged on; the user's seat becomes open.
+     *
+     * @return completes when the command is sent
+     */
+    public CompletableFuture<Void> leaveGame() {
+        return executor.run(() -> session.sendCommand(new LeaveGameCommandToServer()));
+    }
+
+    /**
+     * Changes the user's name, and the name of the player of the user's seat, without logging on
+     * again.
+     *
+     * @param name the new name
+     * @return completes when the command is sent
+     */
+    public CompletableFuture<Void> rename(String name) {
+        return executor.run(() -> session.sendCommand(new RenameCommandToServer(name)));
+    }
+
+    /**
+     * Makes a seat open again, whoever holds or has reserved it; only the host may.
+     *
+     * @param playerName the name of the seat's player
+     * @param kick whether the user who held the seat may not take it again
+     * @return completes when the command is sent
+     */
+    public CompletableFuture<Void> releaseSeat(String playerName, boolean kick) {
+        return executor.run(() -> session.sendCommand(new ReleaseSeatCommandToServer(playerName, kick)));
+    }
+
+    /**
+     * Asks the server for its statistics; only the host may.
+     *
+     * @return completes when the command is sent
+     */
+    public CompletableFuture<Void> requestServerStats() {
+        return executor.run(() -> session.sendCommand(new RequestServerStatsCommandToServer()));
     }
 
     /**

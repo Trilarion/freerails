@@ -64,10 +64,11 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
 
     /** Tests that a new game of a local server gives the view models and the title. */
     public void testNewGameOfALocalServer() throws Exception {
-        CompletableFuture<?> connected = game.connect(getIpAddress(), getPort(), "");
+        CompletableFuture<?> connected = game.connect(getIpAddress(), getPort(), null);
         game.start();
         pumpUntil(connected::isDone);
 
+        GameServerInspector.join(server, 0);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         pumpUntil(() -> game.viewModelsProperty().get() != null);
 
@@ -99,7 +100,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
 
     /** Tests that stopping disconnects from the server and ends the game thread, once. */
     public void testStopDisconnects() throws Exception {
-        CompletableFuture<?> connected = game.connect(getIpAddress(), getPort(), "");
+        CompletableFuture<?> connected = game.connect(getIpAddress(), getPort(), null);
         game.start();
         pumpUntil(connected::isDone);
 
@@ -108,7 +109,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
 
         pumpUntil(() -> GameServerInspector.openConnections(server) == 0);
         TestUtils.assertThrows(RejectedExecutionException.class,
-                () -> game.connect(getIpAddress(), getPort(), ""));
+                () -> game.connect(getIpAddress(), getPort(), null));
     }
 
     /**

@@ -62,6 +62,7 @@ public final class GameViewModel {
     private final GameActions actions;
     private final GameQueries queries;
     private final GameFilesViewModel files;
+    private final ServerViewModel server;
     private final ServerCommands serverCommands;
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "Freerails");
     private final ReadOnlyObjectWrapper<StatusMessage> statusMessage = new ReadOnlyObjectWrapper<>(this, "statusMessage",
@@ -86,7 +87,9 @@ public final class GameViewModel {
         queries = client.queries();
         serverCommands = client.serverCommands();
         files = new GameFilesViewModel(serverCommands, client.messages(), ui, this::showError);
+        server = new ServerViewModel(serverCommands, host.getReadOnlyProperty(), ui, this::showError);
         client.setListener(new ClientEvents());
+        client.subscribeToSession(server, ui);
         client.subscribeToSession(new ServerEvents(), ui);
         client.subscribeToEvents(this::showInStatusBar, ui);
         Objects.requireNonNull(playSoundsChanged, "playSoundsChanged");
@@ -172,6 +175,16 @@ public final class GameViewModel {
     }
 
     /**
+     * Returns the server as the local user sees it: who is logged on, the seats, and what the
+     * user and the host can do about them. It outlives the games.
+     *
+     * @return the view model
+     */
+    public ServerViewModel server() {
+        return server;
+    }
+
+    /**
      * Returns the commands about the server's games.
      *
      * @return the commands
@@ -195,11 +208,11 @@ public final class GameViewModel {
      *
      * @param serverHost the server's host name or address
      * @param port the server's port
-     * @param password the password that protects the player's seat, or blank for none
+     * @param token the token the server gave the user before, or {@code null} for a new user
      * @return the server's answer
      */
-    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String password) {
-        return connect(serverHost, port, password, null);
+    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String token) {
+        return connect(serverHost, port, token, null);
     }
 
     /**
@@ -207,13 +220,13 @@ public final class GameViewModel {
      *
      * @param serverHost the server's host name or address
      * @param port the server's port
-     * @param password the password that protects the player's seat, or blank for none
+     * @param token the token the server gave the user before, or {@code null} for a new user
      * @param hostToken the server's host token, or {@code null} or blank for none
-     * @return the server's answer
+     * @return the server's answer, with the token to keep for this server
      */
-    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String password,
+    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String token,
                                                     String hostToken) {
-        return client.connect(serverHost, port, password, hostToken);
+        return client.connect(serverHost, port, token, hostToken);
     }
 
     /**

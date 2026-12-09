@@ -20,7 +20,9 @@ package freerails.client.session;
 
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
+import freerails.network.message.SetServerStatsCommandToClient.Stats;
 
 import java.io.IOException;
 import java.util.List;
@@ -85,12 +87,29 @@ public interface SessionListener {
     default void connectedPlayersChanged(List<String> playerNames, String host) {}
 
     /**
-     * Called when the server sends the seats of the saved game the host prepared.
+     * Called when the server sends the seats it shows: who will play the next new game, the seats
+     * of the saved game the host prepared, or those of the running game.
      *
-     * @param savedGame the name of the saved game, or {@code null} if none is prepared
-     * @param seats the seats, ordered by player id; empty if none is prepared
+     * @param phase which seats these are
+     * @param savedGame the name of the prepared saved game, or {@code null} for the other phases
+     * @param seats the seats
      */
-    default void seatsChanged(String savedGame, List<Seat> seats) {}
+    default void seatsChanged(Phase phase, String savedGame, List<Seat> seats) {}
+
+    /**
+     * Called when the server tells the user the name it knows them by: after logging on, and after
+     * a rename.
+     *
+     * @param name the name
+     */
+    default void nameChanged(String name) {}
+
+    /**
+     * Called when the server sends its statistics, which only the host asks for.
+     *
+     * @param stats the statistics
+     */
+    default void serverStatsChanged(Stats stats) {}
 
     /**
      * Called once when the connection to the server is lost.

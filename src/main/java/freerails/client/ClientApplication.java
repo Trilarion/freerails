@@ -19,6 +19,7 @@
 package freerails.client;
 
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.ServerTokens;
 import freerails.client.settings.SettingsStore;
 import freerails.client.viewmodel.launcher.LaunchMode;
 import freerails.client.service.host.LocalServer;
@@ -58,13 +59,14 @@ public final class ClientApplication {
         Objects.requireNonNull(settingsFile, "settingsFile");
         AtomicReference<ClientSettings> settings = new AtomicReference<>(SettingsStore.load(settingsFile));
         Runnable save = () -> SettingsStore.save(settingsFile, settings.get());
+        ServerTokens tokens = ServerTokens.load(settingsFile.resolveSibling("server-tokens.json"));
         SoundService soundService =
                 forcedMode == LaunchMode.SERVER_ONLY ? SoundService.SILENT : new ClipSoundService();
         Function<String, GameViewModel> games = playerName -> new GameViewModel(
                 new GameClient(playerName, soundService), settings.get().playSounds(),
                 sounds -> settings.updateAndGet(old -> old.withPlaySounds(sounds)), FxUiExecutor.INSTANCE);
         LauncherApplication.launch(
-                () -> new LauncherViewModel(localServer, forcedMode, allowServerOnly, settings.get(),
+                () -> new LauncherViewModel(localServer, tokens, forcedMode, allowServerOnly, settings.get(),
                         // The launcher does not change the sound choice, which the game does.
                         changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())),
                         games, FxUiExecutor.INSTANCE),

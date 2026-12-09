@@ -25,31 +25,41 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * A player registered on the server: the username and the password the player logs on with.
- * The server keeps one account per player, and a saved game stores them.
+ * A seat of a game as a saved game keeps it: the name of the player and, if a user holds the seat,
+ * the hash of that user's token. The user who presents the token at log-on holds the seat again
+ * when the game is loaded. Saved games of earlier versions kept a password here; it is ignored
+ * and the seat is open.
  *
- * @param username the player's name
- * @param password the password the player logs on with
+ * @param username the player's name, as in the world
+ * @param tokenHash the hash of the token of the user who holds the seat, or {@code null} if it is open
  */
-public record PlayerAccount(String username, String password) implements Serializable {
+public record PlayerAccount(String username, String tokenHash) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates an account.
+     * Creates the seat of a player.
      *
      * @param username the player's name
-     * @param password the password the player logs on with
-     * @throws NullPointerException if either value is null
+     * @param tokenHash the hash of the token of the user who holds the seat, or {@code null}
+     * @throws NullPointerException if the username is null
      */
     public PlayerAccount {
         Objects.requireNonNull(username, "username");
-        Objects.requireNonNull(password, "password");
     }
 
     /**
-     * Returns the username without including the password.
+     * Creates an open seat.
+     *
+     * @param username the player's name
+     */
+    public PlayerAccount(String username) {
+        this(username, null);
+    }
+
+    /**
+     * Returns the username without including the token hash.
      *
      * @return the username
      */

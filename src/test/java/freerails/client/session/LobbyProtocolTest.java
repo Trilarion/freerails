@@ -21,13 +21,21 @@ package freerails.client.session;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.network.LogOnResponse;
 import freerails.network.AbstractFreerailsServerTestCase;
-import freerails.network.message.ClaimSeatCommandToServer;
+import freerails.network.message.JoinGameCommandToServer;
+import freerails.network.message.LeaveGameCommandToServer;
 import freerails.network.message.LoadGameCommandToServer;
 import freerails.network.message.NewGameCommandToServer;
 import freerails.network.message.PrepareLoadGameCommandToServer;
+import freerails.network.message.ReleaseSeatCommandToServer;
+import freerails.network.message.RenameCommandToServer;
+import freerails.network.message.RequestServerStatsCommandToServer;
 import freerails.network.message.SaveGameCommandToServer;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
+import freerails.network.message.SetSeatsCommandToClient.State;
+import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import freerails.util.concurrent.DirectExecutor;
 
 import java.util.ArrayList;
@@ -36,8 +44,9 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
- * Tests the lobby through the protocol: a local server with a host and a guest, who log on, start
- * a scenario, save it, and load it again through prepared and claimed seats.
+ * Tests the lobby through the protocol: a local server with a host and guests, who log on, join the
+ * game as a second step, start a scenario with open seats, lose their connection and come back with
+ * their token, change their name, get released and kicked, and save and load games.
  */
 public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
 
@@ -48,76 +57,215 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         return HOST_TOKEN;
     }
 
-    /** Tests that a wrong host token refuses the log-on and a second host is refused. */
-    public void testWrongAndSecondHostTokensAreRefused() {
+    /**
+     * Tests that a wrong host token refuses the log-on, that a second host is refused, and that
+     * the host who logs on again with their token replaces their own connection.
+     * @throws Exception if waiting is interrupted
+     */
+    public void testHostTokens() throws Exception {
         ClientSession wrong = new ClientSession("Impostor");
-        var refused = wrong.connect(getIpAddress(), getPort(), "secret", "wrong-token");
+        var refused = wrong.connect(getIpAddress(), getPort(), null, "wrong-token");
         assertFalse(refused.success());
         assertEquals("Incorrect host token.", refused.message());
 
         ClientSession host = new ClientSession("Host");
-        assertTrue(host.connect(getIpAddress(), getPort(), "secret", HOST_TOKEN).success());
+        LogOnResponse hostResponse = host.connect(getIpAddress(), getPort(), null, HOST_TOKEN);
+        assertTrue(hostResponse.success());
         ClientSession second = new ClientSession("Second");
-        var secondRefused = second.connect(getIpAddress(), getPort(), "secret", HOST_TOKEN);
+        var secondRefused = second.connect(getIpAddress(), getPort(), null, HOST_TOKEN);
         assertFalse(secondRefused.success());
         assertEquals("A host is already logged on.", secondRefused.message());
-        host.disconnect();
+
+        // The host lost the connection without the server noticing, and logs on again.
+        ClientSession again = new ClientSession("Host");
+        LogOnResponse back = again.connect(getIpAddress(), getPort(), hostResponse.token(), HOST_TOKEN);
+        assertTrue(back.message(), back.success());
+        assertTrue(again.isHost());
+        again.disconnect();
     }
 
     /**
-     * Tests that the host starts a scenario that seats both users, and that a saved game prepared by
-     * the host seats a guest who claimed a seat of another name.
-     *
+     * Tests the whole path of a game: joining as a second step, open seats for a latecomer, a
+     * rename, and the return of a user who lost the connection.
      * @throws Exception if waiting is interrupted
      */
-    public void testHostStartsAndLoadsGamesThroughTheProtocol() throws Exception {
+    public void testJoinStartAndComeBack() throws Exception {
         ClientSession host = new ClientSession("Host");
         ClientSession guest = new ClientSession("Guest");
         Recorder hostEvents = listen(host);
         Recorder guestEvents = listen(guest);
-        assertTrue(host.connect(getIpAddress(), getPort(), "secret", HOST_TOKEN).success());
-        assertTrue(guest.connect(getIpAddress(), getPort(), "secret").success());
+        assertTrue(host.connect(getIpAddress(), getPort(), null, HOST_TOKEN).success());
+        LogOnResponse guestResponse = guest.connect(getIpAddress(), getPort(), null, null);
+        assertTrue(guestResponse.success());
+        assertNotNull("A new user gets a token.", guestResponse.token());
         assertTrue(host.isHost());
         assertFalse(guest.isHost());
         updateUntil(() -> "Host".equals(guestEvents.host) && guestEvents.users.equals(List.of("Host", "Guest")),
                 host, guest);
+        assertNull("Logging on gives no game.", host.getWorld());
+        assertEquals(Phase.ROSTER, guestEvents.phase);
+        assertEquals(List.of(), guestEvents.seats);
 
-        // The guest may not start a game; the host may.
+        // Joining is a second step; the guest joins first, then the host.
+        guest.sendCommand(new JoinGameCommandToServer(null));
+        host.sendCommand(new JoinGameCommandToServer(null));
+        updateUntil(() -> guestEvents.seats.size() == 2, host, guest);
+        assertTrue(guestEvents.seats.contains(new Seat("Guest", "Guest", State.HELD)));
+        assertTrue(guestEvents.seats.contains(new Seat("Host", "Host", State.HELD)));
+
+        // Only the host starts a game.
         String scenario = new ClasspathScenarioSource().names().getFirst();
         guest.sendCommand(new NewGameCommandToServer(scenario));
         updateUntil(() -> !guestEvents.messages.isEmpty(), host, guest);
         assertTrue(guestEvents.messages.getFirst(), guestEvents.messages.getFirst().contains("Only the host"));
-        host.sendCommand(new NewGameCommandToServer(scenario));
+        host.sendCommand(new NewGameCommandToServer(scenario, 1));
         updateUntil(() -> host.getWorld() != null && guest.getWorld() != null, host, guest);
         assertEquals(0, host.getPlayer().getId());
-        assertEquals("Host", host.getPlayer().getName());
         assertEquals(1, guest.getPlayer().getId());
+        assertEquals(3, host.getWorld().getPlayers().size());
+        assertEquals(Phase.RUNNING, hostEvents.phase);
+        assertEquals(State.OPEN, hostEvents.seats.get(2).state());
+
+        // A latecomer logs on, has no seat, and takes the open one.
+        ClientSession late = new ClientSession("Late");
+        Recorder lateEvents = listen(late);
+        assertTrue(late.connect(getIpAddress(), getPort(), null, null).success());
+        updateUntil(() -> !lateEvents.noSeat.isEmpty(), host, guest, late);
+        assertNull(late.getWorld());
+        late.sendCommand(new JoinGameCommandToServer(null));
+        updateUntil(() -> late.getWorld() != null, host, guest, late);
+        assertEquals(2, late.getPlayer().getId());
+        assertEquals("Open seat 1", late.getPlayer().getName());
+
+        // A guest changes the name without logging on again; the player changes too.
+        guest.sendCommand(new RenameCommandToServer("Guestlet"));
+        updateUntil(() -> "Guestlet".equals(guestEvents.name)
+                && "Guestlet".equals(guest.getPlayer().getName())
+                && "Guestlet".equals(host.getWorld().getPlayer(1).getName()), host, guest, late);
+        assertEquals("Guestlet", guest.getPlayerName());
+        updateUntil(() -> hostEvents.users.contains("Guestlet"), host, guest, late);
+
+        // The guest loses the connection completely and comes back with the token.
+        guest.disconnect();
+        updateUntil(() -> hostEvents.seats.get(1).state() == State.RESERVED, host, late);
+        assertEquals("Guestlet", hostEvents.seats.get(1).holder());
+        ClientSession back = new ClientSession("Guestlet");
+        Recorder backEvents = listen(back);
+        assertTrue(back.connect(getIpAddress(), getPort(), guestResponse.token(), null).success());
+        updateUntil(() -> back.getWorld() != null, host, late, back);
+        assertEquals(1, back.getPlayer().getId());
+        assertEquals("Guestlet", back.getPlayer().getName());
+        assertEquals(State.HELD, backEvents.seats.get(1).state());
+        updateUntil(() -> hostEvents.seats.get(1).state() == State.HELD, host, late, back);
+
+        // The statistics are for the host only.
+        back.sendCommand(new RequestServerStatsCommandToServer());
+        updateUntil(() -> backEvents.messages.size() == 1, host, late, back);
+        assertTrue(backEvents.messages.getFirst(), backEvents.messages.getFirst().contains("Only the host"));
+        assertNull(backEvents.stats);
+        host.sendCommand(new RequestServerStatsCommandToServer());
+        updateUntil(() -> hostEvents.stats != null, host, late, back);
+        Stats stats = hostEvents.stats;
+        assertEquals(3, stats.users());
+        assertTrue(stats.gameRunning());
+        assertEquals(3, stats.players());
+        assertEquals(3, stats.heldSeats());
+        assertEquals(0, stats.openSeats());
+    }
+
+    /**
+     * Tests that the host releases and kicks users from their seats, that a kicked user may not
+     * take the seat again, and that a user who leaves opens the seat.
+     * @throws Exception if waiting is interrupted
+     */
+    public void testReleaseKickAndLeave() throws Exception {
+        ClientSession host = new ClientSession("Host");
+        ClientSession guest = new ClientSession("Guest");
+        Recorder hostEvents = listen(host);
+        Recorder guestEvents = listen(guest);
+        assertTrue(host.connect(getIpAddress(), getPort(), null, HOST_TOKEN).success());
+        assertTrue(guest.connect(getIpAddress(), getPort(), null, null).success());
+        host.sendCommand(new JoinGameCommandToServer(null));
+        guest.sendCommand(new JoinGameCommandToServer(null));
+        updateUntil(() -> hostEvents.seats.size() == 2, host, guest);
+        host.sendCommand(new NewGameCommandToServer(new ClasspathScenarioSource().names().getFirst()));
+        updateUntil(() -> host.getWorld() != null && guest.getWorld() != null, host, guest);
+
+        // A guest may not release; the host kicks the guest.
+        guest.sendCommand(new ReleaseSeatCommandToServer("Host", false));
+        updateUntil(() -> !guestEvents.messages.isEmpty(), host, guest);
+        assertTrue(guestEvents.messages.getFirst(), guestEvents.messages.getFirst().contains("Only the host"));
+        host.sendCommand(new ReleaseSeatCommandToServer("Guest", true));
+        updateUntil(() -> !guestEvents.noSeat.isEmpty(), host, guest);
+        assertTrue(guestEvents.noSeat.getFirst(), guestEvents.noSeat.getFirst().contains("removed you"));
+        updateUntil(() -> hostEvents.seats.get(1).state() == State.OPEN, host, guest);
+
+        // The kicked guest may not return; after a release, the guest may.
+        guest.sendCommand(new JoinGameCommandToServer("Guest"));
+        updateUntil(() -> guestEvents.messages.size() == 2, host, guest);
+        assertTrue(guestEvents.messages.get(1), guestEvents.messages.get(1).contains("removed you"));
+
+        // A user who leaves has no seat; the seat is open at once.
+        host.sendCommand(new LeaveGameCommandToServer());
+        updateUntil(() -> hostEvents.seats.getFirst().state() == State.OPEN, host, guest);
+        host.sendCommand(new JoinGameCommandToServer("Host"));
+        updateUntil(() -> hostEvents.seats.getFirst().state() == State.HELD, host, guest);
+    }
+
+    /**
+     * Tests that a saved game keeps who held its seats, so that they hold them again when they log
+     * on with their token, and that others take the seats that nobody holds in a prepared game.
+     * @throws Exception if waiting is interrupted
+     */
+    public void testSavedGameRemembersTheSeats() throws Exception {
+        ClientSession host = new ClientSession("Host");
+        ClientSession guest = new ClientSession("Guest");
+        Recorder hostEvents = listen(host);
+        Recorder guestEvents = listen(guest);
+        assertTrue(host.connect(getIpAddress(), getPort(), null, HOST_TOKEN).success());
+        LogOnResponse guestResponse = guest.connect(getIpAddress(), getPort(), null, null);
+        host.sendCommand(new JoinGameCommandToServer(null));
+        guest.sendCommand(new JoinGameCommandToServer(null));
+        updateUntil(() -> hostEvents.seats.size() == 2, host, guest);
+        host.sendCommand(new NewGameCommandToServer(new ClasspathScenarioSource().names().getFirst()));
+        updateUntil(() -> host.getWorld() != null && guest.getWorld() != null, host, guest);
         UnmodifiableWorld started = guest.getWorld();
-
         host.sendCommand(new SaveGameCommandToServer("lobby"));
-        updateUntil(() -> guestEvents.savedGames.contains("lobby"),
-                host, guest);
+        updateUntil(() -> guestEvents.savedGames.contains("lobby"), host, guest);
 
-        // The guest leaves; another user claims the guest's seat with its password.
+        // The guest leaves the server; another user logs on while the host prepares the game.
         guest.disconnect();
         ClientSession other = new ClientSession("Other");
         Recorder otherEvents = listen(other);
-        assertTrue(other.connect(getIpAddress(), getPort(), "secret").success());
+        assertTrue(other.connect(getIpAddress(), getPort(), null, null).success());
         host.sendCommand(new PrepareLoadGameCommandToServer("lobby"));
-        updateUntil(() -> otherEvents.seats.size() == 2, host, other);
-        assertEquals(new Seat("Host", "Host"), otherEvents.seats.getFirst());
-        assertNull(otherEvents.seats.get(1).holder());
+        updateUntil(() -> otherEvents.phase == Phase.PREPARED && otherEvents.seats.size() == 2, host, other);
+        assertEquals("lobby", otherEvents.savedGame);
+        assertEquals(State.RESERVED, otherEvents.seats.get(1).state());
 
-        other.sendCommand(new ClaimSeatCommandToServer("Guest"));
-        updateUntil(() -> "Other".equals(otherEvents.seats.get(1).holder()), host, other);
+        // The seat of the guest is reserved: the other user cannot take it, the host releases it.
+        other.sendCommand(new JoinGameCommandToServer("Guest"));
+        updateUntil(() -> !otherEvents.messages.isEmpty(), host, other);
+        assertTrue(otherEvents.messages.getFirst(), otherEvents.messages.getFirst().contains("taken by"));
+        host.sendCommand(new ReleaseSeatCommandToServer("Guest", false));
+        updateUntil(() -> otherEvents.seats.get(1).state() == State.OPEN, host, other);
+        other.sendCommand(new JoinGameCommandToServer("Guest"));
+        updateUntil(() -> otherEvents.seats.get(1).state() == State.HELD, host, other);
         host.sendCommand(new LoadGameCommandToServer("lobby"));
-        updateUntil(() -> otherEvents.worlds > 0, host, other);
+        updateUntil(() -> other.getWorld() != null, host, other);
 
         Player player = other.getPlayer();
         assertEquals(1, player.getId());
         assertEquals("Guest", player.getName());
         assertNotSame(started, other.getWorld());
-        assertEquals(List.of(), otherEvents.seats);
+        assertEquals(Phase.RUNNING, otherEvents.phase);
+
+        // The first guest's token owns nothing now.
+        ClientSession first = new ClientSession("Guest");
+        LogOnResponse again = first.connect(getIpAddress(), getPort(), guestResponse.token(), null);
+        assertTrue("An unknown token logs on as a new user.", again.success());
+        assertFalse(guestResponse.token().equals(again.token()));
+        first.disconnect();
     }
 
     /**
@@ -154,20 +302,24 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
     /** Records what a session tells it. */
     private static final class Recorder implements SessionListener {
         private final List<String> messages = new ArrayList<>();
+        private final List<String> noSeat = new ArrayList<>();
         private List<String> users = List.of();
         private String host;
+        private String name;
+        private Phase phase;
+        private String savedGame;
         private List<Seat> seats = List.of();
         private List<String> savedGames = List.of();
-        private int worlds;
-
-        @Override
-        public void worldInstalled(UnmodifiableWorld world, Player player, boolean resynchronized) {
-            worlds++;
-        }
+        private Stats stats;
 
         @Override
         public void serverMessage(String message) {
             messages.add(message);
+        }
+
+        @Override
+        public void seatLost(String message) {
+            noSeat.add(message);
         }
 
         @Override
@@ -182,8 +334,20 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         }
 
         @Override
-        public void seatsChanged(String savedGame, List<Seat> newSeats) {
+        public void seatsChanged(Phase newPhase, String saved, List<Seat> newSeats) {
+            phase = newPhase;
+            savedGame = saved;
             seats = List.copyOf(newSeats);
+        }
+
+        @Override
+        public void nameChanged(String newName) {
+            name = newName;
+        }
+
+        @Override
+        public void serverStatsChanged(Stats newStats) {
+            stats = newStats;
         }
     }
 }

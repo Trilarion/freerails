@@ -20,10 +20,13 @@ package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.client.service.host.LocalServer;
+import freerails.client.viewmodel.game.ServerViewModel;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -50,9 +53,11 @@ import java.util.function.Supplier;
  * <p>
  * Hosting, joining, and serving a game work the same way: the player enters a name and the server
  * (hosting and serving start a local server first, which is only started and not controlled),
- * the client logs on to the server's lobby, and on the lobby page the host chooses a scenario or
- * a saved game, whose seats the players claim, and starts the game. The server-only role is a
- * host client that does not show the game: its launcher stays on the lobby page while the game
+ * the client logs on to the server's lobby, and on the lobby page the player joins the game, a step
+ * of its own: before a game starts by joining the list of players of the next new game, later by
+ * taking an open seat. The host chooses a scenario or a saved game, with some open seats for
+ * latecomers, and starts the game. A player who hosts joins automatically. The server-only role is
+ * a host client that does not show the game: its launcher stays on the lobby page while the game
  * runs. Once a client is connected, {@link #gameProperty()} holds its game; once its world
  * arrives, or the launcher of the server-only role is closed, {@link #finishedProperty()} turns
  * true.
@@ -60,6 +65,7 @@ import java.util.function.Supplier;
 public final class LauncherViewModel {
 
     private final LocalServer localServer;
+    private final ServerTokens tokens;
     private final LaunchMode forcedMode;
     private final boolean allowServerOnly;
     private final Function<String, GameViewModel> gameFactory;
@@ -80,13 +86,14 @@ public final class LauncherViewModel {
     private final ReadOnlyBooleanWrapper mapChoiceEnabled = new ReadOnlyBooleanWrapper(this, "mapChoiceEnabled", true);
     private final ReadOnlyObjectWrapper<GameViewModel> game = new ReadOnlyObjectWrapper<>(this, "game");
     private final ReadOnlyBooleanWrapper finished = new ReadOnlyBooleanWrapper(this, "finished");
-    private LobbyViewModel lobby;
+    private ServerViewModel lobby;
     private boolean serverRunning;
 
     /**
      * Creates the launcher.
      *
      * @param localServer the operations of the local server, or {@code null} for a client-only role
+     * @param tokens the tokens the servers gave this user
      * @param forcedMode the launch mode required by the role, or {@code null}
      * @param allowServerOnly whether the server-only mode is available
      * @param settings the user's settings the launcher starts with
@@ -94,10 +101,12 @@ public final class LauncherViewModel {
      * @param gameFactory creates the game of a player, on the user interface thread
      * @param ui the user interface thread
      */
-    public LauncherViewModel(LocalServer localServer, LaunchMode forcedMode, boolean allowServerOnly,
-                             ClientSettings settings, Consumer<ClientSettings> settingsChanged,
+    public LauncherViewModel(LocalServer localServer, ServerTokens tokens, LaunchMode forcedMode,
+                             boolean allowServerOnly, ClientSettings settings,
+                             Consumer<ClientSettings> settingsChanged,
                              Function<String, GameViewModel> gameFactory, UiExecutor ui) {
         this.localServer = localServer;
+        this.tokens = Objects.requireNonNull(tokens, "tokens");
         this.forcedMode = forcedMode;
         this.allowServerOnly = allowServerOnly;
         this.gameFactory = Objects.requireNonNull(gameFactory, "gameFactory");
@@ -197,8 +206,19 @@ public final class LauncherViewModel {
      *
      * @return the lobby, or {@code null} before a client is connected
      */
-    public LobbyViewModel lobby() {
+    public ServerViewModel lobby() {
         return lobby;
+    }
+
+    /**
+     * Returns the number of open seats a new game gets besides those of the players who joined,
+     * which latecomers can take. Only the host starts games.
+     *
+     * @return the property, or {@code null} before a client is connected
+     */
+    public IntegerProperty extraSeatsProperty() {
+        GameViewModel connected = game.get();
+        return connected == null ? null : connected.files().extraSeatsProperty();
     }
 
     /**
@@ -333,14 +353,41 @@ public final class LauncherViewModel {
     }
 
     /**
-     * Claims a seat of the saved game the host prepared.
+     * Joins the game: before a game starts, the user will play the next new game; otherwise the
+     * user takes the first open seat.
+     */
+    public void joinGame() {
+        if (lobby != null) {
+            lobby.join();
+        }
+    }
+
+    /**
+     * Takes an open seat of the prepared saved game or of the running game.
      *
      * @param seat the seat
      */
-    public void claimSeat(Seat seat) {
-        LobbyViewModel lobby = lobby();
+    public void takeSeat(Seat seat) {
         if (lobby != null && seat != null) {
-            lobby.claim(seat);
+            lobby.take(seat);
+        }
+    }
+
+    /** Leaves the game and stays logged on. */
+    public void leaveGame() {
+        if (lobby != null) {
+            lobby.leave();
+        }
+    }
+
+    /**
+     * Changes the user's name without logging on again.
+     *
+     * @param name the new name
+     */
+    public void rename(String name) {
+        if (lobby != null) {
+            lobby.rename(name);
         }
     }
 
@@ -386,7 +433,8 @@ public final class LauncherViewModel {
             return;
         }
         showStatus("Starting the game...", MessageKind.INFO);
-        lobby.start(choice.selectedScenarioProperty().get(), choice.selectedSavedGameProperty().get());
+        lobby.start(choice.selectedScenarioProperty().get(), choice.selectedSavedGameProperty().get(),
+                Math.max(0, extraSeatsProperty().get()));
     }
 
     /**
@@ -424,8 +472,7 @@ public final class LauncherViewModel {
      * @param connected the connected game
      */
     private void enterLobby(GameViewModel connected) {
-        lobby = new LobbyViewModel(connected.serverCommands(), connected.hostProperty(), ui, connected::showError);
-        connected.subscribeToSession(lobby);
+        lobby = connected.server();
         game.set(connected);
         choice.clear();
         choice.follow(connected.files().scenarios(), connected.files().savedGames(), this::refresh);
@@ -450,9 +497,13 @@ public final class LauncherViewModel {
         });
         connected.start();
         showStep(Step.LOBBY);
+        if (mode.get() == LaunchMode.HOST_GAME) {
+            // Whoever hosts a game plays it; the others join it themselves.
+            lobby.join();
+        }
         showStatus(lobby.hostProperty().get()
-                ? "Choose a scenario or saved game and start when everybody is here."
-                : "Logged on. Wait for the host to start the game.", MessageKind.INFO);
+                ? "Choose a scenario or saved game and start when everybody has joined."
+                : "Logged on. Join the game, then wait for the host to start it.", MessageKind.INFO);
     }
 
     /**
@@ -477,7 +528,8 @@ public final class LauncherViewModel {
      */
     private CompletableFuture<GameViewModel> join(String name, String host, int port, String hostToken) {
         GameViewModel newGame = gameFactory.apply(name);
-        return newGame.connect(host, port, form.passwordProperty().get(), hostToken).handle((response, error) -> {
+        String token = tokens.get(host, port).orElse(null);
+        return newGame.connect(host, port, token, hostToken).handle((response, error) -> {
             if (error != null) {
                 newGame.stop();
                 throw error instanceof CompletionException completion ? completion : new CompletionException(error);
@@ -486,6 +538,7 @@ public final class LauncherViewModel {
                 newGame.stop();
                 throw new IllegalStateException(response.message());
             }
+            tokens.put(host, port, response.token());
             return newGame;
         });
     }

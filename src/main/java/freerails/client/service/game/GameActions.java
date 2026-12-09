@@ -75,7 +75,7 @@ public final class GameActions {
         Objects.requireNonNull(speed, "speed");
         return executor.supply(() -> {
             Player player = session.getPlayer();
-            if (!player.isHost()) {
+            if (!session.isHost()) {
                 return MoveStatus.fail("Only the host can change the game speed.");
             }
             return session.applyMove(new ChangeGameSpeedMove(player, speed));
@@ -91,7 +91,7 @@ public final class GameActions {
     public CompletableFuture<MoveStatus> togglePause() {
         return executor.supply(() -> {
             Player player = session.getPlayer();
-            if (!player.isHost()) {
+            if (!session.isHost()) {
                 return MoveStatus.fail("Only the host can pause the game.");
             }
             Speed current = session.getWorld().getSpeed();

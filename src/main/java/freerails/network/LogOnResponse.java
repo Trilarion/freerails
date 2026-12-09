@@ -18,22 +18,30 @@
 
 package freerails.network;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
 
 /**
  * The server's answer to a log-on request. A successful log-on enters the server's lobby; it does
- * not give the user a player: the server sends the user's player id with each world.
+ * not give the user a player: the user joins the game as a second step, and the server then sends
+ * the user's player id with each world.
  *
  * @param success whether the user is logged on
  * @param host whether the user is the host, who alone may start, load, and save games
  * @param message why the log-on failed, or {@code null} if it succeeded
+ * @param token the token that identifies the user on this server, to present at later log-ons; or
+ *              {@code null} if the log-on failed
  */
-public record LogOnResponse(boolean success, boolean host, String message) implements Serializable {
+public record LogOnResponse(boolean success, boolean host, String message, String token) implements Serializable {
+
+    /** The refusal of a token the server does not know. A client then logs on as a new user. */
+    public static final String UNKNOWN_TOKEN = "This server does not know your token.";
 
     @Serial
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 3L;
 
     /**
      * Validates the consistency of the result.
@@ -41,14 +49,15 @@ public record LogOnResponse(boolean success, boolean host, String message) imple
      * @param success whether the user is logged on
      * @param host whether the user is the host
      * @param message why the log-on failed, or {@code null} if it succeeded
-     * @throws IllegalArgumentException if a success has a message, or a failure has none or is
-     *                                  for the host
+     * @param token the user's token, or {@code null} if the log-on failed
+     * @throws IllegalArgumentException if a success has a message or no token, or a failure has no
+     *                                  message or has a token or is for the host
      */
     public LogOnResponse {
-        if (success && message != null) {
-            throw new IllegalArgumentException("A successful login response cannot include a failure message.");
+        if (success && (message != null || token == null)) {
+            throw new IllegalArgumentException("A successful login response has a token and no failure message.");
         }
-        if (!success && (message == null || host)) {
+        if (!success && (message == null || host || token != null)) {
             throw new IllegalArgumentException("A failed login response must include a failure message.");
         }
     }
@@ -57,10 +66,11 @@ public record LogOnResponse(boolean success, boolean host, String message) imple
      * Creates a successful response.
      *
      * @param host whether the user is the host
+     * @param token the user's token
      * @return a successful login response
      */
-    public static LogOnResponse success(boolean host) {
-        return new LogOnResponse(true, host, null);
+    public static LogOnResponse success(boolean host, String token) {
+        return new LogOnResponse(true, host, null, Objects.requireNonNull(token, "token"));
     }
 
     /**
@@ -70,6 +80,16 @@ public record LogOnResponse(boolean success, boolean host, String message) imple
      * @return a failed login response
      */
     public static LogOnResponse failure(String message) {
-        return new LogOnResponse(false, false, Objects.requireNonNull(message, "message"));
+        return new LogOnResponse(false, false, Objects.requireNonNull(message, "message"), null);
+    }
+
+    /**
+     * Returns a text without the token, so that it does not reach a log.
+     *
+     * @return the text
+     */
+    @Override
+    public @NotNull String toString() {
+        return success ? "LogOnResponse[success, host=" + host + ']' : "LogOnResponse[" + message + ']';
     }
 }

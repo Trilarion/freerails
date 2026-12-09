@@ -223,14 +223,14 @@ public final class GameClient {
      *
      * @param serverHost the server's host name or address
      * @param port the server's port
-     * @param password the password, or empty for none
+     * @param token the token the server gave the user before, or {@code null} for a new user
      * @param hostToken the server's host token, or {@code null} for none
-     * @return the server's answer
+     * @return the server's answer, with the token to keep for this server
      */
-    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String password,
+    public CompletableFuture<LogOnResponse> connect(String serverHost, int port, String token,
                                                     String hostToken) {
         return gameThread.supply(() -> {
-            LogOnResponse response = session.connect(serverHost, port, password, hostToken);
+            LogOnResponse response = session.connect(serverHost, port, token, hostToken);
             listener.loggedOn(session.isHost());
             return response;
         });

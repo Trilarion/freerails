@@ -70,6 +70,7 @@ public final class GameWindow {
     private final BuildPanel buildPanel;
     private final SidePanel sidePanel;
     private MapView mapView;
+    private ServerConsole serverConsole;
 
     /**
      * Creates the game window on the JavaFX application thread.
@@ -85,7 +86,7 @@ public final class GameWindow {
         Map<Command, Runnable> actions = commandActions();
 
         BorderPane root = new BorderPane();
-        root.setTop(GameMenus.create(game, actions, reportActions()));
+        root.setTop(GameMenus.create(game, actions, reportActions(), this::showServerConsole));
         root.setCenter(gameplayLayout());
 
         statusLabel.setMaxWidth(Double.MAX_VALUE);
@@ -124,6 +125,14 @@ public final class GameWindow {
         if (game.viewModelsProperty().get() != null) {
             showGame(game.viewModelsProperty().get());
         }
+    }
+
+    /** Shows the server console, where the user joins or leaves the game and the host manages seats. */
+    private void showServerConsole() {
+        if (serverConsole == null) {
+            serverConsole = new ServerConsole(stage, game.server());
+        }
+        serverConsole.show();
     }
 
     /**

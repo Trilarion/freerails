@@ -59,7 +59,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
 
         ClientSession client = new ClientSession("name");
         RecordingListener clientEvents = listen(client);
-        LogOnResponse response = client.connect(getIpAddress(), getPort(), "password");
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), null);
         assertTrue(response.success());
         assertEquals(1, GameServerInspector.openConnections(server));
 
@@ -68,14 +68,14 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
 
         // Test 2 : a client that has already logged on.
         ClientSession client2 = new ClientSession("name");
-        response = client2.connect(getIpAddress(), getPort(), "password");
+        response = client2.connect(getIpAddress(), getPort(), null);
         assertFalse("The player is already logged on.", response.success());
         assertEquals(1, GameServerInspector.openConnections(server));
 
         // Test 3 : connecting a client.
         ClientSession client3 = new ClientSession("name3");
         RecordingListener client3Events = listen(client3);
-        response = client3.connect(getIpAddress(), getPort(), "password");
+        response = client3.connect(getIpAddress(), getPort(), null);
         assertTrue(response.success());
         assertEquals(2, GameServerInspector.openConnections(server));
 
@@ -100,11 +100,12 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     public void testSetWorldCommandDeliversIndependentCopy() throws Exception {
         ClientSession client = new ClientSession("name");
         RecordingListener listener = listen(client);
-        LogOnResponse response = client.connect(getIpAddress(), getPort(), "password");
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), null);
         assertTrue(response.success());
         assertMapsAndSaveGamesReceived(client, listener);
         assertConnectClientsEquals(client, listener, Arrays.asList("name"));
 
+        GameServerInspector.join(server, 0);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         UnmodifiableWorld serverWorld = GameServerInspector.world(server);
 
@@ -130,11 +131,12 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     public void testRejectedPrecommittedMoveResynchronizesWorld() throws Exception {
         ClientSession client = new ClientSession("name");
         RecordingListener listener = listen(client);
-        LogOnResponse response = client.connect(getIpAddress(), getPort(), "password");
+        LogOnResponse response = client.connect(getIpAddress(), getPort(), null);
         assertTrue(response.success());
         assertMapsAndSaveGamesReceived(client, listener);
         assertConnectClientsEquals(client, listener, Arrays.asList("name"));
 
+        GameServerInspector.join(server, 0);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         updateUntil(client, () -> listener.events.contains("world"));
         UnmodifiableWorld view = client.getWorld();

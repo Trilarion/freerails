@@ -33,5 +33,6 @@ package freerails.network.message;
 public sealed interface CommandToServer extends MessageToServer
         permits LoadGameCommandToServer, SaveGameCommandToServer, NewGameCommandToServer,
         RefreshGameListsCommandToServer, RequestWorldCommandToServer, PrepareLoadGameCommandToServer,
-        ClaimSeatCommandToServer {
+        JoinGameCommandToServer, LeaveGameCommandToServer, ReleaseSeatCommandToServer, RenameCommandToServer,
+        RequestServerStatsCommandToServer {
 }

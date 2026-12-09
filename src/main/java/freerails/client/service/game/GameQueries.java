@@ -82,7 +82,7 @@ public final class GameQueries {
             Player player = session.getPlayer();
             Clock clock = world.getClock();
             return new StatusSnapshot(clock, clock.getCurrentTime(), world.getCurrentBalance(player),
-                    world.getSpeed(), player.isHost());
+                    world.getSpeed(), session.isHost());
         });
     }
 

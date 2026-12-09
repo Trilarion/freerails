@@ -27,22 +27,22 @@ import junit.framework.TestCase;
 public class PlayerAccountTest extends TestCase {
 
     /**
-     * Tests that the string representation omits the password and that accounts compare by value.
+     * Tests that the string representation omits the token hash and that accounts compare by value.
      */
     public void testStringRepresentationOmitsPassword() {
-        PlayerAccount account = new PlayerAccount("player", "secret");
+        PlayerAccount account = new PlayerAccount("player", "hash");
 
         assertEquals("player", account.toString());
-        assertFalse(account.toString().contains("secret"));
-        assertEquals(account, new PlayerAccount("player", "secret"));
+        assertFalse(account.toString().contains("hash"));
+        assertEquals(account, new PlayerAccount("player", "hash"));
         assertFalse(account.equals(new PlayerAccount("player", "different")));
     }
 
     /**
-     * Tests that an account needs a username and a password.
+     * Tests that an account needs a username; the token hash is optional.
      */
     public void testRejectsMissingValues() {
-        TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null, "secret"));
-        TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount("player", null));
+        TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null, "hash"));
+        TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null));
     }
 }

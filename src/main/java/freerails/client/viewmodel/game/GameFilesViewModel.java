@@ -22,6 +22,8 @@ import freerails.client.concurrent.UiExecutor;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.service.notification.MapMessages;
 import freerails.client.service.game.ServerCommands;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -41,6 +43,7 @@ public final class GameFilesViewModel {
     private final Consumer<String> errors;
     private final ObservableList<String> scenarios = FXCollections.observableArrayList();
     private final ObservableList<String> savedGames = FXCollections.observableArrayList();
+    private final IntegerProperty extraSeats = new SimpleIntegerProperty(this, "extraSeats", 0);
 
     /**
      * Creates the view model.
@@ -140,6 +143,17 @@ public final class GameFilesViewModel {
      * @param scenario the scenario
      */
     public void newGame(String scenario) {
-        UiResults.handle(commands.newGame(Objects.requireNonNull(scenario, "scenario")), ui, ignored -> {}, errors);
+        UiResults.handle(commands.newGame(Objects.requireNonNull(scenario, "scenario"), extraSeats.get()), ui,
+                ignored -> {}, errors);
+    }
+
+    /**
+     * Returns the number of open seats a new game gets besides those of the users who joined,
+     * which latecomers can take. Only the host starts games.
+     *
+     * @return the property
+     */
+    public IntegerProperty extraSeatsProperty() {
+        return extraSeats;
     }
 }

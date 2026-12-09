@@ -42,7 +42,6 @@ public final class LaunchForm {
     private final Consumer<ClientSettings> settingsChanged;
     private final StringProperty serverPort = new SimpleStringProperty(this, "serverPort");
     private final StringProperty playerName = new SimpleStringProperty(this, "playerName");
-    private final StringProperty password = new SimpleStringProperty(this, "password", "");
     private final StringProperty hostToken = new SimpleStringProperty(this, "hostToken", "");
     private final StringProperty remoteHost = new SimpleStringProperty(this, "remoteHost");
     private final StringProperty remotePort = new SimpleStringProperty(this, "remotePort");
@@ -100,16 +99,6 @@ public final class LaunchForm {
      */
     public StringProperty playerNameProperty() {
         return playerName;
-    }
-
-    /**
-     * Returns the password that protects the player's seat; blank for none. It is not saved in
-     * the settings.
-     *
-     * @return the property
-     */
-    public StringProperty passwordProperty() {
-        return password;
     }
 
     /**

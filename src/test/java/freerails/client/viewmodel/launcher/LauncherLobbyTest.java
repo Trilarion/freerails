@@ -21,8 +21,10 @@ package freerails.client.viewmodel.launcher;
 import freerails.client.audio.SoundService;
 import freerails.client.runtime.GameClient;
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.io.scenario.ClasspathScenarioSource;
+import freerails.server.GameServerInspector;
 import freerails.network.AbstractFreerailsServerTestCase;
 
 import java.util.List;
@@ -44,7 +46,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
      * @throws InterruptedException if the thread is interrupted
      */
     public void testJoinsTheLobbyAndFinishesWhenTheGameStarts() throws InterruptedException {
-        LauncherViewModel launcher = new LauncherViewModel(null, null, false, ClientSettings.defaults(),
+        LauncherViewModel launcher = new LauncherViewModel(null, ServerTokens.inMemory(), null, false, ClientSettings.defaults(),
                 settings -> {},
                 name -> new GameViewModel(new GameClient(name, SoundService.SILENT), false, sounds -> {},
                         uiTasks::add),
@@ -62,6 +64,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
             assertFalse(launcher.lobby().hostProperty().get());
             assertFalse(launcher.nextEnabledProperty().get());
 
+            GameServerInspector.join(server, 0);
             server.newGame(new ClasspathScenarioSource().names().getFirst());
             pumpUntil(() -> launcher.finishedProperty().get());
         } finally {

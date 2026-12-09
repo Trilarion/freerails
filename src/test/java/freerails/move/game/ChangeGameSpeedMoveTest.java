@@ -32,6 +32,6 @@ public class ChangeGameSpeedMoveTest extends TestCase {
      */
     public void testStringRepresentationIncludesSelectedSpeed() {
         assertEquals("ChangeGameSpeedMove: => " + Speed.SLOW,
-                new ChangeGameSpeedMove(new Player(Player.HOST_ID, "host"), Speed.SLOW).toString());
+                new ChangeGameSpeedMove(new Player(0, "host"), Speed.SLOW).toString());
     }
 }

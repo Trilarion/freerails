@@ -22,23 +22,39 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Asks the server to start a new game from a scenario, with a player for each logged-on user; the
- * host is the first player. Only the host may.
+ * Asks the server to start a new game from a scenario, with a player for each user who joined the
+ * game, and some more open seats that latecomers can take. Only the host may.
  *
  * @param scenarioName scenario name understood by the server
+ * @param extraSeats the number of open seats besides those of the users who joined
  */
-public record NewGameCommandToServer(String scenarioName) implements CommandToServer {
+public record NewGameCommandToServer(String scenarioName, int extraSeats) implements CommandToServer {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     /**
      * Creates the command.
      *
      * @param scenarioName scenario name understood by the server
-     * @throws NullPointerException if the value is null
+     * @param extraSeats the number of open seats besides those of the users who joined
+     * @throws NullPointerException if the name is null
+     * @throws IllegalArgumentException if the number is negative
      */
     public NewGameCommandToServer {
         Objects.requireNonNull(scenarioName, "scenarioName");
+        if (extraSeats < 0) {
+            throw new IllegalArgumentException("The number of extra seats cannot be negative.");
+        }
+    }
+
+    /**
+     * Creates the command for a game without extra seats.
+     *
+     * @param scenarioName scenario name understood by the server
+     * @throws NullPointerException if the value is null
+     */
+    public NewGameCommandToServer(String scenarioName) {
+        this(scenarioName, 0);
     }
 }

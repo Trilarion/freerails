@@ -1,4 +1,4 @@
-formatVersion=10
+formatVersion=11
 
 class freerails.model.cargo.Cargo extends freerails.util.Identifiable
   unitWeight: int
@@ -297,7 +297,7 @@ class freerails.model.world.World hooks readObject
 
 record freerails.server.storage.PlayerAccount
   username: java.lang.String
-  password: java.lang.String
+  tokenHash: java.lang.String
 
 record freerails.server.storage.SavedGame
   world: freerails.model.world.World

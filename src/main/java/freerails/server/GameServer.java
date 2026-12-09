@@ -28,11 +28,12 @@ import freerails.move.Move;
 import freerails.move.MoveGenerator;
 import freerails.move.MoveReceiver;
 import freerails.move.MoveStatus;
+import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.game.RenamePlayerMove;
 import freerails.network.ConnectionToClient;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.message.*;
-import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.storage.PlayerAccount;
 import freerails.server.storage.SavedGame;
@@ -58,17 +59,22 @@ import java.util.function.Function;
  * executes the moves and commands they send, lets its {@link GameSimulation} advance the game,
  * and sends the changes to the clients. A {@link ServerHost} runs it.
  *
- * <p>Logging on enters the server's lobby ({@code Lobby}); a user plays only once they hold a
- * seat, which is a player of the running game. A new game seats every logged-on user. For a saved
- * game, the host first prepares it, the users claim its seats, and then the host loads it. Users
- * without a seat stay logged on but get nothing of the game. Only the host may start, load, and
- * save games. The connections of the logged-on users are kept in {@code ConnectedClients}. All
- * mutable state is guarded by this server's monitor.
+ * <p>A server runs exactly one game at a time. Logging on enters the server's lobby
+ * ({@code Lobby}); a user plays only once they join the game, a second step, and hold a seat,
+ * which is a player of the running game. Before a game starts, users join the list of players of
+ * the next new game, and the host may add open seats that latecomers take. For a saved game, the
+ * host first prepares it, the users take its seats, and then the host loads it. A seat stays
+ * reserved for its user when the connection is lost, until the user leaves it or the host
+ * releases it. Users without a seat stay logged on but get nothing of the game. Only the host may
+ * start, load, and save games, release seats, change the game speed, and see the statistics. The
+ * connections of the logged-on users are kept in {@code ConnectedClients}. All mutable state is
+ * guarded by this server's monitor.
  */
 public class GameServer {
 
     /** Shown to a user who logs on while a game runs in which they have no seat. */
-    static final String NO_SEAT = "A game is running in which you have no seat. Wait for the host to start the next one.";
+    static final String NO_SEAT = "A game is running in which you have no seat. Join it when a seat is open, "
+            + "or wait for the host to start the next one.";
 
     private static final TaggedLogger logger = Logger.tag("GameServer");
     private final Lobby lobby = new Lobby();
@@ -78,9 +84,10 @@ public class GameServer {
     private final SavedGameStore savedGameStore;
     private final GameSimulation simulation;
     private final MoveReceiver serverMoveReceiver = this::processServerMove;
+    private final long startedAtMillis = System.currentTimeMillis();
     // The world of the running game, or null before a game has started.
     private World world;
-    // The saved game the host prepared, or null.
+    // The saved game the host prepared, or null; its seats are in the lobby.
     private PreparedGame prepared;
 
     /**
@@ -179,7 +186,7 @@ public class GameServer {
      * @return the outcome, with the user id
      */
     synchronized Lobby.LogOnResult logOn(LogOnRequest request) {
-        return lobby.logOn(new PlayerAccount(request.username(), request.password()), request.hostToken());
+        return lobby.logOn(request.username(), request.token(), request.hostToken());
     }
 
     /**
@@ -194,7 +201,7 @@ public class GameServer {
 
     /**
      * Logs off a user, closes their connection, and tells the remaining clients and the listeners
-     * who is logged on now. A seat the user held or claimed becomes free.
+     * who is logged on now. A seat the user held stays reserved for them.
      *
      * @param userId the user id
      */
@@ -214,16 +221,15 @@ public class GameServer {
         if (connection != null && connection.isOpen()) {
             connection.close();
         }
-        if (prepared != null && prepared.claims().values().remove(userId)) {
-            sendToAll(seatsCommand());
-        }
         announceConnectedPlayers(before);
+        sendToAll(lobby.seats());
     }
 
     /**
      * Logs a user on through a connection, answers the request, and on success sends the lobby's
      * state to the client, the world if the user holds a seat of the running game, and the new
-     * user list to all clients.
+     * user list to all clients. A user who presents a token the server knows replaces the
+     * connection they still had, which may be dead without the server having noticed.
      *
      * @param connection the client connection
      * @param request the client's log-on request
@@ -233,22 +239,25 @@ public class GameServer {
         logger.debug("Trying to log on user: " + request.username());
 
         try {
-            Lobby.LogOnResult result = lobby.logOn(new PlayerAccount(request.username(), request.password()),
-                    request.hostToken());
+            Lobby.LogOnResult result = lobby.logOn(request.username(), request.token(), request.hostToken());
             if (!result.success()) {
                 connection.answerLogOn(LogOnResponse.failure(result.refusal()));
                 connection.close();
                 return;
             }
             int userId = result.userId();
+            ConnectionToClient replaced = clients.remove(userId);
+            if (replaced != null && replaced.isOpen()) {
+                logger.debug("A user logged on again; the old connection is closed.");
+                replaced.close();
+            }
             clients.add(userId, connection);
-            connection.answerLogOn(LogOnResponse.success(lobby.isHost(userId)));
+            connection.answerLogOn(LogOnResponse.success(lobby.isHost(userId), result.token()));
             logger.debug("Login successful");
 
+            connection.send(new SetNameCommandToClient(lobby.name(userId)));
             connection.send(gameListsCommand());
-            if (prepared != null) {
-                connection.send(seatsCommand());
-            }
+            connection.send(lobby.seats());
             if (isGameStarted()) {
                 OptionalInt seat = lobby.seatOf(userId);
                 connection.send(seat.isPresent()
@@ -256,6 +265,7 @@ public class GameServer {
                         : new NoSeatCommandToClient(NO_SEAT));
             }
             announceConnectedPlayers(before);
+            sendToAll(lobby.seats());
         } catch (IOException e) {
             logger.warn(e, "Could not complete client login.");
             removeConnection(connection);
@@ -283,93 +293,143 @@ public class GameServer {
     // ---- Games ----
 
     /**
-     * Creates a new game from the specified scenario, with a player for each logged-on user: the
-     * host first, then the others in the order they logged on. Each user gets the world.
+     * Creates a new game from the specified scenario, with a player for each user who joined the
+     * game. Each seated user gets the world.
      *
      * @param scenarioName the name of the scenario to load
      */
-    public synchronized void newGame(String scenarioName) {
+    public void newGame(String scenarioName) {
+        newGame(scenarioName, 0);
+    }
+
+    /**
+     * Creates a new game from the specified scenario, with a player for each user who joined the
+     * game, in the order they joined, and some open seats that latecomers can take. Each seated
+     * user gets the world; the other users are told that they have no seat.
+     *
+     * @param scenarioName the name of the scenario to load
+     * @param extraSeats the number of open seats besides those of the users who joined
+     */
+    public synchronized void newGame(String scenarioName, int extraSeats) {
         ScenarioData scenario;
         try {
             scenario = scenarioSource.load(scenarioName);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not load scenario: " + scenarioName, e);
         }
-        List<String> players = lobby.seatEveryone();
-        installWorld(ScenarioWorldInitializer.createWorld(scenario, players));
-        dropPreparedGame();
+        List<String> players = lobby.newGameNames(extraSeats);
+        World newWorld = ScenarioWorldInitializer.createWorld(scenario, players);
+        lobby.seatNewGame(players);
+        prepared = null;
+        installWorld(newWorld);
+        sendToAll(lobby.seats());
         sendWorldToEveryone();
         logger.info("Started scenario: " + scenarioName);
     }
 
     /**
-     * Prepares a saved game: reads it, gives the host its first seat, and sends every client its
-     * seats, which the users then claim.
+     * Prepares a saved game: reads it and sends every client its seats, which the users then
+     * take. The users the saved game remembers hold their seats again when they are logged on.
      *
      * @param name the name of the saved game
      * @throws IOException if the saved game cannot be read
      */
     synchronized void prepareLoadGame(String name) throws IOException {
         SavedGame savedGame = savedGameStore.load(name);
-        Map<Integer, Integer> claims = new HashMap<>();
-        lobby.host().ifPresent(host -> claims.put(0, host));
-        prepared = new PreparedGame(name, savedGame, claims);
-        sendToAll(seatsCommand());
+        prepared = new PreparedGame(name, savedGame);
+        lobby.prepare(name, savedGame.accounts());
+        sendToAll(lobby.seats());
     }
 
     /**
-     * Claims a seat of the prepared saved game for a user, who gives up the seat claimed before.
+     * Joins the game: puts the user on the list of players of the next new game, or gives them an
+     * open seat. A user who takes a seat of the running game gets its world.
      *
      * @param userId the user id
-     * @param playerName the name of the player in the saved game
-     * @throws IllegalStateException if no saved game is prepared
-     * @throws IllegalArgumentException if the seat cannot be claimed
+     * @param playerName the name of the seat to take, or {@code null} for the first open seat
+     * @throws IllegalArgumentException if the user cannot take the seat
      */
-    synchronized void claimSeat(int userId, String playerName) {
-        if (prepared == null) {
-            throw new IllegalStateException("The host has not chosen a saved game.");
+    synchronized void joinGame(int userId, String playerName) {
+        boolean live = lobby.showsRunningGame();
+        lobby.join(userId, playerName);
+        sendToAll(lobby.seats());
+        OptionalInt seat = lobby.seatOf(userId);
+        if (live && seat.isPresent() && !clients.sendTo(userId, new SetWorldCommandToClient(world, seat.getAsInt()))) {
+            disconnectUser(userId);
         }
-        List<PlayerAccount> accounts = prepared.game().accounts();
-        int seat = -1;
-        for (int i = 0; i < accounts.size(); i++) {
-            if (accounts.get(i).username().equalsIgnoreCase(playerName)) {
-                seat = i;
-            }
-        }
-        if (seat < 0) {
-            throw new IllegalArgumentException("The saved game has no player " + playerName + '.');
-        }
-        if (lobby.isHost(userId)) {
-            throw new IllegalArgumentException("The host plays the first player.");
-        }
-        Integer holder = prepared.claims().get(seat);
-        if (holder != null && holder != userId) {
-            throw new IllegalArgumentException(playerName + " is taken by "
-                    + lobby.user(holder).username() + '.');
-        }
-        if (!accounts.get(seat).password().equals(lobby.user(userId).password())) {
-            throw new IllegalArgumentException("Your password does not match the one of " + playerName + '.');
-        }
-        prepared.claims().values().remove(userId);
-        prepared.claims().put(seat, userId);
-        sendToAll(seatsCommand());
     }
 
     /**
-     * Loads a saved game. If the host prepared it, the users who claimed its seats get them; then
-     * each logged-on user without a seat takes the seat of the same name, if the password matches.
-     * Users who get a seat get the world; the others stay logged on without one.
+     * Leaves the game: the seat the user holds becomes open at once, and the user is told that
+     * they have none.
+     *
+     * @param userId the user id
+     */
+    synchronized void leaveGame(int userId) {
+        boolean seated = lobby.seatOf(userId).isPresent();
+        lobby.leave(userId);
+        sendToAll(lobby.seats());
+        if (seated && !clients.sendTo(userId, new NoSeatCommandToClient("You left the game."))) {
+            disconnectUser(userId);
+        }
+    }
+
+    /**
+     * Makes a seat open again, whoever holds or has reserved it. The user who held it is told that
+     * they have no seat now.
+     *
+     * @param playerName the name of the seat's player
+     * @param kick whether the user who held the seat may not take it again
+     * @throws IllegalArgumentException if there is no such seat
+     */
+    synchronized void releaseSeat(String playerName, boolean kick) {
+        Lobby.Removal removal = lobby.release(playerName, kick);
+        sendToAll(lobby.seats());
+        if (removal.running() && removal.user().isPresent()) {
+            int userId = removal.user().getAsInt();
+            String text = kick ? "The host removed you from the game." : "The host released your seat.";
+            if (!clients.sendTo(userId, new NoSeatCommandToClient(text))) {
+                disconnectUser(userId);
+            }
+        }
+    }
+
+    /**
+     * Changes the name of a user, and of the player whose seat the user holds in the running game.
+     *
+     * @param userId the user id
+     * @param name the new name
+     * @throws IllegalArgumentException if the name cannot be used
+     */
+    synchronized void rename(int userId, String name) {
+        List<String> before = getConnectedPlayerNames();
+        Lobby.Renamed renamed = lobby.rename(userId, name);
+        if (renamed.seat().isPresent()) {
+            processServerMove(new RenamePlayerMove(renamed.seat().getAsInt(), renamed.name()));
+        }
+        if (!clients.sendTo(userId, new SetNameCommandToClient(renamed.name()))) {
+            disconnectUser(userId);
+        }
+        announceConnectedPlayers(before);
+        sendToAll(lobby.seats());
+    }
+
+    /**
+     * Loads a saved game. If the host prepared it, the users who took its seats keep them; the
+     * users the saved game remembers hold their seats when they are logged on, and the other
+     * seats are open. Users who hold a seat get the world; the others stay logged on without one.
      *
      * @param name the name of the saved game to load
      * @throws IOException if the operation cannot complete because of an input/output error
      */
     public synchronized void loadGame(String name) throws IOException {
         logger.info("load game " + name);
-        PreparedGame game = prepared != null && prepared.name().equals(name)
-                ? prepared : new PreparedGame(name, savedGameStore.load(name), Map.of());
-        lobby.seatLoaded(game.game().accounts(), game.claims());
-        installWorld(game.game().world());
-        dropPreparedGame();
+        boolean usePrepared = prepared != null && prepared.name().equals(name);
+        SavedGame game = usePrepared ? prepared.game() : savedGameStore.load(name);
+        lobby.seatLoaded(game.accounts(), usePrepared);
+        prepared = null;
+        installWorld(game.world());
+        sendToAll(lobby.seats());
         sendWorldToEveryone();
     }
 
@@ -386,7 +446,7 @@ public class GameServer {
             throw new IllegalStateException("There is no game in progress.");
         }
 
-        savedGameStore.save(name, new SavedGame(world, lobby.seats()));
+        savedGameStore.save(name, new SavedGame(world, lobby.seatAccounts()));
         sendToAll(gameListsCommand());
     }
 
@@ -417,16 +477,6 @@ public class GameServer {
     private void installWorld(World newWorld) {
         world = newWorld;
         simulation.restart();
-    }
-
-    /**
-     * Forgets the prepared saved game and tells the clients, if one was prepared.
-     */
-    private void dropPreparedGame() {
-        if (prepared != null) {
-            prepared = null;
-            sendToAll(SetSeatsCommandToClient.none());
-        }
     }
 
     /**
@@ -571,6 +621,9 @@ public class GameServer {
             // Never trust the player identity in a client's message: act for the
             // player of the connection it arrived on.
             move = moveForSender.apply(senderOf(connection));
+            if (move instanceof ChangeGameSpeedMove && !lobby.isHost(userOf(connection))) {
+                return MoveStatus.fail("Only the host may change the game speed.");
+            }
             status = move.applicable(world);
         } catch (RuntimeException e) {
             // Anything a client sends that the server cannot generate or check is refused,
@@ -588,7 +641,7 @@ public class GameServer {
     /**
      * Executes a command of a client. A command that fails does not end the server update; the
      * failure is logged and shown to the user who sent the command. Starting, preparing, loading,
-     * and saving games is for the host only.
+     * and saving games, releasing seats, and reading the statistics are for the host only.
      *
      * @param connection the client connection the command arrived on
      * @param command the command
@@ -607,15 +660,25 @@ public class GameServer {
                     requireHost(userId);
                     saveGame(name);
                 }
-                case NewGameCommandToServer(String scenarioName) -> {
+                case NewGameCommandToServer(String scenarioName, int extraSeats) -> {
                     requireHost(userId);
-                    newGame(scenarioName);
+                    newGame(scenarioName, extraSeats);
                 }
                 case PrepareLoadGameCommandToServer(String name) -> {
                     requireHost(userId);
                     prepareLoadGame(name);
                 }
-                case ClaimSeatCommandToServer(String playerName) -> claimSeat(userId, playerName);
+                case JoinGameCommandToServer(String playerName) -> joinGame(userId, playerName);
+                case LeaveGameCommandToServer() -> leaveGame(userId);
+                case ReleaseSeatCommandToServer(String playerName, boolean kick) -> {
+                    requireHost(userId);
+                    releaseSeat(playerName, kick);
+                }
+                case RenameCommandToServer(String name) -> rename(userId, name);
+                case RequestServerStatsCommandToServer() -> {
+                    requireHost(userId);
+                    connection.send(new SetServerStatsCommandToClient(stats()));
+                }
                 case RefreshGameListsCommandToServer() -> sendToAll(gameListsCommand());
                 case RequestWorldCommandToServer() -> sendWorldTo(connection, userId);
             }
@@ -633,7 +696,7 @@ public class GameServer {
      */
     private void requireHost(int userId) {
         if (!lobby.isHost(userId)) {
-            throw new IllegalStateException("Only the host may start, load, or save games.");
+            throw new IllegalStateException("Only the host may do that.");
         }
     }
 
@@ -650,7 +713,10 @@ public class GameServer {
             case PrepareLoadGameCommandToServer load -> "Could not read the game " + load.name();
             case SaveGameCommandToServer save -> "Could not save the game as " + save.name();
             case NewGameCommandToServer newGame -> "Could not start the scenario " + newGame.scenarioName();
-            case ClaimSeatCommandToServer claim -> "Could not take the seat of " + claim.playerName();
+            case JoinGameCommandToServer join -> join.playerName() == null ? "Could not join the game"
+                    : "Could not take the seat of " + join.playerName();
+            case ReleaseSeatCommandToServer release -> "Could not free the seat of " + release.playerName();
+            case RenameCommandToServer rename -> "Could not change your name to " + rename.name();
             default -> "The server could not carry out the request";
         };
         String reason = failure.getMessage();
@@ -687,21 +753,18 @@ public class GameServer {
     }
 
     /**
-     * Returns a command with the seats of the prepared saved game and who claimed them.
+     * Returns the statistics of the server.
      *
-     * @return the command
+     * @return the statistics
      */
-    private SetSeatsCommandToClient seatsCommand() {
-        if (prepared == null) {
-            return SetSeatsCommandToClient.none();
-        }
-        List<Seat> seats = new ArrayList<>();
-        List<PlayerAccount> accounts = prepared.game().accounts();
-        for (int i = 0; i < accounts.size(); i++) {
-            Integer holder = prepared.claims().get(i);
-            seats.add(new Seat(accounts.get(i).username(), holder == null ? null : lobby.user(holder).username()));
-        }
-        return new SetSeatsCommandToClient(prepared.name(), seats);
+    private SetServerStatsCommandToClient.Stats stats() {
+        Lobby.Counts counts = lobby.counts();
+        Runtime runtime = Runtime.getRuntime();
+        return new SetServerStatsCommandToClient.Stats(System.currentTimeMillis() - startedAtMillis,
+                lobby.userIds().size(), clients.countOpen(), isGameStarted(), lobby.seatNames().size(),
+                counts.held(), counts.reserved(), counts.open(), counts.waiting(),
+                isGameStarted() ? world.getClock().getCurrentTime().ticks() : -1,
+                runtime.totalMemory() - runtime.freeMemory());
     }
 
     /**
@@ -713,7 +776,7 @@ public class GameServer {
     private void announceConnectedPlayers(List<String> before) {
         OptionalInt host = lobby.host();
         sendToAll(new SetConnectedPlayersCommandToClient(getConnectedPlayerNames(),
-                host.isPresent() ? lobby.user(host.getAsInt()).username() : null));
+                host.isPresent() ? lobby.name(host.getAsInt()) : null));
         // Sending may have disconnected clients whose connection failed.
         List<String> after = getConnectedPlayerNames();
         if (!after.equals(before)) {
@@ -763,23 +826,11 @@ public class GameServer {
     }
 
     /**
-     * A saved game the host prepared, and the seats claimed so far.
+     * A saved game the host prepared; the seats the users took are in the lobby.
      *
      * @param name the name of the saved game
      * @param game the saved game
-     * @param claims the user id that claimed each seat
      */
-    private record PreparedGame(String name, SavedGame game, Map<Integer, Integer> claims) {
-
-        /**
-         * Keeps a changeable copy of the claims.
-         *
-         * @param name the name of the saved game
-         * @param game the saved game
-         * @param claims the user id that claimed each seat
-         */
-        private PreparedGame {
-            claims = new HashMap<>(claims);
-        }
+    private record PreparedGame(String name, SavedGame game) {
     }
 }

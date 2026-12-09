@@ -81,7 +81,7 @@ public class ServerHostTest extends TestCase {
         Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
                 NetworkLimits.MESSAGE_FILTER);
         try {
-            client.sendObject(new LogOnRequest("Name", "password"));
+            client.sendObject(new LogOnRequest("Name"));
             assertTrue(((LogOnResponse) client.receiveObject()).success());
             assertEquals(List.of("Name"), server.getConnectedPlayerNames());
         } finally {

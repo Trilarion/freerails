@@ -1,0 +1,64 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.client.settings;
+
+import junit.framework.TestCase;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+
+/**
+ * Tests the store of server tokens.
+ */
+public class ServerTokensTest extends TestCase {
+
+    /** Tests that tokens are kept per server address. */
+    public void testTokensArePerServer() {
+        ServerTokens tokens = ServerTokens.inMemory();
+        assertEquals(Optional.empty(), tokens.get("example.org", 55000));
+
+        tokens.put("example.org", 55000, "a");
+        tokens.put("example.org", 55001, "b");
+        assertEquals(Optional.of("a"), tokens.get("example.org", 55000));
+        assertEquals(Optional.of("b"), tokens.get("example.org", 55001));
+        assertEquals(Optional.empty(), tokens.get("other.org", 55000));
+    }
+
+    /**
+     * Tests that tokens are written to the file and read again, and that a broken file gives none.
+     * @throws IOException if the temporary file fails
+     */
+    public void testTokensSurviveARestart() throws IOException {
+        Path folder = Files.createTempDirectory("tokens");
+        Path file = folder.resolve("sub").resolve("server-tokens.json");
+        try {
+            ServerTokens.load(file).put("localhost", 1234, "secret");
+            assertEquals(Optional.of("secret"), ServerTokens.load(file).get("localhost", 1234));
+
+            Files.writeString(file, "{ not json");
+            assertEquals(Optional.empty(), ServerTokens.load(file).get("localhost", 1234));
+        } finally {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(file.getParent());
+            Files.deleteIfExists(folder);
+        }
+    }
+}

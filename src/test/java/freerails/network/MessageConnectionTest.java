@@ -86,7 +86,7 @@ public class MessageConnectionTest extends TestCase {
         Future<LogOnResponse> response = Executors.newVirtualThreadPerTaskExecutor()
                 .submit(() -> client.logOn(new LogOnRequest("Name", "password")));
         assertEquals(new LogOnRequest("Name", "password"), server.awaitLogOnRequest());
-        server.answerLogOn(LogOnResponse.success(false));
+        server.answerLogOn(LogOnResponse.success(false, "token"));
         assertTrue(response.get(2, TimeUnit.SECONDS).success());
 
         client.send(new RefreshGameListsCommandToServer());

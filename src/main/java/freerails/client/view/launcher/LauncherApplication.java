@@ -19,12 +19,14 @@
 package freerails.client.view.launcher;
 
 import freerails.client.view.game.GameWindow;
+import freerails.client.view.game.ServerConsole;
+import freerails.client.viewmodel.game.ServerViewModel;
 import freerails.client.viewmodel.launcher.LaunchMode;
 import freerails.client.viewmodel.launcher.LauncherViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
-import freerails.client.viewmodel.launcher.LobbyViewModel;
 
 import java.util.function.Supplier;
 import javafx.application.Application;
@@ -42,6 +44,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
@@ -74,7 +77,14 @@ public final class LauncherApplication extends Application {
     private final ListView<String> users = new ListView<>();
     private final ListView<Seat> seats = new ListView<>();
     private final Button takeSeat = new Button("Take seat");
+    private final Button joinButton = new Button("Join the game");
+    private final Button serverConsoleButton = new Button("Server console...");
+    private final TextField renameField = new TextField();
+    private final Button renameButton = new Button("Change name");
+    private final Spinner<Integer> extraSeatsSpinner = new Spinner<>(0, 9, 0);
+    private final Label extraSeatsLabel = new Label("Open seats for latecomers:");
     private final Label seatsHeading = new Label();
+    private ServerConsole serverConsole;
     private Stage stage;
     private LauncherViewModel viewModel;
     private Map<Step, Node> pages;
@@ -316,12 +326,7 @@ public final class LauncherApplication extends Application {
         playerRow.add(new Label("Player name:"), 0, 0);
         playerRow.add(playerNameField, 1, 0);
         GridPane.setHgrow(playerNameField, Priority.ALWAYS);
-        PasswordField passwordField = new PasswordField();
-        passwordField.textProperty().bindBidirectional(viewModel.form().passwordProperty());
-        passwordField.setPromptText("Optional, protects your seat");
         playerRow.setVgap(8);
-        playerRow.add(new Label("Password:"), 0, 1);
-        playerRow.add(passwordField, 1, 1);
 
         HBox serverPort = serverPortRow();
         CheckBox openToNetwork = new CheckBox("Allow other computers to join");
@@ -374,11 +379,34 @@ public final class LauncherApplication extends Application {
     private Node lobbyPage() {
         HBox choices = mapChoice();
         users.setPlaceholder(new Label("Nobody is logged on."));
-        seats.setPlaceholder(new Label("The host has not chosen a saved game."));
-        takeSeat.setOnAction(event -> viewModel.claimSeat(seats.getSelectionModel().getSelectedItem()));
-        takeSeat.disableProperty().bind(seats.getSelectionModel().selectedItemProperty().isNull());
+        seats.setPlaceholder(new Label("Nobody has joined yet."));
+        takeSeat.setOnAction(event -> viewModel.takeSeat(seats.getSelectionModel().getSelectedItem()));
+        joinButton.setOnAction(event -> {
+            if (viewModel.lobby().joinedProperty().get()) {
+                viewModel.leaveGame();
+            } else {
+                viewModel.joinGame();
+            }
+        });
+        renameField.setPromptText("Your name");
+        renameButton.setOnAction(event -> viewModel.rename(renameField.getText()));
+        renameField.setOnAction(event -> viewModel.rename(renameField.getText()));
+        serverConsoleButton.setOnAction(event -> {
+            if (serverConsole == null) {
+                serverConsole = new ServerConsole(stage, viewModel.lobby());
+            }
+            serverConsole.show();
+        });
+        extraSeatsSpinner.setEditable(true);
+        extraSeatsSpinner.setPrefWidth(80);
+        HBox seatButtons = new HBox(8, joinButton, takeSeat);
+        HBox renameRow = new HBox(8, new Label("Your name:"), renameField, renameButton);
+        renameRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(renameField, Priority.ALWAYS);
+        HBox hostRow = new HBox(8, extraSeatsLabel, extraSeatsSpinner, serverConsoleButton);
+        hostRow.setAlignment(Pos.CENTER_LEFT);
         VBox usersBox = titledList("Logged on", users);
-        VBox seatsBox = new VBox(8, seatsHeading, seats, takeSeat);
+        VBox seatsBox = new VBox(8, seatsHeading, seats, seatButtons, renameRow, hostRow);
         seatsHeading.setStyle("-fx-font-weight: bold;");
         VBox.setVgrow(seats, Priority.ALWAYS);
         HBox people = new HBox(12, usersBox, seatsBox);
@@ -396,7 +424,24 @@ public final class LauncherApplication extends Application {
      *
      * @param lobby the lobby
      */
-    private void bindLobby(LobbyViewModel lobby) {
+    private void bindLobby(ServerViewModel lobby) {
+        renameField.setText(lobby.ownNameProperty().get());
+        lobby.ownNameProperty().addListener((observable, oldValue, newValue) -> renameField.setText(newValue));
+        joinButton.textProperty().bind(Bindings.when(lobby.joinedProperty()).then("Leave the game")
+                .otherwise("Join the game"));
+        takeSeat.disableProperty().bind(Bindings.createBooleanBinding(() -> {
+            Seat selected = seats.getSelectionModel().getSelectedItem();
+            return selected == null || !selected.isOpen() || lobby.phaseProperty().get() == Phase.ROSTER;
+        }, seats.getSelectionModel().selectedItemProperty(), lobby.phaseProperty(), lobby.seats()));
+        for (Node hostOnly : new Node[] {extraSeatsLabel, extraSeatsSpinner, serverConsoleButton}) {
+            hostOnly.visibleProperty().bind(lobby.hostProperty());
+            hostOnly.managedProperty().bind(lobby.hostProperty());
+        }
+        extraSeatsSpinner.getValueFactory().valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null) {
+                viewModel.extraSeatsProperty().set(newValue);
+            }
+        });
         users.setItems(lobby.users());
         users.setCellFactory(list -> new ListCell<>() {
             @Override
@@ -413,14 +458,32 @@ public final class LauncherApplication extends Application {
             @Override
             protected void updateItem(Seat seat, boolean empty) {
                 super.updateItem(seat, empty);
-                setText(empty || seat == null ? null
-                        : seat.playerName() + " — " + (seat.holder() == null ? "free" : seat.holder()));
+                setText(empty || seat == null ? null : describe(seat));
             }
         });
-        seatsHeading.textProperty().bind(Bindings.createStringBinding(() -> lobby.preparedGameProperty().get() == null
-                ? "Seats" : "Seats of " + lobby.preparedGameProperty().get(), lobby.preparedGameProperty()));
+        seatsHeading.textProperty().bind(Bindings.createStringBinding(() -> switch (lobby.phaseProperty().get()) {
+            case ROSTER -> "Players of the next new game";
+            case PREPARED -> "Seats of " + lobby.preparedGameProperty().get();
+            case RUNNING -> "Seats of the running game";
+        }, lobby.phaseProperty(), lobby.preparedGameProperty()));
     }
 
+
+    /**
+     * Describes a seat for the list.
+     *
+     * @param seat the seat
+     * @return the text
+     */
+    private static String describe(Seat seat) {
+        return switch (seat.state()) {
+            case OPEN -> seat.playerName() + " — open";
+            case HELD -> seat.holder() == null || seat.holder().equalsIgnoreCase(seat.playerName())
+                    ? seat.playerName() : seat.playerName() + " — held by " + seat.holder();
+            case RESERVED -> seat.playerName() + " — reserved for "
+                    + (seat.holder() == null ? "a user who is not connected" : seat.holder() + " (not connected)");
+        };
+    }
 
     /**
      * Creates a titled list section.

@@ -40,6 +40,16 @@ public final class GameServerInspector {
     }
 
     /**
+     * Lets a user join a game without a seat choice.
+     *
+     * @param server the server
+     * @param userId the id of the user
+     */
+    public static void join(GameServer server, int userId) {
+        server.joinGame(userId, null);
+    }
+
+    /**
      * Returns the world of the game running on a server.
      *
      * @param server the server

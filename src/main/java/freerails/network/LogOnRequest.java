@@ -25,47 +25,59 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
-
- * The first message a client sends after it connected: the player who wants to log on, the
- * password, and optionally the host token, which makes the user the server's host. The server
- * answers with a {@link LogOnResponse}.
+ * The first message a client sends after it connected: the name of the user who wants to log on,
+ * the token that proves who they are, and optionally the host token, which makes the user the
+ * server's host. The server answers with a {@link LogOnResponse}.
  *
- * @param username the player's name
- * @param password the player's password
+ * <p>A user who has no token yet logs on without one and gets one in the answer; the client keeps
+ * it for this server and presents it at every later log-on, also after losing the connection, to
+ * be the same user again. The name only labels the user: it is used when a new user is created,
+ * and the name the server already knows is kept for a user who presents a known token.
+ *
+ * @param username the name the user asks for
+ * @param token the token the server gave this user, or {@code null} for a new user
  * @param hostToken the server's host token, or {@code null} for an ordinary user
  */
-public record LogOnRequest(String username, String password, String hostToken) implements Serializable {
+public record LogOnRequest(String username, String token, String hostToken) implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 3L;
 
     /**
      * Creates a log-on request.
      *
-     * @param username the player's name
-     * @param password the player's password
+     * @param username the name the user asks for
+     * @param token the token the server gave this user, or {@code null} for a new user
      * @param hostToken the server's host token, or {@code null} for an ordinary user
-     * @throws NullPointerException if the username or password is null
+     * @throws NullPointerException if the username is null
      */
     public LogOnRequest {
         Objects.requireNonNull(username, "username");
-        Objects.requireNonNull(password, "password");
+    }
+
+    /**
+     * Creates the log-on request of a new, ordinary user.
+     *
+     * @param username the name the user asks for
+     * @throws NullPointerException if the name is null
+     */
+    public LogOnRequest(String username) {
+        this(username, null, null);
     }
 
     /**
      * Creates the log-on request of an ordinary user.
      *
-     * @param username the player's name
-     * @param password the player's password
-     * @throws NullPointerException if either value is null
+     * @param username the name the user asks for
+     * @param token the token the server gave this user, or {@code null} for a new user
+     * @throws NullPointerException if the name is null
      */
-    public LogOnRequest(String username, String password) {
-        this(username, password, null);
+    public LogOnRequest(String username, String token) {
+        this(username, token, null);
     }
 
     /**
-     * Returns the username without including the password or the host token, so that neither
-     * reaches a log.
+     * Returns the username without including the tokens, so that neither reaches a log.
      *
      * @return the username
      */

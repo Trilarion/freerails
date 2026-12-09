@@ -29,9 +29,9 @@ import org.jetbrains.annotations.NotNull;
 import java.io.Serial;
 
 /**
- * Changes the game speed item on the world object. Only the host may change it
- * (see {@link Player#isHost()}).
-
+ * Changes the game speed item on the world object. Only the server's host may change it; the
+ * server checks that, because the world does not know who the host is.
+ *
  * @param player the player changing the speed
  * @param speed the simulation speed to set
  */
@@ -50,7 +50,7 @@ public record ChangeGameSpeedMove(@NotNull Player player, @NotNull Speed speed) 
     }
 
     /**
-     * Checks that the host changes the speed.
+     * Accepts every speed; who may change the speed is the server's rule.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
@@ -58,9 +58,6 @@ public record ChangeGameSpeedMove(@NotNull Player player, @NotNull Speed speed) 
     @NotNull
     @Override
     public MoveStatus applicable(@NotNull UnmodifiableWorld world) {
-        if (!player.isHost()) {
-            return MoveStatus.fail("Only the host may change the game speed.");
-        }
         return MoveStatus.OK;
     }
 

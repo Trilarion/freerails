@@ -49,13 +49,30 @@ final class GameMenus {
      * @param game the game, whose speed and display options the menus show
      * @param actions the action of each command
      * @param reports the action of each report
+     * @param serverConsole shows the server console
      * @return the menu bar
      */
-    static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Map<Report, Runnable> reports) {
+    static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Map<Report, Runnable> reports,
+                          Runnable serverConsole) {
         MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(gameMenu(game, actions), brokerMenu(actions), displayMenu(game.gameOptions(), actions),
-                reportsMenu(reports), helpMenu(actions));
+        menuBar.getMenus().setAll(gameMenu(game, actions), serverMenu(serverConsole), brokerMenu(actions),
+                displayMenu(game.gameOptions(), actions), reportsMenu(reports), helpMenu(actions));
         return menuBar;
+    }
+
+    /**
+     * Creates the server menu: the seats and players, where every user joins or leaves the game
+     * and the host manages the seats.
+     *
+     * @param serverConsole shows the server console
+     * @return the menu
+     */
+    private static Menu serverMenu(Runnable serverConsole) {
+        Menu menu = new Menu("Server");
+        MenuItem console = new MenuItem("Server console...");
+        console.setOnAction(event -> serverConsole.run());
+        menu.getItems().add(console);
+        return menu;
     }
 
     /**

@@ -26,12 +26,15 @@ import freerails.move.Move;
 import freerails.move.MoveGenerator;
 import freerails.move.MoveReceiver;
 import freerails.move.MoveStatus;
+import freerails.move.game.RenamePlayerMove;
 import freerails.network.ConnectionToServer;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.NetworkLimits;
 import freerails.network.message.*;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
+import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import freerails.util.concurrent.Listeners;
 import freerails.util.concurrent.Subscription;
 import org.tinylog.Logger;
@@ -48,8 +51,9 @@ import java.util.concurrent.Executor;
  * the local copy of the world with the moves the server has not answered yet, and the local
  * player. It is the {@link GameSession} the services use.
  * <p>
- * Logging on enters the server's lobby; the session plays once the server sends a world, with
- * the id of the local player in it. The session tells its {@link SessionListener}s what happens,
+ * Logging on enters the server's lobby, with a token the server gives and the session presents at
+ * every later log-on; the session plays once the user has joined the game and the server sends a
+ * world, with the id of the local player in it. The session tells its {@link SessionListener}s what happens,
  * including who is logged on and the seats of a saved game the host prepared. It resolves the
  * local player by that id in every world the server sends, and decides whether a resynchronized
  * world of the same game replaces the current one in place or counts as a new game.
@@ -60,10 +64,9 @@ import java.util.concurrent.Executor;
  */
 public final class ClientSession implements GameSession {
 
-    /** The password of a player who enters none, so that games saved without one still load. */
-    private static final String DEFAULT_PASSWORD = "password";
     private static final TaggedLogger logger = Logger.tag("ClientSession");
-    private final String playerName;
+    private volatile String playerName;
+    private volatile String token;
     private final MoveDispatcher moveDispatcher = new MoveDispatcher();
     private final Listeners<SessionListener> listeners = new Listeners<>();
     private ConnectionToServer connectionToServer;
@@ -85,7 +88,8 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Returns the local player's name.
+     * Returns the name the server knows the local user by. It is the name the session was created
+     * with until the server says otherwise, after a log-on with a known token or a rename.
      *
      * @return the player name
      */
@@ -105,33 +109,66 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Connects this session to a server and logs on as an ordinary user.
+     * Connects this session to a server and logs on as an ordinary, new user.
      *
      * @param address the server's host name or address
-     * @param port the server's port
-     * @param password the player's password, or empty for none
      * @return the server's answer, or a failure that says why the log-on did not happen
      * @see #connect(String, int, String, String)
      */
-    public LogOnResponse connect(String address, int port, String password) {
-        return connect(address, port, password, null);
+    public LogOnResponse connect(String address, int port) {
+        return connect(address, port, null, null);
+    }
+
+    /**
+     * Connects this session to a server and logs on as an ordinary user with a token.
+     *
+     * @param address the server's host name or address
+     * @param port the server's port
+     * @param token the token the server gave the user before, or {@code null} for a new user
+     * @return the server's answer, or a failure that says why the log-on did not happen
+     * @see #connect(String, int, String, String)
+     */
+    public LogOnResponse connect(String address, int port, String token) {
+        return connect(address, port, token, null);
     }
 
     /**
      * Connects this session to a server and logs on with the player name. A server that does
      * not answer the log-on within {@link NetworkLimits#LOG_ON_TIMEOUT} counts as a failed
-     * log-on.
+     * log-on. A token the server does not know, such as one of a server that started anew, is not
+     * an error: the session then logs on again as a new user.
      *
      * @param address the server's host name or address
      * @param port the server's port
-     * @param password the player's password, or empty for none
+     * @param userToken the token the server gave the user before, or {@code null} or blank for a
+     *                  new user
      * @param hostToken the server's host token, which makes the user the host, or {@code null}
      *                  or blank for none
-     * @return the server's answer, or a failure that says why the log-on did not happen
+     * @return the server's answer, whose token the caller keeps for this server; or a failure that
+     *         says why the log-on did not happen
      */
-    public LogOnResponse connect(String address, int port, String password, String hostToken) {
+    public LogOnResponse connect(String address, int port, String userToken, String hostToken) {
         logger.debug("Connect to remote server.  " + address + ':' + port);
+        String presented = userToken == null || userToken.isBlank() ? null : userToken.strip();
+        String hostPresented = hostToken == null || hostToken.isBlank() ? null : hostToken.strip();
+        LogOnResponse response = logOn(address, port, presented, hostPresented);
+        if (!response.success() && presented != null && LogOnResponse.UNKNOWN_TOKEN.equals(response.message())) {
+            logger.debug("The server does not know the token; logging on as a new user.");
+            response = logOn(address, port, null, hostPresented);
+        }
+        return response;
+    }
 
+    /**
+     * Opens a connection and logs on over it.
+     *
+     * @param address the server's host name or address
+     * @param port the server's port
+     * @param userToken the user's token, or {@code null}
+     * @param hostToken the host token, or {@code null}
+     * @return the server's answer
+     */
+    private LogOnResponse logOn(String address, int port, String userToken, String hostToken) {
         try {
             connectionToServer = ConnectionToServer.connect(new InetSocketAddress(address, port));
             connectionLost = false;
@@ -140,10 +177,9 @@ public final class ClientSession implements GameSession {
         }
 
         try {
-            LogOnResponse response = connectionToServer.logOn(new LogOnRequest(playerName,
-                    password.isBlank() ? DEFAULT_PASSWORD : password,
-                    hostToken == null || hostToken.isBlank() ? null : hostToken.strip()));
+            LogOnResponse response = connectionToServer.logOn(new LogOnRequest(playerName, userToken, hostToken));
             host = response.success() && response.host();
+            token = response.success() ? response.token() : null;
             return response;
         } catch (IOException | RuntimeException e) {
             connectionToServer.close();
@@ -152,10 +188,20 @@ public final class ClientSession implements GameSession {
     }
 
     /**
+     * Returns the token the server gave the local user at the last successful log-on.
+     *
+     * @return the token, or {@code null} before a successful log-on
+     */
+    public String getToken() {
+        return token;
+    }
+
+    /**
      * Returns whether the local user is the host, who alone may start, load, and save games.
      *
      * @return whether the server said so when the user logged on
      */
+    @Override
     public boolean isHost() {
         return host;
     }
@@ -246,6 +292,9 @@ public final class ClientSession implements GameSession {
             case MoveToClient(Move move) -> {
                 movePrecommitter.fromServer(move);
                 moveDispatcher.process(move);
+                if (move instanceof RenamePlayerMove(int renamedId, String ignored)) {
+                    refreshPlayer(renamedId);
+                }
             }
             case MoveReplyToClient reply -> movePrecommitter.fromServer(reply);
             case CommandToClient command -> {
@@ -259,13 +308,32 @@ public final class ClientSession implements GameSession {
                             setGameLists(scenarios, savedGames);
                     case SetConnectedPlayersCommandToClient(List<String> playerNames, String hostName) ->
                             setConnectedPlayers(playerNames, hostName);
-                    case SetSeatsCommandToClient(String savedGame, List<Seat> seats) ->
-                            listeners.fire(listener -> listener.seatsChanged(savedGame, seats));
+                    case SetSeatsCommandToClient(Phase phase, String savedGame, List<Seat> seats) ->
+                            listeners.fire(listener -> listener.seatsChanged(phase, savedGame, seats));
                     case NoSeatCommandToClient(String text) ->
                             listeners.fire(listener -> listener.seatLost(text));
+                    case SetNameCommandToClient(String name) -> {
+                        playerName = name;
+                        listeners.fire(listener -> listener.nameChanged(name));
+                    }
+                    case SetServerStatsCommandToClient(Stats stats) ->
+                            listeners.fire(listener -> listener.serverStatsChanged(stats));
                     case ShowMessageCommandToClient(String text) ->
                             listeners.fire(listener -> listener.serverMessage(text));
                 }
+            }
+        }
+    }
+
+    /**
+     * Takes the player with an id from the local world again, after the server renamed it.
+     *
+     * @param playerId the id of the player
+     */
+    private void refreshPlayer(int playerId) {
+        for (Player candidate : world.getPlayers()) {
+            if (candidate.getId() == playerId && player != null && player.getId() == playerId) {
+                player = candidate;
             }
         }
     }

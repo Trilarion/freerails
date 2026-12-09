@@ -68,8 +68,8 @@ infrastructure:
   `util.net.Connection`.
 - `freerails.server` holds the authoritative world in its `GameServer`, which
   processes game actions and starts, loads, and saves games. Its `Lobby` keeps
-  who is logged on, the host, and the seats of the running game, and decides
-  log-ons; `ConnectedClients` keeps the connections of the logged-on users and sends
+  who is logged on, the host, and the seats of the one running game (a server
+  runs one game at a time), and decides log-ons and seats; `ConnectedClients` keeps the connections of the logged-on users and sends
   messages to them. `ServerHost` runs a server: it updates it at a fixed interval
   and lets clients connect over the network. `server.simulation` advances a running game: its
   `GameSimulation` decides which of the server's own moves are due and hands them
@@ -91,7 +91,8 @@ infrastructure:
   - `client.viewmodel`: the state and commands of the views as JavaFX bean properties,
     confined to the JavaFX application thread and without `Platform` calls.
     `viewmodel.launcher` holds the `LauncherViewModel` with its `LaunchForm`,
-    `GameChoice`, and `LobbyViewModel`; `viewmodel.game` the
+    and `GameChoice`; `viewmodel.game` the `ServerViewModel` (lobby, seats, and
+    server console), the
     `GameViewModel`, the game window's view of a running client, and the
     `GameViewModelSet` of each new game with the view models of the build panel, train
     list, tile texts, status bar, train orders, and dialogs; `viewmodel.map` the
@@ -432,7 +433,7 @@ The share and bond rules live in `Broker`, which the broker dialog also uses.
 The few moves clients send directly check their own content:
 `ChangeEngineShopProductionMove` checks the train templates,
 `ChangeTrainScheduleMove` only changes a schedule and only with the player's own
-stations, and `ChangeGameSpeedMove` is only allowed for the host (player 0).
+stations, and `ChangeGameSpeedMove` is only accepted from the host, which the server checks.
 `ClientMoveTest` lists the complete set of types clients may send; anything a
 client sends that the server cannot generate or check is refused.
 
@@ -495,8 +496,7 @@ on a remote one.
 
 The server-only role is the same server, controlled by a host client that does not show
 the game: its launcher logs on with the host token, chooses the game in the lobby, and
-starts it through the protocol, as any host does. The host client still holds the first
-seat, which nobody plays. The host token is part of the server's configuration
+starts it through the protocol, as any host does; it does not join the game. The host token is part of the server's configuration
 (`GameServer`'s constructor), made new at every start, and is the same rule for every
 server.
 
@@ -506,46 +506,73 @@ client. `PackageDependencyTest` keeps the decision: `client` and `network` name 
 `freerails.server`, and `LobbyProtocolTest` starts, saves, and loads games through two
 clients over the protocol only.
 
-Not yet done: the host token travels unencrypted at log-on, like passwords, so on a server
+Not yet done: the host token travels unencrypted at log-on, like tokens, so on a server
 open to the network it protects against other users but not against someone who can read
 the traffic.
 
 #### Lobby, host, and seats
 
-Logging on enters the server's lobby (`server.Lobby`): the user gets a user id, in
-the order of the log-ons, but no player. A name logs on only once, regardless of
-case. The seats are the players of the running game, and a seat's index is the
-player id; each seat keeps its `PlayerAccount`, and the accounts are saved with the
-game. A logged-on user holds at most one seat. Users without a seat stay connected
-but get neither the world nor moves, only a `NoSeatCommandToClient` with the text
-`GameServer.NO_SEAT`, on which the client drops a game it still shows; there is no
-watching a game. The server sends each seated
-user the world with that user's player id (`SetWorldCommandToClient`,
-`ResyncWorldCommandToClient`), and the client finds its player by that id.
+**One game per server.** A server runs at most one game at a time; starting or loading a
+game replaces it. Several games need several servers.
 
-The host is the user who logs on with the host token of the server (the `hostToken` of
+**Logging on and joining are two actions.** Logging on enters the server's lobby
+(`server.Lobby`): the user gets a user id, in the order of the log-ons, but no player. The
+user then joins the game with `JoinGameCommandToServer`, and may leave it again with
+`LeaveGameCommandToServer` while staying logged on. Users without a seat stay connected
+but get neither the world nor moves, only a `NoSeatCommandToClient` with the text
+`GameServer.NO_SEAT`; there is no watching a game. The server sends each seated user the
+world with that user's player id (`SetWorldCommandToClient`, `ResyncWorldCommandToClient`),
+and the client finds its player by that id.
+
+**Tokens, not passwords.** At the first log-on the server issues a random token
+(`LogOnResponse.token`). The client keeps it per server address (`client.settings.ServerTokens`,
+the file `server-tokens.json` next to the settings) and sends it with every later log-on
+(`LogOnRequest.token`). The server stores only its SHA-256 hash. The token is the identity of
+the user: a log-on with a known token is the same user again and replaces a stale connection
+that the server has not yet noticed; a token the server does not know is refused with
+`LogOnResponse.UNKNOWN_TOKEN`, on which the client logs on once more as a new user. The log-on
+name is only a label: it is unique regardless of case, at most 32 characters, and can be
+changed at any time with `RenameCommandToServer`, without logging on again (the server answers
+with `SetNameCommandToClient`). Tokens travel unencrypted, like the host token.
+
+**Seats.** The seats are the players of the running game, and a seat's index is the player id.
+Each seat has a state, shown to everyone in `SetSeatsCommandToClient`: *open* (no owner),
+*held* (its owner is logged on) or *reserved* (its owner has lost the connection). A seat is
+owned by the token hash of its owner, kept in the seat's `PlayerAccount` and saved with the
+game. A user holds at most one seat.
+
+- A user who joins takes an open seat by name, or the first open one. Nobody creates a
+  player by joining; a latecomer can only take a seat that is open, so the host starts a
+  game with extra open seats (`NewGameCommandToServer.extraSeats`, named "Open seat N").
+- A seat whose owner loses the connection stays reserved for that owner until the host
+  releases it. The owner comes back by logging on with the token; even a log-on after a
+  restart of the server finds the seat in a loaded game, since the hash is saved.
+- A user who leaves opens the seat at once. A rename changes the name of the player, too
+  (the server's `RenamePlayerMove`, which clients may not send).
+- The host releases a seat with `ReleaseSeatCommandToServer`; with *kick* the user is also
+  barred from taking that seat again.
+
+**The host** is the user who logs on with the host token of the server (the `hostToken` of
 `GameServer`'s constructor, a secret that `LocalServer.start` makes new at every start).
 `LogOnRequest` carries it as an optional field. A log-on without a token is an ordinary
-user; a wrong token is refused ("Incorrect host token.").
+user; a wrong token is refused ("Incorrect host token."). The host is a normal player: there
+is no reserved seat, and the host joins like everybody else.
 
 A server has at most one host at a time, and that is an invariant of the server, not a
 convention of the clients. `Lobby` keeps a single host user id: it is set only by a log-on
-with the right token and cleared when that user logs off, whatever the reason (the user
-leaves, the connection fails, or the server drops it). A log-on with the token while a host
-is logged on is refused ("A host is already logged on."), so a leaked token cannot add a
-second host. The host role never moves to another user, and the server without a host
-stays without one until the token is presented again. The host may log on again after
-logging off. A host whose connection has died but that the server has not noticed yet still
-counts as logged on, so the host cannot log on again until the server drops that connection. The token is compared in constant time and never appears in a log
-(`LogOnRequest.toString` prints the user name only). Only the host may
-start, load, and save games through the protocol (`NewGameCommandToServer`,
-`PrepareLoadGameCommandToServer`, `LoadGameCommandToServer`,
-`SaveGameCommandToServer`); other users get "Only the host may start, load, or save
-games." The host always holds the first seat, player 0, which alone may change the
-game speed. `LogOnResponse` tells the client whether it is the host, and
-`SetConnectedPlayersCommandToClient` tells everyone who is logged on and who the
-host is. A server without a host token, as created in tests, has no host and can only
-start and load games through the `GameServer` methods.
+with the right token and cleared when that user logs off, whatever the reason. A log-on with
+the token while a host is logged on is refused ("A host is already logged on."), unless the
+user logs on again with their own token and so replaces their own stale connection. The host
+role never moves to another user, and the server without a host stays without one until the
+token is presented again. The token is compared in constant time and never appears in a log
+(`LogOnRequest.toString` prints the user name only). Only the host may start, load, save,
+and prepare games, release and kick users, ask for the server statistics
+(`RequestServerStatsCommandToServer`), and change the game speed (checked in
+`GameServer.applyClientMove`); other users get "Only the host may do that." (or the matching
+text). `LogOnResponse` tells the client whether it is the host, and
+`SetConnectedPlayersCommandToClient` tells everyone who is logged on and who the host is. A
+server without a host token, as created in tests, has no host and can only start and load
+games through the `GameServer` methods.
 
 The host token reaches the host in the way that suits the place. The application's own
 launcher gets it from `LocalServer.start` and uses it automatically, so a player who
@@ -556,27 +583,31 @@ server stops, so that another process of the same user, such as a `--client` joi
 field for it. An operator of a remote server gets the token from that server's machine the
 same way. The file is only how the token is handed over: the server knows nothing about it.
 
-A new game seats every logged-on user: the host first, then the others in log-on
-order. A saved game is first prepared: the host sends
-`PrepareLoadGameCommandToServer`, the server reads the game and sends everyone its
-seats (`SetSeatsCommandToClient`), with the host on the first. Users claim a seat
-with `ClaimSeatCommandToServer`; the claim needs the seat's password, so a user may
-play a player of another name. When the host then loads the game, the claimers get
-their seats, and each other user takes the free seat of their own name if the
-password matches. A game loaded without being prepared, such as one loaded from the
-game menu, seats users only by name. A user who logs on with the name of a free seat
-takes it if the password matches and is refused otherwise ("Incorrect password.").
-The launcher's password is optional and is not saved in the settings; without one the
-client sends a fixed default, so such a seat is open to anyone who uses its name.
-Passwords travel unencrypted and are stored as plain text in saved games.
+**Games and their seats.** Before a game, the lobby shows a roster: the users who joined the
+next new game (`SetSeatsCommandToClient.Phase.ROSTER`). A new game gives a player to each
+holder of a seat of the running game who is logged on, in seat order, then to the roster in
+the order they joined, then one open seat per extra seat. A saved game is first prepared: the
+host sends `PrepareLoadGameCommandToServer`, the server reads the game and sends everyone its
+seats (`Phase.PREPARED`). Users whose token owns a seat hold it; the others take open seats
+or change seats, and the host releases reserved ones. When the host loads the game, each
+seat goes to the user who holds it. A game loaded without being prepared seats only the users
+whose token owns a seat. Games saved before tokens remembered passwords instead, which are
+ignored: they load with open seats.
+
+**The server console** (`client.view.game.ServerConsole`, from the Server menu and the
+launcher's lobby page) shows the seats and users of the server, lets everyone join, leave, take
+a seat, and rename, and lets the host release, kick, and see the statistics (uptime, users,
+seats, game ticks, memory). It is a view of `ServerViewModel`, which only uses the protocol,
+so it works the same for a local and a remote server.
 
 The launcher follows the same path for hosting and joining: the player enters a
 name and the server (for hosting and the server-only role, the local server's port; the
-local server is then started and the client logs on to it with its host token), the client logs on, and the lobby page shows who
-is logged on and the seats of a prepared game. The host chooses a scenario or saved
-game from the server's lists and starts it; selecting a saved game prepares it. The
-launcher closes when the client's world arrives. In the server-only role it stays on the
-lobby page, which shows who is logged on, until the user closes it.
+local server is then started and the client logs on to it with its host token), the client
+logs on, and the lobby page shows who is logged on and the seats. Hosting joins the game
+automatically; a guest presses "Join game". The host chooses a scenario or saved game from the
+server's lists and starts it with the number of extra seats; selecting a saved game prepares
+it. The launcher closes when the client's world arrives. In the server-only role it stays on
+the lobby page until the user closes it.
 
 The two sides hold different kinds of connection: the client a
 `ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a

@@ -18,49 +18,69 @@
 
 package freerails.server;
 
+import freerails.network.LogOnResponse;
+import freerails.network.message.SetSeatsCommandToClient;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
+import freerails.network.message.SetSeatsCommandToClient.State;
 import freerails.server.storage.PlayerAccount;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
 /**
- * The server's lobby and the seats of the running game. Logging on enters the lobby: the user gets
- * a user id, in the order of the log-ons, but no player. A seat is a player of the running game;
- * its index is the player id. A logged-on user holds at most one seat; users without a seat get
- * nothing of the game.
+ * The server's lobby and the seats of its game. Logging on enters the lobby: the user gets a user
+ * id and a token, but no player. Joining the game is a second step: before a game starts, a user
+ * joins the list of players of the next new game; once a game runs, or the host prepared a saved
+ * game, a user takes an open seat. A seat is a player of the game; its index is the player id.
  *
- * <p>The host is the user who logged on with the server's host token; only the host may start, load,
- * and save games, and the host always holds the first seat, the player that may change the game
- * speed. Usernames are told apart regardless of case, as player names in the game world are. It
- * knows nothing about connections, messages, or the game world. This class is not thread-safe:
- * the server's lock guards every call.
+ * <p>A user is the one who presents the token the server gave them. The name only labels the user
+ * and can change. A user keeps the seat they took until they leave it or the host releases it,
+ * also while they are not logged on, and takes it again by logging on with their token.
+ *
+ * <p>The host is the user who logged on with the server's host token; only the host may start,
+ * load, and save games, release seats, and see the server's statistics. The host holds no seat
+ * unless they join. Names are told apart regardless of case, as player names in the game world
+ * are. The lobby knows nothing about connections or the game world. This class is not
+ * thread-safe: the server's lock guards every call.
  */
 final class Lobby {
+
+    /** The longest name a user may have. */
+    static final int MAX_NAME_LENGTH = 32;
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     /**
      * The outcome of a log-on.
      *
      * @param userId the user id if the log-on succeeded, otherwise -1
+     * @param token the user's token if the log-on succeeded, otherwise null
      * @param refusal why the log-on was refused, or null if it succeeded
      */
-    record LogOnResult(int userId, String refusal) {
+    record LogOnResult(int userId, String token, String refusal) {
 
         /**
          * Returns a successful log-on.
          *
          * @param userId the user id
+         * @param token the user's token
          * @return the result
          */
-        static LogOnResult accepted(int userId) {
-            return new LogOnResult(userId, null);
+        static LogOnResult accepted(int userId, String token) {
+            return new LogOnResult(userId, Objects.requireNonNull(token, "token"), null);
         }
 
         /**
@@ -70,7 +90,7 @@ final class Lobby {
          * @return the result
          */
         static LogOnResult refused(String refusal) {
-            return new LogOnResult(-1, Objects.requireNonNull(refusal, "refusal"));
+            return new LogOnResult(-1, null, Objects.requireNonNull(refusal, "refusal"));
         }
 
         /**
@@ -83,12 +103,49 @@ final class Lobby {
         }
     }
 
-    // The logged-on users by user id; ids grow with each log-on.
-    private final SortedMap<Integer, PlayerAccount> users = new TreeMap<>();
-    // The seat of each user who holds one, by seat.
-    private final Map<Integer, Integer> holders = new HashMap<>();
-    // The accounts of the running game's players; the index is the player id.
-    private List<PlayerAccount> seats = List.of();
+    /**
+     * What happened to the user who lost a seat.
+     *
+     * @param user the id of the user who was logged on and lost the seat, or empty
+     * @param running whether the seat is one of the running game, not of a prepared one
+     */
+    record Removal(OptionalInt user, boolean running) {
+    }
+
+    /**
+     * A renamed user.
+     *
+     * @param name the new name
+     * @param seat the seat whose player was renamed too, or empty if the user holds no seat of
+     *             the running game
+     */
+    record Renamed(String name, OptionalInt seat) {
+    }
+
+    /**
+     * The seats of the running game by who has them, and the users who are not in the game.
+     *
+     * @param held the seats held by a logged-on user
+     * @param reserved the seats reserved for a user who is not logged on
+     * @param open the seats nobody has
+     * @param waiting the logged-on users who hold no seat and have not joined
+     */
+    record Counts(int held, int reserved, int open, int waiting) {
+    }
+
+    private record User(int id, String name, String hash) {
+    }
+
+    // The logged-on users by user id; ids grow with each new user.
+    private final SortedMap<Integer, User> users = new TreeMap<>();
+    // The users who want to play the next new game, in the order they joined.
+    private final Set<Integer> roster = new LinkedHashSet<>();
+    // The seats of the running game; empty before a game started.
+    private SeatTable running = new SeatTable();
+    private boolean gameRunning;
+    // The seats of the saved game the host prepared, or null.
+    private SeatTable prepared;
+    private String preparedName;
     private int nextUserId;
     // The host token as UTF-8 bytes, or null if the server has no host.
     private byte[] hostToken;
@@ -103,58 +160,63 @@ final class Lobby {
         hostToken = token == null ? null : token.getBytes(StandardCharsets.UTF_8);
     }
 
-    /**
-     * Logs an ordinary user on. See {@link #logOn(PlayerAccount, String)}.
-     *
-     * @param credentials the username and password the user logs on with
-     * @return the outcome
-     */
-    LogOnResult logOn(PlayerAccount credentials) {
-        return logOn(credentials, null);
-    }
+    // ---- Log-on ----
 
     /**
-     * Logs a user on. A user who logs on with the name of a free seat takes it, if the password
-     * matches; with the wrong password the log-on is refused, so nobody else can take a player's
-     * seat. Other users stay without a seat.
+     * Logs a user on. A user who presents a token the server knows is that user again, also if
+     * the user is still logged on through a connection the server has not noticed to be dead; the
+     * caller replaces that connection. A user without a token is a new user with the name they
+     * ask for.
      *
-     * @param credentials the username and password the user logs on with
-     * @param presentedToken the host token the user presents, or {@code null} for none; the right
-     *                       token makes the user the host, a wrong one refuses the log-on, and so
-     *                       does a second host
+     * @param name the name the user asks for, used for a new user
+     * @param token the token the server gave the user, or {@code null} for a new user
+     * @param presentedHostToken the host token the user presents, or {@code null} for none; the
+     *                           right token makes the user the host, a wrong one refuses the
+     *                           log-on, and so does a second host
      * @return the outcome
      */
-    LogOnResult logOn(PlayerAccount credentials, String presentedToken) {
-        if (presentedToken != null) {
-            if (hostToken == null || !MessageDigest.isEqual(hostToken,
-                    presentedToken.getBytes(StandardCharsets.UTF_8))) {
-                return LogOnResult.refused("Incorrect host token.");
+    LogOnResult logOn(String name, String token, String presentedHostToken) {
+        if (presentedHostToken != null && (hostToken == null || !MessageDigest.isEqual(hostToken,
+                presentedHostToken.getBytes(StandardCharsets.UTF_8)))) {
+            return LogOnResult.refused("Incorrect host token.");
+        }
+        String hash = token == null ? null : hash(token);
+        OptionalInt known = hash == null ? OptionalInt.empty() : userWithHash(hash);
+        if (presentedHostToken != null && hostUserId != null
+                && !(known.isPresent() && known.getAsInt() == hostUserId)) {
+            return LogOnResult.refused("A host is already logged on.");
+        }
+        if (known.isPresent()) {
+            if (presentedHostToken != null) {
+                hostUserId = known.getAsInt();
             }
-            if (hostUserId != null) {
-                return LogOnResult.refused("A host is already logged on.");
-            }
+            return LogOnResult.accepted(known.getAsInt(), token);
         }
-        if (userNamed(credentials.username()).isPresent()) {
-            return LogOnResult.refused("Already logged on.");
+        if (hash != null && !ownsSeat(hash)) {
+            return LogOnResult.refused(LogOnResponse.UNKNOWN_TOKEN);
         }
-        int seat = seatNamed(credentials.username());
-        boolean takesSeat = seat >= 0 && !holders.containsKey(seat);
-        if (takesSeat && !seats.get(seat).password().equals(credentials.password())) {
-            return LogOnResult.refused("Incorrect password.");
+        String problem = nameProblem(name, hash, -1);
+        if (problem != null) {
+            return LogOnResult.refused(problem);
         }
+        String issued = token != null ? token : newToken();
+        String issuedHash = token != null ? hash : hash(issued);
         int userId = nextUserId++;
-        users.put(userId, credentials);
-        if (presentedToken != null) {
+        String cleanName = name.strip();
+        users.put(userId, new User(userId, cleanName, issuedHash));
+        if (presentedHostToken != null) {
             hostUserId = userId;
         }
-        if (takesSeat) {
-            holders.put(seat, userId);
+        running.setOwnerName(issuedHash, cleanName);
+        if (prepared != null) {
+            prepared.setOwnerName(issuedHash, cleanName);
         }
-        return LogOnResult.accepted(userId);
+        return LogOnResult.accepted(userId, issued);
     }
 
     /**
-     * Logs a user off; the seat the user held becomes free.
+     * Logs a user off. The seat the user holds stays reserved for them; a user who only joined
+     * the list of players of the next new game drops off it.
      *
      * @param userId the user id
      * @return true if the user was logged on
@@ -163,9 +225,48 @@ final class Lobby {
         if (hostUserId != null && hostUserId == userId) {
             hostUserId = null;
         }
-        holders.values().remove(userId);
+        roster.remove(userId);
         return users.remove(userId) != null;
     }
+
+    /**
+     * Returns why a name cannot be used.
+     *
+     * @param name the name
+     * @param ownHash the hash of the token of the user who asks, or null for a new user
+     * @param ownUserId the user who asks, whose current name does not count, or -1
+     * @return the reason, or null if the name can be used
+     */
+    private String nameProblem(String name, String ownHash, int ownUserId) {
+        String stripped = name.strip();
+        if (stripped.isEmpty()) {
+            return "Please enter a name.";
+        }
+        if (stripped.length() > MAX_NAME_LENGTH) {
+            return "The name is longer than " + MAX_NAME_LENGTH + " characters.";
+        }
+        if (stripped.codePoints().anyMatch(Character::isISOControl)) {
+            return "The name contains control characters.";
+        }
+        for (User user : users.values()) {
+            if (user.id() != ownUserId && user.name().equalsIgnoreCase(stripped)) {
+                return "That name is already taken.";
+            }
+        }
+        for (SeatTable table : tables()) {
+            for (int i = 0; i < table.size(); i++) {
+                SeatTable.Seat seat = table.get(i);
+                if (seat.ownerHash() != null && !seat.ownerHash().equals(ownHash)
+                        && userWithHash(seat.ownerHash()).isEmpty()
+                        && stripped.equalsIgnoreCase(seat.ownerName())) {
+                    return "That name belongs to a user who is not logged on.";
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---- Users ----
 
     /**
      * Returns whether a user is the host.
@@ -187,167 +288,522 @@ final class Lobby {
     }
 
     /**
-     * Returns the account of a logged-on user.
+     * Returns the name of a logged-on user.
      *
      * @param userId the user id
-     * @return the account
+     * @return the name
      * @throws IllegalArgumentException if the user is not logged on
      */
-    PlayerAccount user(int userId) {
-        PlayerAccount user = users.get(userId);
-        if (user == null) {
-            throw new IllegalArgumentException("User " + userId + " is not logged on.");
-        }
-        return user;
+    String name(int userId) {
+        return user(userId).name();
     }
 
     /**
      * Returns the usernames of the logged-on users.
      *
-     * @return the usernames, in the order the users logged on
+     * @return the usernames, in the order the users were created
      */
     List<String> userNames() {
-        return users.values().stream().map(PlayerAccount::username).toList();
+        return users.values().stream().map(User::name).toList();
     }
 
     /**
      * Returns the ids of the logged-on users.
      *
-     * @return the user ids, in the order the users logged on
+     * @return the user ids, in the order the users were created
      */
     List<Integer> userIds() {
         return List.copyOf(users.keySet());
     }
 
     /**
-     * Returns the ids of the users who hold a seat.
+     * Changes the name of a user, and the name of the player of the seat the user holds in the
+     * running game.
      *
-     * @return the user ids, ordered by seat
+     * @param userId the user id
+     * @param newName the new name
+     * @return the name and the renamed seat
+     * @throws IllegalArgumentException if the name cannot be used
      */
-    List<Integer> seatedUserIds() {
-        return new TreeMap<>(holders).values().stream().toList();
+    Renamed rename(int userId, String newName) {
+        User user = user(userId);
+        String problem = nameProblem(newName, user.hash(), userId);
+        if (problem != null) {
+            throw new IllegalArgumentException(problem);
+        }
+        String cleanName = newName.strip();
+        int seat = gameRunning ? running.indexOfOwner(user.hash()) : -1;
+        if (seat >= 0) {
+            int other = running.indexOfName(cleanName);
+            if (other >= 0 && other != seat) {
+                throw new IllegalArgumentException("There is already a player named like " + cleanName + '.');
+            }
+        }
+        users.put(userId, new User(userId, cleanName, user.hash()));
+        for (SeatTable table : tables()) {
+            table.setOwnerName(user.hash(), cleanName);
+        }
+        if (seat >= 0) {
+            running.rename(seat, cleanName);
+        }
+        return new Renamed(cleanName, seat >= 0 ? OptionalInt.of(seat) : OptionalInt.empty());
+    }
+
+    // ---- Seats ----
+
+    /**
+     * Joins the game. Without a game, the user joins the list of players of the next new game;
+     * otherwise the user takes an open seat, of the saved game the host prepared if there is one.
+     *
+     * @param userId the user id
+     * @param playerName the name of the seat to take, or {@code null} for the first open seat
+     * @throws IllegalArgumentException if the user cannot take the seat
+     */
+    void join(int userId, String playerName) {
+        User user = user(userId);
+        SeatTable table = activeTable();
+        if (table == null) {
+            if (playerName != null) {
+                throw new IllegalArgumentException("There is no game with seats yet.");
+            }
+            roster.add(userId);
+            return;
+        }
+        int seat = -1;
+        if (playerName == null) {
+            for (int i = 0; i < table.size() && seat < 0; i++) {
+                if (table.get(i).isOpen() && !table.isBarred(i, user.hash())) {
+                    seat = i;
+                }
+            }
+            if (seat < 0) {
+                throw new IllegalArgumentException("There is no open seat.");
+            }
+        } else {
+            seat = table.indexOfName(playerName);
+            if (seat < 0) {
+                throw new IllegalArgumentException("The game has no player " + playerName + '.');
+            }
+        }
+        int held = table.indexOfOwner(user.hash());
+        if (held == seat) {
+            return;
+        }
+        SeatTable.Seat target = table.get(seat);
+        if (!target.isOpen()) {
+            throw new IllegalArgumentException(target.playerName() + " is taken by "
+                    + Objects.requireNonNullElse(holderName(target), "a user who is not connected")
+                    + ". Only the host can free the seat.");
+        }
+        if (table.isBarred(seat, user.hash())) {
+            throw new IllegalArgumentException("The host removed you from the seat of " + target.playerName() + '.');
+        }
+        if (held >= 0) {
+            if (table == running) {
+                throw new IllegalArgumentException("You hold the seat of " + table.get(held).playerName()
+                        + ". Leave it first.");
+            }
+            table.free(held, false);
+        }
+        table.take(seat, user.hash(), user.name());
     }
 
     /**
-     * Returns the seat a user holds.
+     * Leaves the game: drops off the list of players of the next new game and gives up the seats
+     * the user holds. They become open at once.
+     *
+     * @param userId the user id
+     */
+    void leave(int userId) {
+        User user = user(userId);
+        roster.remove(userId);
+        for (SeatTable table : tables()) {
+            int seat = table.indexOfOwner(user.hash());
+            if (seat >= 0) {
+                table.free(seat, false);
+            }
+        }
+    }
+
+    /**
+     * Makes a seat open that is shown to the users: of the prepared saved game if there is one,
+     * otherwise of the running game, or, before a game, takes a user off the list of players of
+     * the next new game.
+     *
+     * @param playerName the name of the seat's player, or of the user on the list
+     * @param kick whether the user who had the seat may not take it again
+     * @return who lost the seat
+     * @throws IllegalArgumentException if there is no such seat
+     */
+    Removal release(String playerName, boolean kick) {
+        SeatTable table = activeTable();
+        if (table == null) {
+            for (int id : List.copyOf(roster)) {
+                if (users.get(id).name().equalsIgnoreCase(playerName)) {
+                    roster.remove(id);
+                    return new Removal(OptionalInt.of(id), false);
+                }
+            }
+            throw new IllegalArgumentException("There is no player " + playerName + '.');
+        }
+        int seat = table.indexOfName(playerName);
+        if (seat < 0) {
+            throw new IllegalArgumentException("The game has no player " + playerName + '.');
+        }
+        String owner = table.free(seat, kick);
+        OptionalInt user = owner == null ? OptionalInt.empty() : userWithHash(owner);
+        return new Removal(user, table == running);
+    }
+
+    /**
+     * Returns whether the seats shown to the users are those of the running game.
+     *
+     * @return false while the host has prepared a saved game, and before a game started
+     */
+    boolean showsRunningGame() {
+        return prepared == null && gameRunning;
+    }
+
+    /**
+     * Returns whether a game is in progress.
+     *
+     * @return true if the seats of a game exist
+     */
+    boolean isGameRunning() {
+        return gameRunning;
+    }
+
+    /**
+     * Returns the seat a user holds in the running game.
      *
      * @param userId the user id
      * @return the seat, which is the player id, or empty if the user holds none
      */
     OptionalInt seatOf(int userId) {
-        for (Map.Entry<Integer, Integer> entry : holders.entrySet()) {
-            if (entry.getValue() == userId) {
-                return OptionalInt.of(entry.getKey());
-            }
+        User user = users.get(userId);
+        if (user == null || !gameRunning) {
+            return OptionalInt.empty();
         }
-        return OptionalInt.empty();
+        int seat = running.indexOfOwner(user.hash());
+        return seat < 0 ? OptionalInt.empty() : OptionalInt.of(seat);
     }
 
     /**
-     * Returns the user who holds a seat.
+     * Returns the logged-on user who holds a seat of the running game.
      *
      * @param seat the seat, which is the player id
-     * @return the user id, or empty if the seat is free
+     * @return the user id, or empty if the seat is open or reserved for a user who is not logged on
      */
     OptionalInt holderOf(int seat) {
-        Integer userId = holders.get(seat);
-        return userId == null ? OptionalInt.empty() : OptionalInt.of(userId);
+        if (!gameRunning || seat < 0 || seat >= running.size() || running.get(seat).isOpen()) {
+            return OptionalInt.empty();
+        }
+        return userWithHash(running.get(seat).ownerHash());
     }
 
     /**
-     * Returns the accounts of the running game's players.
+     * Returns the ids of the logged-on users who hold a seat of the running game.
      *
-     * @return the accounts, ordered by player id
+     * @return the user ids, ordered by seat
      */
-    List<PlayerAccount> seats() {
+    List<Integer> seatedUserIds() {
+        List<Integer> ids = new ArrayList<>();
+        for (int seat = 0; gameRunning && seat < running.size(); seat++) {
+            holderOf(seat).ifPresent(ids::add);
+        }
+        return ids;
+    }
+
+    /**
+     * Returns the names of the running game's players.
+     *
+     * @return the names, ordered by player id
+     */
+    List<String> seatNames() {
+        return running.names();
+    }
+
+    /**
+     * Returns the seats of the running game as a saved game keeps them.
+     *
+     * @return the seats, ordered by player id
+     */
+    List<PlayerAccount> seatAccounts() {
+        return running.accounts();
+    }
+
+    /**
+     * Returns how the seats of the running game are held.
+     *
+     * @return the counts
+     */
+    Counts counts() {
+        int held = 0;
+        int reserved = 0;
+        int open = 0;
+        int seated = 0;
+        for (int seat = 0; gameRunning && seat < running.size(); seat++) {
+            if (running.get(seat).isOpen()) {
+                open++;
+            } else if (holderOf(seat).isPresent()) {
+                held++;
+                seated++;
+            } else {
+                reserved++;
+            }
+        }
+        int waiting = gameRunning ? users.size() - seated : users.size() - roster.size();
+        return new Counts(held, reserved, open, waiting);
+    }
+
+    // ---- Starting games ----
+
+    /**
+     * Returns the users who play a new game: those who hold a seat of the running game, by seat,
+     * then those who joined the list of players, in the order they joined.
+     *
+     * @return the user ids
+     */
+    private List<Integer> participants() {
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (int seat = 0; gameRunning && seat < running.size(); seat++) {
+            holderOf(seat).ifPresent(ids::add);
+        }
+        ids.addAll(roster);
+        return List.copyOf(ids);
+    }
+
+    /**
+     * Returns the names of the players of a new game: a player for each user who plays on or
+     * joined, then some open seats. It changes nothing.
+     *
+     * @param extraSeats the number of open seats
+     * @return the player names, ordered by player id
+     */
+    List<String> newGameNames(int extraSeats) {
+        List<String> names = new ArrayList<>();
+        for (int userId : participants()) {
+            names.add(users.get(userId).name());
+        }
+        int number = 1;
+        for (int i = 0; i < extraSeats; i++) {
+            String candidate = "Open seat " + number++;
+            while (containsIgnoreCase(names, candidate)) {
+                candidate = "Open seat " + number++;
+            }
+            names.add(candidate);
+        }
+        return names;
+    }
+
+    /**
+     * Seats a new game: the users who joined take the first seats, in the order they joined, and
+     * the rest are open. The prepared saved game, if any, is dropped.
+     *
+     * @param names the player names that {@link #newGameNames} returned
+     */
+    void seatNewGame(List<String> names) {
+        SeatTable table = new SeatTable();
+        int index = 0;
+        for (int userId : participants()) {
+            User user = users.get(userId);
+            table.add(names.get(index++), user.hash(), user.name());
+        }
+        while (index < names.size()) {
+            table.add(names.get(index++), null, null);
+        }
+        startGame(table);
+    }
+
+    /**
+     * Offers the seats of a saved game, which the users take before the host loads it.
+     *
+     * @param name the name of the saved game
+     * @param accounts the seats of the saved game, ordered by player id
+     */
+    void prepare(String name, List<PlayerAccount> accounts) {
+        prepared = new SeatTable(accounts);
+        preparedName = name;
+        nameOwners(prepared);
+    }
+
+    /**
+     * Returns whether the host prepared a saved game.
+     *
+     * @param name the name of the saved game
+     * @return true if that game is prepared
+     */
+    boolean isPrepared(String name) {
+        return prepared != null && preparedName.equals(name);
+    }
+
+    /**
+     * Returns whether the host prepared a saved game.
+     *
+     * @return true if a game is prepared
+     */
+    boolean hasPrepared() {
+        return prepared != null;
+    }
+
+    /** Forgets the prepared saved game. */
+    void dropPrepared() {
+        prepared = null;
+        preparedName = null;
+    }
+
+    /**
+     * Takes the seats of a loaded game. If the saved game was prepared, the seats the users took
+     * stay theirs; otherwise the owners the saved game kept hold their seats when they are logged
+     * on, or when they log on, and the other seats are open.
+     *
+     * @param accounts the seats of the saved game, ordered by player id
+     * @param usePrepared whether the prepared saved game is the one that is loaded
+     */
+    void seatLoaded(List<PlayerAccount> accounts, boolean usePrepared) {
+        startGame(usePrepared && prepared != null ? prepared : new SeatTable(accounts));
+    }
+
+    /**
+     * Makes a table the running game's.
+     *
+     * @param table the seats
+     */
+    private void startGame(SeatTable table) {
+        running = table;
+        gameRunning = true;
+        roster.clear();
+        dropPrepared();
+        nameOwners(running);
+    }
+
+    /**
+     * Tells a table the names of the owners who are logged on.
+     *
+     * @param table the table
+     */
+    private void nameOwners(SeatTable table) {
+        for (User user : users.values()) {
+            table.setOwnerName(user.hash(), user.name());
+        }
+    }
+
+    // ---- Views ----
+
+    /**
+     * Returns the seats the users can see: those of the prepared saved game, otherwise of the
+     * running game, otherwise the list of users who will play the next new game.
+     *
+     * @return the command that tells a client the seats
+     */
+    SetSeatsCommandToClient seats() {
+        if (prepared != null) {
+            return new SetSeatsCommandToClient(Phase.PREPARED, preparedName, seatsOf(prepared));
+        }
+        if (gameRunning) {
+            return new SetSeatsCommandToClient(Phase.RUNNING, null, seatsOf(running));
+        }
+        List<Seat> joined = new ArrayList<>();
+        for (int userId : roster) {
+            String name = users.get(userId).name();
+            joined.add(new Seat(name, name, State.HELD));
+        }
+        return new SetSeatsCommandToClient(Phase.ROSTER, null, joined);
+    }
+
+    /**
+     * Returns the seats of a table as they are shown to the users.
+     *
+     * @param table the table
+     * @return the seats, ordered by player id
+     */
+    private List<Seat> seatsOf(SeatTable table) {
+        List<Seat> seats = new ArrayList<>();
+        for (int i = 0; i < table.size(); i++) {
+            SeatTable.Seat seat = table.get(i);
+            if (seat.isOpen()) {
+                seats.add(new Seat(seat.playerName(), null, State.OPEN));
+            } else if (userWithHash(seat.ownerHash()).isPresent()) {
+                seats.add(new Seat(seat.playerName(), holderName(seat), State.HELD));
+            } else {
+                seats.add(new Seat(seat.playerName(), seat.ownerName(), State.RESERVED));
+            }
+        }
         return seats;
     }
 
     /**
-     * Returns the usernames of the running game's players.
+     * Returns the name of the logged-on user who holds a seat.
      *
-     * @return the usernames, ordered by player id
+     * @param seat the seat
+     * @return the name, or null if the seat is open or its owner is not logged on
      */
-    List<String> seatNames() {
-        return seats.stream().map(PlayerAccount::username).toList();
+    private String holderName(SeatTable.Seat seat) {
+        if (seat.isOpen()) {
+            return null;
+        }
+        OptionalInt user = userWithHash(seat.ownerHash());
+        return user.isPresent() ? users.get(user.getAsInt()).name() : seat.ownerName();
     }
 
-    /**
-     * Gives every logged-on user a seat of a new game: the host first, then the others in the
-     * order they logged on.
-     *
-     * @return the usernames of the new game's players, ordered by player id
-     */
-    List<String> seatEveryone() {
-        List<Integer> order = new ArrayList<>();
-        host().ifPresent(order::add);
-        for (int userId : users.keySet()) {
-            if (!order.contains(userId)) {
-                order.add(userId);
-            }
+    // ---- Helpers ----
+
+    private User user(int userId) {
+        User user = users.get(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("User " + userId + " is not logged on.");
         }
-        List<PlayerAccount> newSeats = new ArrayList<>();
-        holders.clear();
-        for (int userId : order) {
-            holders.put(newSeats.size(), userId);
-            newSeats.add(users.get(userId));
-        }
-        seats = List.copyOf(newSeats);
-        return seatNames();
+        return user;
     }
 
-    /**
-     * Takes the seats of a loaded game. The claimed seats go to the users who claimed them, if they
-     * are still logged on; then each user without a seat takes the free seat of the same name, if
-     * its password matches.
-     *
-     * @param accounts the accounts of the game's players, ordered by player id
-     * @param claims the user id that claimed each seat
-     */
-    void seatLoaded(List<PlayerAccount> accounts, Map<Integer, Integer> claims) {
-        seats = List.copyOf(accounts);
-        holders.clear();
-        claims.forEach((seat, userId) -> {
-            if (users.containsKey(userId) && seat >= 0 && seat < seats.size()) {
-                holders.put(seat, userId);
-            }
-        });
-        for (Map.Entry<Integer, PlayerAccount> user : users.entrySet()) {
-            int seat = seatNamed(user.getValue().username());
-            if (seatOf(user.getKey()).isEmpty() && seat >= 0 && !holders.containsKey(seat)
-                    && seats.get(seat).password().equals(user.getValue().password())) {
-                holders.put(seat, user.getKey());
-            }
-        }
-    }
-
-    /**
-     * Returns the id of the logged-on user with a username, ignoring case.
-     *
-     * @param username the username
-     * @return the user id, or empty if no such user is logged on
-     */
-    private OptionalInt userNamed(String username) {
-        for (Map.Entry<Integer, PlayerAccount> user : users.entrySet()) {
-            if (user.getValue().username().equalsIgnoreCase(username)) {
-                return OptionalInt.of(user.getKey());
+    private OptionalInt userWithHash(String hash) {
+        for (User user : users.values()) {
+            if (user.hash().equals(hash)) {
+                return OptionalInt.of(user.id());
             }
         }
         return OptionalInt.empty();
     }
 
-    /**
-     * Returns the seat whose player has a username, ignoring case.
-     *
-     * @param username the username
-     * @return the seat, or -1 if the running game has no such player
-     */
-    private int seatNamed(String username) {
-        for (int i = 0; i < seats.size(); i++) {
-            if (seats.get(i).username().equalsIgnoreCase(username)) {
-                return i;
+    private boolean ownsSeat(String hash) {
+        for (SeatTable table : tables()) {
+            if (table.indexOfOwner(hash) >= 0) {
+                return true;
             }
         }
-        return -1;
+        return false;
+    }
+
+    private SeatTable activeTable() {
+        return prepared != null ? prepared : gameRunning ? running : null;
+    }
+
+    private List<SeatTable> tables() {
+        return prepared == null ? List.of(running) : List.of(running, prepared);
+    }
+
+    private static boolean containsIgnoreCase(List<String> names, String candidate) {
+        return names.stream().anyMatch(name -> name.equalsIgnoreCase(candidate));
+    }
+
+    /**
+     * Returns the hash a server keeps of a token.
+     *
+     * @param token the token
+     * @return the hash
+     */
+    static String hash(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is part of every Java platform.", e);
+        }
+    }
+
+    private static String newToken() {
+        byte[] bytes = new byte[24];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 }

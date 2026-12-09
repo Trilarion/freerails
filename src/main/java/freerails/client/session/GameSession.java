@@ -37,4 +37,11 @@ public interface GameSession extends MoveExecutor {
      */
     void sendCommand(CommandToServer message);
 
+    /**
+     * Returns whether the local user is the server's host, who alone may change the game speed.
+     *
+     * @return whether the server said so when the user logged on
+     */
+    boolean isHost();
+
 }

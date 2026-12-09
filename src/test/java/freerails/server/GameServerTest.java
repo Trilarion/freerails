@@ -97,27 +97,127 @@ public class GameServerTest extends TestCase {
     }
 
     /**
-     * Tests that logging on enters the lobby, that a new game seats every logged-on user with the
-     * host first, and that a user who logs on during a game stays without a seat. The seat rules
-     * themselves are tested in {@link LobbyTest}.
+     * Tests that logging on enters the lobby without a player, that joining is a second step, that
+     * a new game seats the users who joined in the order they joined, and that a user who logs on
+     * during a game stays without a seat. The seat rules themselves are tested in {@link LobbyTest}.
      */
-    public void testLogOnEntersTheLobbyAndNewGameSeatsEveryone() {
-        int guest = server.logOn(new LogOnRequest("Guest", "guest")).userId();
-        int host = server.logOn(new LogOnRequest("Host", "host", HOST_TOKEN)).userId();
+    public void testJoiningIsASecondStepAfterLoggingOn() {
+        int guest = server.logOn(new LogOnRequest("Guest")).userId();
+        int host = server.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        int bystander = server.logOn(new LogOnRequest("Bystander")).userId();
 
+        server.joinGame(host, null);
+        server.joinGame(guest, null);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         assertEquals(List.of("Host", "Guest"), server.getPlayerNames());
         assertEquals(OptionalInt.of(0), server.seatOf(host));
         assertEquals(OptionalInt.of(1), server.seatOf(guest));
+        assertEquals("Logging on alone gives no seat.", OptionalInt.empty(), server.seatOf(bystander));
 
-        int late = server.logOn(new LogOnRequest("Late", "late")).userId();
-        assertEquals(List.of("Guest", "Host", "Late"), server.getConnectedPlayerNames());
+        int late = server.logOn(new LogOnRequest("Late")).userId();
+        assertEquals(List.of("Guest", "Host", "Bystander", "Late"), server.getConnectedPlayerNames());
         assertEquals("A late user has no seat.", OptionalInt.empty(), server.seatOf(late));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(late, null));
+    }
 
-        server.disconnectUser(guest);
-        assertFalse("Wrong password for a free seat.", server.logOn(new LogOnRequest("Guest", "wrong")).success());
-        int back = server.logOn(new LogOnRequest("Guest", "guest")).userId();
-        assertEquals("A player takes their seat again.", OptionalInt.of(1), server.seatOf(back));
+    /**
+     * Tests that a seat stays reserved for its user when the user is disconnected, that the user
+     * takes it again by logging on with their token, and that nobody else can take it until the
+     * host releases it.
+     */
+    public void testSeatStaysReservedUntilTheHostReleasesIt() {
+        Lobby.LogOnResult guest = server.logOn(new LogOnRequest("Guest"));
+        server.joinGame(guest.userId(), null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst(), 0);
+        int late = server.logOn(new LogOnRequest("Late")).userId();
+
+        server.disconnectUser(guest.userId());
+        assertEquals("The player stays in the game.", List.of("Guest"), server.getPlayerNames());
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(late, "Guest"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(late, null));
+
+        int back = server.logOn(new LogOnRequest("Guest", guest.token())).userId();
+        assertEquals("The user logs on again with their token.", OptionalInt.of(0), server.seatOf(back));
+        assertEquals(List.of("Late", "Guest"), server.getConnectedPlayerNames());
+
+        server.disconnectUser(back);
+        server.releaseSeat("Guest", false);
+        server.joinGame(late, "Guest");
+        assertEquals(OptionalInt.of(0), server.seatOf(late));
+        Lobby.LogOnResult again = server.logOn(new LogOnRequest("Guest", guest.token()));
+        assertFalse("The token of the first user owns nothing anymore.", again.success());
+        assertEquals(LogOnResponse.UNKNOWN_TOKEN, again.refusal());
+    }
+
+    /** Tests that a user who leaves opens the seat at once. */
+    public void testLeavingOpensTheSeat() {
+        int guest = server.logOn(new LogOnRequest("Guest")).userId();
+        int late = server.logOn(new LogOnRequest("Late")).userId();
+        server.joinGame(guest, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+
+        server.leaveGame(guest);
+        assertEquals(OptionalInt.empty(), server.seatOf(guest));
+        server.joinGame(late, null);
+        assertEquals("The seat was open at once.", OptionalInt.of(0), server.seatOf(late));
+        assertEquals("The player keeps their name.", List.of("Guest"), server.getPlayerNames());
+    }
+
+    /** Tests that a kick bars the user from the seat, while a release does not. */
+    public void testKickBarsTheUserFromTheSeat() {
+        int first = server.logOn(new LogOnRequest("First")).userId();
+        int second = server.logOn(new LogOnRequest("Second")).userId();
+        server.joinGame(first, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst(), 1);
+
+        server.releaseSeat("First", true);
+        assertEquals(OptionalInt.empty(), server.seatOf(first));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(first, "First"));
+        server.joinGame(second, "First");
+        assertEquals(OptionalInt.of(0), server.seatOf(second));
+
+        server.releaseSeat("First", false);
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(first, "First"));
+        server.joinGame(first, "Open seat 1");
+        assertEquals("The kicked user takes another seat.", OptionalInt.of(1), server.seatOf(first));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.releaseSeat("Nobody", false));
+    }
+
+    /** Tests that the host starts a game with open seats that latecomers take in the middle of it. */
+    public void testLatecomersTakeTheExtraSeats() {
+        int host = server.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        server.joinGame(host, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst(), 2);
+        assertEquals(List.of("Host", "Open seat 1", "Open seat 2"), server.getPlayerNames());
+        assertEquals(3, server.getWorld().getPlayers().size());
+
+        int late = server.logOn(new LogOnRequest("Late")).userId();
+        server.joinGame(late, "Open seat 2");
+        assertEquals(OptionalInt.of(2), server.seatOf(late));
+        int later = server.logOn(new LogOnRequest("Later")).userId();
+        server.joinGame(later, null);
+        assertEquals("The first open seat.", OptionalInt.of(1), server.seatOf(later));
+        int tooLate = server.logOn(new LogOnRequest("TooLate")).userId();
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(tooLate, null));
+    }
+
+    /** Tests that a rename changes the user's name and the name of the player in the world. */
+    public void testRenameChangesThePlayerToo() {
+        int guest = server.logOn(new LogOnRequest("Guest")).userId();
+        int other = server.logOn(new LogOnRequest("Other")).userId();
+        server.joinGame(guest, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+
+        server.rename(guest, "Guestlet");
+        assertEquals(List.of("Guestlet"), server.getPlayerNames());
+        assertEquals("Guestlet", server.getWorld().getPlayer(0).getName());
+        assertEquals(OptionalInt.of(0), server.seatOf(guest));
+        assertEquals(List.of("Guestlet", "Other"), server.getConnectedPlayerNames());
+
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.rename(other, "guestLET"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.rename(other, "  "));
+        server.rename(other, "Somebody");
+        assertEquals("A user without a seat changes only their name.", List.of("Guestlet"), server.getPlayerNames());
     }
 
     /**
@@ -126,7 +226,7 @@ public class GameServerTest extends TestCase {
      * @throws Exception if saving or loading the game fails.
      */
     public void testSimulationRunsOnlyDuringAGame() throws Exception {
-        assertTrue(server.logOn(new LogOnRequest("Name", "password")).success());
+        assertTrue(server.logOn(new LogOnRequest("Name")).success());
         server.update();
         assertEquals("No game, no simulation.", 0, simulation.updateCount.get());
         assertNull(server.getWorld());
@@ -157,8 +257,10 @@ public class GameServerTest extends TestCase {
      * Tests that a new game has a player, with starting money, for each logged-on user.
      */
     public void testNewGameHasAPlayerPerUser() {
-        assertTrue(server.logOn(new LogOnRequest("Name", "password")).success());
-        assertTrue(server.logOn(new LogOnRequest("Name2", "password2")).success());
+        int name = server.logOn(new LogOnRequest("Name")).userId();
+        int name2 = server.logOn(new LogOnRequest("Name2")).userId();
+        server.joinGame(name, null);
+        server.joinGame(name2, null);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
 
         UnmodifiableWorld world = server.getWorld();
@@ -169,74 +271,97 @@ public class GameServerTest extends TestCase {
     }
 
     /**
-     * Tests that loading a game restores the saved players and their passwords, seats the
-     * logged-on users with a saved name and password, and keeps the others logged on without a
-     * seat.
+     * Tests that a loaded game gives each seat back to the user whose token the saved game
+     * remembers, when that user logs on, and keeps the others logged on without a seat.
      * @throws Exception if loading the game fails.
      */
-    public void testLoadGameSeatsUsersByName() throws Exception {
-        LogOnRequest first = new LogOnRequest("Name", "password");
-        LogOnRequest second = new LogOnRequest("Name2", "password2");
-        assertTrue(server.logOn(first).success());
-        assertTrue(server.logOn(second).success());
+    public void testLoadGameSeatsUsersByToken() throws Exception {
+        Lobby.LogOnResult first = server.logOn(new LogOnRequest("Name"));
+        Lobby.LogOnResult second = server.logOn(new LogOnRequest("Name2"));
+        server.joinGame(first.userId(), null);
+        server.joinGame(second.userId(), null);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         server.saveGame("game");
 
         GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
-        int name2 = otherServer.logOn(second).userId();
-        int other = otherServer.logOn(new LogOnRequest("Other", "other")).userId();
+        int other = otherServer.logOn(new LogOnRequest("Other")).userId();
         otherServer.loadGame("game");
 
         assertEquals(2, otherServer.getWorld().getPlayers().size());
         assertEquals(List.of("Name", "Name2"), otherServer.getPlayerNames());
-        assertEquals(OptionalInt.of(1), otherServer.seatOf(name2));
         assertEquals("Other stays logged on without a seat.", OptionalInt.empty(), otherServer.seatOf(other));
-        assertEquals(List.of("Name2", "Other"), otherServer.getConnectedPlayerNames());
-        assertFalse("Wrong password.", otherServer.logOn(new LogOnRequest("Name", "wrong")).success());
-        int name = otherServer.logOn(first).userId();
+        Lobby.LogOnResult stranger = otherServer.logOn(new LogOnRequest("Name", "not-a-token"));
+        assertEquals(LogOnResponse.UNKNOWN_TOKEN, stranger.refusal());
+        int name2 = otherServer.logOn(new LogOnRequest("Name2", second.token())).userId();
+        assertEquals(OptionalInt.of(1), otherServer.seatOf(name2));
+        int name = otherServer.logOn(new LogOnRequest("Name", first.token())).userId();
         assertEquals(OptionalInt.of(0), otherServer.seatOf(name));
     }
 
     /**
-     * Tests that the host prepares a saved game, that users claim its seats by password, and that
-     * loading it gives each claimed seat to its claimer, whatever their name.
+     * Tests that a saved game from before tokens, which kept a password, loads with open seats.
      * @throws Exception if loading the game fails.
      */
-    public void testPreparedGameSeatsTheClaimers() throws Exception {
-        assertTrue(server.logOn(new LogOnRequest("Alice", "a")).success());
-        assertTrue(server.logOn(new LogOnRequest("Bob", "b")).success());
-        assertTrue(server.logOn(new LogOnRequest("Carol", "c")).success());
+    public void testGameWithOpenSeatsLoads() throws Exception {
+        int host = server.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        server.joinGame(host, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst(), 1);
+        server.releaseSeat("Host", false);
+        server.saveGame("game");
+
+        GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
+        int guest = otherServer.logOn(new LogOnRequest("Guest")).userId();
+        otherServer.loadGame("game");
+        assertEquals(List.of("Host", "Open seat 1"), otherServer.getPlayerNames());
+        otherServer.joinGame(guest, "Open seat 1");
+        assertEquals(OptionalInt.of(1), otherServer.seatOf(guest));
+    }
+
+    /**
+     * Tests that the host prepares a saved game, that its former owners hold their seats when they
+     * log on with their token, that other users take open seats, that the host frees a seat that
+     * is reserved, and that loading it gives each seat to the user who holds it.
+     * @throws Exception if loading the game fails.
+     */
+    public void testPreparedGameSeatsTheUsersWhoTookThem() throws Exception {
+        Lobby.LogOnResult alice = server.logOn(new LogOnRequest("Alice"));
+        Lobby.LogOnResult bob = server.logOn(new LogOnRequest("Bob"));
+        Lobby.LogOnResult carol = server.logOn(new LogOnRequest("Carol"));
+        server.joinGame(alice.userId(), null);
+        server.joinGame(bob.userId(), null);
+        server.joinGame(carol.userId(), null);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         server.saveGame("game");
 
         GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation(), HOST_TOKEN);
-        int host = otherServer.logOn(new LogOnRequest("Host", "a", HOST_TOKEN)).userId();
-        int dave = otherServer.logOn(new LogOnRequest("Dave", "c")).userId();
-        int eve = otherServer.logOn(new LogOnRequest("Eve", "x")).userId();
-        int bob = otherServer.logOn(new LogOnRequest("Bob", "b")).userId();
+        int host = otherServer.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        int dave = otherServer.logOn(new LogOnRequest("Dave")).userId();
         otherServer.prepareLoadGame("game");
+        int bobAgain = otherServer.logOn(new LogOnRequest("Bob", bob.token())).userId();
 
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(dave, "Alice"));
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(eve, "Carol"));
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(dave, "Nobody"));
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(host, "Carol"));
-        otherServer.claimSeat(dave, "Carol");
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.claimSeat(bob, "Carol"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.joinGame(dave, "Alice"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.joinGame(dave, "Nobody"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.joinGame(bobAgain, "Carol"));
+        otherServer.releaseSeat("Carol", false);
+        otherServer.joinGame(dave, "Carol");
+        otherServer.releaseSeat("Alice", false);
+        otherServer.joinGame(host, "Alice");
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> otherServer.joinGame(bobAgain, "Carol"));
+        assertNull("Preparing does not start the game.", otherServer.getWorld());
         otherServer.loadGame("game");
 
-        assertEquals("The host holds the first seat.", OptionalInt.of(0), otherServer.seatOf(host));
-        assertEquals("Bob takes the seat of his name.", OptionalInt.of(1), otherServer.seatOf(bob));
+        assertEquals(OptionalInt.of(0), otherServer.seatOf(host));
+        assertEquals("Bob holds his own seat.", OptionalInt.of(1), otherServer.seatOf(bobAgain));
         assertEquals(OptionalInt.of(2), otherServer.seatOf(dave));
-        assertEquals(OptionalInt.empty(), otherServer.seatOf(eve));
     }
 
     /**
-     * Tests that a claim needs a prepared saved game.
+     * Tests that joining a seat needs a game.
      */
-    public void testClaimNeedsAPreparedGame() {
-        int user = server.logOn(new LogOnRequest("Name", "password")).userId();
+    public void testSeatNeedsAGame() {
+        int user = server.logOn(new LogOnRequest("Name")).userId();
 
-        TestUtils.assertThrows(IllegalStateException.class, () -> server.claimSeat(user, "Name"));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(user, "Name"));
     }
 
     /**
@@ -254,6 +379,8 @@ public class GameServerTest extends TestCase {
                 for (int i = 0; i < 2; i++) {
                     connect(executor, listener, clients, serverSides, i, names[i]);
                 }
+                server.joinGame(1, null);
+                server.joinGame(0, null);
                 String scenario = new ClasspathScenarioSource().names().getFirst();
                 clients[0].sendObject(new NewGameCommandToServer(scenario));
                 ShowMessageCommandToClient refused = awaitMessage(clients[0], ShowMessageCommandToClient.class);
@@ -296,7 +423,7 @@ public class GameServerTest extends TestCase {
         clients[i] = Connection.make(new InetSocketAddress(
                 InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
         serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
-        clients[i].sendObject(new LogOnRequest(name, "password", "Host".equals(name) ? HOST_TOKEN : null));
+        clients[i].sendObject(new LogOnRequest(name, null, "Host".equals(name) ? HOST_TOKEN : null));
         server.addConnection(serverSides[i]);
     }
 
@@ -365,7 +492,7 @@ public class GameServerTest extends TestCase {
                 server.addConnection(serverSides[0]);
                 assertFalse(serverSides[0].isOpen());
 
-                clients[1].sendObject(new LogOnRequest("Name", "password"));
+                clients[1].sendObject(new LogOnRequest("Name"));
                 server.addConnection(serverSides[1]);
                 assertTrue(((LogOnResponse) clients[1].receiveObject()).success());
                 assertEquals(List.of("Name"), server.getConnectedPlayerNames());
@@ -395,7 +522,7 @@ public class GameServerTest extends TestCase {
             server.addConnectedPlayersListener(names -> connectionChangeEvents.incrementAndGet());
 
             try {
-                clientConnection.sendObject(new LogOnRequest("Name", "password"));
+                clientConnection.sendObject(new LogOnRequest("Name"));
                 server.addConnection(serverConnection);
                 connectionChangeEvents.set(0);
 
@@ -425,16 +552,17 @@ public class GameServerTest extends TestCase {
      * host's user is disconnected.
      */
     public void testHostRoleIsFreeAfterTheHostIsDisconnected() {
-        int host = server.logOn(new LogOnRequest("Host", "host", HOST_TOKEN)).userId();
-        Lobby.LogOnResult second = server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN));
+        int host = server.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        Lobby.LogOnResult second = server.logOn(new LogOnRequest("Other", null, HOST_TOKEN));
         assertFalse(second.success());
         assertEquals("A host is already logged on.", second.refusal());
 
         server.disconnectUser(host);
 
-        Lobby.LogOnResult again = server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN));
+        Lobby.LogOnResult again = server.logOn(new LogOnRequest("Other", null, HOST_TOKEN));
         assertTrue(again.refusal(), again.success());
         assertEquals(List.of("Other"), server.getConnectedPlayerNames());
+        server.joinGame(again.userId(), null);
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         assertEquals(OptionalInt.of(0), server.seatOf(again.userId()));
     }
@@ -452,7 +580,7 @@ public class GameServerTest extends TestCase {
             try {
                 connect(executor, listener, clients, serverSides, 0, "Host");
                 assertEquals(List.of("Host"), server.getConnectedPlayerNames());
-                assertFalse(server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN)).success());
+                assertFalse(server.logOn(new LogOnRequest("Other", null, HOST_TOKEN)).success());
 
                 clients[0].close();
                 long deadline = System.currentTimeMillis() + 2_000;
@@ -463,7 +591,7 @@ public class GameServerTest extends TestCase {
 
                 assertEquals(List.of(), server.getConnectedPlayerNames());
                 assertTrue("The host role is free again.",
-                        server.logOn(new LogOnRequest("Other", "other", HOST_TOKEN)).success());
+                        server.logOn(new LogOnRequest("Other", null, HOST_TOKEN)).success());
             } finally {
                 if (clients[0] != null) clients[0].close();
                 if (serverSides[0] != null) serverSides[0].close();
@@ -489,9 +617,11 @@ public class GameServerTest extends TestCase {
                     clients[i] = Connection.make(new InetSocketAddress(
                             InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                     serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
-                    clients[i].sendObject(new LogOnRequest("Name" + i, "password" + i));
+                    clients[i].sendObject(new LogOnRequest("Name" + i, null, i == 0 ? HOST_TOKEN : null));
                     server.addConnection(serverSides[i]);
                 }
+                server.joinGame(0, null);
+                server.joinGame(1, null);
                 server.newGame(new ClasspathScenarioSource().names().getFirst());
                 UnmodifiableWorld world = server.getWorld();
                 Player sender = world.getPlayer(world.getPlayerIndex(0));
@@ -562,9 +692,11 @@ public class GameServerTest extends TestCase {
                     clients[i] = Connection.make(new InetSocketAddress(
                             InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                     serverSides[i] = serverSide.get(2, TimeUnit.SECONDS);
-                    clients[i].sendObject(new LogOnRequest("Name" + i, "password" + i));
+                    clients[i].sendObject(new LogOnRequest("Name" + i, null, i == 0 ? HOST_TOKEN : null));
                     server.addConnection(serverSides[i]);
                 }
+                server.joinGame(0, null);
+                server.joinGame(1, null);
                 server.newGame(new ClasspathScenarioSource().names().getFirst());
                 awaitWorld(clients[0], SetWorldCommandToClient.class);
                 awaitWorld(clients[1], SetWorldCommandToClient.class);
@@ -606,7 +738,7 @@ public class GameServerTest extends TestCase {
                 client = Connection.make(new InetSocketAddress(
                         InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
                 serverSide = accepted.get(2, TimeUnit.SECONDS);
-                client.sendObject(new LogOnRequest("Host", "password", HOST_TOKEN));
+                client.sendObject(new LogOnRequest("Host", null, HOST_TOKEN));
                 server.addConnection(serverSide);
 
                 client.sendObject(new NewGameCommandToServer("No such scenario"));

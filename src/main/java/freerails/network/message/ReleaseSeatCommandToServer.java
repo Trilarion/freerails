@@ -22,12 +22,13 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Claims a seat of the saved game the host prepared: the sender will play that player when the
- * game is loaded. A user holds at most one seat, so a claim gives up the seat claimed before.
+ * Makes a seat open again, whoever holds or has reserved it. Only the host may. A kick also bars
+ * the user who held the seat from taking it again in this game; a release does not.
  *
- * @param playerName the name of the player in the saved game
+ * @param playerName the name of the seat's player
+ * @param kick whether the user who held the seat may not take it again
  */
-public record ClaimSeatCommandToServer(String playerName) implements CommandToServer {
+public record ReleaseSeatCommandToServer(String playerName, boolean kick) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -35,10 +36,11 @@ public record ClaimSeatCommandToServer(String playerName) implements CommandToSe
     /**
      * Creates the command.
      *
-     * @param playerName the name of the player in the saved game
-     * @throws NullPointerException if the value is null
+     * @param playerName the name of the seat's player
+     * @param kick whether the user who held the seat may not take it again
+     * @throws NullPointerException if the name is null
      */
-    public ClaimSeatCommandToServer {
+    public ReleaseSeatCommandToServer {
         Objects.requireNonNull(playerName, "playerName");
     }
 }
