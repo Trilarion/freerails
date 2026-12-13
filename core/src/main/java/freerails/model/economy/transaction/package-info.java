@@ -20,6 +20,6 @@
  * Defines financial transaction records used to represent changes to player
  * balances and assets, and factory helpers that create bond and stock transactions.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.economy.transaction;

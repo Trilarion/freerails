@@ -19,6 +19,6 @@
  * Provides integer and floating-point two-dimensional geometry: points, rectangles, segments,
  * and two-dimensional arrays indexed by integer points.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.util.geometry;

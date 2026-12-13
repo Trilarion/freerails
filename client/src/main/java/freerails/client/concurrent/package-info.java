@@ -22,6 +22,6 @@
  * the game, and the thread a game runs on with the loop that updates it. This package uses no
  * other client package.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.concurrent;

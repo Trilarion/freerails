@@ -173,6 +173,8 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         assertEquals(3, stats.players());
         assertEquals(3, stats.heldSeats());
         assertEquals(0, stats.openSeats());
+        assertTrue(stats.usedMemoryBytes() > 0);
+        assertTrue(stats.usedMemoryBytes() <= stats.maxMemoryBytes());
     }
 
     /**

@@ -21,27 +21,25 @@ Press F1 in the game to see all shortcuts.
 Function keys open tabs, select map modes, and start build actions; Shift gives a related
 variant. Control and a letter handle the game itself.
 
-| Key | Action |
-|---|---|
-| F1 | Show the keyboard reference |
-| F2 | Terrain Info tab |
-| F3 | Station Info tab |
-| F4 | Train List tab |
-| Shift+F4 | Orders of the selected train |
-| F5 | Build track mode |
-| Shift+F5 | Upgrade track mode |
-| F6 | Build station mode: choose a station type, then click a tile on existing track |
-| Shift+F6 | Build an industry on the cursor tile |
-| F7 | Bulldoze mode |
-| F8 | Inspect mode: move the cursor without building anything |
-| F9 | Build a train (after building an engine shop) |
-| Shift+F9 | Build an engine shop (at an existing station; costs 10,000) |
-| F12 | Call the broker |
-| Ctrl+N | New game |
-| Ctrl+S | Save game |
-| Ctrl+L | Load game |
-| Ctrl+P | Pause or resume the game (host only) |
-| Ctrl+Q | Exit game |
+- **F1**: show the keyboard reference
+- **F2**: Terrain Info tab
+- **F3**: Station Info tab
+- **F4**: Train List tab
+- **Shift+F4**: orders of the selected train
+- **F5**: build track mode
+- **Shift+F5**: upgrade track mode
+- **F6**: build station mode: choose a station type, then click a tile on existing track
+- **Shift+F6**: build an industry on the cursor tile
+- **F7**: bulldoze mode
+- **F8**: inspect mode: move the cursor without building anything
+- **F9**: build a train (after building an engine shop)
+- **Shift+F9**: build an engine shop (at an existing station; costs 10,000)
+- **F12**: call the broker
+- **Ctrl+N**: new game
+- **Ctrl+S**: save game
+- **Ctrl+L**: load game
+- **Ctrl+P**: pause or resume the game (host only)
+- **Ctrl+Q**: exit game
 
 F10 opens the menu bar. The build actions are also buttons on the Build tab.
 

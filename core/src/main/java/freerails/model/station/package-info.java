@@ -20,6 +20,6 @@
  * Provides classes that represent stations and their properties, including cargo
  * supply, demand, and conversion, and the engine shops that build trains.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.station;

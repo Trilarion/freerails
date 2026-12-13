@@ -22,6 +22,6 @@
  * {@link AddTransactionMove#affordable}, which combines the transaction with a
  * {@link RequireFundsMove}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.finance;

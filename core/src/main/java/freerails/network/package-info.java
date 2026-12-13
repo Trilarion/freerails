@@ -25,6 +25,6 @@
  * Everything client and server exchange after log-on is in {@link freerails.network.message};
  * game actions are {@link freerails.move.Move}s and {@link freerails.move.MoveGenerator}s.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.network;

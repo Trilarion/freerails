@@ -19,8 +19,8 @@ for background.
 ## Documentation
 
 - [Player manual](https://freerails.readthedocs.io/en/latest/)
-- [Game Design specification](docs/specification.md)
-- [Development guide](docs/development.md)
+- [Game Design specification](docs/design/specification.md)
+- [Development guide](docs/design/overview.md)
 - [Project history](docs/user/history.md)
 - [Release downloads](https://github.com/Trilarion/freerails/releases)
 

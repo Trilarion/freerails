@@ -24,6 +24,6 @@
  * read-only view with proposed track changes on top, used to preview track building.
  * {@link TerrainTile} is one cell of the map: its terrain type and optional track piece.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.world;

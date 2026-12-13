@@ -20,6 +20,6 @@
  * Generates player-facing financial reports, such as the balance sheet, the income
  * statement, and the broker report, from the world's transactions.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.finance.reporting;

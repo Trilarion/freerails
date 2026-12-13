@@ -20,6 +20,6 @@
  * Provides Java2D renderers and overlays for detailed map content: trains, station
  * cargo and borders, and the cursor.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.render.map.detail;

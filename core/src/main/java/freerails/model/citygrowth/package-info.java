@@ -22,6 +22,6 @@
  * finding the city nearest to a location. The city element itself is in
  * {@code freerails.model.city}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.citygrowth;

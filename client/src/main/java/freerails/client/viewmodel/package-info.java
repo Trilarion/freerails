@@ -20,6 +20,6 @@
  * The state and commands of the views as JavaFX bean properties, confined to the JavaFX
  * application thread.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.viewmodel;

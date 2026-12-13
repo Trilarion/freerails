@@ -449,7 +449,10 @@ public final class LauncherViewModel {
                 .start(requestedPort, form.openToNetworkProperty().get())
                 .thenComposeAsync(started -> join(name, InetAddress.getLoopbackAddress().getHostAddress(),
                         started.port(), started.hostToken()), ui),
-                this::enterLobby);
+                connected -> {
+                    connected.server().setInsideApplication();
+                    enterLobby(connected);
+                });
     }
 
     /**

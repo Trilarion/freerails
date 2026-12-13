@@ -45,11 +45,14 @@ public record SetServerStatsCommandToClient(Stats stats) implements CommandToCli
      * @param openSeats the number of open seats
      * @param waitingUsers the number of logged-on users who are not in the game
      * @param gameTicks the game clock's ticks, or -1 without a game
-     * @param usedMemoryBytes the memory the server's process uses
+     * @param usedMemoryBytes the Java heap in use in the process the server runs in, including garbage
+     *                        not collected yet; if the server runs inside the desktop application,
+     *                        this includes the client
+     * @param maxMemoryBytes the largest size the Java heap of that process may grow to
      */
     public record Stats(long uptimeMillis, int users, int openConnections, boolean gameRunning, int players,
                         int heldSeats, int reservedSeats, int openSeats, int waitingUsers, long gameTicks,
-                        long usedMemoryBytes) implements Serializable {
+                        long usedMemoryBytes, long maxMemoryBytes) implements Serializable {
 
         @Serial
         private static final long serialVersionUID = 1L;

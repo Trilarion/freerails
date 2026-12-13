@@ -22,6 +22,6 @@
  * {@link freerails.util.graph.Graph}, which may also estimate remaining costs. Searches can run
  * in time-limited steps and report their progress as a {@link freerails.util.graph.PathFinderStatus}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.util.graph;

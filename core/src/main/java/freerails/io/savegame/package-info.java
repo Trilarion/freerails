@@ -19,8 +19,8 @@
 /**
  * Stores saved games in files ({@link freerails.io.savegame.FileSavedGameStore}). The save-game
  * file format, its file names, its versioning and the {@code SaveGameFormatTest} workflow are
- * described in {@code docs/development.md} under "Savegame compatibility".
+ * described in {@code docs/design/architecture_core.md} under "Savegame compatibility".
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.io.savegame;

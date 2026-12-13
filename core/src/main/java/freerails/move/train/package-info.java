@@ -20,6 +20,6 @@
  * Moves that change one train, identified by its owner and train id: adding it,
  * its motion, consist, cargo, and schedule.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.train;

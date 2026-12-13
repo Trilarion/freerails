@@ -1,0 +1,199 @@
+# Client Architecture
+
+This document describes the `client` project: the desktop client `freerails.client` and the
+desktop application `freerails.desktop`. The [overview](overview.md) lists which top-level
+packages may depend on each other and where libraries may be used, and
+[client_server.md](client_server.md) describes how the client works together with the server.
+
+## Design
+
+The server keeps the authoritative full game model. Each client is a thick
+client built on the model-view-viewmodel pattern:
+
+- The views are JavaFX only: they build the controls, bind them to the view
+  models, and pass the user input on. They hold no game state and make no
+  decisions.
+- The view models hold the state of the views as JavaFX beans properties and
+  turn the input into calls of the client services. They stay on the JavaFX
+  application thread and receive the services' results through the `UiExecutor`.
+- The services and the session form the model side. The services propose
+  changes, expressed as moves, and read immutable snapshots of the game for the
+  view models; their API is asynchronous, and their work, like the session and
+  its world, is confined to the game thread (see [Threads](#threads)).
+- `render` draws the map frames on the game thread from a request of the map
+  view model; the view shows the finished pixels.
+- The client keeps its own full copy of the game model. The model signals
+  changes to the session's listeners.
+
+## Layers
+
+`freerails.client` is split by layer:
+
+- `client.view`: the JavaFX views, which build the controls, bind them to the view
+  models, and pass the input on. `view.launcher` holds the launcher wizard, `view.game`
+  the game window (`GameWindow` with `GameMenus`, `SidePanel`, `BuildPanel`, and the
+  `Shortcuts`), `view.map` the `MapView` and its key bindings, and `view.dialog` one
+  class per game dialog. The root holds `FxUiExecutor`.
+- `client.viewmodel`: the state and commands of the views as JavaFX bean properties,
+  confined to the JavaFX application thread and without `Platform` calls.
+  `viewmodel.launcher` holds the `LauncherViewModel` with its `LaunchForm`,
+  and `GameChoice`; `viewmodel.game` the `ServerViewModel` (lobby, seats, and
+  server console), the
+  `GameViewModel`, the game window's view of a running client, and the
+  `GameViewModelSet` of each new game with the view models of the build panel, train
+  list, tile texts, status bar, train orders, and dialogs; `viewmodel.map` the
+  `MapViewModel` (the cursor, the map input, the frames, and the map names), the
+  `GameOptions`, and the scrolling arithmetic (`MapViewport` and `MapGeometry`);
+  `viewmodel.report` the broker and report view models and the HTML templates. The
+  root holds `UiResults`, which hands service results to the user interface thread.
+- `client.runtime`: the running client without a user interface. `GameClient` owns the
+  session, the game thread, and the game loop, creates the services and renderers of
+  each new world, and reports what happens to a `GameClientListener`.
+- `client.service`: what the view models ask of the game, all running on the
+  `GameExecutor` and returning futures. `service.construction` holds the
+  `ConstructionService` (planning and building track and stations) and the
+  `BuildSettings` it shares; `service.game` the `GameActions` (speed, engine shops,
+  industries, trains, schedules, and broker), the `ServerCommands` (new, saved, and
+  loaded games and their seats), and `GameQueries` (immutable snapshots of the game as
+  data, without display text); `service.notification` the `GameEvent`s of applied
+  moves, the sounds and messages they cause, and the `MapMessages` the map shows; and
+  `service.host` the `LocalServer`, which only starts a local server.
+- `client.render`: Java2D drawing of the maps. The root holds the `GraphicsAssets` of a
+  game; `render.asset` loads images and tile geometry; `render.tile` and `render.track`
+  draw single tiles and track pieces; `render.map` the layers and overlays of a map.
+  The detail map draws everything that is not part of the world, such as the cursor,
+  the planned track, and the messages, from one immutable `MapOverlay` per frame, so the
+  renderers read no client state of their own.
+  `render.frame.MapFrameRenderer` renders whole frames of both maps on the game thread
+  from a `MapFrameRequest` and returns their pixels as a `RenderedFrame`.
+- `client.session`: the connection to the server and the local game: the
+  `ClientSession`, which tells `SessionListener`s about new worlds, rejections,
+  messages, game lists, and a lost connection; the `GameSession` that the services
+  read; the pre-commitment of moves; and the `MoveDispatcher` that hands applied
+  moves to listeners.
+- `client.concurrent`: the threading interfaces `UiExecutor` and `GameExecutor`, the
+  `GameThread` of a game, and the `GameLoop` that updates the game on it every 25 ms.
+- `client.audio`: the `SoundService` and the `Sound`s.
+- `client.format`: the text formats of money and game dates.
+- `client.settings`: the user's `ClientSettings` and the `SettingsStore` that reads
+  and writes them as JSON.
+- the root package with the composition root `ClientApplication`, which loads the
+  settings, creates the launcher's view model and, for each connection, the
+  `GameClient` and its `GameViewModel`, and starts the launcher.
+
+Each client layer uses only the layers below it, in the order `concurrent`,
+`settings`, `audio`, and `format`, then `session`, `service`, `render`, `runtime`,
+`viewmodel`, `view`, root.
+
+## Dependencies between layers
+
+Each layer may use only the layers listed for it, with their subpackages:
+
+- `client.concurrent`, `client.settings`, `client.audio`, and `client.format`: no other
+  client package.
+- `client.session`: `concurrent`.
+- `client.service` (root): package documentation only; nothing.
+  - `service.host`: nothing.
+  - `service.construction` and `service.game`: `session`, `concurrent`.
+  - `service.notification`: `session`, `concurrent`, `audio`, `format`.
+- `client.render`, whose packages each have their own rule:
+  - `render.asset`: nothing.
+  - `render.tile` and `render.track`: `render.asset`.
+  - `render` (root): `render.asset`, `render.tile`, `render.track`.
+  - `render.map`: the three above and the `render` root, `service.construction`.
+  - `render.map.detail`: `render.map`, the `render` root, `render.asset`, `render.track`,
+    `service.construction`.
+  - `render.map.overview`: `render.map`.
+  - `render.frame`: `render.map`, `render.map.detail`.
+- `client.runtime`: `render`, `service`, `session`, `concurrent`, `audio`.
+- `client.viewmodel`: `runtime`, `service`, `render`, `session`, `concurrent`,
+  `settings`, `audio`, `format`, and its own packages. The view models reach the game
+  through the `GameClient` and the services and use `render` for types, such as the
+  `MapFrameRequest`.
+- `client.view`: `viewmodel`, the types of `service` and `render` (such as `BuildMode`
+  and `RenderedFrame`), `concurrent`, `settings`, `audio`, and its own packages; not
+  `session`.
+  Views reach the game only through view models.
+- the `client` root (`ClientApplication`): every layer.
+
+Inside `viewmodel` and `view` the packages may use each other.
+
+## Desktop application
+
+`freerails.desktop` holds the composition root of the desktop application, `Start`, which alone
+creates the `io` implementations and the local server and passes them to
+`ClientApplication.launch` as `LocalServer`.
+
+- `freerails.desktop.Start` composes the JavaFX desktop client and optional local server.
+  (The headless server, `freerails.app.ServerMain`, composes only the server.)
+  Run with no arguments or `--both` for the local server and interactive client
+  setup (the default local-game option connects the client to that server, while
+  the client can also join another server). Use `--client` to launch remote-client
+  setup, or `--server` to launch server-only setup. The server-only setup starts the
+  server and logs a host client on to it, which chooses the scenario or saved game in
+  the lobby like any host and does not show the game. The standalone
+  server starts open to remote clients and a locally hosted game starts closed; both
+  are one setting of the launcher ("Allow other computers to join"), which decides
+  between listening on all network interfaces and on loopback only. Only one server runs
+  per user: `--both` and `--server` take an exclusive lock on `server.lock` in the user
+  data folder (`InstanceLock`), held until the application ends and released by the
+  operating system after a crash, and a second one exits with a message. Clients are not
+  limited, so a `--client` can join the running server on the same computer.
+- The JavaFX gameplay shell includes the map,
+  overview, terrain and station details, track and station building, train
+  production and schedule editing, save/load and exit dialogs, broker
+  transactions, and HTML-backed financial reports.
+- Build the distributions separately on each supported platform, so that they include that
+  platform's JavaFX runtime, including the WebView module used for HTML display (see
+  [Distributions](overview.md#distributions)).
+
+## Threads
+
+The rule that matters most: **only the game thread touches a client's `World`**. The server's
+world is guarded by the server's lock (see the
+[server threads](client_server.md#threads)).
+
+- **JavaFX application thread:** the views and the view models. They never read the
+  world; they reach the game only through the services and get immutable snapshots and
+  results from them, through the `UiExecutor` (`FxUiExecutor` in the application, a direct
+  executor in tests).
+- **Game thread** ("FreeRails game", one per game, not a daemon): the `GameExecutor`
+  (`concurrent.GameThread`). The session, its world, the pre-committed moves, the services,
+  the network sends, and the renderers are confined to it, so the client needs no lock. A
+  task submitted on the game thread itself runs at once.
+- **Connection reader:** reads and queues the incoming messages (see the
+  [threads of the connection](client_server.md#threads)). The game thread takes the queued
+  messages in each tick.
+- **Virtual threads of `LocalServer`** (`Start.EmbeddedLocalServer`): start the local
+  server for the launcher, so it never waits for the server; their futures
+  complete on those threads, and the launcher moves the results to the JavaFX
+  application thread.
+- **Audio:** Java Sound calls `ClipSoundService` on its own threads when a clip stops;
+  the service keeps its own synchronization.
+
+The `GameLoop` ticks on the game thread. Each tick updates the session and then runs the tick
+participants: the track search, the refresh of the status bar, train list, and tile texts, and
+the rendering of the newest map frame that `MapViewModel` requested from the
+`MapFrameRenderer`. An exception in a tick stops the loop and is shown in the status bar.
+
+A game ends in this order: the view closes, the loop stops, the session disconnects, the game
+thread ends, and the sound service closes.
+
+## Replacing the world
+
+When the client is out of sync, the server sends its whole world again (see
+[Keeping a client in sync](client_server.md#keeping-a-client-in-sync)).
+
+A resync swaps the world in place: the services and renderers read the session's
+world (`ClientSession.getWorld`), a `ReplaceableWorld` that keeps its identity
+and reads from the client's current world, so they keep their state, such as
+the map position and the build mode. The client then
+reports every tile as changed, which redraws the maps and labels, and cancels a
+track route being dragged, because it was planned on the old world. Open
+dialogs are modal and keep showing what they read when they opened; their
+actions use the current world. The swap needs a world of the same game: the
+renderers must fit it, the map size must be the same, and the local player
+must be in it; otherwise, and for new and loaded games, the client rebuilds
+its game views. So views may read data that is fixed for a game (the map size
+and the terrain, track, cargo, and engine types) once, at construction, but
+must read everything else from the game session's world when they need it.

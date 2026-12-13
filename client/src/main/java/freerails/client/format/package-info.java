@@ -19,6 +19,6 @@
 /**
  * Formats model values, such as money and game dates, as text for display.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.format;

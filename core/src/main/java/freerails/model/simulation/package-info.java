@@ -20,6 +20,6 @@
  * Defines simulation time, calendar conversion, simulation speed, and activities that span
  * an interval of simulation time, such as a train's motion.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.simulation;

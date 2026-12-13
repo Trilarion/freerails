@@ -20,6 +20,6 @@
  * The broker and report view models. Presents the model's financial reports as HTML: fills the report templates, which sit in
  * this package's resources, with the figures of the reports.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.viewmodel.report;

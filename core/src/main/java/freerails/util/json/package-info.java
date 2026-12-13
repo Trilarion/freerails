@@ -21,6 +21,6 @@
  * the types of {@code freerails.util}. This is the only part of {@code freerails.util} that may
  * depend on Gson.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.util.json;

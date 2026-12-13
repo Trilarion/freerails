@@ -20,15 +20,18 @@ package freerails.client.viewmodel.launcher;
 
 import freerails.client.audio.SoundService;
 import freerails.client.runtime.GameClient;
+import freerails.client.service.host.LocalServer;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.server.GameServerInspector;
 import freerails.network.AbstractFreerailsServerTestCase;
+import freerails.network.message.SetServerStatsCommandToClient.Stats;
 
 import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BooleanSupplier;
 
@@ -67,6 +70,34 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
             GameServerInspector.join(server, 0);
             server.newGame(new ClasspathScenarioSource().names().getFirst());
             pumpUntil(() -> launcher.finishedProperty().get());
+        } finally {
+            launcher.stop();
+        }
+    }
+
+    /**
+     * Tests that the memory of a server the launcher started says that it includes the client's.
+     *
+     * @throws InterruptedException if the thread is interrupted
+     */
+    public void testMemoryOfAStartedServerIncludesTheClient() throws InterruptedException {
+        LauncherViewModel launcher = new LauncherViewModel(
+                (port, openToNetwork) -> CompletableFuture.completedFuture(new LocalServer.Started(getPort(), "")),
+                ServerTokens.inMemory(), LaunchMode.HOST_GAME, false, ClientSettings.defaults(), settings -> {},
+                name -> new GameViewModel(new GameClient(name, SoundService.SILENT), false, sounds -> {},
+                        uiTasks::add),
+                uiTasks::add);
+        launcher.form().playerNameProperty().set("Alice");
+        try {
+            while (launcher.currentStepProperty().get() != LauncherViewModel.Step.CLIENT_OPTIONS) {
+                launcher.next();
+            }
+            launcher.next();
+            pumpUntil(() -> launcher.currentStepProperty().get() == LauncherViewModel.Step.LOBBY);
+
+            launcher.lobby().serverStatsChanged(new Stats(0, 1, 1, false, 0, 0, 0, 0, 1, -1, 0, 0));
+            assertEquals("0 of 0 MB (including this client)",
+                    launcher.lobby().statisticsProperty().get().getLast().value());
         } finally {
             launcher.stop();
         }

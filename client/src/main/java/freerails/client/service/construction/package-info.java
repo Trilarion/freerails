@@ -20,6 +20,6 @@
  * Plans and builds track and stations for the local player. Changes are represented
  * by {@link freerails.move.Move} objects rather than being made directly.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.service.construction;

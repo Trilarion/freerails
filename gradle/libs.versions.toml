@@ -1,0 +1,13 @@
+# The versions of the libraries and plugins of all projects, used in the build files as libs.<name>.
+[versions]
+tinylog = "2.8.1"
+
+[libraries]
+tinylog-api = { module = "org.tinylog:tinylog-api", version.ref = "tinylog" }
+tinylog-impl = { module = "org.tinylog:tinylog-impl", version.ref = "tinylog" }
+gson = "com.google.code.gson:gson:2.15.0"
+jetbrains-annotations = "org.jetbrains:annotations:26.1.0"
+junit = "junit:junit:4.13.2"
+
+[plugins]
+javafx = "org.openjfx.javafxplugin:0.1.0"

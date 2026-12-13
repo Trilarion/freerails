@@ -1,11 +1,16 @@
 FreeRails documentation
 =======================
 
-- `specification.md` — the game design document; authoritative for the game's rules
+- `design/specification.md` — the game design document; authoritative for the game's rules
   and player experience.
-- `development.md` — the development guide; authoritative for architecture, code style,
-  repository layout, and build.
-- `inspiration_railroad_tycoon_1.md` and `inspiration_railroad_tycoon_2.md` —
+- `design/user_interface.md` — the intended design of the screens and controls.
+- `design/overview.md` — the development guide and entry point to the design documents;
+  authoritative for repository layout, package dependencies, code style, and build.
+- `design/architecture_core.md`, `design/architecture_client.md`, and
+  `design/client_server.md` — the architecture of the core, the client, and how they work
+  together.
+- `design/open_questions.md` — planned features, known gaps, and undecided options.
+- `design/inspiration_railroad_tycoon_1.md` and `design/inspiration_railroad_tycoon_2.md` —
   descriptions of *Railroad Tycoon* (1990) and *Railroad Tycoon II* (1998) used as
   inspiration; not binding for FreeRails.
 - `user` — the player manual.

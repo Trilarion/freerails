@@ -22,6 +22,6 @@
  * aggregation is in the {@code aggregator} subpackage, financial report generators are in the
  * {@code reporting} subpackage.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.finance;

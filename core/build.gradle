@@ -3,15 +3,22 @@ import java.text.SimpleDateFormat
 plugins {
     id 'java-library'
     id 'application'
+    id 'java-test-fixtures'
 }
 
 dependencies {
-    api 'org.tinylog:tinylog-api:2.8.1'
-    implementation 'org.tinylog:tinylog-impl:2.8.1'
-    api 'com.google.code.gson:gson:2.15.0'
-    compileOnlyApi 'org.jetbrains:annotations:26.1.0'
-    testImplementation 'junit:junit:4.13.2'
+    api libs.tinylog.api
+    implementation libs.tinylog.impl
+    api libs.gson
+    compileOnlyApi libs.jetbrains.annotations
+    // The test helpers in src/testFixtures, which the tests of the client use too.
+    testFixturesApi libs.junit
 }
+
+// The test fixtures bring in the main code as the jar; the tests use its class and resource
+// folders instead, as some, such as ScenarioFilesTest and ClientMoveTest, read them as folders.
+sourceSets.test.runtimeClasspath = sourceSets.test.output + sourceSets.main.output +
+        (configurations.testRuntimeClasspath - files(tasks.named('jar')))
 
 // The headless server: distZip builds freerails-server-<version>.zip with the start script
 // bin/freerails-server, which needs a Java 21 runtime but no JavaFX.
@@ -22,11 +29,6 @@ application {
 }
 
 test {
-    // PackageDependencyTest (in the client project) reads the sources, so a change that leaves
-    // the classes alone, such as an import or a Javadoc reference, must also run the tests again.
-    inputs.dir("src/main/java")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-        .withPropertyName("mainSources")
     // Regenerates the save-game format golden file, see SaveGameFormatTest.
     def updateSaveGameFormat = providers.systemProperty("freerails.updateSaveGameFormat")
     if (updateSaveGameFormat.isPresent()) {
@@ -81,13 +83,4 @@ tasks.named('jar') {
 
 tasks.named('compileJava') {
     mustRunAfter tasks.named('generateVersionInfo')
-}
-
-test {
-    // ModulePathServerTest starts the server as a module on the module path.
-    dependsOn tasks.named('jar')
-    doFirst {
-        systemProperty 'freerails.modulePath',
-                (files(tasks.named('jar').get().archiveFile) + configurations.runtimeClasspath).asPath
-    }
 }

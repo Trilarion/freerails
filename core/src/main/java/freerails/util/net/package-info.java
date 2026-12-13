@@ -20,6 +20,6 @@
  * Provides a socket connection that exchanges serializable objects as separately filtered
  * messages, and a server socket acceptor that hands accepted sockets to a queue.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.util.net;

@@ -20,6 +20,6 @@
  * The graphics of a tile set: images, terrain colours, train images, and the tile
  * geometry.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.render.asset;

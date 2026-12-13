@@ -22,6 +22,6 @@
  * tick values are represented by {@link freerails.model.simulation.Time}. The train state
  * during a motion and the fixed train dimensions and timings are defined here too.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.train.motion;

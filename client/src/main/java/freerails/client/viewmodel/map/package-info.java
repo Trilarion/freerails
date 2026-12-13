@@ -19,6 +19,6 @@
 /**
  * The map viewmodel: the map cursor, the map input, the rendered frames, and the names on the map.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.viewmodel.map;

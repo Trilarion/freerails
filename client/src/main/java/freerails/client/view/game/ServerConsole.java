@@ -18,15 +18,16 @@
 
 package freerails.client.view.game;
 
+import freerails.client.viewmodel.game.ServerStatistic;
 import freerails.client.viewmodel.game.ServerViewModel;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
-import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -35,12 +36,18 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -52,13 +59,15 @@ import java.util.Objects;
  */
 public final class ServerConsole {
 
-    private static final double MEGABYTE = 1024.0 * 1024.0;
+    /** The number of rows the statistics are laid out in, filled column by column. */
+    private static final int STATISTICS_ROWS = 4;
+    private static final double MIN_LIST_HEIGHT = 80;
 
     private final Stage stage = new Stage();
     private final ServerViewModel server;
     private final ListView<Seat> seats = new ListView<>();
     private final ListView<String> users = new ListView<>();
-    private final Label statistics = new Label();
+    private final GridPane statistics = new GridPane(12, 4);
     private final Timeline refresh;
 
     /**
@@ -71,7 +80,9 @@ public final class ServerConsole {
         this.server = Objects.requireNonNull(server, "server");
         stage.initOwner(owner);
         stage.setTitle("Server console");
-        stage.setScene(new Scene(content(), 620, 560));
+        stage.setScene(new Scene(content(), 760, 540));
+        stage.setMinWidth(660);
+        stage.setMinHeight(480);
         refresh = new Timeline(new KeyFrame(Duration.seconds(2), event -> server.refreshStats()));
         refresh.setCycleCount(Timeline.INDEFINITE);
         stage.setOnHidden(event -> refresh.stop());
@@ -90,11 +101,34 @@ public final class ServerConsole {
     }
 
     /**
-     * Creates the content of the window.
+     * Creates the content of the window: the user's name at the top, the seats and the users side by
+     * side in the middle, which take all the remaining height and scroll, and the host's part at the
+     * bottom.
      *
      * @return the content
      */
-    private VBox content() {
+    private BorderPane content() {
+        GridPane lists = new GridPane(12, 0);
+        lists.addRow(0, seatsPane(), usersPane());
+        lists.getColumnConstraints().addAll(percentWidth(60), percentWidth(40));
+        RowConstraints row = new RowConstraints();
+        row.setVgrow(Priority.ALWAYS);
+        lists.getRowConstraints().add(row);
+        BorderPane.setMargin(lists, new Insets(12, 0, 12, 0));
+
+        BorderPane content = new BorderPane(lists);
+        content.setTop(namePane());
+        content.setBottom(serverPane());
+        content.setPadding(new Insets(12));
+        return content;
+    }
+
+    /**
+     * Creates the row in which the user changes their name.
+     *
+     * @return the row
+     */
+    private HBox namePane() {
         TextField name = new TextField();
         name.setPromptText("Your name");
         name.textProperty().set(server.ownNameProperty().get());
@@ -105,9 +139,16 @@ public final class ServerConsole {
         HBox nameRow = new HBox(8, new Label("Your name:"), name, rename);
         nameRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(name, Priority.ALWAYS);
+        return nameRow;
+    }
 
-        Label heading = new Label();
-        heading.setStyle("-fx-font-weight: bold;");
+    /**
+     * Creates the list of seats with the buttons that act on them.
+     *
+     * @return the pane
+     */
+    private VBox seatsPane() {
+        Label heading = heading("");
         heading.textProperty().bind(Bindings.createStringBinding(this::seatsHeading,
                 server.phaseProperty(), server.preparedGameProperty()));
         seats.setItems(server.seats());
@@ -119,7 +160,7 @@ public final class ServerConsole {
                 setText(empty || seat == null ? null : describe(seat));
             }
         });
-        VBox.setVgrow(seats, Priority.ALWAYS);
+        fillHeight(seats);
 
         Button join = new Button();
         join.textProperty().bind(Bindings.when(server.joinedProperty()).then("Leave the game")
@@ -143,25 +184,23 @@ public final class ServerConsole {
         release.setOnAction(event -> server.release(seats.getSelectionModel().getSelectedItem()));
         Button kick = new Button("Kick from seat");
         kick.setOnAction(event -> server.kick(seats.getSelectionModel().getSelectedItem()));
-        for (Button hostOnly : new Button[] {release, kick}) {
+        for (Button hostOnly : List.of(release, kick)) {
             hostOnly.disableProperty().bind(server.hostProperty().not()
                     .or(seats.getSelectionModel().selectedItemProperty().isNull()));
         }
-        Button shutdown = new Button("Shut down server");
-        shutdown.setOnAction(event -> {
-            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                    "Shut down the server? Everyone is disconnected and the game ends; save it first.",
-                    ButtonType.OK, ButtonType.CANCEL);
-            confirm.initOwner(stage);
-            confirm.showAndWait().filter(button -> button == ButtonType.OK).ifPresent(button -> server.shutdownServer());
-        });
-        HBox hostButtons = new HBox(8, new Label("Host:"), release, kick, shutdown);
+        HBox hostButtons = new HBox(8, new Label("Host:"), release, kick);
         hostButtons.setAlignment(Pos.CENTER_LEFT);
-        hostButtons.visibleProperty().bind(server.hostProperty());
-        hostButtons.managedProperty().bind(server.hostProperty());
+        showToHostOnly(hostButtons);
+        return new VBox(8, heading, seats, userButtons, hostButtons);
+    }
 
+    /**
+     * Creates the list of logged-on users.
+     *
+     * @return the pane
+     */
+    private VBox usersPane() {
         users.setItems(server.users());
-        users.setPrefHeight(110);
         users.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(String user, boolean empty) {
@@ -172,20 +211,101 @@ public final class ServerConsole {
             }
         });
         server.hostNameProperty().addListener((observable, oldValue, newValue) -> users.refresh());
-        Label usersHeading = new Label("Logged on");
-        usersHeading.setStyle("-fx-font-weight: bold;");
+        fillHeight(users);
+        return new VBox(8, heading("Logged on"), users);
+    }
 
-        Label statsHeading = new Label("Server statistics");
-        statsHeading.setStyle("-fx-font-weight: bold;");
-        statistics.setWrapText(true);
-        VBox statsBox = new VBox(4, statsHeading, statistics);
-        statsBox.visibleProperty().bind(server.hostProperty());
-        statsBox.managedProperty().bind(server.hostProperty());
-        server.statsProperty().addListener((observable, oldValue, newValue) -> statistics.setText(format(newValue)));
+    /**
+     * Creates the host's part about the server as a whole: its statistics and the button that shuts
+     * it down.
+     *
+     * @return the pane, which never gets smaller than its content
+     */
+    private VBox serverPane() {
+        Button shutdown = new Button("Shut down server");
+        shutdown.setOnAction(event -> {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Shut down the server? Everyone is disconnected and the game ends; save it first.",
+                    ButtonType.OK, ButtonType.CANCEL);
+            confirm.initOwner(stage);
+            confirm.showAndWait().filter(button -> button == ButtonType.OK).ifPresent(button -> server.shutdownServer());
+        });
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox top = new HBox(8, heading("Server statistics"), gap, shutdown);
+        top.setAlignment(Pos.CENTER_LEFT);
 
-        VBox box = new VBox(10, nameRow, heading, seats, userButtons, hostButtons, usersHeading, users, statsBox);
-        box.setPadding(new Insets(12));
-        return box;
+        server.statisticsProperty().addListener((observable, oldValue, newValue) -> showStatistics(newValue));
+        showStatistics(server.statisticsProperty().get());
+        VBox pane = new VBox(8, top, statistics);
+        pane.setMinHeight(Region.USE_PREF_SIZE);
+        showToHostOnly(pane);
+        return pane;
+    }
+
+    /**
+     * Shows the statistics as pairs of a label and a value.
+     *
+     * @param values the statistics
+     */
+    private void showStatistics(List<ServerStatistic> values) {
+        statistics.getChildren().clear();
+        for (int i = 0; i < values.size(); i++) {
+            int column = i / STATISTICS_ROWS * 2;
+            int row = i % STATISTICS_ROWS;
+            Label label = new Label(values.get(i).label() + ":");
+            label.setMinWidth(Region.USE_PREF_SIZE);
+            Label value = new Label(values.get(i).value());
+            // Keeps the second pair of columns in place when the short values of the first change.
+            value.setMinWidth(column == 0 ? 80 : Region.USE_PREF_SIZE);
+            statistics.add(label, column, row);
+            statistics.add(value, column + 1, row);
+        }
+    }
+
+    /**
+     * Creates a heading.
+     *
+     * @param text the text
+     * @return the label
+     */
+    private static Label heading(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-font-weight: bold;");
+        return label;
+    }
+
+    /**
+     * Creates a column that takes a share of the width.
+     *
+     * @param percent the share in percent
+     * @return the column
+     */
+    private static ColumnConstraints percentWidth(double percent) {
+        ColumnConstraints column = new ColumnConstraints();
+        column.setPercentWidth(percent);
+        return column;
+    }
+
+    /**
+     * Lets a list take the height its pane has left, but never less than a few rows.
+     *
+     * @param list the list
+     */
+    private static void fillHeight(ListView<?> list) {
+        list.setMinHeight(MIN_LIST_HEIGHT);
+        list.setPrefHeight(MIN_LIST_HEIGHT);
+        VBox.setVgrow(list, Priority.ALWAYS);
+    }
+
+    /**
+     * Shows a part of the window only while the local user is the host.
+     *
+     * @param node the part
+     */
+    private void showToHostOnly(Node node) {
+        node.visibleProperty().bind(server.hostProperty());
+        node.managedProperty().bind(server.hostProperty());
     }
 
     private String seatsHeading() {
@@ -204,26 +324,5 @@ public final class ServerConsole {
             case RESERVED -> seat.playerName() + " — reserved for "
                     + (seat.holder() == null ? "a user who is not connected" : seat.holder() + " (not connected)");
         };
-    }
-
-    private static String format(Stats stats) {
-        if (stats == null) {
-            return "";
-        }
-        long seconds = stats.uptimeMillis() / 1000;
-        String uptime = String.format("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
-        StringBuilder text = new StringBuilder();
-        text.append("Running for ").append(uptime).append(", ").append(stats.users()).append(" users logged on, ")
-                .append(stats.openConnections()).append(" connections, ")
-                .append(String.format("%.0f", stats.usedMemoryBytes() / MEGABYTE)).append(" MB used.\n");
-        if (stats.gameRunning()) {
-            text.append("Game in progress: ").append(stats.players()).append(" seats, ")
-                    .append(stats.heldSeats()).append(" held, ").append(stats.reservedSeats()).append(" reserved, ")
-                    .append(stats.openSeats()).append(" open; ").append(stats.waitingUsers())
-                    .append(" users without a seat; ").append(stats.gameTicks()).append(" ticks.");
-        } else {
-            text.append("No game in progress; ").append(stats.waitingUsers()).append(" users have not joined.");
-        }
-        return text.toString();
     }
 }

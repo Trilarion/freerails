@@ -20,6 +20,6 @@
  * The view models of the launcher: its pages, the entered values, the chosen game, the server's
  * lobby, and the role that runs a server without a client.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.viewmodel.launcher;

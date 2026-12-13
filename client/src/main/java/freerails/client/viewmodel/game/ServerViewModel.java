@@ -59,8 +59,10 @@ public final class ServerViewModel implements SessionListener {
     private final ReadOnlyStringWrapper ownName = new ReadOnlyStringWrapper(this, "ownName", "");
     private final ReadOnlyObjectWrapper<Phase> phase = new ReadOnlyObjectWrapper<>(this, "phase", Phase.ROSTER);
     private final ReadOnlyBooleanWrapper joined = new ReadOnlyBooleanWrapper(this, "joined");
-    private final ReadOnlyObjectWrapper<Stats> stats = new ReadOnlyObjectWrapper<>(this, "stats");
+    private final ReadOnlyObjectWrapper<List<ServerStatistic>> statistics =
+            new ReadOnlyObjectWrapper<>(this, "statistics", ServerStatistic.unknown());
     private final ReadOnlyBooleanProperty host;
+    private boolean insideApplication;
 
     /**
      * Creates the view model.
@@ -144,12 +146,21 @@ public final class ServerViewModel implements SessionListener {
     }
 
     /**
-     * Returns the server's latest statistics, which only the host receives.
+     * Returns the server's latest statistics, which only the host receives, as they are shown. The
+     * list always has the same length.
      *
-     * @return the property; {@code null} before they arrived
+     * @return the property; the values are dashes before the statistics arrived
      */
-    public ReadOnlyObjectProperty<Stats> statsProperty() {
-        return stats.getReadOnlyProperty();
+    public ReadOnlyObjectProperty<List<ServerStatistic>> statisticsProperty() {
+        return statistics.getReadOnlyProperty();
+    }
+
+    /**
+     * Notes that the server runs inside this application, so that its memory use includes the
+     * client's.
+     */
+    public void setInsideApplication() {
+        insideApplication = true;
     }
 
     /**
@@ -184,7 +195,7 @@ public final class ServerViewModel implements SessionListener {
 
     @Override
     public void serverStatsChanged(Stats newStats) {
-        stats.set(newStats);
+        statistics.set(ServerStatistic.of(newStats, insideApplication));
     }
 
     /** Works out whether a seat is held under the local user's name. */

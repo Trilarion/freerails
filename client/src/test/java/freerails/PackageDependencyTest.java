@@ -38,9 +38,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Checks the package dependency rules of the production code, as documented in the
- * "Architecture and design principles" section of {@code docs/development.md}. The rules
- * below mirror that section; change both together.
+ * Checks the package dependency rules of the production code, as documented in
+ * {@code docs/design/overview.md} (top-level packages and libraries),
+ * {@code docs/design/architecture_core.md}, and {@code docs/design/architecture_client.md}. The
+ * rules below mirror those documents; change both together.
  *
  * <p>The test reads the Java sources under {@code src/main/java/freerails} of the client project and of the core project. A source file
  * depends on another FreeRails package when its code names a class of that package fully

@@ -795,7 +795,7 @@ public class GameServer {
                 lobby.userIds().size(), clients.countOpen(), isGameStarted(), lobby.seatNames().size(),
                 counts.held(), counts.reserved(), counts.open(), counts.waiting(),
                 isGameStarted() ? world.getClock().getCurrentTime().ticks() : -1,
-                runtime.totalMemory() - runtime.freeMemory());
+                runtime.totalMemory() - runtime.freeMemory(), runtime.maxMemory());
     }
 
     /**

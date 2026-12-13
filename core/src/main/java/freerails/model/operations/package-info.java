@@ -23,6 +23,6 @@
  * are in the {@code train}, {@code station}, and {@code cargo} packages; moves that change
  * the world stay in {@code freerails.move}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.operations;

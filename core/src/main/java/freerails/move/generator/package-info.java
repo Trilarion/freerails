@@ -26,6 +26,6 @@
  * is the public helper for track moves; the other helpers, such as the track charges,
  * are package-private.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.generator;

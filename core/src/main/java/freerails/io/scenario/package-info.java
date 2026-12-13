@@ -22,6 +22,6 @@
  * definition types, and {@link freerails.io.scenario.ClasspathScenarioSource} supplies the
  * bundled scenarios to the server.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.io.scenario;

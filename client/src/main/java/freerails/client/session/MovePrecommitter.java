@@ -158,7 +158,7 @@ public class MovePrecommitter {
      * The server has already checked the move against its world. A move that is not applicable
      * here means the worlds differ; that is logged, and the move is applied anyway, as before.
      * Skipping such moves and requesting the server's world instead is not done yet, see
-     * docs/development.md.
+     * docs/design/open_questions.md.
      *
      * @param move the move
      */

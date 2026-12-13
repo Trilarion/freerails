@@ -62,7 +62,10 @@ and everybody can join, leave, take a seat, and change their name here. The host
 - **Kick from seat**: do the same, and bar that player from taking this seat again;
 - **Shut down server**: stop a dedicated server (see below); the server inside the game
   window cannot be stopped this way;
-- read the server's statistics: uptime, users, seats, game ticks, and memory use.
+- read the server's statistics: uptime, users, connections, seats, game ticks, and memory.
+  **Java memory** is what the server's program currently uses and the most it may use. If you
+  host the game on your own computer, this includes your own game window. The number goes up
+  and down, because unused memory is only cleaned up from time to time.
 
 ## What only the host can do
 

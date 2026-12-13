@@ -22,6 +22,6 @@
  * exhaustive {@code switch}. Commands control the session; moves and move generators travel
  * wrapped in their own messages.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.network.message;

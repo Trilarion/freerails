@@ -29,6 +29,6 @@
  * is decided by the server's simulation. The helpers for train stops and cargo transfer are
  * package-private.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.automation;

@@ -21,6 +21,6 @@
  * speed. Only the server or the host makes them; ordinary players never do. City growth is
  * made of tile changes, not of a move here.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.game;

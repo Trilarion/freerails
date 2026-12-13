@@ -1,0 +1,311 @@
+# Client and Server
+
+This document describes how client and server work together: moves and commands, what the
+server trusts, who may take part in a game, and how a client stays in sync. The packages are
+described in [architecture_core.md](architecture_core.md) and
+[architecture_client.md](architecture_client.md).
+
+The server keeps the authoritative full game model. Each client keeps its own full copy of it.
+
+## Moves
+
+Proposed moves go from the client's model to the server. The client
+pre-commits them locally (see `MovePrecommitter`), so the player sees the effect
+at once; a move that is not applicable locally waits, unapplied, until the
+server answers it. The server checks each move with `applicable`, applies the
+accepted ones, sends them to all other clients, and answers the sender with a
+status. The server answers in the order it received the messages, which is how
+the client matches each answer to the move it sent.
+
+The server never trusts player identity supplied by a client. It accepts from
+clients only moves that implement `ClientMove` and move generators, and rejects
+everything else, such as moves only the server makes. Every `MoveGenerator` may
+be sent by a client; the server creates its own moves with the helpers in
+`move.automation`, which are not move generators, and it only ever sends moves to
+clients, never generators. Before it checks or applies one, it replaces every player
+reference in it, including in contained moves, with the player of the connection the
+message arrived on (`withPlayer`). The moves it forwards to
+other clients are the rebound ones, so a player stored in an accepted move can
+be trusted. A new type that clients may send must implement `ClientMove` or
+`MoveGenerator` and declare its own `withPlayer`; `ClientMoveTest` checks this.
+Owner IDs inside track pieces describe the world, not the sender, and are not
+rebound; the track rules check them against the acting player.
+
+Clients send what the player wants to do, never the result or its price. The
+server works out the effects and costs from its own world: every action that
+costs money is a move generator that runs on the server (track building,
+removal and upgrades, stations, engine shops, industries, share trades, and
+bonds), and every cost a player starts fails if the player cannot pay for it.
+Trains ordered at an engine shop are paid when the server builds them
+(`BuildTrainMoves`). The server builds a shop's ordered trains in order
+while the money lasts and then clears all the shop's orders; a train the player
+cannot afford is not built and not kept for later (`TrainProduction`). The player
+gets one message per shop about the trains that were not built
+(`StandardSimulation.buildTrains`).
+The share and bond rules live in `Broker`, which the broker dialog also uses.
+The few moves clients send directly check their own content:
+`ChangeEngineShopProductionMove` checks the train templates,
+`ChangeTrainScheduleMove` only changes a schedule and only with the player's own
+stations, and `ChangeGameSpeedMove` is only accepted from the host, which the server checks.
+`ClientMoveTest` lists the complete set of types clients may send; anything a
+client sends that the server cannot generate or check is refused.
+
+## Commands
+
+Besides moves, client and server exchange commands (`CommandToServer`,
+`CommandToClient`). Moves are checked changes to an existing game world.
+Commands control the session: starting, loading, and saving games, updating
+the lists of connected clients, scenarios, and saved games, replacing a
+client's whole world, and showing one player a message from the server
+(`ShowMessageCommandToClient`). The game simulation reports such messages
+through a `PlayerMessageReceiver`, and the server sends them only to that
+player's connection; a player whose seat is free does not get them.
+Commands are not moves, because they may act on state
+outside the world or replace the world itself, which a move cannot do and
+which must bypass move pre-commitment. Commands get no reply. When a command
+from a client fails, such as loading or saving a game, the server logs the
+failure and shows the reason to that client's player with a
+`ShowMessageCommandToClient`; a failed command does not stop the server.
+
+## Connections and messages
+
+A connection starts with the log-on: the client sends a `LogOnRequest`, and the
+server answers with a `LogOnResponse`. The server waits for the request without
+holding its lock, so a client that connects but does not log on cannot hold up
+the game or other clients, and `ServerHost` hands each accepted socket to the server
+on its own virtual thread. Each side waits at most `NetworkLimits.LOG_ON_TIMEOUT`
+for the other's part. A log-on that times out, or a client that sends anything
+else first, only closes that one connection.
+
+The two sides hold different kinds of connection: the client a
+`ConnectionToServer`, the server a `ConnectionToClient` per client. Both wrap a
+`util.net.Connection`, apply `NetworkLimits.MESSAGE_FILTER`, carry out the
+log-on, and afterwards only send messages of their own direction and only
+return received messages of the other.
+
+After log-on, everything client and server exchange is a message of
+`network.message`: a client sends only `MessageToServer`s and the server only
+`MessageToClient`s. Both interfaces are sealed, and the messages are plain
+records without behavior: commands do not execute themselves. Each side handles
+what it receives in one exhaustive `switch` (`GameServer.handle`,
+`ClientSession.processMessage`), so a new kind of message does not compile
+until both sides handle it. Moves travel wrapped: `MoveToServer` and
+`MoveGeneratorToServer` from a client, `MoveToClient` from the server, which
+answers each move and move generator of a client with a `MoveReplyToClient`. A
+received object that is not a message of its direction is logged and dropped by
+the connection. Records run their canonical constructor when they are
+deserialized, so the checks in those constructors also apply to every message
+received over the network.
+
+A `Connection` sends each message, move or command, as its own block: its
+length, then the message serialized by its own object stream. The receiver
+refuses a block that is too long before reading it and decodes each block with
+its own stream, so the deserialization limits (`SerializationFilter`) apply to
+each message. The JDK counts references and bytes over the whole life of a
+stream, so with one stream per connection a long game would eventually exceed
+the limits and lose its connection.
+
+## Architectural decision: local and remote servers are equal
+
+A server is a server, wherever it runs. A server started inside the application
+(the local server) and a server on another machine are treated absolutely equally,
+and a client that plays on the local server follows the same protocol as a client
+on a remote one.
+
+- **One way in.** A client reaches every server through a socket and the
+  protocol in `network.message`: log-on, lobby, seats, commands, moves. The client
+  has no in-process shortcut to a server, and nothing in `client` may use a type
+  of `server`.
+- **No privileged local caller.** The application that starts a server gets no
+  rights over it that a client of another machine could not get through the protocol.
+  Starting, loading, and saving games, choosing scenarios and saved games, and
+  seeing who is logged on are protocol features that every user with the right
+  role has, local or not.
+- **Roles belong to the server, not to the place.** Who may do what (the host)
+  is decided by the server's own rules and configuration, applied the same way to
+  every connection. Being local, or connecting over loopback, is never a role.
+- **Same server behavior.** A server does not know whether it is embedded.
+  Its game, lobby, seat, and security rules, its limits (`NetworkLimits`), and
+  its use of its scenario source and saved-game store are the same. What differs
+  is only what the application passes in when it composes the server (the stores,
+  the port, and whether it listens on loopback only or on all interfaces; the launcher's
+  option "Allow other computers to join" decides that for every role, and
+  `Start.serverSocketAddress` knows no role).
+- **Starting a server is not a server operation.** The only thing the application
+  may do with a local server beyond composing it is to start and stop it
+  (`LocalServer.start`: create the server with a new host token, listen on an address).
+  Everything else goes through a client.
+- **Same testing.** A game test that must hold for remote play runs over the
+  protocol as a client would, and does not call `GameServer` methods that no message
+  reaches.
+
+The server-only role is the same server, controlled by a host client that does not show
+the game: its launcher logs on with the host token, chooses the game in the lobby, and
+starts it through the protocol, as any host does; it does not join the game. The host token is part of the server's configuration
+(`GameServer`'s constructor), made new at every start, and is the same rule for every
+server.
+
+The launcher has one way to reach a server: joining it by address (`LauncherViewModel.join`).
+Hosting only starts the local server first and then joins the loopback address like any
+client. `PackageDependencyTest` keeps the decision: `client` and `network` name no type of
+`freerails.server`, and `LobbyProtocolTest` starts, saves, and loads games through two
+clients over the protocol only.
+
+The host token travels unencrypted, which is an
+[open question](open_questions.md#unencrypted-tokens).
+
+## Lobby, host, and seats
+
+**One game per server.** A server runs at most one game at a time; starting or loading a
+game replaces it. Several games need several servers.
+
+**Logging on and joining are two actions.** Logging on enters the server's lobby
+(`server.Lobby`): the user gets a user id, in the order of the log-ons, but no player. The
+user then joins the game with `JoinGameCommandToServer`, and may leave it again with
+`LeaveGameCommandToServer` while staying logged on. Users without a seat stay connected
+but get neither the world nor moves, only a `NoSeatCommandToClient` with the text
+`GameServer.NO_SEAT`; there is no watching a game. The server sends each seated user the
+world with that user's player id (`SetWorldCommandToClient`, `ResyncWorldCommandToClient`),
+and the client finds its player by that id.
+
+**Tokens, not passwords.** At the first log-on the server issues a random token
+(`LogOnResponse.token`). The client keeps it per server address (`client.settings.ServerTokens`,
+the file `server-tokens.json` next to the settings) and sends it with every later log-on
+(`LogOnRequest.token`). The server stores only its SHA-256 hash. The token is the identity of
+the user: a log-on with a known token is the same user again and replaces a stale connection
+that the server has not yet noticed; a token the server does not know is refused with
+`LogOnResponse.UNKNOWN_TOKEN`, on which the client logs on once more as a new user. The log-on
+name is only a label: it is unique regardless of case, at most 32 characters, and can be
+changed at any time with `RenameCommandToServer`, without logging on again (the server answers
+with `SetNameCommandToClient`). Tokens travel unencrypted, like the host token.
+
+**Seats.** The seats are the players of the running game, and a seat's index is the player id.
+Each seat has a state, shown to everyone in `SetSeatsCommandToClient`: *open* (no owner),
+*held* (its owner is logged on) or *reserved* (its owner has lost the connection). A seat is
+owned by the token hash of its owner, kept in the seat's `PlayerAccount` and saved with the
+game. A user holds at most one seat.
+
+- A user who joins takes an open seat by name, or the first open one. Nobody creates a
+  player by joining; a latecomer can only take a seat that is open, so the host starts a
+  game with extra open seats (`NewGameCommandToServer.extraSeats`, named "Open seat N").
+- A seat whose owner loses the connection stays reserved for that owner until the host
+  releases it. The owner comes back by logging on with the token; even a log-on after a
+  restart of the server finds the seat in a loaded game, since the hash is saved.
+- A user who leaves opens the seat at once. A rename changes the name of the player, too
+  (the server's `RenamePlayerMove`, which clients may not send).
+- The host releases a seat with `ReleaseSeatCommandToServer`; with *kick* the user is also
+  barred from taking that seat again.
+
+**The host** is the user who logs on with the host token of the server (the `hostToken` of
+`GameServer`'s constructor, a secret that `LocalServer.start` makes new at every start).
+`LogOnRequest` carries it as an optional field. A log-on without a token is an ordinary
+user; a wrong token is refused ("Incorrect host token."). The host is a normal player: there
+is no reserved seat, and the host joins like everybody else.
+
+A server has at most one host at a time, and that is an invariant of the server, not a
+convention of the clients. `Lobby` keeps a single host user id: it is set only by a log-on
+with the right token and cleared when that user logs off, whatever the reason. A log-on with
+the token while a host is logged on is refused ("A host is already logged on."), unless the
+user logs on again with their own token and so replaces their own stale connection. The host
+role never moves to another user, and the server without a host stays without one until the
+token is presented again. The token is compared in constant time and never appears in a log
+(`LogOnRequest.toString` prints the user name only). Only the host may start, load, save,
+and prepare games, release and kick users, ask for the server statistics
+(`RequestServerStatsCommandToServer`), and change the game speed (checked in
+`GameServer.applyClientMove`); other users get "Only the host may do that." (or the matching
+text). `LogOnResponse` tells the client whether it is the host, and
+`SetConnectedPlayersCommandToClient` tells everyone who is logged on and who the host is. A
+server without a host token, as created in tests, has no host and can only start and load
+games through the `GameServer` methods.
+
+The host token reaches the host in the way that suits the place. The application's own
+launcher gets it from `LocalServer.start` and uses it automatically, so a player who
+hosts a game becomes its host. The application also writes it to the file `host-token-<port>`
+in the user data folder (`HostTokenFile`), readable by its owner only and removed when the
+server stops, so that another process of the same user, such as a `--client` joining a
+`--server` on this computer, can read it; the launcher's join page has a "Host token"
+field for it. An operator of a remote server gets the token from that server's machine the
+same way. The file is only how the token is handed over: the server knows nothing about it.
+
+**Games and their seats.** Before a game, the lobby shows a roster: the users who joined the
+next new game (`SetSeatsCommandToClient.Phase.ROSTER`). A new game gives a player to each
+holder of a seat of the running game who is logged on, in seat order, then to the roster in
+the order they joined, then one open seat per extra seat. A saved game is first prepared: the
+host sends `PrepareLoadGameCommandToServer`, the server reads the game and sends everyone its
+seats (`Phase.PREPARED`). Users whose token owns a seat hold it; the others take open seats
+or change seats, and the host releases reserved ones. When the host loads the game, each
+seat goes to the user who holds it. A game loaded without being prepared seats only the users
+whose token owns a seat. Games saved before tokens remembered passwords instead, which are
+ignored: they load with open seats.
+
+**The server console** (`client.view.game.ServerConsole`, from the Server menu and the
+launcher's lobby page) shows the seats and users of the server, lets everyone join, leave, take
+a seat, and rename, and lets the host release, kick, and see the statistics (uptime, users,
+seats, game ticks, memory). It is a view of `ServerViewModel`, which only uses the protocol,
+so it works the same for a local and a remote server. The memory is the Java heap in use in
+the server's process, and the most it may grow to. A server the launcher started runs inside
+the desktop application, so the launcher tells `ServerViewModel`, and the console says that the
+memory includes the client's.
+
+The launcher follows the same path for hosting and joining: the player enters a
+name and the server (for hosting and the server-only role, the local server's port; the
+local server is then started and the client logs on to it with its host token), the client
+logs on, and the lobby page shows who is logged on and the seats. Hosting joins the game
+automatically; a guest presses "Join game". The host chooses a scenario or saved game from the
+server's lists and starts it with the number of extra seats; selecting a saved game prepares
+it. The launcher closes when the client's world arrives. In the server-only role it stays on
+the lobby page until the user closes it.
+
+The lobby messages are, to the server: `JoinGameCommandToServer` (a seat name, or none for
+the first open seat), `LeaveGameCommandToServer`, `RenameCommandToServer`,
+`ReleaseSeatCommandToServer` (seat name and whether to kick; host only),
+`RequestServerStatsCommandToServer` (host only), `ShutdownCommandToServer` (host only; the
+server stops only if its owner allows it: the headless `ServerMain` does, the server inside the
+desktop application refuses, through `GameServer.setShutdownHandler`), and `NewGameCommandToServer` (scenario and
+extra seats). To the client: `SetSeatsCommandToClient` (phase, saved game name, and the
+seats with their holders and states), `SetNameCommandToClient` (confirms the user's name),
+`SetServerStatsCommandToClient` (uptime, users, connections, seat counts, ticks, memory),
+`SetConnectedPlayersCommandToClient`, and `NoSeatCommandToClient`. A command that fails
+comes back as a `ShowMessageCommandToClient` to its sender only. The server handles all
+commands one at a time on its update path, so of two simultaneous claims of one seat the
+first processed wins and the other gets that message.
+
+## Keeping a client in sync
+
+The server's world is authoritative. Moves cannot be undone, so a client cannot
+take back a pre-committed move that the server rejects; its world then contains
+a change the server's does not. The precommitter reports itself out of sync
+when this happens, and when the server accepts a move that the client still
+cannot apply. The client then sends a `RequestWorldCommandToServer` once, and
+the server answers that connection with its whole world
+(`ResyncWorldCommandToClient`). The client replaces its world with it as it is.
+The server handled everything the client sent before the request first, so
+the moves still unanswered when the world arrives are exactly the ones the
+server handles after it; the client pre-commits them again on the new world,
+in order (`MovePrecommitter.carryOverTo`). This applies to every world the
+server sends, including new and loaded games (`SetWorldCommandToClient`).
+When the server rejects a move the player already saw happen, the client also
+shows the server's reason in the status bar for a few seconds
+(`ClientSession.moveRejected`).
+
+The client replaces its world in place where it can; see
+[Replacing the world](architecture_client.md#replacing-the-world).
+
+Moves that the server sends are applied even when they are not applicable on the client;
+whether to resync instead is an
+[open question](open_questions.md#server-moves-that-are-not-applicable-on-the-client).
+
+## Threads
+
+Only the server's lock guards the server's world. The threads of the client are described in
+[architecture_client.md](architecture_client.md#threads).
+
+- **Connection reader** ("Connection Inbound Message Reader", a daemon, one per
+  connection, in `util.net.Connection`): reads and decodes the incoming messages and
+  queues them; it touches no game state. The game thread takes the queued messages in
+  each tick, and the server in each update.
+- **Server threads** (daemons, in `ServerHost`): "Game Server" updates the server at a
+  fixed interval; "Server Connection Acceptor" and "Server Connection Dispatcher" accept
+  sockets and hand each to a virtual "Client Log-on" thread, which waits for the log-on
+  without holding the server's lock. Every other server method runs under the
+  `GameServer` lock.

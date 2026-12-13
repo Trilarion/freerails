@@ -20,6 +20,6 @@
  * Provides classes that represent track pieces, configurations, types, and the
  * connections a track piece adds or removes. They do not read the world.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.track;

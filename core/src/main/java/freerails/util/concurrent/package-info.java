@@ -20,6 +20,6 @@
  * Executors, listener lists, and loops that let code run on an executor of the caller's
  * choice, so that the code itself does not depend on a particular thread.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.util.concurrent;

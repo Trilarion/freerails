@@ -23,6 +23,6 @@
  * {@link freerails.server.simulation.PlayerMessageReceiver}. This package knows nothing about
  * connections or storage; it may depend only on {@code model}, {@code move}, and {@code util}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.server.simulation;

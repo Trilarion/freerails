@@ -1,0 +1,390 @@
+# Core Architecture
+
+This document describes the `core` project: the game model, moves, networking, persistence,
+the server, and the shared utilities. The [overview](overview.md) lists which top-level
+packages may depend on each other, and [client_server.md](client_server.md) describes how the
+server works together with its clients.
+
+## Packages
+
+- `freerails.util` is a general-purpose Java library that supports the
+  application, such as geometry, colors, collections, and serialization. It must not
+  depend on any other FreeRails package, and it must not contain or depend on
+  application-specific values or logic: no game rules, FreeRails names, file
+  locations, settings, or knowledge of which classes the application uses. All
+  general-purpose code, meaning code that could be used unchanged in any other
+  application, belongs here. Moving such code into `util` is encouraged, also
+  when only part of a class is general: collection, serialization, I/O, parsing,
+  and algorithm helpers, or a generic algorithm behind an application-specific
+  front end. Split such a class so that the general part goes to `util` and the
+  application-specific part stays where it is, and reuse a `util` helper rather
+  than writing a private copy of it in another package. General-purpose code
+  stays in `util` even if the application does not use it (yet); it is kept and
+  tested like the rest. Outside the JDK, `util` may use only the JetBrains
+  annotations, and Gson only in `util.json`. Elsewhere only `io` and two `client` packages
+  use Gson (see the [library rules](overview.md#libraries)); `model` stays free of
+  serialization annotations. Code in `util` does no logging; it reports problems to its
+  callers through return values and exceptions. Its subpackages are listed below.
+- `freerails.model` contains the game domain and world state, and owns as much
+  of the game-specific calculation and logic as possible: game rules, costs,
+  prices, cargo, train and station behavior, and reports. Moving such code into
+  `model` is encouraged, also when only part of a class is game logic: when code
+  in `move`, `server`, `network`, `io`, or `client` computes something from the
+  game state alone, move that computation to `model` and leave the other
+  package to do only its own job, such as building moves, scheduling them,
+  transferring, storing, or presenting.
+- `freerails.move` represents player actions as moves that can be checked and
+  applied to the world, and the move generators that produce them. The moves only
+  the server makes as the game runs (building ordered trains, moving trains, and the
+  month-end and year-end changes) are created in `move.automation`.
+- `freerails.network` contains the client/server protocol: the log-on types, the
+  two kinds of connection (`ConnectionToServer` and `ConnectionToClient`), the
+  messages in `network.message`, and `NetworkLimits`, the deserialization filter
+  and log-on timeout for the messages that client and server exchange over a
+  `util.net.Connection`.
+- `freerails.server` holds the authoritative world in its `GameServer`, which
+  processes game actions and starts, loads, and saves games. Its `Lobby` keeps
+  who is logged on, the host, and the seats of the one running game (a server
+  runs one game at a time), and decides log-ons and seats; `ConnectedClients` keeps the
+  connections of the logged-on users and sends messages to them. `ServerHost` runs a server:
+  it updates it at a fixed interval and lets clients connect over the network.
+  `server.simulation` advances a running game: its
+  `GameSimulation` decides which of the server's own moves are due and hands them
+  to the server, which applies them; it never changes the world itself. What the
+  server needs from storage is defined in `server.storage`: `ScenarioSource`,
+  `SavedGameStore`, `SavedGame`, and the `PlayerAccount`s it contains.
+- `freerails.io` contains the file formats of persisted game data and implements
+  `server.storage` with them: `io.scenario` holds the scenario JSON format
+  (`ScenarioFiles`, `ScenarioJson`) and `ClasspathScenarioSource`, `io.savegame` the
+  save-game format (`FileSavedGameStore`). The root package is empty. Neither the server
+  nor the client knows these formats: the server sees only `server.storage`, and the
+  client has no dependency on `io`.
+- `freerails.app` holds the composition root of the headless server, `ServerMain`,
+  the `ServerRunner` that runs a server for both applications, the `UserDataFolder` (the
+  settings, log, and saved-game locations), and the generated build `Version`. The root
+  `freerails` package holds no production code.
+
+## Dependencies within packages
+
+Within `util`, each package may depend only on the packages listed for it:
+
+- `util` (root): `Identifiable` and `IdentifiableUtils` (lookups by identifier);
+  no subpackage.
+- `util.geometry`: points, rectangles, segments, and 2D arrays; nothing.
+- `util.color`: `ARGBColor`; nothing.
+- `util.collections`: `CollectionUtils`, iterators, and `Pair`; nothing.
+- `util.text`: `Templates`, `Html`, and `BinaryNumberFormatter`; nothing.
+- `util.serialization`: `SerializationUtils` and `SerializationFilter`; nothing.
+- `util.io`: `FileUtils`; nothing.
+- `util.graph`: `Graph` (integer vertices, edges reported to a callback) and incremental A*
+  search; nothing.
+- `util.concurrent`: `DirectExecutor`, `Subscription`, `Listeners` (listeners called on
+  their own executors), and `FixedRateLoop`; nothing.
+- `util.net`: socket `Connection` and `ServerSocketAcceptor`; `util.serialization`.
+- `util.json`: JSON files, including values such as records whose missing properties
+  take defaults, and Gson adapters; the `util` root and `util.color`.
+
+Within `model`, the packages form three layers: game elements, which do not read the
+world; the world, which holds all game elements; and activities, which read and change
+the world. Each package may depend only on the packages listed for it:
+
+- `model` (root): package documentation only; nothing.
+- Game elements:
+  - `simulation` (`Clock`, `Time`, `Speed`, and time-bounded `Activity`), `player`,
+    `city` (cities with their names and locations), `map` (tile grid geometry and paths
+    over tiles), `economy` (money, stock prices, and economic constants), and
+    `train.schedule`: nothing.
+  - `cargo`: `economy`, `simulation`.
+  - `economy.transaction` (transaction records): `cargo`, `economy`, `simulation`.
+  - `terrain` (terrain types): `cargo`, `economy`.
+  - `track` (track pieces, configurations, and types): `economy`, `map`, `terrain`.
+  - `train.motion`: `map`, `simulation`.
+  - `train` (engines, trains, and consists): `cargo`, `economy`, `map`, `simulation`,
+    `track`, and its subpackages.
+  - `station` (stations and engine shops): `cargo`, `map`, `train`.
+  - `game` (the game rules): `track`.
+- `world` (`World`, its views, and the map cells): all game-element packages.
+- Activities, each of which may use `world` and all game-element packages, and also:
+  - `routing` (paths along existing track): nothing else.
+  - `construction` (where new track, stations, engine shops, and industries may be
+    built, and what they cost): `routing`.
+  - `citygrowth` (city development): nothing else.
+  - `operations` (train stops, cargo handling, and station logic): `routing`, `citygrowth`.
+  - `finance.aggregator` (transaction aggregation): nothing else.
+  - `finance` (broker, maintenance, statistics, and stock prices): `finance.aggregator`.
+  - `finance.reporting` (financial reports): `finance`, `finance.aggregator`.
+  - `scenario` (scenario data and the initial world): all other activities.
+
+Within `move`, simple moves are grouped by the state they change, and moves of different
+packages are combined only in `move.generator` and `move.automation`. Each package may
+depend only on the packages listed for it:
+
+- `move` (root): what a move and a move generator are (`Move`, `MoveGenerator`, and
+  the client-sendable variant of a move, `ClientMove`), how moves are
+  combined and checked (`CompositeMove`, `CheckMove`, `ContainerMove`), the result of a
+  check (`MoveStatus`), refused actions (`RefusedMove`), and the move sink
+  (`MoveReceiver`); nothing.
+- Simple moves, each of which may use the `move` root:
+  - `move.finance` (transactions and the funds check): nothing else.
+  - `move.game` (players, clock, and game speed): nothing else.
+  - `move.train` (one train: its existence, motion, consist, cargo, and schedule):
+    nothing else.
+  - `move.station` (stations and engine shops): nothing else.
+  - `move.map` (terrain and track on map tiles, and the track connection check):
+    `move.station` and `move.train`, because `DemolishStationMove` removes station
+    track together with its station and the schedule stops at it. It is the one dedicated
+    move that combines moves of other packages.
+- `move.generator` (move generators and their helpers): the `move` root and all simple
+  move packages it combines: `move.finance`, `move.train`, `move.station`, and
+  `move.map`.
+- `move.automation` (the moves only the server makes; none of them are move generators,
+  and clients may not send them): the same as `move.generator`.
+
+How client and server exchange moves is not part of `move`: the client's pre-commitment
+(`MovePrecommitter`) and `MoveExecutor` are in `client`, and the messages that carry moves,
+move generators, and the server's answers to them (`MoveReplyToClient`) are in
+`network.message`.
+
+Within `server`, `server.storage` uses no other `server` package, `server.simulation` uses
+neither another `server` package nor `network`, and the `server` root may use both.
+
+## Where game data and logic belong
+
+Scenario configuration is represented by `freerails.model.scenario.ScenarioData`. It
+aggregates the definition data and terrain map, and converts explicitly to and from
+`World.Builder` and a world's terrain-only configuration.
+`freerails.model.scenario.ScenarioWorldInitializer` builds the initial world from that
+data, with a player for each name it is given; `PlayerSetup` adds a player with the
+starting finances of a new player, and `AddPlayerMove` uses it too. Player names, like
+usernames on the server, must differ in more than case. Scenario JSON layout and
+classpath resource access belong to
+`freerails.io.scenario`; the server requests scenarios through its `ScenarioSource`
+interface, implemented by the I/O layer and wired by `freerails.desktop.Start`. Save-game
+persistence implementations belong to `freerails.io.savegame`, while the server-facing
+`SavedGameStore` contract remains in `freerails.server.storage`. Player-specific live
+state remains outside
+scenario configuration and is handled by game setup or save-game persistence.
+
+Economic value types belong under `freerails.model.economy` and transaction records
+under `freerails.model.economy.transaction`. Calculations over the game world, such as
+the broker, maintenance, statistics, and stock prices, belong under
+`freerails.model.finance`, transaction aggregation in its `aggregator` subpackage, and
+financial reports in its `reporting` subpackage. Reports are typed values, such as the
+`BalanceSheet` and `IncomeStatement` records, the `Leaderboard`, and the `NetWorthHistory`;
+they hold model values such as `Money`, not display text. Turning them into text or HTML
+is the client's job (`client.viewmodel`).
+The stock valuation formula and its share-count weighting are documented in the
+`StockPrice` class Javadoc; keep that as the reference when changing stock-pricing behavior.
+
+Simulation-wide time primitives (`Clock`, `Time`, and `Speed`) belong to
+`freerails.model.simulation`, rather than the gameplay-specific
+`freerails.model.game` package. Train activities and motion remain under
+`freerails.model.train`; their time offsets and durations use simulation
+ticks and may be fractional for smooth interpolation. `Time` represents whole tick
+boundaries. `Clock` converts times to years and months but does not format
+dates; the client formats them for display (`GameDateFormatter`).
+
+Transport model state is in three packages: `freerails.model.train` holds engines and
+train consists, with schedules, activities, and motion in its subpackages;
+`freerails.model.station` holds stations, their cargo supply and demand, and engine
+shops; and `freerails.model.cargo` holds cargo types, batches, and bundles. These packages
+do not read the world. Logic that does, such as a train stopping at a station and
+cargo handling, is in `freerails.model.operations`. Moves that change this state
+are in `freerails.move.station` and `freerails.move.train`; cargo delivery transactions remain in
+`freerails.model.economy.transaction` as accounting records.
+
+## Persistence and game-state contracts
+
+The default on-disk saved-game store (`FileSavedGameStore`) lists, loads, and writes `.sav`
+files in the user's `FreeRails User Data` folder. The `.sav` suffix is its own concern: the
+names it lists and accepts are plain game names, and the client never adds or strips a
+suffix. A save-game file contains a `SavedGame`: the world and the players' accounts
+(`PlayerAccount`). The game simulation holds no state that needs saving.
+
+### Savegame compatibility
+
+FreeRails is currently in active development. Changes to persisted game state do not need
+to support pre-existing savegames; development should always assume that no pre-existing
+savegames need to be loaded.
+
+Instead, incompatible savegames must be rejected cleanly. `FileSavedGameStore` writes a
+gzipped Java object stream containing a magic number, the `FORMAT_VERSION`, the build
+version that wrote the file (informational only), and the `SavedGame`. Loading rejects
+files with a different magic number or format version with an `IOException` that names
+both builds. Saves are written to a temporary file and then moved into place, so a failed
+save never damages an existing savegame.
+
+`SaveGameFormatTest` describes the serialized structure of every FreeRails class that can
+be stored in a savegame and compares it with
+`core/src/test/resources/freerails/io/savegame/savegame-format.txt`. When it fails, the
+savegame structure changed: bump `FileSavedGameStore.FORMAT_VERSION` and regenerate the
+golden file with
+`./gradlew :core:test --tests freerails.io.savegame.SaveGameFormatTest -Dfreerails.updateSaveGameFormat=true`.
+Do not edit the golden file by hand or regenerate it without bumping the version. A class
+that is only reachable through a field of type `Object` or `Serializable` is not found
+automatically; add it to `SaveGameFormatTest.EXTRA_ROOTS`.
+
+Because this test decides compatibility, all `serialVersionUID`s are `1L`; do not use
+generated values. Savegames and network connections are deserialized through the shared
+`SerializationFilter` allowlist (FreeRails classes plus standard value and container
+classes). A new serializable type outside `freerails.*` must be added there.
+
+Replacing Java serialization for savegames is an
+[open question](open_questions.md#savegames-without-java-serialization).
+
+### Moves and world state
+
+Treat a `Move` as one coherent game action. Moves cross the client/server boundary, so
+they should be serializable, immutable, logically comparable, and refer to world objects
+through stable identifiers or positions. `applicable` checks a move against an
+`UnmodifiableWorld` without changing the state; `apply` performs the change on `World`.
+The caller checks a move with `applicable` before it applies it, and `apply` does not
+check again: applying a move that is not applicable is a programming error. Checking
+once also keeps the rule of `CompositeMove`, whose components are checked against the
+world before the action, not against the world the earlier components have changed.
+A move holds its result: applying it must have the same effect in every world it is
+applied to. Random choices, such as how the cities grow at the end of a year, are made
+by the generator on the server, and the move only carries the resulting changes.
+
+Prefer simple moves as building blocks, and build complex effects by combining
+them in a `CompositeMove`, usually in a move generator. For example, buying a
+train, building an industry or an engine shop, and building track are each the
+effect moves plus `AddTransactionMove`s for the charges, combined into one
+`CompositeMove`.
+
+A `CompositeMove` checks every component against the same original world and
+then applies them in order, so a component cannot rely on an earlier one to
+become applicable, and the components must not interfere with each other.
+Avoid overlapping effects, such as track changes on the same or neighboring
+tiles, terrain and track changes on the same tile, or updates to the same
+field of the same train. Which moves may be combined is a semantic contract,
+not a property that can be reliably inferred from move classes; the generator
+that combines them is responsible for it. A `CompositeMove` has at least two
+components, contains no `CompositeMove`, and has at least one component that
+is not a check. `CompositeMove.of` combines moves: it takes the components of
+composite moves in their place, and returns a single move as it is.
+
+Conditions on the action as a whole are `CheckMove`s among the components: a
+check may fail, but applying it changes nothing, and the composite move does
+not apply it again after the other components. `RequireFundsMove` checks that
+a player can afford the total of an action's charges, which the charges cannot
+check one by one because each is checked against the balance before any of them
+is applied. `RequireTrackConnectionMove` checks that a new track section
+connects to existing track, if the rules require it; `TrackMoves`
+builds a section as the track changes on both tiles plus this check.
+
+Prefer a `CheckMove` among the components over a flag or an extra condition
+inside a simple move. A check keeps the simple move simple, says what is checked
+in its type, and can cover several components at once. For example,
+`AddTransactionMove` only adds a transaction; a charge the player must afford is
+`AddTransactionMove.affordable`, which combines the charge with a
+`RequireFundsMove` for its amount.
+
+Clients can never send `CompositeMove`s; they must always send move generators instead.
+`CompositeMove`s are generated on the server and trusted, so `CompositeMove` must not
+implement `ClientMove`, and the server refuses one that arrives from a client.
+
+Write a dedicated move class only when the parts would be invalid on their own,
+such as `DemolishStationMove`, which checks that its track change, station removal, and the
+owner's train-schedule updates form one consistent station removal, or when a client sends
+the move and it has a rule to enforce, such as `ChangeTrainScheduleMove`.
+
+Containers implement `ContainerMove`, which gives read-only access to the
+component moves. Code that inspects moves, such as the client's `MoveDispatcher` and
+`GameEventNotifier`, uses `ContainerMove.leaves` to look into nested containers
+instead of checking for one container class. The client reports cargo
+deliveries from the `CargoDeliveryTransaction`s inside the train moves the server
+broadcasts, and plays a whistle when the player's train moves away from a station stop.
+
+`UnmodifiableWorld` collection getters return live, unmodifiable views: changes made
+through the world are visible through previously obtained views, but the views do not
+allow adding or removing elements. This is a shallow read-only boundary, not a deep
+immutable snapshot. Returned entities and state objects (including trains and stations)
+may be mutable and may expose the underlying world state.
+
+Preserve game-state invariants when applying moves. For example, a track connection is
+represented on both neighboring tiles, so track changes must use the appropriate paired
+track operations rather than changing one side alone. Likewise, station track and
+its station are removed together: a `ChangeTrackPieceMove` on its own refuses to
+remove station track, and `DemolishStationMove` checks that the track change,
+station removal, and schedule updates belong together. Consider scenario loading and saving when
+changing persisted data, and serialization compatibility for data transmitted between
+clients and servers.
+
+Track ownership is checked against the player making a track change, by
+`Rules.checkTrackChange` from `ChangeTrackPieceMove`. Track moves never transfer
+ownership: new track belongs to its builder, and existing track keeps its owner
+through every change. A player may change their own track freely. On another
+player's track, a player may only add connections if
+`canConnectToOtherPlayersTracks` is set, and only remove connections or whole
+pieces if `canRemoveOtherPlayersTracks` is set; changing its track type
+(upgrading it or building a station on it) is never allowed, and only the owner
+may remove a station. The track-piece calculations behind track moves live in
+`TrackPiece`; `TrackMoves` builds the moves from them.
+
+Track bookkeeping and prices are calculated by `model.construction.TrackCosts` and added to
+track moves by `TrackCharges`. For
+every player and track type, the `TRACK` transaction quantities add up to the
+length of that type on the tiles the player owns; yearly maintenance, the
+balance-sheet track value, and `Statistics.hasAnyTrackBeenBuilt` rely on
+this. Quantities are booked on the owner of the track, also when another player
+changes it, and a change of track type moves the length from the old type to the
+new one. The acting player pays: the purchasing price and terrain construction cost
+for added length; half the purchasing price back for removed length; and, for a
+change of track type (upgrade, station, or bridge), the difference in purchasing
+price if the new type costs more. Each tile that gets a track type it did not have
+before, built new or changed, also pays that type's `fixedCost` from
+`track_types.json` once (stations, bridges, and tunnels have one; removal refunds
+none of it). The player must be able to afford all charges of a track change
+together: one `RequireFundsMove` covers their total.
+`TrackBookkeepingTest` checks the quantities against the map.
+
+### Track model
+
+The map is a rectangular grid of square tiles. Every tile that is not on the
+map border has exactly eight neighbors. A neighbor can be named either by its
+compass direction from the center tile or by its grid offset. With a tile at
+column `x` and row `y`, north is `(x, y - 1)`, east is `(x + 1, y)`, south is
+`(x, y + 1)`, and west is `(x - 1, y)`; the diagonal neighbors combine these
+offsets. `model.map.TileTransition` defines the eight directions, their offsets, and their
+configuration bits.
+
+The track network consists of track pieces. Each piece connects two
+neighboring tiles. A diagonal connection is about 1.41 (the square root of 2)
+times as long as a horizontal or vertical one. Track pieces have no direction:
+any train can use them both ways.
+
+Each tile stores its track as a track configuration, an 8-bit mask with one bit
+per neighbor that the tile connects to. Bit zero is north and the bits increase
+clockwise:
+
+- North: bit 0, value 1
+- North-east: bit 1, value 2
+- East: bit 2, value 4
+- South-east: bit 3, value 8
+- South: bit 4, value 16
+- South-west: bit 5, value 32
+- West: bit 6, value 64
+- North-west: bit 7, value 128
+
+Scenario templates use standard binary string order, with the least-significant
+bit at the right. For example:
+
+- `00010001`: straight north-south track
+- `00011001`: north-south track with a branch to the south-east
+- `10000010`: a V shape opening upward, connecting north-west and north-east
+
+The renderer draws each tile from its configuration. A tile without a track
+piece has no track. A station replaces existing track and requires at least one
+directional connection.
+
+Track configurations on neighboring tiles depend on each other. When a tile
+connects toward a neighbor, that neighbor must also connect back to the tile.
+Code must therefore never change a configuration directly. It adds or removes
+whole track pieces, which update both tiles together.
+
+Train path finding works on a graph whose nodes are tiles and whose edges are
+track pieces. When the player builds a longer stretch of new track, the route
+is also planned by path finding over candidate track pieces.
+
+Train crashes are [planned](open_questions.md#train-crashes) but not modelled yet.

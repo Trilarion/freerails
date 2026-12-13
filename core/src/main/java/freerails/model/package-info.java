@@ -31,6 +31,6 @@
  * Follow the contracts documented by the relevant type, and represent in-game changes
  * through game-action objects.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model;

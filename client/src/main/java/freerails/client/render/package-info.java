@@ -21,6 +21,6 @@
  * track renderers; {@code render.asset} loads images and tile geometry, {@code render.map} draws
  * the maps, and {@code render.frame} renders whole frames of them.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.render;

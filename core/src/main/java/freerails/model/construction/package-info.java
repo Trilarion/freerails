@@ -21,6 +21,6 @@
  * built, which track type to use on each terrain, the search for a path of new track, and the
  * bookkeeping and charges for track changes.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.model.construction;

@@ -20,6 +20,6 @@
  * Provides renderers for map backgrounds and terrain and track layers, and the
  * {@link freerails.client.render.map.MapOverlay} that says what is drawn on top of the world.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client.render.map;

@@ -23,6 +23,6 @@
  * the server with the local copy of the game in {@code session}, and the user's settings in
  * {@code settings}. {@link freerails.client.ClientApplication} composes them.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */
 package freerails.client;

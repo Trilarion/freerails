@@ -23,6 +23,6 @@
  * station track together with its station and the schedule stops at it, is the one
  * dedicated move that combines moves of other packages.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.map;

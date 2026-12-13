@@ -1,4 +1,5 @@
-// Settings shared by the subprojects; see core/build.gradle and client/build.gradle.
+// Settings shared by the subprojects; see core/build.gradle and client/build.gradle. The versions
+// of the libraries and plugins are in gradle/libs.versions.toml.
 allprojects {
     group = 'org.freerails'
     version = '0.4.1'
@@ -8,6 +9,9 @@ allprojects {
     }
 }
 
+// Read here, as the subprojects have no catalog of their own when the block below runs.
+def junit = libs.junit
+
 subprojects {
     apply plugin: 'java'
 
@@ -15,10 +19,26 @@ subprojects {
         sourceCompatibility = JavaVersion.VERSION_21
     }
 
+    // Compiles against the Java 21 API even when a newer JDK runs the build.
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 21
+    }
+
+    dependencies {
+        testImplementation junit
+    }
+
     test {
         testLogging {
             events "failed"
             exceptionFormat = "full"
+        }
+        // The module path tests (ModulePathServerTest, ModulePathClientTest) start the
+        // application as a module from its jar and its runtime dependencies.
+        dependsOn tasks.named('jar')
+        doFirst {
+            systemProperty 'freerails.modulePath',
+                    (files(tasks.named('jar').get().archiveFile) + configurations.runtimeClasspath).asPath
         }
     }
 }

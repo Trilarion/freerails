@@ -22,6 +22,6 @@
  * shops and changing what they produce. They do not change map tiles; station track
  * is changed by the moves in {@code freerails.move.map}.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/development.md">Package responsibilities and contracts</a>
+ * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */
 package freerails.move.station;
