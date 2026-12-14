@@ -36,6 +36,9 @@ import java.io.IOException;
 public class CursorRenderer implements Painter {
 
     private static final int BIG_DOT_WIDTH = 12;
+    /** How long the cursor takes to fade and come back, in ms, and its opacity when it is faintest. */
+    private static final int PULSE_DURATION = 1000;
+    private static final double MIN_OPACITY = 0.5;
     private static final Font MESSAGE_FONT = new Font("Arial", Font.PLAIN, 12);
 
     private final Image buildTrack, upgradeTrack, removeTrack, infoMode;
@@ -64,7 +67,7 @@ public class CursorRenderer implements Painter {
     }
 
     /**
-     * Paints the cursor. The cursor blinks once it has stayed on a tile.
+     * Paints the cursor. While the cursor stays on a tile it pulses, starting fully visible.
      *
      * @param g the graphics object to paint the cursor on
      * @param newVisibleRectangle not used; the cursor is always painted
@@ -92,10 +95,10 @@ public class CursorRenderer implements Painter {
         };
 
         long time = System.currentTimeMillis() - timeArrived;
-        boolean show = (time / 500) % 2 == 0;
-        if (show) {
-            g.drawImage(cursor, x, y, tileSize, tileSize, null);
-        }
+        Composite composite = g.getComposite();
+        g.setComposite(AlphaComposite.SrcOver.derive(opacity(time)));
+        g.drawImage(cursor, x, y, tileSize, tileSize, null);
+        g.setComposite(composite);
 
         // Second, draw a message below the cursor if appropriate.
         String message = overlay.cursorMessage();
@@ -121,6 +124,17 @@ public class CursorRenderer implements Painter {
             y = targetPoint.y() * tileSize + (tileSize - dotSize) / 2;
             g.fillOval(x, y, dotSize, dotSize);
         }
+    }
+
+    /**
+     * Returns the opacity of the pulsing cursor.
+     *
+     * @param time how long the cursor has been on its tile, in ms
+     * @return the opacity, from {@link #MIN_OPACITY} to 1
+     */
+    private static float opacity(long time) {
+        double wave = (1 + Math.cos(2 * Math.PI * time / PULSE_DURATION)) / 2;
+        return (float) (MIN_OPACITY + (1 - MIN_OPACITY) * wave);
     }
 
 }

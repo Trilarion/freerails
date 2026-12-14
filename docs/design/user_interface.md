@@ -79,6 +79,10 @@ appearance shows its current mode. It starts at the top-left tile. When a game i
 or a new game is started on a map of the same size as the previous one, the cursor keeps
 its previous position.
 
+Brackets mark the corners of the tile, and a badge shows the mode: a white plus for building
+track or a station, a yellow arrow for upgrading, a red cross for removing, and a blue "i" for
+inspecting. The cursor pulses gently but never disappears.
+
 - **Place station mode** starts when the player selects a station type on the build tab.
   The cursor shows the radius of the selected station type. It is red when the station
   cannot be built on the tile and white otherwise; this reflects whether building is

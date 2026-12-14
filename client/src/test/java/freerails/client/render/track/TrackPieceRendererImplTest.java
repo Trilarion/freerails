@@ -19,50 +19,35 @@
 package freerails.client.render.track;
 
 import freerails.io.scenario.ScenarioJson;
-import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackType;
 import freerails.util.TestUtils;
 import freerails.client.render.asset.ImageLoader;
+import freerails.client.render.asset.TrackTiles;
 import junit.framework.TestCase;
 
-import java.io.File;
 import java.util.SortedSet;
 
 /**
- * Tests track asset filename generation.
+ * Tests the renderer of the track pieces.
  */
 public class TrackPieceRendererImplTest extends TestCase {
 
     /**
-     * Tests directional masks map to the existing low-bit-first asset names.
-     */
-    public void testGenerateFilenameUsesDirectionalMask() {
-        assertEquals("track" + File.separator + "standard_track_10000000.png",
-                TrackPieceRendererImpl.generateFilename(1, "standard_track"));
-        assertEquals("track" + File.separator + "standard_track_00000001.png",
-                TrackPieceRendererImpl.generateFilename(128, "standard_track"));
-    }
-
-    /**
-     * Tests that every valid configuration of every bundled track type has an
-     * image, so missing graphics are found before a game is started.
+     * Tests that every valid configuration of every bundled track type has a
+     * tile, so missing graphics are found before a game is started.
      *
-     * @throws Exception if the track types cannot be loaded
+     * @throws Exception if the track types or a tile cannot be loaded
      */
-    public void testBundledTrackTypesHaveImageForEveryValidConfiguration() throws Exception {
+    public void testBundledTrackTypesHaveATileForEveryValidConfiguration() throws Exception {
         SortedSet<TrackType> trackTypes = TestUtils.loadResource("/freerails/data/scenario/track_types.json",
                 in -> ScenarioJson.loadSet(in, TrackType.class));
+        TrackTiles tiles = TrackTiles.load();
+        ImageLoader imageLoader = new ImageLoader(ImageLoader.GRAPHICS_PATH);
 
         for (TrackType trackType : trackTypes) {
             assertFalse(trackType.getValidTrackConfigurations().isEmpty());
-            for (TrackConfiguration configuration : trackType.getValidTrackConfigurations()) {
-                String fileName = TrackPieceRendererImpl.generateFilename(
-                        configuration.getConfiguration(), trackType.getName());
-                // Same normalization as ImageLoader: spaces become underscores.
-                String resource = (ImageLoader.GRAPHICS_PATH + fileName)
-                        .replace(File.separatorChar, '/').replace(' ', '_');
-                assertNotNull("Missing track image " + resource, getClass().getResource(resource));
-            }
+            // Fails if a tile is missing.
+            new TrackPieceRendererImpl(trackType, tiles, imageLoader);
         }
     }
 }

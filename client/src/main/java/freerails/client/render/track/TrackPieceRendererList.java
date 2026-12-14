@@ -21,6 +21,7 @@ package freerails.client.render.track;
 import freerails.model.track.TrackType;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.client.render.asset.ImageLoader;
+import freerails.client.render.asset.TrackTiles;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -43,9 +44,10 @@ public class TrackPieceRendererList {
      * @throws IOException if the image of a valid track configuration cannot be loaded
      */
     public TrackPieceRendererList(UnmodifiableWorld world, ImageLoader imageLoader) throws IOException {
+        TrackTiles tiles = TrackTiles.load();
         Map<Integer, TrackPieceRenderer> renderers = new HashMap<>();
         for (TrackType trackType : world.getTrackTypes()) {
-            renderers.put(trackType.getId(), new TrackPieceRendererImpl(world, imageLoader, trackType.getId()));
+            renderers.put(trackType.getId(), new TrackPieceRendererImpl(trackType, tiles, imageLoader));
         }
         trackPieceRenderers = Map.copyOf(renderers);
     }

@@ -111,7 +111,7 @@ Libraries may be used only where they are listed:
 - Java Sound (`javax.sound.*`): only `client.audio`.
 - Gson: `util.json`, `io`, and two client packages that read their JSON with
   `util.json.JsonFiles` and their own Gson instance: `client.settings` (`SettingsStore`
-  maps the old keys of the settings file) and `client.render.asset` (`TerrainColors`).
+  maps the old keys of the settings file) and `client.render.asset` (`TerrainColors`, `TrackTiles`).
 
 No package outside these may use them, not even for simple value types such as
 `Rectangle`, `Point`, `Dimension`, or `Color`: use `IntPoint2D` and `IntRectangle` from
@@ -193,11 +193,16 @@ from the repository root:
 ```
 
 On Unix-like systems, use `./gradlew` instead of `.\gradlew.bat`. `:client:run` starts the
-desktop application and `:core:run` the headless server.
+desktop application and `:core:run` the headless server; a plain `run` starts only the desktop
+application.
 
-`.\gradlew.bat :client:generateTrackTiles` draws the track tile images and writes them
+`.\gradlew.bat :client:generateTrackTiles` draws the track tiles and writes them
 over the game's track graphics in
-`client/src/main/resources/freerails/client/graphics/track`.
+`client/src/main/resources/freerails/client/graphics/track`: a sheet for each track type, with
+a row for each shape and a column for each rotation, and the index `tiles.json`, which says which
+track configuration is in which cell. Run it after changing the valid configurations in
+`track_types.json`.
+`.\gradlew.bat :client:generateCursors` does the same for the map cursors in `graphics/cursor`.
 `.\gradlew.bat :client:generateAppIcon` draws the application icon: the window icons in
 `graphics/app_icon` and those of the native packages in `client/src/jpackage`.
 

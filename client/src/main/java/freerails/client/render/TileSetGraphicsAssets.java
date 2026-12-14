@@ -132,7 +132,8 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
 
         for (Terrain terrainType: world.getTerrains()) {
             if (isHarbour(terrainType)) {
-                TileRenderer tr = new SpecialTileRenderer(imageLoader, Set.of(terrainType.getId()), terrainType, oceanTileRenderer);
+                TileRenderer tr = new SpecialTileRenderer(imageLoader.getImage(terrainFile(terrainType)),
+                        Set.of(terrainType.getId()), terrainType, oceanTileRenderer);
                 tileRenderers.put(terrainType.getId(), tr);
             }
         }
@@ -180,31 +181,36 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
     }
 
     /**
-     * Loads the tile renderer for one terrain type, choosing the first style
-     * whose graphics exist: river style, forest style, then a single image.
+     * Loads the tile renderer for one terrain type. The number of tiles in its image selects the
+     * style: river style, forest style, or a single tile.
      *
      * @param world the world
      * @param terrainType the terrain type
      * @return the tile renderer
-     * @throws IOException if no style's graphics exist for the terrain type
+     * @throws IOException if the image does not exist or has a number of tiles that fits no style
      */
     private TileRenderer loadTileRenderer(UnmodifiableWorld world, Terrain terrainType) throws IOException {
         Set<Integer> typesTreatedAsTheSame = connectingTerrainIds(world, terrainType);
 
-        try {
-            return new RiverStyleTileRenderer(imageLoader, typesTreatedAsTheSame, terrainType);
-        } catch (IOException ignored) {
-        }
-        try {
-            return new ForestStyleTileRenderer(imageLoader, typesTreatedAsTheSame, terrainType);
-        } catch (IOException ignored) {
-        }
-        try {
-            return new StandardTileRenderer(imageLoader, typesTreatedAsTheSame, terrainType);
-        } catch (IOException e) {
-            throw new IOException("No tile graphics found for terrain type " + terrainType.getName()
-                    + " (ID " + terrainType.getId() + ")", e);
-        }
+        Image[] tiles = imageLoader.getStrip(terrainFile(terrainType));
+        return switch (tiles.length) {
+            case RiverStyleTileRenderer.TILES -> new RiverStyleTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
+            case ForestStyleTileRenderer.TILES -> new ForestStyleTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
+            case 1 -> new StandardTileRenderer(tiles[0], typesTreatedAsTheSame, terrainType);
+            default -> throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles.length
+                    + " tiles instead of 1, " + ForestStyleTileRenderer.TILES + ", or "
+                    + RiverStyleTileRenderer.TILES + '.');
+        };
+    }
+
+    /**
+     * Returns the image of a terrain type, relative to the graphics folder.
+     *
+     * @param terrainType the terrain type
+     * @return the file name
+     */
+    private static String terrainFile(Terrain terrainType) {
+        return "terrain/" + terrainType.getName() + ".png";
     }
 
     /**

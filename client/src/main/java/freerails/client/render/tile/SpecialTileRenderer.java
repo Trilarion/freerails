@@ -24,14 +24,11 @@ package freerails.client.render.tile;
 
 import freerails.model.terrain.Terrain;
 import freerails.util.geometry.IntPoint2D;
-import freerails.client.render.asset.ImageLoader;
 import freerails.model.world.UnmodifiableWorld;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
 import java.awt.*;
-import java.io.File;
-import java.io.IOException;
 import java.util.Set;
 
 /**
@@ -45,15 +42,13 @@ public class SpecialTileRenderer extends AbstractTileRenderer {
     /**
      * Creates a special tile renderer instance.
      *
-     * @param imageLoader the image manager parameter
+     * @param tile the icon
      * @param treatTypeAsSame the treat type as same parameter
      * @param tileModel the tile model parameter
      * @param parentRenderer renders the tile underneath, or {@code null}
-     * @throws IOException if the requested I/O operation cannot be completed.
      */
-    public SpecialTileRenderer(ImageLoader imageLoader, Set<Integer> treatTypeAsSame, Terrain tileModel, TileRenderer parentRenderer) throws IOException {
-        super(tileModel, treatTypeAsSame, 1);
-        getTileIcons()[0] = imageLoader.getImage("terrain" + File.separator + getTerrainTypeName() + ".png");
+    public SpecialTileRenderer(Image tile, Set<Integer> treatTypeAsSame, Terrain tileModel, TileRenderer parentRenderer) {
+        super(tileModel, treatTypeAsSame, new Image[] {tile}, 1);
         this.parentRenderer = parentRenderer;
     }
 
@@ -86,16 +81,5 @@ public class SpecialTileRenderer extends AbstractTileRenderer {
     @Override
     protected int selectTileIconIndex(IntPoint2D mapLocation, UnmodifiableWorld world) {
         return 0;
-    }
-
-    /**
-     * Performs the generate file name number operation.
-     *
-     * @param i the index of the item
-     * @return the file name number produced by this method
-     */
-    @Override
-    protected String generateFileNameNumber(int i) {
-        throw new UnsupportedOperationException();
     }
 }

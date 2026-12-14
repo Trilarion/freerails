@@ -153,11 +153,14 @@ public final class LauncherApplication extends Application {
      */
     @Override
     public void stop() {
-        if (viewModel != null) {
-            viewModel.stop();
-        }
-        if (launchRequest != null) {
-            launchRequest.onStopped().run();
+        try {
+            if (viewModel != null) {
+                viewModel.stop();
+            }
+        } finally {
+            if (launchRequest != null) {
+                launchRequest.onStopped().run();
+            }
         }
     }
 

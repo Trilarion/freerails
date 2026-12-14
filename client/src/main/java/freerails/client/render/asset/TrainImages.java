@@ -21,20 +21,20 @@
  */
 package freerails.client.render.asset;
 
-import freerails.model.map.TileTransition;
 
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
 
 /**
- * Stores side-on and over-head images of a particular wagon or engine type.
+ * Stores side-on and over-head images of a particular wagon or engine type. The over-head images
+ * are a strip of 8 tiles, one for each direction, clockwise from north.
  */
 public class TrainImages {
 
     public final String sideOnFileName;
     private final Image sideOnImage;
-    private final Image[] overheadImages = new Image[8];
+    private final Image[] overheadImages;
 
     /**
      * Creates a train images instance.
@@ -47,10 +47,11 @@ public class TrainImages {
         sideOnFileName = "trains" + File.separator + "sideon" + File.separator + name + ".png";
         sideOnImage = imageLoader.getImage(sideOnFileName);
 
-        TileTransition[] vectors = TileTransition.getTransitions();
-        for (int direction = 0; direction < 8; direction++) {
-            String overheadOnFileName = "trains" + File.separator + "overhead" + File.separator + name + '_' + vectors[direction].toAbrvString() + ".png";
-            overheadImages[direction] = imageLoader.getImage(overheadOnFileName);
+        String overheadFileName = "trains/overhead/" + name + ".png";
+        overheadImages = imageLoader.getStrip(overheadFileName);
+        if (overheadImages.length != 8) {
+            throw new IOException("The image " + overheadFileName + " has " + overheadImages.length
+                    + " tiles instead of one for each of the 8 directions.");
         }
     }
 
@@ -66,7 +67,7 @@ public class TrainImages {
     /**
      * Returns the overhead image.
      *
-     * @param direction the direction parameter
+     * @param direction the direction, from 0 for north clockwise to 7 for north-west
      * @return the overhead image produced by this method
      */
     public Image getOverheadImage(int direction) {

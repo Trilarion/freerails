@@ -23,8 +23,8 @@
 package freerails.util.text;
 
 /**
- * Formats non-negative integers as fixed-width binary strings, including for
- * use in track and terrain image file names.
+ * Formats non-negative integers as fixed-width binary strings, such as the
+ * track configurations in the index of the track graphics.
  */
 public class BinaryNumberFormatter {
 

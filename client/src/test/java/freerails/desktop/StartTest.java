@@ -20,6 +20,9 @@ package freerails.desktop;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 
 /** Tests parsing of application roles from command-line arguments. */
@@ -55,6 +58,28 @@ public class StartTest {
         assertEquals(Start.Role.BOTH, Start.effectiveRole(Start.Role.BOTH, true));
         assertEquals(Start.Role.CLIENT, Start.effectiveRole(Start.Role.CLIENT, false));
         assertEquals(Start.Role.SERVER, Start.effectiveRole(Start.Role.SERVER, true));
+    }
+
+    /** Checks that the server is stopped after the client has ended, and only once. */
+    @Test
+    public void stopsTheServerAfterTheClient() {
+        List<String> events = new ArrayList<>();
+        Runnable stopServer = Start.once(() -> events.add("server stopped"));
+        assertEquals(0, Start.runThenStop(() -> events.add("client ended"), stopServer));
+        // As the shutdown hook does.
+        stopServer.run();
+        assertEquals(List.of("client ended", "server stopped"), events);
+    }
+
+    /** Checks that the server is also stopped if the client fails. */
+    @Test
+    public void stopsTheServerIfTheClientFails() {
+        List<String> events = new ArrayList<>();
+        int status = Start.runThenStop(() -> {
+            throw new IllegalStateException("Expected by the test");
+        }, () -> events.add("server stopped"));
+        assertEquals(1, status);
+        assertEquals(List.of("server stopped"), events);
     }
 
     /** Checks that an unsupported argument is rejected. */

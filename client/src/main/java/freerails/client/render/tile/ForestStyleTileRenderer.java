@@ -23,12 +23,10 @@
 package freerails.client.render.tile;
 
 import freerails.model.terrain.Terrain;
-import freerails.util.text.BinaryNumberFormatter;
 import freerails.util.geometry.IntPoint2D;
-import freerails.client.render.asset.ImageLoader;
 import freerails.model.world.UnmodifiableWorld;
 
-import java.io.IOException;
+import java.awt.Image;
 import java.util.Set;
 
 /**
@@ -36,10 +34,13 @@ import java.util.Set;
  * this tile.
  * <p>
  * The left neighbour is the high bit of the icon index and the right
- * neighbour the low bit. File names list the high bit first, so the digits of
- * a file name such as {@code Hills_ab} stand for left and right.
+ * neighbour the low bit. The index is the position of the tile in the strip of
+ * the terrain type, so the tiles connect to neither, right, left, and both.
  */
-public class ForestStyleTileRenderer extends AbstractTileRenderer {
+public final class ForestStyleTileRenderer extends AbstractTileRenderer {
+
+    /** The number of tiles, one for each combination of the neighbours. */
+    public static final int TILES = 4;
 
     private static final IntPoint2D SHIFT_LEFT = new IntPoint2D(-1, 0);
     private static final IntPoint2D SHIFT_RIGHT = new IntPoint2D(1, 0);
@@ -47,18 +48,12 @@ public class ForestStyleTileRenderer extends AbstractTileRenderer {
     /**
      * Creates a forest style tile renderer instance.
      *
-     * @param imageLoader the image manager parameter
+     * @param tiles the 4 tiles of the strip
      * @param typesTreatedAsSame the types treated as same parameter
      * @param tileModel the tile model parameter
-     * @throws IOException if the requested I/O operation cannot be completed.
      */
-    public ForestStyleTileRenderer(ImageLoader imageLoader, Set<Integer> typesTreatedAsSame, Terrain tileModel) throws IOException {
-        super(tileModel, typesTreatedAsSame, 4);
-
-        for (int i = 0; i < getTileIcons().length; i++) {
-            String fileName = generateRelativeFileName(i);
-            getTileIcons()[i] = imageLoader.getImage(fileName);
-        }
+    public ForestStyleTileRenderer(Image[] tiles, Set<Integer> typesTreatedAsSame, Terrain tileModel) {
+        super(tileModel, typesTreatedAsSame, tiles, TILES);
     }
 
     /**
@@ -73,17 +68,5 @@ public class ForestStyleTileRenderer extends AbstractTileRenderer {
     protected int selectTileIconIndex(IntPoint2D mapLocation, UnmodifiableWorld world) {
         return (checkTile(IntPoint2D.add(mapLocation, SHIFT_LEFT), world) << 1)
                 | checkTile(IntPoint2D.add(mapLocation, SHIFT_RIGHT), world);
-    }
-
-    /**
-     * Returns the icon index as two binary digits, high bit first, for use in
-     * the image file name.
-     *
-     * @param i the icon index
-     * @return the file name suffix, for example {@code 10}
-     */
-    @Override
-    protected String generateFileNameNumber(int i) {
-        return BinaryNumberFormatter.format(i, 2);
     }
 }

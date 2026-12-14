@@ -28,6 +28,15 @@ application {
     mainClass = 'freerails.app.ServerMain'
 }
 
+// "gradlew run" means the desktop application. Without this, Gradle would run the tasks of this name
+// in both projects and start a headless server once the application has ended.
+tasks.named('run') {
+    def parameters = gradle.startParameter
+    def requested = parameters.taskNames.any { it == ':core:run' || it == 'core:run' } ||
+            parameters.currentDir == projectDir
+    onlyIf('the headless server is started with :core:run') { requested }
+}
+
 test {
     // Regenerates the save-game format golden file, see SaveGameFormatTest.
     def updateSaveGameFormat = providers.systemProperty("freerails.updateSaveGameFormat")

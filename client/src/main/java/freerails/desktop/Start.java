@@ -87,27 +87,75 @@ public final class Start {
                     scenarios, saveGames, UserDataFolder.FOLDER, true));
         }
         EmbeddedLocalServer embedded = localServer;
-        InstanceLock heldLock = serverLock;
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            if (embedded != null) {
-                embedded.stopNow();
-            }
-            if (heldLock != null) {
-                try {
-                    heldLock.close();
-                } catch (IOException e) {
-                    Logger.tag("Start").warn(e, "Could not release the server lock.");
+        Supplier<Optional<RunningServer>> lookup = runningServer;
+        Runnable stopServer = once(() -> stopServer(embedded, serverLock));
+        // For a program that is stopped from outside, for example with Ctrl+C.
+        Runtime.getRuntime().addShutdownHook(new Thread(stopServer, "FreeRails shutdown"));
+
+        int status = runThenStop(() -> {
+            ClientApplication.launch(embedded, lookup, role == Role.SERVER, UserDataFolder.SETTINGS_FILE);
+            Logger.tag("Start").info("Client stopped.");
+        }, stopServer);
+        // Ends the program even if a thread of the client hangs.
+        System.exit(status);
+    }
+
+    /**
+     * Runs the client and stops the server when the client has ended, also if it failed.
+     *
+     * @param client runs the client and returns when it has ended
+     * @param stopServer stops the server and returns when it is stopped
+     * @return the exit status of the program: 0, or 1 if the client failed
+     */
+    static int runThenStop(Runnable client, Runnable stopServer) {
+        int status = 0;
+        try {
+            client.run();
+        } catch (RuntimeException | Error e) {
+            Logger.tag("Start").error(e, "The client failed.");
+            status = 1;
+        }
+        stopServer.run();
+        return status;
+    }
+
+    /**
+     * Makes a task run only once. Another call waits until the task has ended.
+     *
+     * @param task the task
+     * @return the task that runs once
+     */
+    static Runnable once(Runnable task) {
+        return new Runnable() {
+            private boolean done;
+
+            @Override
+            public synchronized void run() {
+                if (!done) {
+                    done = true;
+                    task.run();
                 }
             }
-            if (role != Role.CLIENT) {
-                Logger.tag("Start").info("Server stopped.");
-            }
-            if (role != Role.SERVER) {
-                Logger.tag("Start").info("Client stopped.");
-            }
-        }, "FreeRails shutdown logger"));
+        };
+    }
 
-        ClientApplication.launch(localServer, runningServer, role == Role.SERVER, UserDataFolder.SETTINGS_FILE);
+    /**
+     * Stops the server of this process and then lets another process run one.
+     *
+     * @param server the server, or {@code null} if this process may not run one
+     * @param lock the server lock, or {@code null} if this process does not hold it
+     */
+    private static void stopServer(EmbeddedLocalServer server, InstanceLock lock) {
+        if (server != null && server.close()) {
+            Logger.tag("Start").info("Server stopped.");
+        }
+        if (lock != null) {
+            try {
+                lock.close();
+            } catch (IOException e) {
+                Logger.tag("Start").warn(e, "Could not release the server lock.");
+            }
+        }
     }
 
     /**

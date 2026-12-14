@@ -38,7 +38,7 @@ import java.util.Optional;
  * of the user (see {@link RunningServerFile}). Both the desktop application, for the server it embeds, and
  * the headless {@link ServerMain} use it, so a server behaves the same wherever it runs.
  */
-public final class ServerRunner {
+public final class ServerRunner implements AutoCloseable {
 
     /**
      * What a started server tells its owner.
@@ -66,6 +66,7 @@ public final class ServerRunner {
     private volatile Runnable shutdownHandler;
     private ServerHost host;
     private boolean published;
+    private boolean closed;
 
     /**
      * Creates the runner, which does nothing until it is started.
@@ -164,8 +165,12 @@ public final class ServerRunner {
      * @param openToNetwork whether other computers may connect
      * @return the port actually bound and the host token
      * @throws IOException if the server cannot bind its listening socket
+     * @throws IllegalStateException if the runner is closed
      */
     public synchronized Started start(int port, boolean openToNetwork) throws IOException {
+        if (closed) {
+            throw new IllegalStateException("The application is closing, so it starts no server.");
+        }
         stop();
         String token = RunningServerFile.generateToken();
         GameServer server = new GameServer(scenarios, saveGames, new StandardSimulation(), token);
@@ -185,7 +190,18 @@ public final class ServerRunner {
     }
 
     /**
-     * Stops the server from listening and removes the file about it.
+     * Stops the server for good: no other one can be started, also not by a caller that is waiting
+     * to start one.
+     */
+    @Override
+    public synchronized void close() {
+        closed = true;
+        stop();
+    }
+
+    /**
+     * Stops the server, which finishes what it is doing and disconnects all clients, and removes the
+     * file about it.
      */
     public synchronized void stop() {
         if (host != null) {

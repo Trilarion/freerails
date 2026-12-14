@@ -69,6 +69,33 @@ public class ServerRunnerTest extends TestCase {
     }
 
     /**
+     * Tests that no server can be started once the runner is closed, while a stopped one can be
+     * started again.
+     * @throws IOException if the temporary folder fails
+     */
+    public void testNoServerStartsAfterClose() throws IOException {
+        Path folder = Files.createTempDirectory("runner");
+        ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(), new InMemorySavedGameStore(), folder, true);
+        try {
+            runner.start(0, false);
+            runner.stop();
+            runner.start(0, false);
+            runner.close();
+            assertFalse(Files.exists(RunningServerFile.fileIn(folder)));
+            try {
+                runner.start(0, false);
+                fail("A closed runner must not start a server.");
+            } catch (IllegalStateException expected) {
+                // expected
+            }
+            assertFalse(Files.exists(RunningServerFile.fileIn(folder)));
+        } finally {
+            runner.close();
+            Files.deleteIfExists(folder);
+        }
+    }
+
+    /**
      * Tests that whoever takes the server lock removes the file a crashed server left, and that the
      * file stays when the lock is taken.
      * @throws IOException if the temporary folder fails

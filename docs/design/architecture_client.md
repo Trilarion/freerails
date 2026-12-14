@@ -183,7 +183,11 @@ The broker and the reports are calculated from all transactions, so they are onl
 their tab is shown: at once when it is opened and then about every two seconds.
 
 A game ends in this order: the view closes, the loop stops, the session disconnects, the game
-thread ends, and the sound service closes.
+thread ends, and the sound service closes. When the application ends, `Start` then stops the
+server this process runs, releases the server lock, and exits, also if the client failed. It
+waits for the server, which first finishes its current update and so a game being saved, but at
+most 10 seconds. A shutdown hook does the same if the program is stopped from outside. A server
+that runs on its own is not stopped when a client ends.
 
 ## Replacing the world
 

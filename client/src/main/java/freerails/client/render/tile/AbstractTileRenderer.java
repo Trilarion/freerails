@@ -29,7 +29,6 @@ import freerails.model.world.UnmodifiableWorld;
 
 import java.util.Objects;
 import java.awt.*;
-import java.io.File;
 import java.util.Set;
 
 /**
@@ -42,17 +41,23 @@ public abstract class AbstractTileRenderer implements TileRenderer {
     private final Image[] tileIcons;
 
     /**
-     * Creates an abstract tile renderer instance. Subclass constructors must
-     * fill every slot of {@link #getTileIcons()}.
+     * Creates an abstract tile renderer instance.
      *
      * @param terrainType the terrain type
      * @param typesTreatedAsSame IDs of the terrain types that neighbouring tiles connect to
-     * @param numberTileIcons the number tile icons
+     * @param tileIcons the tile icons, which {@link #selectTileIconIndex} chooses from
+     * @param numberTileIcons the number of tile icons the style needs
+     * @throws IllegalArgumentException if the number of tile icons is different
      */
-    protected AbstractTileRenderer(Terrain terrainType, Set<Integer> typesTreatedAsSame, int numberTileIcons) {
+    protected AbstractTileRenderer(Terrain terrainType, Set<Integer> typesTreatedAsSame, Image[] tileIcons,
+                                   int numberTileIcons) {
+        if (tileIcons.length != numberTileIcons) {
+            throw new IllegalArgumentException("The terrain type " + terrainType.getName() + " has "
+                    + tileIcons.length + " tiles instead of " + numberTileIcons + '.');
+        }
         this.terrainType = Objects.requireNonNull(terrainType);
         this.typesTreatedAsSame = Set.copyOf(Objects.requireNonNull(typesTreatedAsSame));
-        tileIcons = new Image[numberTileIcons];
+        this.tileIcons = tileIcons.clone();
     }
 
     /**
@@ -118,31 +123,5 @@ public abstract class AbstractTileRenderer implements TileRenderer {
         }
         TerrainTile terrainTile = world.getTile(location);
         return typesTreatedAsSame.contains(terrainTile.terrainTypeId()) ? 1 : 0;
-    }
-
-    /**
-     * Generates the relative filename for the specified tile icon.
-     * @param i the i
-     * @return the relative icon filename
-     */
-    public String generateRelativeFileName(int i) {
-        return "terrain" + File.separator + getTerrainTypeName() + '_' + generateFileNameNumber(i) + ".png";
-    }
-
-    /**
-     * Performs the generate file name number operation.
-     *
-     * @param i the index of the item
-     * @return the file name number produced by this method
-     */
-    protected abstract String generateFileNameNumber(int i);
-
-    /**
-     * Only for subclasses.
-     *
-     * @return the tile icons produced by this method
-     */
-    protected Image[] getTileIcons() {
-        return tileIcons;
     }
 }

@@ -20,13 +20,11 @@ package freerails.client.render.track;
 
 import freerails.client.render.asset.TileGeometry;
 import freerails.model.track.TrackType;
-import freerails.util.text.BinaryNumberFormatter;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.render.asset.ImageLoader;
-import freerails.model.world.UnmodifiableWorld;
+import freerails.client.render.asset.TrackTiles;
 
 import java.awt.*;
-import java.io.File;
 import java.io.IOException;
 
 /**
@@ -37,37 +35,21 @@ public class TrackPieceRendererImpl implements TrackPieceRenderer {
     private final Image[] trackPieceIcons = new Image[256];
 
     /**
-     * Creates a track piece renderer impl instance.
+     * Creates the renderer of a track type and cuts the tiles of its valid configurations out of
+     * their sheet.
      *
-     * @param world the game world being queried
-     * @param imageLoader the image manager parameter
-     * @param typeNumber the type number parameter
-     * @throws IOException if the requested I/O operation cannot be completed.
+     * @param trackType the track type
+     * @param tiles the index of the track tiles
+     * @param imageLoader loads the sheet
+     * @throws IOException if the sheet cannot be loaded or lacks a tile
      */
-    public TrackPieceRendererImpl(UnmodifiableWorld world, ImageLoader imageLoader, int typeNumber) throws IOException {
-        TrackType trackType = world.getTrackType(typeNumber);
-        String typeName = trackType.getName();
-
+    TrackPieceRendererImpl(TrackType trackType, TrackTiles tiles, ImageLoader imageLoader) throws IOException {
         for (int i = 0; i < 256; i++) {
             if (trackType.testTrackPieceLegality(i)) {
-                String fileName = generateFilename(i, typeName);
-                trackPieceIcons[i] = imageLoader.getScaledImage(
-                        fileName, TileGeometry.TILE_PIXEL_SIZE * 2);
+                trackPieceIcons[i] = tiles.getTile(
+                        imageLoader, trackType.getName(), i, TileGeometry.TILE_PIXEL_SIZE * 2);
             }
         }
-    }
-
-    /**
-     * Creates the asset filename for an 8-bit direction mask. Asset filenames
-     * retain their low-bit-first convention.
-     *
-     * @param i directional mask
-     * @param trackTypeName track type name
-     * @return the matching asset filename
-     */
-    public static String generateFilename(int i, String trackTypeName) {
-        String relativeFileNameBase = "track" + File.separator + trackTypeName;
-        return relativeFileNameBase + '_' + BinaryNumberFormatter.formatWithLowBitOnLeft(i, 8) + ".png";
     }
 
     /**

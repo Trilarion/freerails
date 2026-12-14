@@ -346,34 +346,6 @@ public class TileTransition implements TransitionMask {
     }
 
     /**
-     * @return this transition's compact compass abbreviation, such as {@code "ne"}
-     */
-    public String toAbrvString() {
-        String name = switch (deltaY) {
-            case 1 -> "s";
-            case -1 -> "n";
-            default -> "";
-        };
-
-        switch (deltaX) {
-            case 1:
-                name += "e";
-
-                break;
-
-            case -1:
-                name += "w";
-
-                break;
-
-            default:
-                break;
-        }
-
-        return name;
-    }
-
-    /**
      * @param from coordinate to move
      * @return the translated coordinate
      */

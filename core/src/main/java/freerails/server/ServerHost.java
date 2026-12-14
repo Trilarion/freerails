@@ -26,11 +26,11 @@ import org.tinylog.TaggedLogger;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Runs a {@link GameServer}: updates it at a fixed interval and lets clients connect to it over
@@ -42,10 +42,13 @@ public final class ServerHost implements AutoCloseable {
     /** The time between the starts of two server updates, in milliseconds. */
     public static final long UPDATE_INTERVAL_MILLIS = 50;
 
+    /** How long closing waits for an update that runs, which may be saving a game, in milliseconds. */
+    private static final long CLOSE_TIMEOUT_MILLIS = 5000;
+
     private static final TaggedLogger logger = Logger.tag("ServerHost");
     private final GameServer server;
     private final BlockingQueue<Socket> sockets = new LinkedBlockingQueue<>();
-    private final List<Thread> threads = new ArrayList<>();
+    private final CountDownLatch closing = new CountDownLatch(1);
     private Thread updater;
     private Thread dispatcher;
     private ServerSocketAcceptor acceptor;
@@ -62,8 +65,11 @@ public final class ServerHost implements AutoCloseable {
 
     /**
      * Starts updating the server every {@link #UPDATE_INTERVAL_MILLIS}, if it is not updated yet.
+     *
+     * @throws IllegalStateException if the host is closed
      */
     public synchronized void startUpdates() {
+        requireNotClosed();
         if (updater == null) {
             updater = startDaemon(this::runUpdates, "Game Server");
         }
@@ -76,9 +82,11 @@ public final class ServerHost implements AutoCloseable {
      * @param address the address to listen on; port zero chooses an available port
      * @return the port actually bound
      * @throws IOException if the server socket cannot be opened
+     * @throws IllegalStateException if the host is closed
      */
     public synchronized int listen(InetSocketAddress address) throws IOException {
         Objects.requireNonNull(address, "address");
+        requireNotClosed();
         if (acceptor != null && address.equals(listeningAddress) && acceptor.isOpen()) {
             return acceptor.getLocalPort();
         }
@@ -96,22 +104,57 @@ public final class ServerHost implements AutoCloseable {
     }
 
     /**
-     * Stops listening and stops the update and dispatch threads. Clients that are connected stay
-     * connected.
+     * Stops listening, ends the updates, and disconnects all clients. An update that runs is
+     * finished first, so a game that is being saved is saved completely; only an update that takes
+     * longer than {@link #CLOSE_TIMEOUT_MILLIS} is interrupted. The host cannot be used again.
      */
     @Override
     public synchronized void close() {
+        closing.countDown();
         if (acceptor != null) {
             acceptor.close();
             acceptor = null;
             listeningAddress = null;
         }
-        for (Thread thread : threads) {
-            thread.interrupt();
+        if (dispatcher != null) {
+            dispatcher.interrupt();
+            dispatcher = null;
         }
-        threads.clear();
+        if (updater != null && !awaitLastUpdate(updater)) {
+            // It holds the server's lock, so the clients cannot be disconnected in an orderly way.
+            updater.interrupt();
+            return;
+        }
         updater = null;
-        dispatcher = null;
+        server.close();
+    }
+
+    /**
+     * Waits for the thread of the updates to end, unless it is the calling one.
+     *
+     * @param thread the thread of the updates
+     * @return whether it ended in time
+     */
+    private static boolean awaitLastUpdate(Thread thread) {
+        if (thread == Thread.currentThread()) {
+            return true;
+        }
+        try {
+            thread.join(CLOSE_TIMEOUT_MILLIS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (thread.isAlive()) {
+            logger.warn("The last update of the server did not end in time; interrupting it.");
+            return false;
+        }
+        return true;
+    }
+
+    private void requireNotClosed() {
+        if (closing.getCount() == 0) {
+            throw new IllegalStateException("The server host is closed.");
+        }
     }
 
     /**
@@ -121,29 +164,27 @@ public final class ServerHost implements AutoCloseable {
      * @param name the name of the thread
      * @return the started thread
      */
-    private Thread startDaemon(Runnable task, String name) {
+    private static Thread startDaemon(Runnable task, String name) {
         Thread thread = new Thread(task, name);
         thread.setDaemon(true);
         thread.start();
-        threads.add(thread);
         return thread;
     }
 
     /**
-     * Updates the server at the update interval until the thread is interrupted.
+     * Updates the server at the update interval until the host is closed.
      */
     private void runUpdates() {
-        while (!Thread.currentThread().isInterrupted()) {
-            long startTime = System.currentTimeMillis();
-            server.update();
-            long elapsed = System.currentTimeMillis() - startTime;
-            if (elapsed < UPDATE_INTERVAL_MILLIS) {
-                try {
-                    Thread.sleep(UPDATE_INTERVAL_MILLIS - elapsed);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
+        try {
+            long wait = 0;
+            while (!closing.await(wait, TimeUnit.MILLISECONDS)) {
+                long startTime = System.currentTimeMillis();
+                server.update();
+                long elapsed = System.currentTimeMillis() - startTime;
+                wait = Math.max(0, UPDATE_INTERVAL_MILLIS - elapsed);
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

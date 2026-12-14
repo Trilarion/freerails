@@ -24,8 +24,10 @@ import freerails.move.MoveReceiver;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.NetworkLimits;
+import freerails.network.message.SaveGameCommandToServer;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.simulation.PlayerMessageReceiver;
+import freerails.server.storage.SavedGame;
 import freerails.util.net.Connection;
 import junit.framework.TestCase;
 
@@ -36,6 +38,7 @@ import java.net.Socket;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Tests {@link ServerHost}.
@@ -125,6 +128,97 @@ public class ServerHostTest extends TestCase {
             assertTrue("The server is updated.", updated.await(2, TimeUnit.SECONDS));
         } finally {
             updatingHost.close();
+        }
+    }
+
+    /**
+     * Tests that closing the host disconnects the clients.
+     * @throws Exception if the client cannot connect.
+     */
+    public void testCloseDisconnectsTheClients() throws Exception {
+        int port = host.listen(ANY_LOOPBACK_PORT);
+        Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+                NetworkLimits.MESSAGE_FILTER);
+        try {
+            client.sendObject(new LogOnRequest("Name"));
+            assertTrue(((LogOnResponse) client.receiveObject()).success());
+
+            host.close();
+
+            long deadline = System.currentTimeMillis() + 5000;
+            while (client.isOpen() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10);
+            }
+            assertFalse("The client is disconnected.", client.isOpen());
+            assertEquals(0, server.getNumberOpenConnections());
+        } finally {
+            client.close();
+        }
+    }
+
+    /**
+     * Tests that closing the host waits for a game that is being saved and does not interrupt it.
+     * @throws Exception if the client cannot connect.
+     */
+    public void testCloseWaitsForASave() throws Exception {
+        CountDownLatch saving = new CountDownLatch(1);
+        AtomicBoolean saved = new AtomicBoolean();
+        InMemorySavedGameStore slowStore = new InMemorySavedGameStore() {
+            @Override
+            public void save(String name, SavedGame savedGame) {
+                saving.countDown();
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                super.save(name, savedGame);
+                saved.set(true);
+            }
+        };
+        GameServer savingServer = new GameServer(new ClasspathScenarioSource(), slowStore, new IdleSimulation(),
+                "host token");
+        savingServer.newGame(new ClasspathScenarioSource().names().getFirst());
+        ServerHost savingHost = new ServerHost(savingServer);
+        Connection client = null;
+        try {
+            savingHost.startUpdates();
+            int port = savingHost.listen(ANY_LOOPBACK_PORT);
+            client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+                    NetworkLimits.MESSAGE_FILTER);
+            client.sendObject(new LogOnRequest("Host", null, "host token"));
+            assertTrue(((LogOnResponse) client.receiveObject()).success());
+            client.sendObject(new SaveGameCommandToServer("game"));
+            assertTrue("The save has begun.", saving.await(5, TimeUnit.SECONDS));
+
+            savingHost.close();
+
+            assertTrue("The game is saved when the host is closed.", saved.get());
+        } finally {
+            savingHost.close();
+            if (client != null) {
+                client.close();
+            }
+        }
+    }
+
+    /**
+     * Tests that a closed host does not listen or update again.
+     * @throws IOException if listening fails.
+     */
+    public void testAClosedHostCannotBeUsedAgain() throws IOException {
+        host.close();
+        try {
+            host.listen(ANY_LOOPBACK_PORT);
+            fail("A closed host must not listen.");
+        } catch (IllegalStateException expected) {
+            // expected
+        }
+        try {
+            host.startUpdates();
+            fail("A closed host must not update the server.");
+        } catch (IllegalStateException expected) {
+            // expected
         }
     }
 

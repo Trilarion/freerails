@@ -183,18 +183,78 @@ public class ImageLoader {
             scaledImagesHashMap.put(hashKey, i);
             return i;
         }
-        int width = Math.max(1, (int) ((long) i.getWidth(null) * height / i.getHeight(null)));
-        compatibleImage = newBlankImage(height, width);
-        Graphics2D g = (Graphics2D) compatibleImage.getGraphics();
-        try {
-            g.setRenderingHints(renderingHints);
-            g.drawImage(i, 0, 0, width, height, null);
-        } finally {
-            g.dispose();
-        }
+        compatibleImage = scale(i, height);
         scaledImagesHashMap.put(hashKey, compatibleImage);
 
         return compatibleImage;
+    }
+
+    /**
+     * Returns a part of the specified image, such as a tile of a sheet, scaled to the specified
+     * height. The image is cached, but the part is not.
+     *
+     * @param relativeFilename relative resource filename
+     * @param region the part of the image, in pixels
+     * @param height target height in pixels
+     * @return the scaled part
+     * @throws IOException if the resource cannot be found or read, or the part is not inside the image
+     */
+    public Image getScaledRegion(String relativeFilename, Rectangle region, int height) throws IOException {
+        Image image = getImage(relativeFilename);
+        if (!new Rectangle(image.getWidth(null), image.getHeight(null)).contains(region)) {
+            throw new IOException("The image " + relativeFilename + " is too small to hold " + region + '.');
+        }
+        Image part = newBlankImage(region.height, region.width);
+        Graphics g = part.getGraphics();
+        try {
+            g.drawImage(image, -region.x, -region.y, null);
+        } finally {
+            g.dispose();
+        }
+        return region.height == height ? part : scale(part, height);
+    }
+
+    /**
+     * Loads a strip of square tiles that are side by side in one image and cuts it into its tiles.
+     *
+     * @param relativeFilename relative resource filename
+     * @return the tiles from left to right
+     * @throws IOException if the resource cannot be found or read, or its width is not a multiple
+     *                     of its height
+     */
+    public Image[] getStrip(String relativeFilename) throws IOException {
+        Image strip = getImage(relativeFilename);
+        int size = strip.getHeight(null);
+        int width = strip.getWidth(null);
+        if (width % size != 0) {
+            throw new IOException("The image " + relativeFilename + " is not a strip of square tiles: "
+                    + width + " x " + size + " pixels.");
+        }
+        Image[] tiles = new Image[width / size];
+        for (int i = 0; i < tiles.length; i++) {
+            tiles[i] = getScaledRegion(relativeFilename, new Rectangle(i * size, 0, size, size), size);
+        }
+        return tiles;
+    }
+
+    /**
+     * Scales an image, keeping its aspect ratio.
+     *
+     * @param image the image
+     * @param height target height in pixels
+     * @return the scaled image
+     */
+    private Image scale(Image image, int height) {
+        int width = Math.max(1, (int) ((long) image.getWidth(null) * height / image.getHeight(null)));
+        Image scaled = newBlankImage(height, width);
+        Graphics2D g = (Graphics2D) scaled.getGraphics();
+        try {
+            g.setRenderingHints(renderingHints);
+            g.drawImage(image, 0, 0, width, height, null);
+        } finally {
+            g.dispose();
+        }
+        return scaled;
     }
 
     /**

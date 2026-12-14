@@ -134,7 +134,9 @@ on a remote one.
 - **Starting a server is not a server operation.** The only thing the application
   may do with a local server beyond composing it is to start and stop it
   (`LocalServer.start`: create the server with a new host token, listen on an address;
-  `LocalServer.stop` when the user disconnects from it).
+  `LocalServer.stop` when the user disconnects from it or the application ends).
+  A server that stops finishes its current update and then disconnects all clients
+  (`ServerHost.close`).
   Everything else goes through a client.
 - **Same testing.** A game test that must hold for remote play runs over the
   protocol as a client would, and does not call `GameServer` methods that no message

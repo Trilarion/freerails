@@ -20,12 +20,16 @@ package freerails.desktop;
 
 import freerails.app.ServerRunner;
 import freerails.client.service.host.LocalServer;
+import org.tinylog.Logger;
 
 import java.io.IOException;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Lets the desktop application start the server it embeds. The application only starts and stops it,
@@ -33,6 +37,9 @@ import java.util.concurrent.Executors;
  * {@link ServerRunner}, the same way as the headless server. Everything else goes through clients.
  */
 final class EmbeddedLocalServer implements LocalServer {
+
+    /** How long the application waits for its server to stop before it ends anyway, in seconds. */
+    private static final long CLOSE_TIMEOUT_SECONDS = 10;
 
     private final ServerRunner runner;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -69,17 +76,32 @@ final class EmbeddedLocalServer implements LocalServer {
     }
 
     /**
-     * Stops the server from listening and removes the file about it.
+     * Stops the server, which disconnects its clients, and removes the file about it.
      *
      * @return a future that completes when the server is stopped
      */
     @Override
     public CompletableFuture<Void> stop() {
-        return CompletableFuture.runAsync(this::stopNow, executor);
+        return CompletableFuture.runAsync(runner::stop, executor);
     }
 
-    /** Stops the server on the calling thread and returns when it is stopped. */
-    void stopNow() {
-        runner.stop();
+    /**
+     * Stops the server for good and waits until it is stopped, at most
+     * {@link #CLOSE_TIMEOUT_SECONDS}. No server can be started afterwards.
+     *
+     * @return whether the server is stopped
+     */
+    boolean close() {
+        try {
+            CompletableFuture.runAsync(runner::close, executor).get(CLOSE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            return true;
+        } catch (TimeoutException e) {
+            Logger.tag("Start").warn("The server did not stop in time.");
+        } catch (ExecutionException e) {
+            Logger.tag("Start").error(e.getCause(), "The server could not be stopped.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
     }
 }

@@ -22,25 +22,26 @@
 package freerails.client.render.tile;
 
 import freerails.model.terrain.Terrain;
-import freerails.util.text.BinaryNumberFormatter;
 import freerails.util.geometry.IntPoint2D;
-import freerails.client.render.asset.ImageLoader;
 import freerails.model.world.UnmodifiableWorld;
 
-import java.io.IOException;
+import java.awt.Image;
 import java.util.Set;
 
 /**
  * Selects a tile icon to use based on the type of the tiles to the North, East, South and West.
  */
-public class RiverStyleTileRenderer extends AbstractTileRenderer {
+public final class RiverStyleTileRenderer extends AbstractTileRenderer {
+
+    /** The number of tiles, one for each combination of the neighbours. */
+    public static final int TILES = 16;
 
     /**
      * Offsets of the neighbours that are checked, in the order left, below,
      * right, above. The first neighbour becomes the highest bit of the icon
-     * index. Because file names list the low bit first, the digits of a file
-     * name such as {@code Ocean_abcd} stand for above, right, below and left.
-     * Do not reorder without renaming the images.
+     * index, which is the position of the tile in the strip of the terrain
+     * type: above counts 1, right 2, below 4, and left 8. Do not reorder
+     * without rearranging the strips.
      */
     private static final IntPoint2D[] NEIGHBOURS = {
             new IntPoint2D(-1, 0), new IntPoint2D(0, 1), new IntPoint2D(1, 0), new IntPoint2D(0, -1)};
@@ -48,18 +49,12 @@ public class RiverStyleTileRenderer extends AbstractTileRenderer {
     /**
      * Creates a river style tile renderer instance.
      *
-     * @param imageLoader the image manager parameter
+     * @param tiles the 16 tiles of the strip
      * @param typesTreatedAsSame the types treated as same parameter
      * @param tileModel the tile model parameter
-     * @throws IOException if the requested I/O operation cannot be completed.
      */
-    public RiverStyleTileRenderer(ImageLoader imageLoader, Set<Integer> typesTreatedAsSame, Terrain tileModel) throws IOException {
-        super(tileModel, typesTreatedAsSame, 16);
-
-        for (int i = 0; i < getTileIcons().length; i++) {
-            String fileName = generateRelativeFileName(i);
-            getTileIcons()[i] = imageLoader.getImage(fileName);
-        }
+    public RiverStyleTileRenderer(Image[] tiles, Set<Integer> typesTreatedAsSame, Terrain tileModel) {
+        super(tileModel, typesTreatedAsSame, tiles, TILES);
     }
 
     /**
@@ -79,16 +74,5 @@ public class RiverStyleTileRenderer extends AbstractTileRenderer {
         }
 
         return iconNumber;
-    }
-
-    /**
-     * Performs the generate file name number operation.
-     *
-     * @param i the index of the item
-     * @return the file name number produced by this method
-     */
-    @Override
-    protected String generateFileNameNumber(int i) {
-        return BinaryNumberFormatter.formatWithLowBitOnLeft(i, 4);
     }
 }

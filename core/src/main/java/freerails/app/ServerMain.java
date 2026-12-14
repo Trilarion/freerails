@@ -86,7 +86,7 @@ public final class ServerMain {
         CountDownLatch shutdownRequested = new CountDownLatch(1);
         runner.setShutdownHandler(shutdownRequested::countDown);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            runner.stop();
+            runner.close();
             try {
                 lock.close();
             } catch (IOException e) {

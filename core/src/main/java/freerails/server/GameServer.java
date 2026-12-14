@@ -87,6 +87,7 @@ public class GameServer {
     private final long startedAtMillis = System.currentTimeMillis();
     // What the owner of the server does when the host asks it to shut down, or null if it may not.
     private volatile Runnable shutdownHandler;
+    private boolean closed;
     // The world of the running game, or null before a game has started.
     private World world;
     // The saved game the host prepared, or null; its seats are in the lobby.
@@ -237,6 +238,10 @@ public class GameServer {
      * @param request the client's log-on request
      */
     private synchronized void admit(ConnectionToClient connection, LogOnRequest request) {
+        if (closed) {
+            connection.close();
+            return;
+        }
         List<String> before = getConnectedPlayerNames();
         logger.debug("Trying to log on user: " + request.username());
 
@@ -289,6 +294,22 @@ public class GameServer {
             disconnectUser(user.getAsInt());
         } else if (connection.isOpen()) {
             connection.close();
+        }
+    }
+
+    /**
+     * Disconnects all clients. Clients that log on later are disconnected, too. Called by whoever
+     * runs the server once it is not updated any more.
+     */
+    synchronized void close() {
+        closed = true;
+        for (ConnectionToClient connection : clients.snapshot()) {
+            clients.userIdOf(connection).ifPresent(clients::remove);
+            try {
+                connection.close();
+            } catch (IllegalStateException e) {
+                logger.warn(e, "Could not close a client connection.");
+            }
         }
     }
 
