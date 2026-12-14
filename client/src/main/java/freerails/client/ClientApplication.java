@@ -68,7 +68,7 @@ public final class ClientApplication {
         ServerTokens tokens = ServerTokens.load(settingsFile.resolveSibling("server-tokens.json"));
         SoundService soundService = new ClipSoundService();
         Function<String, GameViewModel> games = playerName -> new GameViewModel(
-                new GameClient(playerName, soundService), gameOptions(settings), FxUiExecutor.INSTANCE);
+                new GameClient(playerName, soundService), GameOptions.keptIn(settings), FxUiExecutor.INSTANCE);
         LauncherApplication.launch(
                 () -> new LauncherViewModel(localServer, runningServer, tokens, serverRole, settings.get(),
                         // The launcher does not change the choices of the game's options menu.
@@ -85,22 +85,5 @@ public final class ClientApplication {
                     soundService.close();
                     save.run();
                 });
-    }
-
-    /**
-     * Creates the options of a game from the settings, which keep the user's changes.
-     *
-     * @param settings the settings
-     * @return the options
-     */
-    private static GameOptions gameOptions(AtomicReference<ClientSettings> settings) {
-        GameOptions options = new GameOptions();
-        options.playSoundsProperty().set(settings.get().playSounds());
-        options.fullScreenProperty().set(settings.get().fullScreen());
-        options.playSoundsProperty().addListener((observable, oldValue, newValue) ->
-                settings.updateAndGet(old -> old.withPlaySounds(newValue)));
-        options.fullScreenProperty().addListener((observable, oldValue, newValue) ->
-                settings.updateAndGet(old -> old.withFullScreen(newValue)));
-        return options;
     }
 }

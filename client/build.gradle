@@ -20,6 +20,7 @@ dependencies {
     // The tests of the client use the test helpers of the core, such as the server test case.
     testImplementation testFixtures(project(':core'))
     testImplementation libs.jetbrains.annotations
+    testImplementation libs.archunit
     toolsImplementation project(':core')
     toolsImplementation sourceSets.main.output
 }
@@ -44,14 +45,6 @@ tasks.named('distZip') {
 }
 
 test {
-    // PackageDependencyTest reads the sources of both projects, so a change that leaves the
-    // classes alone, such as an import or a Javadoc reference, must also run the tests again.
-    inputs.dir("src/main/java")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-        .withPropertyName("mainSources")
-    inputs.dir(project(':core').file("src/main/java"))
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-        .withPropertyName("coreSources")
     // ModulePathClientTest runs the client as a module on the module path (see build.gradle for
     // freerails.modulePath) and needs the test classes for it.
     doFirst {

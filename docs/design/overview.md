@@ -128,11 +128,13 @@ There are no cycles between packages, except inside the `viewmodel` and `view` l
 client. Code in `src/test` and `src/tools` may use any package.
 
 `freerails.PackageDependencyTest` checks the rules of this document and of the two
-architecture documents on the sources in `src/main/java` of both projects: the dependencies
-between top-level packages and within `util`, `model`, `move`, `server`, and `client`, the
-library rules, and the libraries `util` uses. A reference counts when code names a class fully
-qualified, including imports, or a Javadoc `@link`, `@see`, or `@throws` does. The test holds
-its own copy of these lists, so change both together, and fix new violations rather than extending the lists.
+architecture documents on the compiled classes of both projects with
+[ArchUnit](https://www.archunit.org/): the dependencies between top-level packages and within
+`util`, `model`, `move`, `server`, and `client`, the library rules, and the libraries `util`
+uses. Every type a class uses counts, also one that its source does not name. Compile-time
+constants and references in Javadoc are not found, as they leave no trace in the classes; the
+rules apply to them all the same. The test holds its own copy of these lists, so change both
+together, and fix new violations rather than extending the lists.
 
 ## Development and code style
 

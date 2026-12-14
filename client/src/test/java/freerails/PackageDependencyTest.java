@@ -18,14 +18,20 @@
 
 package freerails;
 
-import freerails.client.audio.Sound;
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.EvaluationResult;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import freerails.app.ServerMain;
+import freerails.desktop.Start;
 import junit.framework.TestCase;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -33,9 +39,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
  * Checks the package dependency rules of the production code, as documented in
@@ -43,19 +50,19 @@ import java.util.stream.Stream;
  * {@code docs/design/architecture_core.md}, and {@code docs/design/architecture_client.md}. The
  * rules below mirror those documents; change both together.
  *
- * <p>The test reads the Java sources under {@code src/main/java/freerails} of the client project and of the core project. A source file
- * depends on another FreeRails package when its code names a class of that package fully
- * qualified, which includes imports, or when a Javadoc reference such as {@code @link},
- * {@code @see}, or {@code @throws} does. Plain comment text and string literals are ignored.
- * Unlike a check of the compiled classes, this also finds uses of compile-time constants,
- * which the compiler copies into the using class.
+ * <p>The test reads the compiled classes of the client project and of the core project with
+ * ArchUnit. A class depends on every type it uses, also on one its source does not name, such as
+ * the result of a method whose own method is called. Two uses leave no trace in a compiled class
+ * and are not checked: compile-time constants, which the compiler copies into the using class, and
+ * references in Javadoc.
  */
 public class PackageDependencyTest extends TestCase {
 
-    /** The source roots of the production code: the client project and the core project. */
-    private static final List<Path> SOURCE_ROOTS = List.of(
-            Path.of("src", "main", "java"), Path.of("..", "core", "src", "main", "java"));
     private static final String ROOT_PACKAGE = "freerails";
+
+    /** The production classes of the client project and the core project. */
+    private static final JavaClasses CLASSES = new ClassFileImporter()
+            .importUrls(List.of(location(Start.class), location(ServerMain.class)));
 
     /**
      * Allowed dependencies between top-level packages. An entry allows a package and its
@@ -219,61 +226,62 @@ public class PackageDependencyTest extends TestCase {
         CLIENT_RULES.put("view", List.of("concurrent", "settings", "audio", "service", "render", "viewmodel", "view"));
     }
 
-    /** A fully qualified FreeRails class name or wildcard; group 1 is the package name. */
-    private static final Pattern FREERAILS_REFERENCE =
-            Pattern.compile("\\b(freerails(?:\\.[a-z_][a-z0-9_]*)*)\\.(?:[A-Z]\\w*|\\*)");
-    /** The target of a Javadoc reference tag. */
-    private static final Pattern JAVADOC_REFERENCE =
-            Pattern.compile("(?:\\{@link(?:plain)?|\\{@value|@see|@throws|@exception)\\s+([\\w.]+)");
-    private static final Pattern PACKAGE_DECLARATION = Pattern.compile("^package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
-    private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+)", Pattern.MULTILINE);
+    /** The names of the classes {@code util} may use. */
+    private static final Pattern UTIL_LIBRARIES =
+            Pattern.compile("(?:javax?|freerails|org\\.jetbrains\\.annotations|com\\.google\\.gson)\\.");
 
     /**
-     * Tests that every reference between FreeRails packages follows the package rules.
+     * Tests that every dependency between FreeRails packages follows the package rules.
      */
     public void testPackageDependenciesFollowTheRules() {
-        List<String> violations = new ArrayList<>();
-        for (SourceFile source : readSources()) {
-            for (String target : source.referencedPackages) {
-                String problem = checkDependency(source.packageName, target);
-                if (problem != null) {
-                    violations.add(source.className + " -> " + target + ": " + problem);
+        classes().should(new ArchCondition<JavaClass>("follow the package dependency rules") {
+            @Override
+            public void check(JavaClass source, ConditionEvents events) {
+                for (Dependency dependency : source.getDirectDependenciesFromSelf()) {
+                    String target = dependency.getTargetClass().getBaseComponentType().getPackageName();
+                    String problem = checkDependency(source.getPackageName(), target);
+                    if (problem != null) {
+                        events.add(SimpleConditionEvent.violated(dependency, source.getPackageName() + " -> "
+                                + target + ": " + problem + ": " + dependency.getDescription()));
+                    }
                 }
             }
-        }
-        assertNoViolations("Package dependency rules are broken", violations);
+        }).check(CLASSES);
     }
 
     /**
-     * Tests that every package with inner rules is listed in them and that no rule names a
-     * package that does not exist, so that the rules and the packages stay in step.
+     * Tests that every package has a rule and that no rule names a package that does not exist, so
+     * that the rules and the packages stay in step.
      */
     public void testRulesMatchThePackages() {
         Set<String> packages = new TreeSet<>();
-        for (SourceFile source : readSources()) {
-            packages.add(source.packageName);
+        for (JavaClass javaClass : CLASSES) {
+            packages.add(relative(javaClass.getPackageName()));
         }
         List<String> violations = new ArrayList<>();
-        for (Map.Entry<String, Map<String, List<String>>> entry : INNER_RULES.entrySet()) {
-            String top = entry.getKey();
-            for (String ruled : entry.getValue().keySet()) {
-                if (!packages.contains(qualify(top, ruled))) {
-                    violations.add("Rule for missing package " + qualify(top, ruled));
-                }
+        for (String name : packages) {
+            String top = topLevel(name);
+            if (crossRuleFor(name) == null) {
+                violations.add("No rule for top-level package " + top);
+            }
+            if (INNER_RULES.containsKey(top) && !INNER_RULES.get(top).containsKey(inner(name))) {
+                violations.add("No rule for package " + name);
+            }
+            if (top.equals("client") && clientKey(inner(name)) == null) {
+                violations.add("No client rule for package " + name);
             }
         }
-        for (String ruled : CLIENT_RULES.keySet()) {
-            if (!packages.contains(qualify("client", ruled))) {
-                violations.add("Client rule for missing package " + qualify("client", ruled));
+
+        Set<String> ruled = new TreeSet<>(TOP_LEVEL_RULES.keySet());
+        INNER_RULES.forEach((top, rules) -> rules.keySet().forEach(inner -> ruled.add(join(top, inner))));
+        CLIENT_RULES.keySet().forEach(inner -> ruled.add(join("client", inner)));
+        for (String name : ruled) {
+            // A package that only holds documentation and subpackages has no classes.
+            if (packages.stream().noneMatch(existing -> existing.equals(name) || existing.startsWith(name + "."))) {
+                violations.add("Rule for missing package " + name);
             }
         }
-        for (String top : TOP_LEVEL_RULES.keySet()) {
-            if (!packages.contains(qualify(top, ""))
-                    && packages.stream().noneMatch(name -> name.startsWith(qualify(top, "") + "."))) {
-                violations.add("Rule for missing top-level package " + qualify(top, ""));
-            }
-        }
-        assertNoViolations("Package rules and packages differ", violations);
+        assertTrue("Package rules and packages differ:\n" + String.join("\n", violations), violations.isEmpty());
     }
 
     /**
@@ -303,67 +311,47 @@ public class PackageDependencyTest extends TestCase {
 
     /**
      * Tests the architectural decision that a local and a remote server are treated equally: a
-     * client reaches every server only through the protocol in {@code network}, so no code of the
-     * client or the protocol names a type of {@code freerails.server}, in code or in a qualified
-     * name. Only the application, which starts a local server, and the I/O layer, which
-     * implements its storage, may.
+     * client reaches every server only through the protocol in {@code network}, so no class of the
+     * client or the protocol uses a type of {@code freerails.server}. Only the application, which
+     * starts a local server, and the I/O layer, which implements its storage, may.
      */
-    public void testOnlyTheApplicationAndStorageNameTheServer() {
-        Pattern serverName = Pattern.compile("\\bfreerails\\.server\\b");
-        List<String> violations = new ArrayList<>();
-        for (SourceFile source : readSources()) {
-            String top = topLevel(relative(source.packageName));
-            if (top.equals("client") || top.equals("network")) {
-                Matcher matcher = serverName.matcher(source.code);
-                if (matcher.find()) {
-                    violations.add(source.className + " names freerails.server; a client uses a server"
-                            + " only through the protocol");
-                }
-            }
-        }
-        assertNoViolations("The local server is not treated like a remote one", violations);
+    public void testOnlyTheApplicationAndStorageUseTheServer() {
+        noClasses().that().resideInAnyPackage("freerails.client..", "freerails.network..")
+                .should().dependOnClassesThat().resideInAPackage("freerails.server..")
+                .because("a client uses a server only through the protocol")
+                .check(CLASSES);
     }
 
     /**
-     * Tests that each library is used only where {@link #LIBRARY_RULES} allows it, and that
-     * {@code util} uses no libraries outside the JDK except the JetBrains annotations, and Gson
-     * only in {@code util.json}.
+     * Tests that each library is used only where {@link #LIBRARY_RULES} allows it.
      */
     public void testLibraryUseFollowsTheRules() {
         List<String> violations = new ArrayList<>();
-        for (SourceFile source : readSources()) {
-            String relativePackage = relative(source.packageName);
-            for (LibraryRule rule : LIBRARY_RULES) {
-                if (rule.allowedIn().stream().anyMatch(allowed -> relativePackage.equals(allowed)
-                        || relativePackage.startsWith(allowed + "."))) {
-                    continue;
-                }
-                Matcher matcher = rule.names().matcher(source.code);
-                Set<String> found = new TreeSet<>();
-                while (matcher.find()) {
-                    found.add(matcher.group());
-                }
-                for (String name : found) {
-                    violations.add(source.className + " uses " + name + " (" + rule.library()
-                            + " is only for " + String.join(", ", rule.allowedIn()) + ")");
-                }
-            }
-            if ("util".equals(topLevel(relativePackage))) {
-                Matcher matcher = IMPORT.matcher(source.code);
-                while (matcher.find()) {
-                    String imported = matcher.group(1);
-                    boolean allowed = imported.startsWith("java.") || imported.startsWith("javax.")
-                            || imported.startsWith(ROOT_PACKAGE + ".")
-                            || imported.startsWith("org.jetbrains.annotations.")
-                            || imported.startsWith("com.google.gson.")
-                            && source.packageName.equals(ROOT_PACKAGE + ".util.json");
-                    if (!allowed) {
-                        violations.add(source.className + " imports " + imported);
-                    }
-                }
+        for (LibraryRule rule : LIBRARY_RULES) {
+            String[] allowedIn = rule.allowedIn().stream()
+                    .map(name -> ROOT_PACKAGE + '.' + name + "..").toArray(String[]::new);
+            EvaluationResult result = noClasses().that().resideOutsideOfPackages(allowedIn)
+                    .should().dependOnClassesThat(DescribedPredicate.describe("belong to " + rule.library(),
+                            javaClass -> rule.names().matcher(javaClass.getBaseComponentType().getName()).lookingAt()))
+                    .evaluate(CLASSES);
+            for (String detail : result.getFailureReport().getDetails()) {
+                violations.add(rule.library() + " is only for " + String.join(", ", rule.allowedIn()) + ": " + detail);
             }
         }
-        assertNoViolations("Library use rules are broken", violations);
+        assertTrue("Library use rules are broken:\n" + String.join("\n", violations), violations.isEmpty());
+    }
+
+    /**
+     * Tests that {@code util} uses no libraries outside the JDK except the JetBrains annotations,
+     * and Gson only in {@code util.json}, which {@link #LIBRARY_RULES} checks.
+     */
+    public void testUtilUsesOnlyTheJdk() {
+        classes().that().resideInAPackage("freerails.util..")
+                .should().onlyDependOnClassesThat(DescribedPredicate.describe(
+                        "belong to the JDK, FreeRails, Gson, or the JetBrains annotations",
+                        javaClass -> javaClass.getBaseComponentType().isPrimitive()
+                                || UTIL_LIBRARIES.matcher(javaClass.getBaseComponentType().getName()).lookingAt()))
+                .check(CLASSES);
     }
 
     /**
@@ -563,124 +551,6 @@ public class PackageDependencyTest extends TestCase {
     }
 
     /**
-     * Reads and analyzes all production source files.
-     *
-     * @return the analyzed source files
-     */
-    private static List<SourceFile> readSources() {
-        List<SourceFile> sources = new ArrayList<>();
-        for (Path sourceRoot : SOURCE_ROOTS) {
-            Path root = sourceRoot.resolve(ROOT_PACKAGE);
-            assertTrue("Missing source directory " + root, Files.isDirectory(root));
-            try (Stream<Path> paths = Files.walk(root)) {
-                paths.filter(path -> path.toString().endsWith(".java"))
-                        .filter(path -> !path.getFileName().toString().equals("module-info.java"))
-                        .sorted()
-                        .map(PackageDependencyTest::readSource)
-                        .forEach(sources::add);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-        return sources;
-    }
-
-    /**
-     * Reads one source file and collects the FreeRails packages it references.
-     *
-     * @param path the source file
-     * @return the analyzed source file
-     */
-    private static SourceFile readSource(Path path) {
-        String text;
-        try {
-            text = Files.readString(path, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        StringBuilder code = new StringBuilder();
-        StringBuilder comments = new StringBuilder();
-        splitCodeAndComments(text, code, comments);
-
-        Matcher packageMatcher = PACKAGE_DECLARATION.matcher(code);
-        assertTrue("Missing package declaration in " + path, packageMatcher.find());
-        String packageName = packageMatcher.group(1);
-        String fileName = path.getFileName().toString();
-        String className = packageName + "." + fileName.substring(0, fileName.length() - ".java".length());
-
-        Set<String> referenced = new TreeSet<>();
-        Matcher codeMatcher = FREERAILS_REFERENCE.matcher(code);
-        while (codeMatcher.find()) {
-            referenced.add(codeMatcher.group(1));
-        }
-        Matcher javadocMatcher = JAVADOC_REFERENCE.matcher(comments);
-        while (javadocMatcher.find()) {
-            Matcher referenceMatcher = FREERAILS_REFERENCE.matcher(javadocMatcher.group(1));
-            if (referenceMatcher.lookingAt()) {
-                referenced.add(referenceMatcher.group(1));
-            }
-        }
-        referenced.remove(packageName);
-        return new SourceFile(className, packageName, code.toString(), referenced);
-    }
-
-    /**
-     * Separates Java source text into code, with string and character literals emptied, and
-     * the text of its comments.
-     *
-     * @param text the source text
-     * @param code receives the code
-     * @param comments receives the comment text
-     */
-    private static void splitCodeAndComments(String text, StringBuilder code, StringBuilder comments) {
-        int i = 0;
-        int length = text.length();
-        while (i < length) {
-            char c = text.charAt(i);
-            if (text.startsWith("//", i)) {
-                int end = text.indexOf('\n', i);
-                end = end < 0 ? length : end;
-                comments.append(text, i + 2, end).append('\n');
-                code.append('\n');
-                i = end + 1;
-            } else if (text.startsWith("/*", i)) {
-                int end = text.indexOf("*/", i + 2);
-                end = end < 0 ? length : end;
-                comments.append(text, i + 2, end).append('\n');
-                code.append(' ');
-                i = end + 2;
-            } else if (text.startsWith("\"\"\"", i)) {
-                int end = text.indexOf("\"\"\"", i + 3);
-                end = end < 0 ? length : end;
-                code.append("\"\"");
-                i = end + 3;
-            } else if (c == '"' || c == '\'') {
-                int end = i + 1;
-                while (end < length && text.charAt(end) != c) {
-                    end += text.charAt(end) == '\\' ? 2 : 1;
-                }
-                code.append(c).append(c);
-                i = end + 1;
-            } else {
-                code.append(c);
-                i++;
-            }
-        }
-    }
-
-    /**
-     * Fails with all violations, one per line, if there are any.
-     *
-     * @param message the failure message
-     * @param violations the violations found
-     */
-    private static void assertNoViolations(String message, List<String> violations) {
-        if (!violations.isEmpty()) {
-            fail(message + ":\n  " + String.join("\n  ", violations));
-        }
-    }
-
-    /**
      * Returns a package name relative to the root package, such as {@code model.track}.
      *
      * @param packageName a fully qualified package name
@@ -713,17 +583,6 @@ public class PackageDependencyTest extends TestCase {
     }
 
     /**
-     * Returns the fully qualified name of a package inside a top-level package.
-     *
-     * @param top the top-level package
-     * @param inner the package relative to the top-level package, or {@code ""}
-     * @return the fully qualified package name
-     */
-    private static String qualify(String top, String inner) {
-        return ROOT_PACKAGE + "." + top + (inner.isEmpty() ? "" : "." + inner);
-    }
-
-    /**
      * Joins two lists.
      *
      * @param first the first list
@@ -737,13 +596,26 @@ public class PackageDependencyTest extends TestCase {
     }
 
     /**
-     * A production source file and the FreeRails packages it references.
+     * Joins a top-level package and a package inside it.
      *
-     * @param className fully qualified name of the file's top-level class
-     * @param packageName the file's package
-     * @param code the code without comments and literal contents
-     * @param referencedPackages the other FreeRails packages it references
+     * @param top the top-level package name
+     * @param inner the package name relative to it, which may be empty
+     * @return the package name relative to the root package
      */
+    private static String join(String top, String inner) {
+        return inner.isEmpty() ? top : top + '.' + inner;
+    }
+
+    /**
+     * Returns the folder or jar a class was loaded from.
+     *
+     * @param type the class
+     * @return the location
+     */
+    private static URL location(Class<?> type) {
+        return type.getProtectionDomain().getCodeSource().getLocation();
+    }
+
     /**
      * Where a library may be used.
      *
@@ -764,8 +636,5 @@ public class PackageDependencyTest extends TestCase {
         LibraryRule(String library, String names, List<String> allowedIn) {
             this(library, Pattern.compile(names), List.copyOf(allowedIn));
         }
-    }
-
-    private record SourceFile(String className, String packageName, String code, Set<String> referencedPackages) {
     }
 }

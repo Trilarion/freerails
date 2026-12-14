@@ -18,8 +18,11 @@
 
 package freerails.client.viewmodel.map;
 
+import freerails.client.settings.ClientSettings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * What the map shows, whether sounds play, and whether the window fills the screen. The menu binds its toggles to these properties in
@@ -38,6 +41,23 @@ public final class GameOptions {
 
     /** Creates the options with their defaults. */
     public GameOptions() {}
+
+    /**
+     * Creates options that start with the user's settings and keep the user's changes in them.
+     *
+     * @param settings the settings, which are replaced when an option they hold changes
+     * @return the options
+     */
+    public static GameOptions keptIn(AtomicReference<ClientSettings> settings) {
+        GameOptions options = new GameOptions();
+        options.playSounds.set(settings.get().playSounds());
+        options.fullScreen.set(settings.get().fullScreen());
+        options.playSounds.addListener((observable, oldValue, newValue) ->
+                settings.updateAndGet(old -> old.withPlaySounds(newValue)));
+        options.fullScreen.addListener((observable, oldValue, newValue) ->
+                settings.updateAndGet(old -> old.withFullScreen(newValue)));
+        return options;
+    }
 
     /**
      * Returns whether the map shows the stations' names.

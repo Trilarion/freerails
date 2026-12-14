@@ -8,6 +8,7 @@ tinylog-impl = { module = "org.tinylog:tinylog-impl", version.ref = "tinylog" }
 gson = "com.google.code.gson:gson:2.15.0"
 jetbrains-annotations = "org.jetbrains:annotations:26.1.0"
 junit = "junit:junit:4.13.2"
+archunit = "com.tngtech.archunit:archunit:1.5.1"
 
 [plugins]
 javafx = "org.openjfx.javafxplugin:0.1.0"

@@ -81,7 +81,7 @@ client built on the model-view-viewmodel pattern:
   and writes them as JSON.
 - the root package with the composition root `ClientApplication`, which loads the
   settings, creates the launcher's view model and, for each connection, the
-  `GameClient` and its `GameViewModel` with the `GameOptions`, whose changes it keeps in the
+  `GameClient` and its `GameViewModel` with the `GameOptions`, which keep their changes in the
   settings, and starts the launcher.
 
 Each client layer uses only the layers below it, in the order `concurrent`,
