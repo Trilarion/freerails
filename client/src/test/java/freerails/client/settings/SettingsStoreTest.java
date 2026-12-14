@@ -42,7 +42,7 @@ public class SettingsStoreTest {
     @Test
     public void savedSettingsLoadBackUnchanged() throws Exception {
         Path file = folder.getRoot().toPath().resolve("sub").resolve("settings.options");
-        ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234);
+        ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true);
 
         SettingsStore.save(file, settings);
 
@@ -62,7 +62,7 @@ public class SettingsStoreTest {
     public void savesTheOldKeys() throws Exception {
         Path file = folder.getRoot().toPath().resolve("settings.options");
 
-        SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234));
+        SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234, false));
 
         String json = Files.readString(file, StandardCharsets.UTF_8);
         for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT"}) {
@@ -88,5 +88,6 @@ public class SettingsStoreTest {
         assertFalse(settings.playSounds());
         assertEquals(ClientSettings.defaults().serverHost(), settings.serverHost());
         assertEquals(4000, settings.serverPort());
+        assertFalse(settings.joinsOtherServer());
     }
 }

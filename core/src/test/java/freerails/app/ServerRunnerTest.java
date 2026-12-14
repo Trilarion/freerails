@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 
 /**
  * Tests the runner of a server.
@@ -42,27 +43,53 @@ public class ServerRunnerTest extends TestCase {
     }
 
     /**
-     * Tests that a started server has a host token in a file, which goes when it stops, and that
-     * the token is not printed.
+     * Tests that a started server is described in a file, which goes when it stops, and that the
+     * token is not printed.
      * @throws IOException if the temporary folder fails
      */
-    public void testStartWritesAndStopRemovesTheTokenFile() throws IOException {
+    public void testStartWritesAndStopRemovesTheFile() throws IOException {
         Path folder = Files.createTempDirectory("runner");
-        ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(), new InMemorySavedGameStore(), folder);
+        ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(), new InMemorySavedGameStore(), folder, true);
         try {
             ServerRunner.Started started = runner.start(0, false);
             assertTrue(started.port() > 0);
-            Path file = HostTokenFile.fileFor(folder, started.port());
-            assertTrue(Files.exists(file));
+            assertEquals(Optional.of(new RunningServerFile.Content(started.port(), started.hostToken(), true)),
+                    RunningServerFile.read(folder));
             assertFalse(started.toString().contains(started.hostToken()));
 
             runner.stop();
-            assertFalse(Files.exists(file));
+            assertFalse(Files.exists(RunningServerFile.fileIn(folder)));
         } finally {
             runner.stop();
             try (var files = Files.list(folder)) {
                 files.forEach(file -> file.toFile().delete());
             }
+            Files.deleteIfExists(folder);
+        }
+    }
+
+    /**
+     * Tests that whoever takes the server lock removes the file a crashed server left, and that the
+     * file stays when the lock is taken.
+     * @throws IOException if the temporary folder fails
+     */
+    public void testTakingTheLockRemovesALeftoverFile() throws IOException {
+        Path folder = Files.createTempDirectory("lock");
+        Path lockFile = folder.resolve("server.lock");
+        RunningServerFile.Content content = new RunningServerFile.Content(1234, "token", false);
+        try {
+            RunningServerFile.write(folder, content);
+            try (InstanceLock lock = ServerRunner.tryAcquireServerLock(lockFile).orElseThrow()) {
+                assertNotNull(lock);
+                assertEquals(Optional.empty(), RunningServerFile.read(folder));
+
+                RunningServerFile.write(folder, content);
+                assertFalse(ServerRunner.tryAcquireServerLock(lockFile).isPresent());
+                assertEquals(Optional.of(content), RunningServerFile.read(folder));
+            }
+        } finally {
+            RunningServerFile.delete(folder);
+            Files.deleteIfExists(lockFile);
             Files.deleteIfExists(folder);
         }
     }

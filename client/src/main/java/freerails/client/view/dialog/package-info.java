@@ -17,7 +17,7 @@
  */
 
 /**
- * The dialogs of a running game: building, trains, finances, and saved games.
+ * The dialogs of a running game: building, trains, and saved games.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

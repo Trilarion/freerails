@@ -24,7 +24,6 @@ module freerails.client {
     requires freerails.core;
     requires java.desktop;
     requires javafx.controls;
-    requires javafx.web;
     requires com.google.gson;
     requires org.tinylog.api;
     requires static org.jetbrains.annotations;

@@ -18,6 +18,7 @@
 
 package freerails.app;
 
+import freerails.app.RunningServerFile.Content;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -29,6 +30,7 @@ import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -38,59 +40,75 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Tests the host token and the file that hands it to other processes of the user.
+ * Tests the host token and the file that tells other processes of the user about the server.
  */
-public class HostTokenFileTest {
+public class RunningServerFileTest {
 
-    /** Holds the token files of a test. */
+    /** Holds the file of a test. */
     @Rule
     public TemporaryFolder folder = new TemporaryFolder();
 
     /** Tokens are long, hexadecimal, and different every time. */
     @Test
     public void generatesNewLongTokens() {
-        String first = HostTokenFile.generate();
-        String second = HostTokenFile.generate();
+        String first = RunningServerFile.generateToken();
+        String second = RunningServerFile.generateToken();
 
         assertEquals(64, first.length());
         assertTrue(first.matches("[0-9a-f]+"));
         assertNotEquals(first, second);
     }
 
-    /** A written token reads back, and a new server replaces the old token of its port. */
+    /** What is written reads back, and a new server replaces the file of the old one. */
     @Test
     public void writesReadsAndReplaces() throws Exception {
         Path root = folder.getRoot().toPath();
-        assertEquals(Optional.empty(), HostTokenFile.read(root, 55000));
+        assertEquals(Optional.empty(), RunningServerFile.read(root));
 
-        HostTokenFile.write(root, 55000, "one");
-        assertEquals(Optional.of("one"), HostTokenFile.read(root, 55000));
-        HostTokenFile.write(root, 55000, "two");
-        assertEquals(Optional.of("two"), HostTokenFile.read(root, 55000));
-        assertEquals("No other port is touched.", Optional.empty(), HostTokenFile.read(root, 55001));
+        for (Content content : List.of(new Content(55000, "one", false), new Content(55001, "two", true))) {
+            RunningServerFile.write(root, content);
+            assertEquals(Optional.of(content), RunningServerFile.read(root));
+        }
         try (var files = Files.list(root)) {
             assertEquals("No temporary file is left.", 1, files.count());
         }
     }
 
-    /** A deleted token file is gone, and deleting a missing one is harmless. */
+    /** A damaged file says nothing. */
+    @Test
+    public void ignoresADamagedFile() throws Exception {
+        Path root = folder.getRoot().toPath();
+        for (String text : List.of("", "port=55000", "port=x\nhostToken=a", "port=0\nhostToken=a",
+                "port=1\nhostToken=\\uZZZZ")) {
+            Files.writeString(RunningServerFile.fileIn(root), text);
+            assertEquals(text, Optional.empty(), RunningServerFile.read(root));
+        }
+    }
+
+    /** The token is not printed. */
+    @Test
+    public void doesNotPrintTheToken() {
+        assertFalse(new Content(1234, "secret", false).toString().contains("secret"));
+    }
+
+    /** A deleted file is gone, and deleting a missing one is harmless. */
     @Test
     public void deletes() throws Exception {
         Path root = folder.getRoot().toPath();
-        HostTokenFile.write(root, 1234, "token");
+        RunningServerFile.write(root, new Content(1234, "token", false));
 
-        HostTokenFile.delete(root, 1234);
-        HostTokenFile.delete(root, 1234);
+        RunningServerFile.delete(root);
+        RunningServerFile.delete(root);
 
-        assertFalse(Files.exists(HostTokenFile.fileFor(root, 1234)));
+        assertFalse(Files.exists(RunningServerFile.fileIn(root)));
     }
 
     /** Only the owner may access the file. */
     @Test
     public void onlyTheOwnerMayAccessTheFile() throws Exception {
         Path root = folder.getRoot().toPath();
-        HostTokenFile.write(root, 1234, "token");
-        Path file = HostTokenFile.fileFor(root, 1234);
+        RunningServerFile.write(root, new Content(1234, "token", false));
+        Path file = RunningServerFile.fileIn(root);
 
         Set<String> views = file.getFileSystem().supportedFileAttributeViews();
         if (views.contains("posix")) {

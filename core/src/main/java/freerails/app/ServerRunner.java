@@ -34,8 +34,8 @@ import java.util.Optional;
 
 /**
  * Runs a game server: it creates the {@link GameServer} with a new host token, starts its
- * updates, lets clients connect, and writes the host token to a file for other processes of the
- * user (see {@link HostTokenFile}). Both the desktop application, for the server it embeds, and
+ * updates, lets clients connect, and writes its port and host token to a file for other processes
+ * of the user (see {@link RunningServerFile}). Both the desktop application, for the server it embeds, and
  * the headless {@link ServerMain} use it, so a server behaves the same wherever it runs.
  */
 public final class ServerRunner {
@@ -61,22 +61,27 @@ public final class ServerRunner {
 
     private final ScenarioSource scenarios;
     private final SavedGameStore saveGames;
-    private final Path tokenFolder;
+    private final Path folder;
+    private final boolean insideApplication;
     private volatile Runnable shutdownHandler;
     private ServerHost host;
-    private int tokenPort = -1;
+    private boolean published;
 
     /**
      * Creates the runner, which does nothing until it is started.
      *
      * @param scenarios the scenario source used by the server
      * @param saveGames the saved-game store used by the server
-     * @param tokenFolder the folder the host token file goes to
+     * @param folder the folder the file about the running server goes to
+     * @param insideApplication whether the desktop application embeds the server, and not the
+     *                          headless one
      */
-    public ServerRunner(ScenarioSource scenarios, SavedGameStore saveGames, Path tokenFolder) {
+    public ServerRunner(ScenarioSource scenarios, SavedGameStore saveGames, Path folder,
+                        boolean insideApplication) {
         this.scenarios = Objects.requireNonNull(scenarios, "scenarios");
         this.saveGames = Objects.requireNonNull(saveGames, "saveGames");
-        this.tokenFolder = Objects.requireNonNull(tokenFolder, "tokenFolder");
+        this.folder = Objects.requireNonNull(folder, "folder");
+        this.insideApplication = insideApplication;
     }
 
     /**
@@ -104,26 +109,51 @@ public final class ServerRunner {
     }
 
     /**
-     * Takes the lock that lets only one server run for the user, since a server owns its port and
-     * the host token file. If another server runs, it says so and exits the program.
+     * Takes the lock that lets only one server run for the user. If another process has it, it says
+     * so and exits the program.
      *
      * @param advice what the user may do instead, appended to the message
      * @return the lock, which is held until it is closed
      */
     public static InstanceLock acquireServerLock(String advice) {
-        try {
-            Optional<InstanceLock> lock = InstanceLock.tryAcquire(UserDataFolder.SERVER_LOCK_FILE);
-            if (lock.isPresent()) {
-                return lock.get();
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException("Could not check for a running server.", e);
+        Optional<InstanceLock> lock = tryAcquireServerLock();
+        if (lock.isPresent()) {
+            return lock.get();
         }
         String message = "Another FreeRails server of this user is already running. " + advice;
         Logger.tag("Server").error(message);
         System.err.println(message);
         System.exit(1);
         throw new IllegalStateException(message);
+    }
+
+    /**
+     * Takes the lock that lets only one server run for the user, since a server owns its port and
+     * the file about the running server.
+     *
+     * @return the lock, which is held until it is closed, or empty if another process has it
+     */
+    public static Optional<InstanceLock> tryAcquireServerLock() {
+        return tryAcquireServerLock(UserDataFolder.SERVER_LOCK_FILE);
+    }
+
+    /**
+     * Takes the server lock on a file. Whoever gets it knows that no server runs, so it removes the
+     * file a crashed server left next to the lock: while the lock is held, that file is current.
+     *
+     * @param lockFile the lock file
+     * @return the lock, or empty if it is taken
+     */
+    static Optional<InstanceLock> tryAcquireServerLock(Path lockFile) {
+        try {
+            Optional<InstanceLock> lock = InstanceLock.tryAcquire(lockFile);
+            if (lock.isPresent()) {
+                RunningServerFile.delete(lockFile.toAbsolutePath().getParent());
+            }
+            return lock;
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not check for a running server.", e);
+        }
     }
 
     /**
@@ -137,7 +167,7 @@ public final class ServerRunner {
      */
     public synchronized Started start(int port, boolean openToNetwork) throws IOException {
         stop();
-        String token = HostTokenFile.generate();
+        String token = RunningServerFile.generateToken();
         GameServer server = new GameServer(scenarios, saveGames, new StandardSimulation(), token);
         server.setShutdownHandler(shutdownHandler);
         ServerHost newHost = new ServerHost(server);
@@ -145,7 +175,7 @@ public final class ServerRunner {
         try {
             int bound = newHost.listen(socketAddress(openToNetwork, port));
             host = newHost;
-            publishToken(bound, token);
+            publish(bound, token);
             return new Started(bound, token);
         } catch (IOException | RuntimeException e) {
             newHost.close();
@@ -155,37 +185,37 @@ public final class ServerRunner {
     }
 
     /**
-     * Stops the server from listening and removes its host token file.
+     * Stops the server from listening and removes the file about it.
      */
     public synchronized void stop() {
         if (host != null) {
             host.close();
             host = null;
         }
-        removeTokenFile();
+        unpublish();
     }
 
     /**
-     * Writes the token file for other processes. A file that cannot be written is not fatal,
+     * Writes the file about the server for other processes. A file that cannot be written is not fatal,
      * because the owner of the runner gets the token directly.
      *
      * @param port the port the server listens on
      * @param token the token
      */
-    private void publishToken(int port, String token) {
+    private void publish(int port, String token) {
         try {
-            HostTokenFile.write(tokenFolder, port, token);
-            tokenPort = port;
+            RunningServerFile.write(folder, new RunningServerFile.Content(port, token, insideApplication));
+            published = true;
         } catch (IOException e) {
-            Logger.tag("Server").warn(e, "Could not write the host token file.");
+            Logger.tag("Server").warn(e, "Could not write the file of the running server.");
         }
     }
 
-    /** Removes the token file of the server that ran last. */
-    private void removeTokenFile() {
-        if (tokenPort >= 0) {
-            HostTokenFile.delete(tokenFolder, tokenPort);
-            tokenPort = -1;
+    /** Removes the file about the server that ran last. */
+    private void unpublish() {
+        if (published) {
+            RunningServerFile.delete(folder);
+            published = false;
         }
     }
 }

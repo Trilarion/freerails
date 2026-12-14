@@ -57,14 +57,14 @@ public class ShortcutsTest extends TestCase {
 
     /**
      * Tests the scheme: function keys alone or with Shift, letters only with Control,
-     * and F10 and F11 left free.
+     * F10 left free, and F11 for full screen only.
      */
     public void testSchemeRules() {
         for (Shortcut shortcut : Shortcuts.SHORTCUTS) {
             KeyCodeCombination keys = shortcut.keys();
             boolean control = keys.getControl() == KeyCombination.ModifierValue.DOWN;
             assertNotSame(KeyCode.F10, keys.getCode());
-            assertNotSame(KeyCode.F11, keys.getCode());
+            assertEquals(keys.toString(), keys.getCode() == KeyCode.F11, shortcut.command() == Command.FULL_SCREEN);
             assertEquals(keys.toString(), keys.getCode().isFunctionKey(), !control);
             assertEquals(keys.toString(), keys.getCode().isLetterKey(), control);
             assertEquals(keys.toString(), KeyCombination.ModifierValue.UP, keys.getAlt());

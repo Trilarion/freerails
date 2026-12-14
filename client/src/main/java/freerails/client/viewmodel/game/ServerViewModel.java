@@ -28,6 +28,8 @@ import freerails.network.message.SetSeatsCommandToClient.State;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -53,12 +55,14 @@ public final class ServerViewModel implements SessionListener {
     private final UiExecutor ui;
     private final Consumer<String> errors;
     private final ObservableList<String> users = FXCollections.observableArrayList();
+    private final ObservableList<String> usersWithoutSeat = FXCollections.observableArrayList();
     private final ObservableList<Seat> seats = FXCollections.observableArrayList();
     private final ReadOnlyStringWrapper hostName = new ReadOnlyStringWrapper(this, "hostName");
     private final ReadOnlyStringWrapper preparedGame = new ReadOnlyStringWrapper(this, "preparedGame");
     private final ReadOnlyStringWrapper ownName = new ReadOnlyStringWrapper(this, "ownName", "");
     private final ReadOnlyObjectWrapper<Phase> phase = new ReadOnlyObjectWrapper<>(this, "phase", Phase.ROSTER);
     private final ReadOnlyBooleanWrapper joined = new ReadOnlyBooleanWrapper(this, "joined");
+    private final ReadOnlyIntegerWrapper seatUpdates = new ReadOnlyIntegerWrapper(this, "seatUpdates");
     private final ReadOnlyObjectWrapper<List<ServerStatistic>> statistics =
             new ReadOnlyObjectWrapper<>(this, "statistics", ServerStatistic.unknown());
     private final ReadOnlyBooleanProperty host;
@@ -87,6 +91,16 @@ public final class ServerViewModel implements SessionListener {
      */
     public ObservableList<String> users() {
         return users;
+    }
+
+    /**
+     * Returns the logged-on users who are not in the game: neither on the list of players of the
+     * next new game nor holding a seat.
+     *
+     * @return the user names, in the order the users were created
+     */
+    public ObservableList<String> usersWithoutSeat() {
+        return usersWithoutSeat;
     }
 
     /**
@@ -146,6 +160,17 @@ public final class ServerViewModel implements SessionListener {
     }
 
     /**
+     * Returns how often the server has told the seats. It changes after the phase, the prepared game,
+     * and the seats are all up to date, also when a game without any seat replaces another one, which
+     * the list of seats does not show.
+     *
+     * @return the property
+     */
+    public ReadOnlyIntegerProperty seatUpdatesProperty() {
+        return seatUpdates.getReadOnlyProperty();
+    }
+
+    /**
      * Returns the server's latest statistics, which only the host receives, as they are shown. The
      * list always has the same length.
      *
@@ -177,20 +202,23 @@ public final class ServerViewModel implements SessionListener {
     public void connectedPlayersChanged(List<String> userNames, String hostUserName) {
         users.setAll(userNames);
         hostName.set(hostUserName);
+        updateUsersWithoutSeat(List.copyOf(seats));
     }
 
     @Override
     public void seatsChanged(Phase newPhase, String savedGame, List<Seat> newSeats) {
         phase.set(newPhase);
         preparedGame.set(savedGame);
+        updateJoined(newSeats);
+        updateUsersWithoutSeat(newSeats);
         seats.setAll(newSeats);
-        updateJoined();
+        seatUpdates.set(seatUpdates.get() + 1);
     }
 
     @Override
     public void nameChanged(String name) {
         ownName.set(name);
-        updateJoined();
+        updateJoined(seats);
     }
 
     @Override
@@ -198,11 +226,34 @@ public final class ServerViewModel implements SessionListener {
         statistics.set(ServerStatistic.of(newStats, insideApplication));
     }
 
-    /** Works out whether a seat is held under the local user's name. */
-    private void updateJoined() {
-        String name = ownName.get();
-        joined.set(seats.stream().anyMatch(seat -> seat.state() == State.HELD && seat.holder() != null
-                && seat.holder().equalsIgnoreCase(name)));
+    /**
+     * Works out whether a seat is held under the local user's name.
+     *
+     * @param currentSeats the seats
+     */
+    private void updateJoined(List<Seat> currentSeats) {
+        joined.set(holds(currentSeats, ownName.get()));
+    }
+
+    /**
+     * Works out which logged-on users hold no seat.
+     *
+     * @param currentSeats the seats
+     */
+    private void updateUsersWithoutSeat(List<Seat> currentSeats) {
+        usersWithoutSeat.setAll(users.stream().filter(user -> !holds(currentSeats, user)).toList());
+    }
+
+    /**
+     * Returns whether a user holds a seat.
+     *
+     * @param currentSeats the seats
+     * @param user the user's name
+     * @return whether one of the seats is held under that name
+     */
+    private static boolean holds(List<Seat> currentSeats, String user) {
+        return currentSeats.stream().anyMatch(seat -> seat.state() == State.HELD && seat.holder() != null
+                && seat.holder().equalsIgnoreCase(user));
     }
 
     /**

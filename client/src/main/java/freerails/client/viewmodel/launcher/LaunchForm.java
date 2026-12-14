@@ -20,56 +20,64 @@ package freerails.client.viewmodel.launcher;
 
 import freerails.client.settings.ClientSettings;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
-import javafx.beans.value.ObservableValue;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * The values the user enters in the launcher: their validation, and the settings they are kept
- * in. Confined to the user interface thread.
+ * The values the user enters on the launcher's first page: their validation, and the settings they
+ * are kept in. Confined to the user interface thread.
  */
 public final class LaunchForm {
 
     /** The message for an invalid port. */
     static final String INVALID_PORT = "A valid port value is between 0 and 65535.";
 
-    private final ObservableValue<LaunchMode> mode;
+    private final boolean startsServer;
+    private final boolean choiceOffered;
     private final Consumer<ClientSettings> settingsChanged;
+    private final ObjectProperty<ServerChoice> serverChoice =
+            new SimpleObjectProperty<>(this, "serverChoice", ServerChoice.THIS_COMPUTER);
     private final StringProperty serverPort = new SimpleStringProperty(this, "serverPort");
     private final StringProperty playerName = new SimpleStringProperty(this, "playerName");
     private final StringProperty hostToken = new SimpleStringProperty(this, "hostToken", "");
     private final StringProperty remoteHost = new SimpleStringProperty(this, "remoteHost");
     private final StringProperty remotePort = new SimpleStringProperty(this, "remotePort");
-    private final BooleanProperty fullScreen = new SimpleBooleanProperty(this, "fullScreen");
     private final BooleanProperty openToNetwork = new SimpleBooleanProperty(this, "openToNetwork");
     private ClientSettings settings;
 
     /**
      * Creates the form, filled with the settings.
      *
-     * @param mode the launch mode, which decides which port the settings keep
+     * @param choices the servers the user may choose from, at least one
+     * @param startsServer whether the choice of this computer starts a server, which needs a port
+     * @param openToNetwork whether the server this launcher starts first accepts other computers
      * @param settings the user's settings
      * @param settingsChanged receives the settings whenever the user changes them
      */
-    LaunchForm(ObservableValue<LaunchMode> mode, ClientSettings settings, Consumer<ClientSettings> settingsChanged) {
-        this.mode = Objects.requireNonNull(mode, "mode");
+    LaunchForm(List<ServerChoice> choices, boolean startsServer, boolean openToNetwork, ClientSettings settings,
+               Consumer<ClientSettings> settingsChanged) {
+        this.startsServer = startsServer;
         this.settings = Objects.requireNonNull(settings, "settings");
         this.settingsChanged = Objects.requireNonNull(settingsChanged, "settingsChanged");
+        choiceOffered = choices.size() > 1;
+        if (!choiceOffered) {
+            serverChoice.set(choices.getFirst());
+        } else if (settings.joinsOtherServer()) {
+            serverChoice.set(ServerChoice.OTHER_SERVER);
+        }
         serverPort.set(String.valueOf(settings.serverPort()));
         playerName.set(settings.playerName());
         remoteHost.set(settings.serverHost());
         remotePort.set(String.valueOf(settings.serverPort()));
-        fullScreen.set(settings.fullScreen());
-        openToNetwork.set(mode.getValue() == LaunchMode.SERVER_ONLY);
-        for (StringProperty field : List.of(serverPort, playerName, remoteHost, remotePort)) {
-            field.addListener((observable, oldValue, newValue) -> persist());
-        }
-        fullScreen.addListener((observable, oldValue, newValue) -> persist());
+        this.openToNetwork.set(openToNetwork);
+        onChange(this::persist);
     }
 
     /**
@@ -81,10 +89,20 @@ public final class LaunchForm {
         for (StringProperty field : List.of(serverPort, playerName, remoteHost, remotePort)) {
             field.addListener((observable, oldValue, newValue) -> task.run());
         }
+        serverChoice.addListener((observable, oldValue, newValue) -> task.run());
     }
 
     /**
-     * Returns the port of the local server.
+     * Returns the server to connect to.
+     *
+     * @return the property
+     */
+    public ObjectProperty<ServerChoice> serverChoiceProperty() {
+        return serverChoice;
+    }
+
+    /**
+     * Returns the port of the server this launcher starts.
      *
      * @return the property
      */
@@ -102,8 +120,8 @@ public final class LaunchForm {
     }
 
     /**
-     * Returns the host token of the server to join, which makes the user its host; blank for
-     * none. It is not saved in the settings.
+     * Returns the host token of the other server, which makes the user its host; blank for none. It
+     * is not saved in the settings.
      *
      * @return the property
      */
@@ -112,7 +130,7 @@ public final class LaunchForm {
     }
 
     /**
-     * Returns the host name of the remote server.
+     * Returns the host name of the other server.
      *
      * @return the property
      */
@@ -121,7 +139,7 @@ public final class LaunchForm {
     }
 
     /**
-     * Returns the port of the remote server.
+     * Returns the port of the other server.
      *
      * @return the property
      */
@@ -130,8 +148,8 @@ public final class LaunchForm {
     }
 
     /**
-     * Returns whether the local server accepts clients from other computers. It is not saved in
-     * the settings; a server-only launcher starts with it on, any other with it off.
+     * Returns whether the server this launcher starts accepts clients from other computers. It is
+     * not saved in the settings, so that nobody opens a server without noticing.
      *
      * @return the property
      */
@@ -140,59 +158,44 @@ public final class LaunchForm {
     }
 
     /**
-     * Returns whether the game window fills the screen.
-     *
-     * @return the property
-     */
-    public BooleanProperty fullScreenProperty() {
-        return fullScreen;
-    }
-
-    /**
-     * Returns what is wrong with the values of a player who hosts or joins.
+     * Returns what is wrong with the values the chosen server needs.
      *
      * @return the first message, or an empty string if the values are valid
      */
-    String playerMessage() {
+    String validationMessage() {
         String name = playerName.get();
-        if (name == null || name.isEmpty()) {
+        if (name == null || name.isBlank()) {
             return "Please set a name for your player.";
         }
-        if (mode.getValue() != LaunchMode.JOIN_GAME) {
-            return serverPortMessage();
+        if (serverChoice.get() == ServerChoice.THIS_COMPUTER) {
+            return startsServer ? invalidPortMessage(serverPort.get()) : "";
         }
         String host = remoteHost.get();
-        if (host == null || host.isEmpty()) {
+        if (host == null || host.isBlank()) {
             return "Please enter a host name.";
         }
         return invalidPortMessage(remotePort.get());
     }
 
-    /**
-     * Returns what is wrong with the port of the local server.
-     *
-     * @return the message, or an empty string if the port is valid
-     */
-    String serverPortMessage() {
-        return invalidPortMessage(serverPort.get());
-    }
-
-    /** Takes the valid field values into the settings and reports changed settings. */
-    void persist() {
+    /** Takes the valid values into the settings and reports changed settings. */
+    private void persist() {
         ClientSettings changed = settings;
+        boolean other = serverChoice.get() == ServerChoice.OTHER_SERVER;
+        if (choiceOffered) {
+            changed = changed.withJoinsOtherServer(other);
+        }
         String name = playerName.get();
-        if (name != null && !name.isEmpty()) {
+        if (name != null && !name.isBlank()) {
             changed = changed.withPlayerName(name);
         }
         String host = remoteHost.get();
-        if (host != null && !host.isEmpty()) {
+        if (host != null && !host.isBlank()) {
             changed = changed.withServerHost(host);
         }
-        String portText = mode.getValue() == LaunchMode.JOIN_GAME ? remotePort.get() : serverPort.get();
-        if (invalidPortMessage(portText).isEmpty()) {
+        String portText = other ? remotePort.get() : serverPort.get();
+        if ((other || startsServer) && invalidPortMessage(portText).isEmpty()) {
             changed = changed.withServerPort(parsePort(portText));
         }
-        changed = changed.withFullScreen(fullScreen.get());
         if (!changed.equals(settings)) {
             settings = changed;
             settingsChanged.accept(changed);

@@ -18,49 +18,62 @@
 
 package freerails.client.view.launcher;
 
+import freerails.client.view.AppIcon;
 import freerails.client.view.game.GameWindow;
 import freerails.client.view.game.ServerConsole;
+import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.game.ServerViewModel;
-import freerails.client.viewmodel.launcher.LaunchMode;
+import freerails.client.viewmodel.launcher.GameChoice;
 import freerails.client.viewmodel.launcher.LauncherViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
+import freerails.client.viewmodel.launcher.ServerChoice;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
-
-import java.util.function.Supplier;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.StringProperty;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.RadioButton;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
- * The launcher window: its pages are bound to the {@link LauncherViewModel}. It opens the game
- * window once the game of the connected client begins and closes when the launcher is done.
+ * The launcher window: its two pages, the server to connect to and the server's lobby, are bound to
+ * the {@link LauncherViewModel}. It opens the game window once the game of the connected client
+ * begins and closes when the launcher is done.
  */
 public final class LauncherApplication extends Application {
 
@@ -68,27 +81,19 @@ public final class LauncherApplication extends Application {
 
     private final StackPane pageContainer = new StackPane();
     private final Label statusLabel = new Label();
-    private final Button backButton = new Button();
-    private final Button nextButton = new Button();
-    private final ToggleGroup gameTypeGroup = new ToggleGroup();
-    private final RadioButton startNetworkButton = new RadioButton("Start a network game");
-    private final RadioButton joinNetworkButton = new RadioButton("Join a network game");
-    private final RadioButton serverOnlyButton = new RadioButton("Server only");
-    private final ListView<String> users = new ListView<>();
+    private final TreeView<String> games = new TreeView<>();
+    private final TreeItem<String> newGames = new TreeItem<>("New game");
+    private final TreeItem<String> savedGames = new TreeItem<>("Saved games");
     private final ListView<Seat> seats = new ListView<>();
+    private final Label seatsHeading = heading("");
+    private final Label withoutSeat = new Label();
     private final Button takeSeat = new Button("Take seat");
-    private final Button joinButton = new Button("Join the game");
-    private final Button serverConsoleButton = new Button("Server console...");
-    private final TextField renameField = new TextField();
-    private final Button renameButton = new Button("Change name");
-    private final Spinner<Integer> extraSeatsSpinner = new Spinner<>(0, 9, 0);
-    private final Label extraSeatsLabel = new Label("Open seats for latecomers:");
-    private final Label seatsHeading = new Label();
+    private final Spinner<Integer> extraSeats = new Spinner<>(0, 9, 0);
     private ServerConsole serverConsole;
+    private boolean selectingGame;
     private Stage stage;
     private LauncherViewModel viewModel;
     private Map<Step, Node> pages;
-    private GameWindow gameWindow;
 
     /** Creates the application; JavaFX calls it. */
     public LauncherApplication() {}
@@ -118,29 +123,27 @@ public final class LauncherApplication extends Application {
         LaunchRequest request = Objects.requireNonNull(launchRequest, "launchRequest");
         stage = primaryStage;
         viewModel = request.launcher().get();
-        pages = Map.of(Step.GAME_TYPE, gameTypePage(), Step.CLIENT_OPTIONS, clientOptionsPage(),
-                Step.LOBBY, lobbyPage());
-        bindNavigation();
+        Button connect = new Button("Connect");
+        pages = Map.of(Step.CONNECT, connectPage(connect), Step.LOBBY, lobbyPage());
+        bindWindow();
 
-        HBox navigation = new HBox(8, backButton, nextButton);
-        navigation.setAlignment(Pos.CENTER_RIGHT);
         BorderPane root = new BorderPane();
         root.setTop(statusLabel);
         root.setCenter(pageContainer);
-        root.setBottom(navigation);
         BorderPane.setMargin(statusLabel, new Insets(10, 12, 4, 12));
-        BorderPane.setMargin(pageContainer, new Insets(8, 12, 8, 12));
-        BorderPane.setMargin(navigation, new Insets(4, 12, 12, 12));
+        BorderPane.setMargin(pageContainer, new Insets(4, 12, 12, 12));
 
+        AppIcon.addTo(stage);
+        AppIcon.showInDock();
         stage.setTitle("Freerails Launcher");
-        stage.setMinWidth(600);
-        stage.setMinHeight(450);
-        stage.setScene(new Scene(root, 700, 520));
+        stage.setMinWidth(640);
+        stage.setMinHeight(480);
+        stage.setScene(new Scene(root, 720, 540));
         stage.show();
         Platform.runLater(() -> {
             stage.toFront();
             stage.requestFocus();
-            nextButton.requestFocus();
+            connect.requestFocus();
         });
         request.onStarted().run();
     }
@@ -159,43 +162,56 @@ public final class LauncherApplication extends Application {
     }
 
     /**
-     * Binds the status, the buttons, and the pages to the view model.
+     * Binds the status, the shown page, and the end of the launcher to the view model.
      */
-    private void bindNavigation() {
+    private void bindWindow() {
         statusLabel.setWrapText(true);
         statusLabel.setMinHeight(26);
         statusLabel.setMaxWidth(Double.MAX_VALUE);
         statusLabel.textProperty().bind(viewModel.statusProperty());
         viewModel.statusKindProperty().addListener((observable, oldValue, newValue) -> styleStatus(newValue));
         styleStatus(viewModel.statusKindProperty().get());
-        backButton.setText("Back...");
-        backButton.setOnAction(event -> viewModel.back());
-        backButton.disableProperty().bind(viewModel.backEnabledProperty().not());
-        backButton.visibleProperty().bind(viewModel.backVisibleProperty());
-        backButton.managedProperty().bind(viewModel.backVisibleProperty());
-        nextButton.setOnAction(event -> viewModel.next());
-        nextButton.textProperty().bind(viewModel.nextTextProperty());
-        nextButton.disableProperty().bind(viewModel.nextEnabledProperty().not());
         pageContainer.disableProperty().bind(viewModel.busyProperty());
         viewModel.currentStepProperty().addListener((observable, oldValue, newValue) -> showStep(newValue));
         showStep(viewModel.currentStepProperty().get());
         viewModel.gameProperty().addListener((observable, oldValue, newValue) -> {
+            if (serverConsole != null) {
+                serverConsole.close();
+                serverConsole = null;
+            }
             if (newValue != null) {
-                // The server-only role stays on the lobby page and shows no game.
-                if (viewModel.modeProperty().get() != LaunchMode.SERVER_ONLY) {
-                    gameWindow = new GameWindow(viewModel.form().fullScreenProperty().get(), newValue);
-                }
-                bindLobby(viewModel.lobby());
+                bindLobby(newValue.server());
             }
         });
         viewModel.finishedProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue) {
-                if (gameWindow != null) {
-                    gameWindow.show();
-                }
-                stage.close();
+                showGame(viewModel.gameProperty().get());
             }
         });
+        // The user may have started or stopped a server in another window meanwhile.
+        stage.focusedProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue) {
+                viewModel.lookForServer();
+            }
+        });
+        stage.setOnCloseRequest(event -> {
+            if (!confirm(viewModel.disconnectWarning())) {
+                event.consume();
+            }
+        });
+    }
+
+    /**
+     * Opens the game window and closes the launcher.
+     *
+     * @param game the game
+     */
+    private void showGame(GameViewModel game) {
+        if (serverConsole != null) {
+            serverConsole.close();
+        }
+        new GameWindow(game).show();
+        stage.close();
     }
 
     /**
@@ -226,197 +242,300 @@ public final class LauncherApplication extends Application {
     }
 
     /**
-     * Creates the page that chooses the launch mode.
+     * Asks the user to go on despite a warning.
      *
+     * @param warning the warning, or an empty string to go on without asking
+     * @return whether to go on
+     */
+    private boolean confirm(String warning) {
+        if (warning.isEmpty()) {
+            return true;
+        }
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Do you want to continue?",
+                ButtonType.YES, ButtonType.NO);
+        alert.initOwner(stage);
+        alert.setTitle("Freerails Launcher");
+        alert.setHeaderText(warning);
+        return alert.showAndWait().filter(button -> button == ButtonType.YES).isPresent();
+    }
+
+    // ---- The first page ----
+
+    /**
+     * Creates the page with the player's name and the server to connect to.
+     *
+     * @param connect the button that connects
      * @return the page
      */
-    private Node gameTypePage() {
-        Map<LaunchMode, RadioButton> buttons = Map.of(LaunchMode.HOST_GAME, startNetworkButton,
-                LaunchMode.JOIN_GAME, joinNetworkButton, LaunchMode.SERVER_ONLY, serverOnlyButton);
-        buttons.forEach((mode, button) -> {
-            button.setToggleGroup(gameTypeGroup);
-            button.setUserData(mode);
-            button.setDisable(!viewModel.isModeSelectable(mode));
-        });
-        serverOnlyButton.setVisible(viewModel.isServerOnlyOffered());
-        serverOnlyButton.setManaged(viewModel.isServerOnlyOffered());
-        buttons.get(viewModel.modeProperty().get()).setSelected(true);
-        gameTypeGroup.selectedToggleProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue != null) {
-                viewModel.modeProperty().set((LaunchMode) newValue.getUserData());
-            }
-        });
-        VBox page = new VBox(12, new Label("Select Game Type"), startNetworkButton, joinNetworkButton, serverOnlyButton);
-        page.setPadding(new Insets(16));
-        page.setAlignment(Pos.TOP_LEFT);
-        return page;
-    }
+    private Node connectPage(Button connect) {
+        TextField playerName = new TextField();
+        playerName.textProperty().bindBidirectional(viewModel.form().playerNameProperty());
+        HBox nameRow = new HBox(8, new Label("Your name:"), playerName);
+        nameRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(playerName, Priority.ALWAYS);
 
-    /**
-     * Creates the lists of scenarios and saved games, bound to the view model.
-     *
-     * @return the lists side by side
-     */
-    private HBox mapChoice() {
-        ListView<String> scenarioList = new ListView<>();
-        ListView<String> saveGameList = new ListView<>();
-        scenarioList.setPlaceholder(new Label("No scenarios are available."));
-        saveGameList.setPlaceholder(new Label("No saved games are available."));
-        bindList(scenarioList, viewModel.choice().scenarios(), viewModel.choice().selectedScenarioProperty());
-        bindList(saveGameList, viewModel.choice().savedGames(), viewModel.choice().selectedSavedGameProperty());
-        VBox newGame = titledList("New Game", scenarioList);
-        VBox loadGame = titledList("Load game", saveGameList);
-        HBox choices = new HBox(12, newGame, loadGame);
-        choices.disableProperty().bind(viewModel.mapChoiceEnabledProperty().not());
-        HBox.setHgrow(newGame, Priority.ALWAYS);
-        HBox.setHgrow(loadGame, Priority.ALWAYS);
-        return choices;
-    }
+        ToggleGroup servers = new ToggleGroup();
+        VBox thisComputer = serverBox("This computer", ServerChoice.THIS_COMPUTER, servers, thisComputerFields());
+        VBox otherServer = serverBox("Another server", ServerChoice.OTHER_SERVER, servers, otherServerFields());
 
+        connect.setDefaultButton(true);
+        connect.disableProperty().bind(viewModel.connectEnabledProperty().not());
+        connect.setOnAction(event -> viewModel.connect());
+        HBox buttons = new HBox(8, connect);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
 
-    /**
-     * Creates a row with a field for the port of the local server.
-     *
-     * @return the row
-     */
-    private HBox serverPortRow() {
-        TextField serverPortField = new TextField();
-        serverPortField.setPromptText("Port (0-65535)");
-        serverPortField.textProperty().bindBidirectional(viewModel.form().serverPortProperty());
-        HBox serverPort = new HBox(8, new Label("Server port:"), serverPortField);
-        serverPort.setAlignment(Pos.CENTER_LEFT);
-        return serverPort;
-    }
-
-    /**
-     * Shows a list and keeps its selection and a property in step.
-     *
-     * @param list the list
-     * @param items the items
-     * @param selection the selected item
-     */
-    private static void bindList(ListView<String> list, ObservableList<String> items, StringProperty selection) {
-        list.setItems(items);
-        list.getSelectionModel().select(selection.get());
-        list.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            // Replacing the items clears the selection; that is not a choice of the user.
-            if (newValue != null || !items.contains(selection.get())) {
-                selection.set(newValue);
-            }
-        });
-        selection.addListener((observable, oldValue, newValue) -> {
-            if (newValue == null) {
-                list.getSelectionModel().clearSelection();
-            } else {
-                list.getSelectionModel().select(newValue);
-            }
-        });
-    }
-
-    /**
-     * Creates the page with the player name, the local or remote server, and the screen mode.
-     *
-     * @return the page
-     */
-    private Node clientOptionsPage() {
-        TextField playerNameField = new TextField();
-        playerNameField.textProperty().bindBidirectional(viewModel.form().playerNameProperty());
-        GridPane playerRow = new GridPane();
-        playerRow.setHgap(8);
-        playerRow.add(new Label("Player name:"), 0, 0);
-        playerRow.add(playerNameField, 1, 0);
-        GridPane.setHgrow(playerNameField, Priority.ALWAYS);
-        playerRow.setVgap(8);
-
-        HBox serverPort = serverPortRow();
-        CheckBox openToNetwork = new CheckBox("Allow other computers to join");
-        openToNetwork.selectedProperty().bindBidirectional(viewModel.form().openToNetworkProperty());
-        VBox localServerBox = titledBox("Local server", new VBox(8, serverPort, openToNetwork));
-        localServerBox.visibleProperty().bind(viewModel.serverPortVisibleProperty());
-        localServerBox.managedProperty().bind(viewModel.serverPortVisibleProperty());
-
-        TextField remoteHostField = new TextField();
-        TextField remotePortField = new TextField();
-        remoteHostField.textProperty().bindBidirectional(viewModel.form().remoteHostProperty());
-        remotePortField.textProperty().bindBidirectional(viewModel.form().remotePortProperty());
-        GridPane remoteGrid = new GridPane();
-        remoteGrid.setHgap(8);
-        remoteGrid.setVgap(8);
-        remoteGrid.add(new Label("Host name:"), 0, 0);
-        remoteGrid.add(remoteHostField, 1, 0);
-        PasswordField hostTokenField = new PasswordField();
-        hostTokenField.textProperty().bindBidirectional(viewModel.form().hostTokenProperty());
-        hostTokenField.setPromptText("Optional, makes you the host");
-        remoteGrid.add(new Label("Port:"), 0, 1);
-        remoteGrid.add(remotePortField, 1, 1);
-        remoteGrid.add(new Label("Host token:"), 0, 2);
-        remoteGrid.add(hostTokenField, 1, 2);
-        GridPane.setHgrow(remoteHostField, Priority.ALWAYS);
-        VBox remoteServerBox = titledBox("Remote server address", remoteGrid);
-        remoteServerBox.visibleProperty().bind(viewModel.remoteServerVisibleProperty());
-        remoteServerBox.managedProperty().bind(viewModel.remoteServerVisibleProperty());
-
-        ToggleGroup screenModeGroup = new ToggleGroup();
-        RadioButton windowedButton = new RadioButton("Windowed");
-        RadioButton fullScreenButton = new RadioButton("Full screen");
-        windowedButton.setToggleGroup(screenModeGroup);
-        fullScreenButton.setToggleGroup(screenModeGroup);
-        fullScreenButton.selectedProperty().bindBidirectional(viewModel.form().fullScreenProperty());
-        windowedButton.setSelected(!viewModel.form().fullScreenProperty().get());
-
-        VBox page = new VBox(12, titledBox("Player Details", playerRow), localServerBox, remoteServerBox,
-                titledBox("Screen Mode", new VBox(6, windowedButton, fullScreenButton)));
+        VBox page = new VBox(12, nameRow, thisComputer, otherServer, gap(), buttons);
         page.setPadding(new Insets(8));
         return page;
     }
 
     /**
-     * Creates the lobby page: the host's choice of a game, who is logged on, and the seats of a
-     * prepared saved game.
+     * Creates a choice of a server with the fields it needs; a choice the role does not offer is left
+     * out.
+     *
+     * @param text the text of the choice
+     * @param server the server
+     * @param servers the group of the choices
+     * @param fields the fields, which are only enabled while the server is chosen
+     * @return the section
+     */
+    private VBox serverBox(String text, ServerChoice server, ToggleGroup servers, Node fields) {
+        RadioButton button = new RadioButton(text);
+        button.setStyle("-fx-font-weight: bold;");
+        button.setToggleGroup(servers);
+        button.setSelected(viewModel.form().serverChoiceProperty().get() == server);
+        button.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue) {
+                viewModel.form().serverChoiceProperty().set(server);
+            }
+        });
+        fields.disableProperty().bind(button.selectedProperty().not());
+        VBox.setMargin(fields, new Insets(0, 0, 0, 24));
+        VBox box = new VBox(8, button, fields);
+        box.setPadding(new Insets(8));
+        box.setStyle("-fx-border-color: derive(-fx-base, -25%); -fx-border-radius: 3;");
+        box.setVisible(viewModel.isOffered(server));
+        box.setManaged(viewModel.isOffered(server));
+        return box;
+    }
+
+    /**
+     * Creates the fields of the server of this computer. A server that runs already has its port.
+     *
+     * @return the fields
+     */
+    private Node thisComputerFields() {
+        Label text = new Label();
+        text.setWrapText(true);
+        text.textProperty().bind(viewModel.thisComputerTextProperty());
+        if (!viewModel.startsServer()) {
+            return new VBox(text);
+        }
+        CheckBox openToNetwork = new CheckBox("Let other computers join");
+        openToNetwork.selectedProperty().bindBidirectional(viewModel.form().openToNetworkProperty());
+        TextField port = portField(viewModel.form().serverPortProperty());
+        HBox row = new HBox(8, openToNetwork, gap(), new Label("Port:"), port);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(8, text, row);
+    }
+
+    /**
+     * Creates the fields of another server.
+     *
+     * @return the fields
+     */
+    private Node otherServerFields() {
+        TextField host = new TextField();
+        host.textProperty().bindBidirectional(viewModel.form().remoteHostProperty());
+        PasswordField hostToken = new PasswordField();
+        hostToken.textProperty().bindBidirectional(viewModel.form().hostTokenProperty());
+        hostToken.setPromptText("Optional, only to control that server");
+        GridPane grid = new GridPane(8, 8);
+        grid.addRow(0, new Label("Host name:"), host, new Label("Port:"),
+                portField(viewModel.form().remotePortProperty()));
+        grid.addRow(1, new Label("Host token:"), hostToken);
+        GridPane.setColumnSpan(hostToken, 3);
+        GridPane.setHgrow(host, Priority.ALWAYS);
+        return grid;
+    }
+
+    /**
+     * Creates a field for a port.
+     *
+     * @param port the entered port
+     * @return the field
+     */
+    private static TextField portField(StringProperty port) {
+        TextField field = new TextField();
+        field.setPrefColumnCount(6);
+        field.setPromptText("0-65535");
+        field.textProperty().bindBidirectional(port);
+        return field;
+    }
+
+    // ---- The lobby ----
+
+    /**
+     * Creates the lobby page: the game, which the host chooses, and who plays it.
      *
      * @return the page
      */
     private Node lobbyPage() {
-        HBox choices = mapChoice();
-        users.setPlaceholder(new Label("Nobody is logged on."));
-        seats.setPlaceholder(new Label("Nobody has joined yet."));
-        takeSeat.setOnAction(event -> viewModel.takeSeat(seats.getSelectionModel().getSelectedItem()));
-        joinButton.setOnAction(event -> {
-            if (viewModel.lobby().joinedProperty().get()) {
-                viewModel.leaveGame();
-            } else {
-                viewModel.joinGame();
+        GridPane columns = new GridPane(12, 0);
+        columns.addRow(0, gamePane(), playersPane());
+        for (int i = 0; i < 2; i++) {
+            ColumnConstraints half = new ColumnConstraints();
+            half.setPercentWidth(50);
+            columns.getColumnConstraints().add(half);
+        }
+        RowConstraints row = new RowConstraints();
+        row.setVgrow(Priority.ALWAYS);
+        columns.getRowConstraints().add(row);
+        VBox.setVgrow(columns, Priority.ALWAYS);
+
+        Button disconnect = new Button("Disconnect");
+        disconnect.setOnAction(event -> {
+            if (confirm(viewModel.disconnectWarning())) {
+                viewModel.disconnect();
             }
         });
-        renameField.setPromptText("Your name");
-        renameButton.setOnAction(event -> viewModel.rename(renameField.getText()));
-        renameField.setOnAction(event -> viewModel.rename(renameField.getText()));
-        serverConsoleButton.setOnAction(event -> {
+        Button console = new Button("Server console...");
+        console.setOnAction(event -> {
             if (serverConsole == null) {
                 serverConsole = new ServerConsole(stage, viewModel.lobby());
             }
             serverConsole.show();
         });
-        extraSeatsSpinner.setEditable(true);
-        extraSeatsSpinner.setPrefWidth(80);
-        HBox seatButtons = new HBox(8, joinButton, takeSeat);
-        HBox renameRow = new HBox(8, new Label("Your name:"), renameField, renameButton);
-        renameRow.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(renameField, Priority.ALWAYS);
-        HBox hostRow = new HBox(8, extraSeatsLabel, extraSeatsSpinner, serverConsoleButton);
-        hostRow.setAlignment(Pos.CENTER_LEFT);
-        VBox usersBox = titledList("Logged on", users);
-        VBox seatsBox = new VBox(8, seatsHeading, seats, seatButtons, renameRow, hostRow);
-        seatsHeading.setStyle("-fx-font-weight: bold;");
-        VBox.setVgrow(seats, Priority.ALWAYS);
-        HBox people = new HBox(12, usersBox, seatsBox);
-        HBox.setHgrow(usersBox, Priority.ALWAYS);
-        HBox.setHgrow(seatsBox, Priority.ALWAYS);
-        VBox page = new VBox(12, choices, people);
+        Button start = new Button("Start game");
+        start.setDefaultButton(true);
+        start.disableProperty().bind(viewModel.startEnabledProperty().not());
+        showToHostOnly(start);
+        start.setOnAction(event -> {
+            if (confirm(viewModel.startWarning())) {
+                viewModel.startGame();
+            }
+        });
+        HBox buttons = new HBox(8, disconnect, console, gap(), start);
+        VBox page = new VBox(12, columns, buttons);
         page.setPadding(new Insets(8));
-        VBox.setVgrow(choices, Priority.ALWAYS);
-        VBox.setVgrow(people, Priority.ALWAYS);
         return page;
+    }
+
+    /**
+     * Creates the part about the game: what the lobby waits for, and the host's choice.
+     *
+     * @return the pane
+     */
+    private VBox gamePane() {
+        Label text = new Label();
+        text.setWrapText(true);
+        text.setMinHeight(Region.USE_PREF_SIZE);
+        text.textProperty().bind(viewModel.lobbyTextProperty());
+
+        TreeItem<String> root = new TreeItem<>();
+        root.getChildren().setAll(List.of(newGames, savedGames));
+        games.setRoot(root);
+        games.setShowRoot(false);
+        newGames.setExpanded(true);
+        savedGames.setExpanded(true);
+        bindGames();
+        VBox.setVgrow(games, Priority.ALWAYS);
+        showToHostOnly(games);
+
+        extraSeats.setPrefWidth(70);
+        extraSeats.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && viewModel.extraSeatsProperty() != null) {
+                viewModel.extraSeatsProperty().set(newValue);
+            }
+        });
+        HBox extraSeatsRow = new HBox(8, new Label("Open seats for latecomers:"), extraSeats);
+        extraSeatsRow.setAlignment(Pos.CENTER_LEFT);
+        // A saved game has the seats it was saved with.
+        extraSeatsRow.disableProperty().bind(viewModel.choice().selectedScenarioProperty().isNull());
+        showToHostOnly(extraSeatsRow);
+        return new VBox(8, heading("Game"), text, games, extraSeatsRow);
+    }
+
+    /**
+     * Keeps the tree of games and the view model's choice in step. Selecting a heading of the tree
+     * chooses no game.
+     */
+    private void bindGames() {
+        GameChoice choice = viewModel.choice();
+        followGames(newGames, choice.scenarios());
+        followGames(savedGames, choice.savedGames());
+        choice.selectedScenarioProperty().addListener((observable, oldValue, newValue) -> selectChosenGame());
+        choice.selectedSavedGameProperty().addListener((observable, oldValue, newValue) -> selectChosenGame());
+        games.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
+            if (selectingGame) {
+                return;
+            }
+            if (newValue == null || newValue.getParent() == games.getRoot()) {
+                choice.clear();
+            } else if (newValue.getParent() == newGames) {
+                choice.selectedScenarioProperty().set(newValue.getValue());
+            } else {
+                choice.selectedSavedGameProperty().set(newValue.getValue());
+            }
+        });
+        selectChosenGame();
+    }
+
+    /**
+     * Fills a heading of the tree with games, now and whenever they change.
+     *
+     * @param heading the heading
+     * @param names the names of the games
+     */
+    private void followGames(TreeItem<String> heading, ObservableList<String> names) {
+        Runnable fill = () -> {
+            // Replacing the items moves the selection; that is not a choice of the user.
+            selectingGame = true;
+            heading.getChildren().setAll(names.stream().map(TreeItem::new).toList());
+            selectingGame = false;
+            selectChosenGame();
+        };
+        names.addListener((ListChangeListener<String>) change -> fill.run());
+        fill.run();
+    }
+
+    /** Selects the chosen game in the tree; without one the selection stays on the heading, if any. */
+    private void selectChosenGame() {
+        GameChoice choice = viewModel.choice();
+        String scenario = choice.selectedScenarioProperty().get();
+        String name = scenario != null ? scenario : choice.selectedSavedGameProperty().get();
+        TreeItem<String> heading = scenario != null ? newGames : savedGames;
+        selectingGame = true;
+        heading.getChildren().stream().filter(item -> item.getValue().equals(name)).findFirst()
+                .ifPresent(item -> games.getSelectionModel().select(item));
+        selectingGame = false;
+    }
+
+    /**
+     * Creates the part about the players: the seats, who is logged on without one, and whether the
+     * user plays.
+     *
+     * @return the pane
+     */
+    private VBox playersPane() {
+        seats.setPlaceholder(new Label("Nobody plays yet."));
+        VBox.setVgrow(seats, Priority.ALWAYS);
+        withoutSeat.setWrapText(true);
+        withoutSeat.setMinHeight(Region.USE_PREF_SIZE);
+
+        CheckBox playing = new CheckBox("I'm playing");
+        playing.setSelected(viewModel.playingProperty().get());
+        viewModel.playingProperty().addListener((observable, oldValue, newValue) -> playing.setSelected(newValue));
+        playing.setOnAction(event -> {
+            // The box shows what the server says, which may refuse a seat.
+            boolean play = playing.isSelected();
+            playing.setSelected(viewModel.playingProperty().get());
+            viewModel.setPlaying(play);
+        });
+        takeSeat.setOnAction(event -> viewModel.takeSeat(seats.getSelectionModel().getSelectedItem()));
+        HBox row = new HBox(8, playing, gap(), takeSeat);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(8, seatsHeading, seats, withoutSeat, row);
     }
 
     /**
@@ -425,93 +544,95 @@ public final class LauncherApplication extends Application {
      * @param lobby the lobby
      */
     private void bindLobby(ServerViewModel lobby) {
-        renameField.setText(lobby.ownNameProperty().get());
-        lobby.ownNameProperty().addListener((observable, oldValue, newValue) -> renameField.setText(newValue));
-        joinButton.textProperty().bind(Bindings.when(lobby.joinedProperty()).then("Leave the game")
-                .otherwise("Join the game"));
-        takeSeat.disableProperty().bind(Bindings.createBooleanBinding(() -> {
-            Seat selected = seats.getSelectionModel().getSelectedItem();
-            return selected == null || !selected.isOpen() || lobby.phaseProperty().get() == Phase.ROSTER;
-        }, seats.getSelectionModel().selectedItemProperty(), lobby.phaseProperty(), lobby.seats()));
-        for (Node hostOnly : new Node[] {extraSeatsLabel, extraSeatsSpinner, serverConsoleButton}) {
-            hostOnly.visibleProperty().bind(lobby.hostProperty());
-            hostOnly.managedProperty().bind(lobby.hostProperty());
-        }
-        extraSeatsSpinner.getValueFactory().valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue != null) {
-                viewModel.extraSeatsProperty().set(newValue);
-            }
-        });
-        users.setItems(lobby.users());
-        users.setCellFactory(list -> new ListCell<>() {
-            @Override
-            protected void updateItem(String name, boolean empty) {
-                super.updateItem(name, empty);
-                setText(empty || name == null ? null
-                        : name.equalsIgnoreCase(Objects.requireNonNullElse(lobby.hostNameProperty().get(), ""))
-                        ? name + " (host)" : name);
-            }
-        });
-        lobby.hostNameProperty().addListener((observable, oldValue, newValue) -> users.refresh());
+        extraSeats.getValueFactory().setValue(0);
         seats.setItems(lobby.seats());
         seats.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(Seat seat, boolean empty) {
                 super.updateItem(seat, empty);
-                setText(empty || seat == null ? null : describe(seat));
+                setText(empty || seat == null ? null : describe(seat, lobby.hostNameProperty().get()));
             }
         });
+        lobby.hostNameProperty().addListener((observable, oldValue, newValue) -> seats.refresh());
         seatsHeading.textProperty().bind(Bindings.createStringBinding(() -> switch (lobby.phaseProperty().get()) {
-            case ROSTER -> "Players of the next new game";
-            case PREPARED -> "Seats of " + lobby.preparedGameProperty().get();
-            case RUNNING -> "Seats of the running game";
+            case ROSTER -> "Players";
+            case PREPARED -> "Players of \"" + lobby.preparedGameProperty().get() + '"';
+            case RUNNING -> "Players of the running game";
         }, lobby.phaseProperty(), lobby.preparedGameProperty()));
+        withoutSeat.textProperty().bind(Bindings.createStringBinding(() -> lobby.usersWithoutSeat().isEmpty() ? ""
+                        : "Logged on, not playing: " + String.join(", ", lobby.usersWithoutSeat().stream()
+                        .map(user -> withHostMark(user, user, lobby.hostNameProperty().get())).toList()),
+                lobby.usersWithoutSeat(), lobby.hostNameProperty()));
+        takeSeat.disableProperty().bind(Bindings.createBooleanBinding(() -> {
+            Seat selected = seats.getSelectionModel().getSelectedItem();
+            return selected == null || !selected.isOpen() || lobby.phaseProperty().get() == Phase.ROSTER;
+        }, seats.getSelectionModel().selectedItemProperty(), lobby.phaseProperty(), lobby.seats()));
     }
-
 
     /**
      * Describes a seat for the list.
      *
      * @param seat the seat
+     * @param hostName the name of the host, or {@code null}
      * @return the text
      */
-    private static String describe(Seat seat) {
-        return switch (seat.state()) {
+    private static String describe(Seat seat, String hostName) {
+        String text = switch (seat.state()) {
             case OPEN -> seat.playerName() + " — open";
             case HELD -> seat.holder() == null || seat.holder().equalsIgnoreCase(seat.playerName())
                     ? seat.playerName() : seat.playerName() + " — held by " + seat.holder();
             case RESERVED -> seat.playerName() + " — reserved for "
                     + (seat.holder() == null ? "a user who is not connected" : seat.holder() + " (not connected)");
         };
+        return withHostMark(text, seat.holder(), hostName);
     }
 
     /**
-     * Creates a titled list section.
+     * Marks the host in a text about a user.
      *
-     * @param title the title
-     * @param list the list
-     * @return the section
+     * @param text the text
+     * @param user the user's name, or {@code null}
+     * @param hostName the name of the host, or {@code null}
+     * @return the text, with a mark if the user is the host
      */
-    private static VBox titledList(String title, ListView<?> list) {
-        VBox section = titledBox(title, list);
-        VBox.setVgrow(list, Priority.ALWAYS);
-        return section;
+    private static String withHostMark(String text, String user, String hostName) {
+        return user != null && user.equalsIgnoreCase(hostName) ? text + " (host)" : text;
+    }
+
+    // ---- Helpers ----
+
+    /**
+     * Shows a control only while the user is the host.
+     *
+     * @param node the control
+     */
+    private void showToHostOnly(Node node) {
+        node.visibleProperty().bind(viewModel.lobbyHostProperty());
+        node.managedProperty().bind(viewModel.lobbyHostProperty());
     }
 
     /**
-     * Creates a titled group.
+     * Creates a heading.
      *
-     * @param title the title
-     * @param content the content
-     * @return the group
+     * @param text the text
+     * @return the label
      */
-    private static VBox titledBox(String title, Node content) {
-        Label heading = new Label(title);
-        heading.setStyle("-fx-font-weight: bold;");
-        VBox section = new VBox(8, heading, content);
-        section.setPadding(new Insets(8));
-        section.setStyle("-fx-border-color: derive(-fx-base, -25%); -fx-border-radius: 3;");
-        return section;
+    private static Label heading(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-font-weight: bold;");
+        return label;
+    }
+
+    /**
+     * Creates an empty space that takes what is left in its row or column.
+     *
+     * @return the space
+     */
+    private static Region gap() {
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        VBox.setVgrow(gap, Priority.ALWAYS);
+        return gap;
     }
 
     /**

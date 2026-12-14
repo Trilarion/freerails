@@ -48,6 +48,15 @@ public class StartTest {
         assertEquals(Start.Role.SERVER, Start.parseRole(new String[]{"--server"}));
     }
 
+    /** Checks that only a user who wanted both roles becomes a client when a server runs. */
+    @Test
+    public void becomesAClientWithoutTheServerLock() {
+        assertEquals(Start.Role.CLIENT, Start.effectiveRole(Start.Role.BOTH, false));
+        assertEquals(Start.Role.BOTH, Start.effectiveRole(Start.Role.BOTH, true));
+        assertEquals(Start.Role.CLIENT, Start.effectiveRole(Start.Role.CLIENT, false));
+        assertEquals(Start.Role.SERVER, Start.effectiveRole(Start.Role.SERVER, true));
+    }
+
     /** Checks that an unsupported argument is rejected. */
     @Test(expected = IllegalArgumentException.class)
     public void rejectsUnknownArguments() {

@@ -18,24 +18,15 @@
 
 package freerails.client.viewmodel.launcher;
 
-/**
- * What the launcher starts: a game hosted on this computer, a game on another server, or a
- * server without a local player.
- */
-public enum LaunchMode {
+/** The servers the launcher can connect to. */
+public enum ServerChoice {
 
     /**
-     * Hosts a network game on this computer and plays in it.
+     * The user's server on this computer: the launcher starts one, or joins the one another
+     * process of the user runs already.
      */
-    HOST_GAME,
+    THIS_COMPUTER,
 
-    /**
-     * Joins a network game hosted elsewhere.
-     */
-    JOIN_GAME,
-
-    /**
-     * Runs only the server, without a local player.
-     */
-    SERVER_ONLY
+    /** A server at an address the user enters. */
+    OTHER_SERVER
 }

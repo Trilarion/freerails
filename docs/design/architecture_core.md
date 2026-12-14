@@ -73,7 +73,7 @@ Within `util`, each package may depend only on the packages listed for it:
 - `util.geometry`: points, rectangles, segments, and 2D arrays; nothing.
 - `util.color`: `ARGBColor`; nothing.
 - `util.collections`: `CollectionUtils`, iterators, and `Pair`; nothing.
-- `util.text`: `Templates`, `Html`, and `BinaryNumberFormatter`; nothing.
+- `util.text`: `BinaryNumberFormatter`; nothing.
 - `util.serialization`: `SerializationUtils` and `SerializationFilter`; nothing.
 - `util.io`: `FileUtils`; nothing.
 - `util.graph`: `Graph` (integer vertices, edges reported to a callback) and incremental A*
@@ -171,7 +171,7 @@ the broker, maintenance, statistics, and stock prices, belong under
 `freerails.model.finance`, transaction aggregation in its `aggregator` subpackage, and
 financial reports in its `reporting` subpackage. Reports are typed values, such as the
 `BalanceSheet` and `IncomeStatement` records, the `Leaderboard`, and the `NetWorthHistory`;
-they hold model values such as `Money`, not display text. Turning them into text or HTML
+they hold model values such as `Money`, not display text. Turning them into text
 is the client's job (`client.viewmodel`).
 The stock valuation formula and its share-count weighting are documented in the
 `StockPrice` class Javadoc; keep that as the reference when changing stock-pricing behavior.

@@ -289,8 +289,8 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         // The first guest's token owns nothing now.
         ClientSession first = new ClientSession("Guest");
         LogOnResponse again = first.connect(getIpAddress(), getPort(), guestResponse.token(), null);
-        assertTrue("An unknown token logs on as a new user.", again.success());
-        assertFalse(guestResponse.token().equals(again.token()));
+        assertTrue("A token that owns no seat logs on as a new user.", again.success());
+        assertEquals("The user keeps the token.", guestResponse.token(), again.token());
         first.disconnect();
     }
 

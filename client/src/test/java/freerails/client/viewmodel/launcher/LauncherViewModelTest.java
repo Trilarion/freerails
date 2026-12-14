@@ -19,38 +19,58 @@
 package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.service.host.LocalServer;
+import freerails.client.service.host.RunningServer;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.util.TestUtils;
-import freerails.client.service.host.LocalServer;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import junit.framework.TestCase;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Tests the launcher's pages, validation, and operations with fake local server operations.
+ * Tests the launcher's first page: the servers it offers, the validation, and starting a server.
+ * Its lobby is tested in {@link LauncherLobbyTest}.
  */
 public class LauncherViewModelTest extends TestCase {
 
     private static final UiExecutor UI = Runnable::run;
 
-    private final FakeHost host = new FakeHost();
+    private final FakeServer server = new FakeServer();
     private final List<ClientSettings> savedSettings = new ArrayList<>();
 
     /**
-     * Creates a launcher.
+     * Creates the launcher of a user who may start a server.
      *
-     * @param forcedMode the launch mode of the role, or {@code null}
+     * @param serverRole whether the application was started to run a server
+     * @param settings the settings
      * @return the launcher
      */
-    private LauncherViewModel launcher(LaunchMode forcedMode) {
-        return new LauncherViewModel(host, ServerTokens.inMemory(), forcedMode, true, ClientSettings.defaults(), savedSettings::add,
+    private LauncherViewModel launcher(boolean serverRole, ClientSettings settings) {
+        return new LauncherViewModel(server, null, ServerTokens.inMemory(), serverRole, settings, savedSettings::add,
                 name -> {
+                    throw new AssertionError("No client is connected in these tests.");
+                }, UI);
+    }
+
+    /**
+     * Creates the launcher of a user whose other process has the server.
+     *
+     * @param running the server that runs, which may change
+     * @return the launcher
+     */
+    private LauncherViewModel secondLauncher(AtomicReference<RunningServer> running) {
+        return new LauncherViewModel(null, () -> Optional.ofNullable(running.get()), ServerTokens.inMemory(), false,
+                ClientSettings.defaults(), savedSettings::add, name -> {
                     throw new AssertionError("No client is connected in these tests.");
                 }, UI);
     }
@@ -70,133 +90,166 @@ public class LauncherViewModelTest extends TestCase {
         }
     }
 
-    /** Tests the first page. */
-    public void testStartsOnTheGameTypePage() {
-        LauncherViewModel launcher = launcher(null);
+    /** Tests that the launcher starts ready to connect to a server on this computer. */
+    public void testStartsReadyToPlayOnThisComputer() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
-        assertEquals(Step.GAME_TYPE, launcher.currentStepProperty().get());
-        assertTrue(launcher.nextEnabledProperty().get());
-        assertFalse(launcher.backVisibleProperty().get());
+        assertEquals(Step.CONNECT, launcher.currentStepProperty().get());
+        assertEquals(ServerChoice.THIS_COMPUTER, launcher.form().serverChoiceProperty().get());
+        assertTrue(launcher.isOffered(ServerChoice.OTHER_SERVER));
+        assertTrue(launcher.startsServer());
+        assertFalse(launcher.form().openToNetworkProperty().get());
+        assertTrue(launcher.connectEnabledProperty().get());
         assertNull(launcher.lobby());
+        assertEquals("", launcher.disconnectWarning());
     }
 
-    /**
-     * Tests that hosting and joining go to the player page, with the local port or the remote
-     * server, and that the server-only role is a hosting client too.
-     */
-    public void testNextFollowsTheMode() {
-        LauncherViewModel hosting = launcher(null);
-        hosting.next();
-        assertEquals(Step.CLIENT_OPTIONS, hosting.currentStepProperty().get());
-        assertTrue(hosting.serverPortVisibleProperty().get());
-        assertFalse(hosting.remoteServerVisibleProperty().get());
-        assertEquals("Log on", hosting.nextTextProperty().get());
-        hosting.back();
-        assertEquals(Step.GAME_TYPE, hosting.currentStepProperty().get());
+    /** Tests that the choice of the server is remembered. */
+    public void testRemembersTheServerChoice() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
+        launcher.form().serverChoiceProperty().set(ServerChoice.OTHER_SERVER);
+        assertTrue(savedSettings.getLast().joinsOtherServer());
 
-        LauncherViewModel join = launcher(null);
-        join.modeProperty().set(LaunchMode.JOIN_GAME);
-        join.next();
-        assertEquals(Step.CLIENT_OPTIONS, join.currentStepProperty().get());
-        assertTrue(join.remoteServerVisibleProperty().get());
-        assertFalse(join.serverPortVisibleProperty().get());
-
-        LauncherViewModel serverOnly = launcher(LaunchMode.SERVER_ONLY);
-        serverOnly.next();
-        assertEquals(Step.CLIENT_OPTIONS, serverOnly.currentStepProperty().get());
-        assertTrue(serverOnly.serverPortVisibleProperty().get());
-        assertFalse(serverOnly.remoteServerVisibleProperty().get());
-        assertEquals(List.of(), host.calls);
+        LauncherViewModel next = launcher(false, savedSettings.getLast());
+        assertEquals(ServerChoice.OTHER_SERVER, next.form().serverChoiceProperty().get());
     }
 
-    /** Tests that a client-only role may only join. */
-    public void testClientOnlyRoleJoins() {
-        LauncherViewModel launcher = new LauncherViewModel(null, ServerTokens.inMemory(), null, false, ClientSettings.defaults(),
-                savedSettings::add, name -> {
+    /** Tests that a launcher without a server of this computer only offers another one. */
+    public void testClientRoleOffersOnlyAnotherServer() {
+        LauncherViewModel launcher = new LauncherViewModel(null, null, ServerTokens.inMemory(), false,
+                ClientSettings.defaults(), savedSettings::add, name -> {
                     throw new AssertionError("No client is connected in these tests.");
                 }, UI);
 
-        assertEquals(LaunchMode.JOIN_GAME, launcher.modeProperty().get());
-        assertFalse(launcher.isModeSelectable(LaunchMode.HOST_GAME));
-        assertTrue(launcher.isModeSelectable(LaunchMode.JOIN_GAME));
+        assertFalse(launcher.isOffered(ServerChoice.THIS_COMPUTER));
+        assertEquals(ServerChoice.OTHER_SERVER, launcher.form().serverChoiceProperty().get());
+        launcher.form().playerNameProperty().set("Alice");
+        assertFalse("The role is not the user's choice.", savedSettings.getLast().joinsOtherServer());
     }
 
-    /** Tests that a scenario and a saved game are never selected together. */
+    /** Tests that the server role offers only this computer, open to the network. */
+    public void testServerRoleOffersOnlyThisComputer() {
+        LauncherViewModel launcher = launcher(true, ClientSettings.defaults().withJoinsOtherServer(true));
+        assertFalse(launcher.isOffered(ServerChoice.OTHER_SERVER));
+        launcher.form().serverPortProperty().set("1234");
+        server.failure = new IOException("The port is in use.");
+
+        launcher.connect();
+
+        assertEquals(List.of("start 1234 open"), server.calls);
+    }
+
+    /** Tests that a headless server of the user is the server of this computer. */
+    public void testJoinsTheHeadlessServer() {
+        LauncherViewModel launcher = secondLauncher(new AtomicReference<>(new RunningServer(4711, "secret", false)));
+
+        assertFalse(launcher.startsServer());
+        assertEquals("Your server is already running on port 4711. You join it as its host.",
+                launcher.thisComputerTextProperty().get());
+        launcher.form().serverPortProperty().set("no port");
+        assertTrue("The port of a running server is known.", launcher.connectEnabledProperty().get());
+    }
+
+    /** Tests that the launcher notices when the other window starts or stops its server. */
+    public void testLooksAgainForTheServer() {
+        AtomicReference<RunningServer> running = new AtomicReference<>();
+        LauncherViewModel launcher = secondLauncher(running);
+        assertTrue(launcher.thisComputerTextProperty().get().contains("hosts no game yet"));
+        assertFalse(launcher.connectEnabledProperty().get());
+        launcher.form().serverChoiceProperty().set(ServerChoice.OTHER_SERVER);
+        assertTrue(launcher.connectEnabledProperty().get());
+        launcher.form().serverChoiceProperty().set(ServerChoice.THIS_COMPUTER);
+
+        running.set(new RunningServer(4711, "secret", true));
+        launcher.lookForServer();
+
+        assertEquals("Another FreeRails window runs your server on port 4711. You join it as an additional player "
+                + "with a name of your own.", launcher.thisComputerTextProperty().get());
+        assertTrue(launcher.connectEnabledProperty().get());
+    }
+
+    /** Tests that selecting a scenario clears the selected saved game and the other way round. */
     public void testScenarioAndSavedGameExcludeEachOther() {
-        LauncherViewModel launcher = launcher(LaunchMode.SERVER_ONLY);
-        launcher.next();
+        GameChoice choice = new GameChoice();
 
-        launcher.choice().selectedSavedGameProperty().set("saved");
-        assertNull(launcher.choice().selectedScenarioProperty().get());
+        choice.selectedSavedGameProperty().set("saved");
+        assertNull(choice.selectedScenarioProperty().get());
 
-        launcher.choice().selectedScenarioProperty().set("england");
-        assertNull(launcher.choice().selectedSavedGameProperty().get());
+        choice.selectedScenarioProperty().set("england");
+        assertNull(choice.selectedSavedGameProperty().get());
     }
 
-    /** Tests that an invalid port disables the next button and says why. */
-    public void testInvalidPortDisablesNext() {
-        LauncherViewModel launcher = launcher(null);
-        launcher.next();
+    /** Tests that the first scenario is chosen, and that only the lists of the latest server count. */
+    public void testChoiceFollowsTheLatestServer() {
+        ObservableList<String> first = FXCollections.observableArrayList("england");
+        ObservableList<String> second = FXCollections.observableArrayList();
+        ObservableList<String> savedGames = FXCollections.observableArrayList("saved");
+        GameChoice choice = new GameChoice();
+        choice.follow(first, FXCollections.observableArrayList(), () -> {});
+        assertEquals("england", choice.selectedScenarioProperty().get());
+
+        choice.follow(second, savedGames, () -> {});
+        first.add("scotland");
+        assertEquals(List.of(), choice.scenarios());
+        assertNull(choice.selectedScenarioProperty().get());
+
+        choice.selectedSavedGameProperty().set("saved");
+        second.add("europe");
+        assertEquals("The user's choice stays.", "saved", choice.selectedSavedGameProperty().get());
+        savedGames.clear();
+        assertEquals("europe", choice.selectedScenarioProperty().get());
+    }
+
+    /** Tests that an invalid port disables connecting and says why, only where the port is used. */
+    public void testInvalidPortDisablesConnecting() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
         launcher.form().serverPortProperty().set("70000");
 
-        assertFalse(launcher.nextEnabledProperty().get());
+        assertFalse(launcher.connectEnabledProperty().get());
         assertEquals(LaunchForm.INVALID_PORT, launcher.statusProperty().get());
         assertEquals(MessageKind.ERROR, launcher.statusKindProperty().get());
+        launcher.form().serverChoiceProperty().set(ServerChoice.OTHER_SERVER);
+        assertTrue(launcher.connectEnabledProperty().get());
+        launcher.form().remoteHostProperty().set("");
+        assertEquals("Please enter a host name.", launcher.statusProperty().get());
 
+        launcher.form().serverChoiceProperty().set(ServerChoice.THIS_COMPUTER);
         launcher.form().serverPortProperty().set("1234");
-        assertTrue(launcher.nextEnabledProperty().get());
+        assertTrue(launcher.connectEnabledProperty().get());
         assertEquals("", launcher.statusProperty().get());
         assertEquals(1234, savedSettings.getLast().serverPort());
     }
 
-    /** Tests that an empty player name disables the next button. */
-    public void testEmptyNameDisablesNext() {
-        LauncherViewModel launcher = launcher(null);
-        launcher.next();
+    /** Tests that an empty player name disables connecting. */
+    public void testEmptyNameDisablesConnecting() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
         launcher.form().playerNameProperty().set("");
 
-        assertFalse(launcher.nextEnabledProperty().get());
+        assertFalse(launcher.connectEnabledProperty().get());
         assertEquals("Please set a name for your player.", launcher.statusProperty().get());
     }
 
-    /** Tests that the server-only role starts its local server like hosting does, open to the network. */
-    public void testServerOnlyNamesTheHost() {
-        LauncherViewModel launcher = launcher(LaunchMode.SERVER_ONLY);
-        assertFalse(launcher.isModeSelectable(LaunchMode.HOST_GAME));
-        launcher.next();
-        launcher.form().playerNameProperty().set("Alice");
+    /** Tests that a server that cannot be started is reported, and that the user can try again. */
+    public void testFailedStartIsReported() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
         launcher.form().serverPortProperty().set("1234");
-        host.failure = new IOException("The port is in use.");
+        server.failure = new IOException("The port is in use.");
 
-        launcher.next();
+        launcher.connect();
 
-        assertEquals(List.of("start 1234 open"), host.calls);
-        assertEquals("The port is in use.", launcher.statusProperty().get());
-        assertFalse(launcher.finishedProperty().get());
-    }
-
-    /** Tests that hosting lets the local server listen with the player as host. */
-    public void testHostingNamesTheHost() {
-        LauncherViewModel launcher = launcher(null);
-        launcher.next();
-        launcher.form().playerNameProperty().set("Alice");
-        launcher.form().serverPortProperty().set("1234");
-        host.failure = new IOException("The port is in use.");
-
-        launcher.next();
-
-        assertEquals(List.of("start 1234"), host.calls);
-        assertEquals(Step.CLIENT_OPTIONS, launcher.currentStepProperty().get());
+        assertEquals(List.of("start 1234"), server.calls);
+        assertEquals(Step.CONNECT, launcher.currentStepProperty().get());
         assertEquals("The port is in use.", launcher.statusProperty().get());
         assertEquals(MessageKind.WARNING, launcher.statusKindProperty().get());
         assertFalse(launcher.busyProperty().get());
-        assertTrue(launcher.nextEnabledProperty().get());
+        assertFalse(launcher.finishedProperty().get());
+        assertTrue(launcher.connectEnabledProperty().get());
     }
 
-    /** Records the starts asked of the local server. */
-    private final class FakeHost implements LocalServer {
+    /** Records what is asked of the local server. */
+    private static final class FakeServer implements LocalServer {
 
         private final List<String> calls = new ArrayList<>();
         private Exception failure;
@@ -204,18 +257,14 @@ public class LauncherViewModelTest extends TestCase {
         @Override
         public CompletableFuture<Started> start(int port, boolean openToNetwork) {
             calls.add("start " + port + (openToNetwork ? " open" : ""));
-            return result(new Started(port, "token"));
+            return failure == null ? CompletableFuture.completedFuture(new Started(port, "token"))
+                    : CompletableFuture.failedFuture(failure);
         }
 
-        /**
-         * Returns a result, or the failure if one is set.
-         *
-         * @param value the result
-         * @param <T> the result type
-         * @return the future
-         */
-        private <T> CompletableFuture<T> result(T value) {
-            return failure == null ? CompletableFuture.completedFuture(value) : CompletableFuture.failedFuture(failure);
+        @Override
+        public CompletableFuture<Void> stop() {
+            calls.add("stop");
+            return CompletableFuture.completedFuture(null);
         }
     }
 }

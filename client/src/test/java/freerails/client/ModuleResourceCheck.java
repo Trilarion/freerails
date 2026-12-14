@@ -19,7 +19,6 @@
 package freerails.client;
 
 import freerails.client.render.TileSetGraphicsAssets;
-import freerails.client.viewmodel.report.BalanceSheetTemplate;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.world.World;
@@ -36,7 +35,7 @@ public final class ModuleResourceCheck {
     private ModuleResourceCheck() {}
 
     /**
-     * Loads the graphics, the terrain colors, and the other resources of the client.
+     * Loads the graphics and the terrain colors of the client.
      *
      * @param args not used
      * @throws Exception if a resource cannot be read
@@ -50,9 +49,6 @@ public final class ModuleResourceCheck {
             if (assets.getTerrainColors().isEmpty()) {
                 throw new IllegalStateException("No terrain colors for " + scenario);
             }
-        }
-        if (BalanceSheetTemplate.class.getResource("balance_sheet.htm") == null) {
-            throw new IllegalStateException("The report templates are missing.");
         }
         System.out.println("Resources found.");
     }

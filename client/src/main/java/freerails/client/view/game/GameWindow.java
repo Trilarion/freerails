@@ -19,14 +19,12 @@
 package freerails.client.view.game;
 
 import freerails.client.service.construction.BuildMode;
-import freerails.client.view.dialog.BrokerDialog;
+import freerails.client.view.AppIcon;
 import freerails.client.view.dialog.BuildTrainDialog;
 import freerails.client.view.dialog.ConstructionDialogs;
 import freerails.client.view.dialog.GameFileDialogs;
 import freerails.client.view.dialog.LoadGameDialog;
-import freerails.client.view.dialog.ReportDialogs;
 import freerails.client.view.dialog.TrainOrdersDialog;
-import freerails.client.view.game.GameMenus.Report;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.view.map.MapView;
 import freerails.client.viewmodel.game.GameViewModel;
@@ -34,6 +32,7 @@ import freerails.client.viewmodel.game.GameViewModel.StatusMessage;
 import freerails.client.viewmodel.game.GameViewModelSet;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -41,6 +40,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -61,7 +61,6 @@ import java.util.function.Consumer;
 public final class GameWindow {
 
     private final Stage stage = new Stage();
-    private final boolean fullScreen;
     private final GameViewModel game;
     private final Label dateLabel = new Label();
     private final Label cashLabel = new Label();
@@ -71,22 +70,21 @@ public final class GameWindow {
     private final SidePanel sidePanel;
     private MapView mapView;
     private ServerConsole serverConsole;
+    private boolean closing;
 
     /**
      * Creates the game window on the JavaFX application thread.
      *
-     * @param fullScreen whether the window is shown full screen
      * @param game the game the window shows
      */
-    public GameWindow(boolean fullScreen, GameViewModel game) {
-        this.fullScreen = fullScreen;
+    public GameWindow(GameViewModel game) {
         this.game = Objects.requireNonNull(game, "game");
         buildPanel = new BuildPanel(this::showBuildTrain, this::showBuildEngineShop, this::showBuildIndustry);
         sidePanel = new SidePanel(buildPanel, this::showTrainOrders);
         Map<Command, Runnable> actions = commandActions();
 
         BorderPane root = new BorderPane();
-        root.setTop(GameMenus.create(game, actions, reportActions(), this::showServerConsole));
+        root.setTop(GameMenus.create(game, actions, this::showServerConsole));
         root.setCenter(gameplayLayout());
 
         statusLabel.setMaxWidth(Double.MAX_VALUE);
@@ -99,21 +97,22 @@ public final class GameWindow {
 
         BorderPane shell = new BorderPane(root);
         shell.setBottom(status);
+        AppIcon.addTo(stage);
         stage.titleProperty().bind(game.titleProperty());
         Scene scene = new Scene(shell, 1100, 750);
         installShortcuts(scene, actions);
         stage.setScene(scene);
-        if (!fullScreen) {
-            var availableBounds = Screen.getPrimary().getVisualBounds();
-            double width = availableBounds.getWidth() * 0.9;
-            double height = availableBounds.getHeight() * 0.9;
-            stage.setMinWidth(Math.min(900, width));
-            stage.setMinHeight(Math.min(560, height));
-            stage.setWidth(width);
-            stage.setHeight(height);
-            stage.setX(availableBounds.getMinX() + (availableBounds.getWidth() - width) / 2);
-            stage.setY(availableBounds.getMinY() + (availableBounds.getHeight() - height) / 2);
-        }
+        // The size of the window, also the one it gets when the user leaves full screen.
+        var availableBounds = Screen.getPrimary().getVisualBounds();
+        double width = availableBounds.getWidth() * 0.9;
+        double height = availableBounds.getHeight() * 0.9;
+        stage.setMinWidth(Math.min(930, width));
+        stage.setMinHeight(Math.min(560, height));
+        stage.setWidth(width);
+        stage.setHeight(height);
+        stage.setX(availableBounds.getMinX() + (availableBounds.getWidth() - width) / 2);
+        stage.setY(availableBounds.getMinY() + (availableBounds.getHeight() - height) / 2);
+        followFullScreen();
         stage.setOnCloseRequest(event -> {
             event.consume();
             confirmExit();
@@ -125,6 +124,24 @@ public final class GameWindow {
         if (game.viewModelsProperty().get() != null) {
             showGame(game.viewModelsProperty().get());
         }
+    }
+
+    /**
+     * Keeps the window and the full-screen option in step. The operating system may change the mode,
+     * too; what happens while the window closes is not the user's choice.
+     */
+    private void followFullScreen() {
+        BooleanProperty option = game.gameOptions().fullScreenProperty();
+        // Esc cancels the track preview on the map, so it must not leave full screen.
+        stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        stage.setFullScreenExitHint("");
+        stage.setFullScreen(option.get());
+        option.addListener((observable, oldValue, newValue) -> stage.setFullScreen(newValue));
+        stage.fullScreenProperty().addListener((observable, oldValue, newValue) -> {
+            if (stage.isShowing() && !closing) {
+                option.set(newValue);
+            }
+        });
     }
 
     /** Shows the server console, where the user joins or leaves the game and the host manages seats. */
@@ -139,9 +156,6 @@ public final class GameWindow {
      * Shows the window.
      */
     public void show() {
-        if (fullScreen) {
-            stage.setFullScreen(true);
-        }
         stage.show();
         stage.toFront();
     }
@@ -244,31 +258,16 @@ public final class GameWindow {
         actions.put(Command.BUILD_INDUSTRY, this::showBuildIndustry);
         actions.put(Command.BUILD_TRAIN, this::showBuildTrain);
         actions.put(Command.BUILD_ENGINE_SHOP, this::showBuildEngineShop);
-        actions.put(Command.CALL_BROKER, () -> withViewModels(viewModels -> BrokerDialog.show(stage, viewModels.broker())));
+        actions.put(Command.BROKER, () -> sidePanel.show(Command.BROKER));
+        actions.put(Command.REPORTS, () -> sidePanel.show(Command.REPORTS));
         actions.put(Command.NEW_GAME, () -> GameFileDialogs.showNewGame(stage, game.files()));
         actions.put(Command.SAVE_GAME, () -> GameFileDialogs.showSaveGame(stage, game.files(), game.playerName()));
         actions.put(Command.LOAD_GAME, () -> LoadGameDialog.show(stage, game.files()));
+        BooleanProperty fullScreen = game.gameOptions().fullScreenProperty();
+        actions.put(Command.FULL_SCREEN, () -> fullScreen.set(!fullScreen.get()));
         actions.put(Command.PAUSE, game::togglePause);
         actions.put(Command.EXIT_GAME, this::confirmExit);
         return actions;
-    }
-
-    /**
-     * Returns the action of every report.
-     *
-     * @return the actions by report
-     */
-    private Map<Report, Runnable> reportActions() {
-        Map<Report, Runnable> reports = new EnumMap<>(Report.class);
-        reports.put(Report.BALANCE_SHEET, () -> game.withReports(
-                viewModels -> ReportDialogs.showBalanceSheet(stage, viewModels.reports(), game::showError)));
-        reports.put(Report.INCOME_STATEMENT, () -> game.withReports(
-                viewModels -> ReportDialogs.showIncomeStatement(stage, viewModels.reports(), game::showError)));
-        reports.put(Report.LEADERBOARD, () -> game.withReports(
-                viewModels -> ReportDialogs.showLeaderboard(stage, viewModels.reports(), game::showError)));
-        reports.put(Report.NET_WORTH, () -> game.withReports(
-                viewModels -> ReportDialogs.showNetWorthGraph(stage, viewModels.reports(), game::showError)));
-        return reports;
     }
 
     /**
@@ -346,6 +345,7 @@ public final class GameWindow {
         alert.setTitle("Exit Game");
         alert.setHeaderText("Do you want to exit?");
         alert.showAndWait().filter(button -> button == ButtonType.YES).ifPresent(button -> {
+            closing = true;
             stage.setOnCloseRequest(null);
             closeGame();
             stage.close();

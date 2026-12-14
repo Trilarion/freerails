@@ -19,26 +19,29 @@
 package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.service.host.LocalServer;
+import freerails.client.service.host.RunningServer;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.game.GameViewModel;
-import freerails.network.message.SetSeatsCommandToClient.Seat;
-import freerails.client.service.host.LocalServer;
 import freerails.client.viewmodel.game.ServerViewModel;
+import freerails.network.message.SetSeatsCommandToClient.Phase;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.beans.property.SimpleObjectProperty;
 import org.tinylog.Logger;
 
 import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
@@ -46,78 +49,89 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * The launcher: its pages, its buttons, and the operations that start a server or connect to one.
- * The values the user enters are its {@link LaunchForm} and the chosen game its {@link GameChoice}.
- * The operations run asynchronously and report back through the {@link UiExecutor}. Confined to the
- * user interface thread.
- * <p>
- * Hosting, joining, and serving a game work the same way: the player enters a name and the server
- * (hosting and serving start a local server first, which is only started and not controlled),
- * the client logs on to the server's lobby, and on the lobby page the player joins the game, a step
- * of its own: before a game starts by joining the list of players of the next new game, later by
- * taking an open seat. The host chooses a scenario or a saved game, with some open seats for
- * latecomers, and starts the game. A player who hosts joins automatically. The server-only role is
- * a host client that does not show the game: its launcher stays on the lobby page while the game
- * runs. Once a client is connected, {@link #gameProperty()} holds its game; once its world
- * arrives, or the launcher of the server-only role is closed, {@link #finishedProperty()} turns
- * true.
+ * The launcher: its two pages, and the operations that start a server, connect to one, and start a
+ * game. The values the user enters are its {@link LaunchForm} and the chosen game its
+ * {@link GameChoice}. The operations run asynchronously and report back through the
+ * {@link UiExecutor}. Confined to the user interface thread.
+ *
+ * <p>On the first page the user connects to a server: the one on this computer, which the launcher
+ * starts first unless another process of the user runs it already, or any other. Both are joined
+ * the same way. The second page is the server's lobby. Whether the user plays is a choice there
+ * ({@link #setPlaying}), which starts switched on for who starts a server; a host who does not
+ * play controls the server from the lobby, which stays open while the game runs. From the lobby the
+ * user can disconnect and connect again.
+ *
+ * <p>Once a client is connected, {@link #gameProperty()} holds its game; once the world of a game
+ * the user plays arrives, {@link #finishedProperty()} turns true.
  */
 public final class LauncherViewModel {
 
+    /** The address of this computer, which its servers are joined at and their tokens kept for. */
+    static final String THIS_COMPUTER = InetAddress.getLoopbackAddress().getHostAddress();
+
     private final LocalServer localServer;
+    private final Supplier<Optional<RunningServer>> runningServerLookup;
     private final ServerTokens tokens;
-    private final LaunchMode forcedMode;
-    private final boolean allowServerOnly;
+    private final boolean serverRole;
+    private final List<ServerChoice> choices;
     private final Function<String, GameViewModel> gameFactory;
     private final UiExecutor ui;
-    private final ReadOnlyObjectWrapper<Step> currentStep = new ReadOnlyObjectWrapper<>(this, "currentStep", Step.GAME_TYPE);
-    private final ObjectProperty<LaunchMode> mode = new SimpleObjectProperty<>(this, "mode", LaunchMode.HOST_GAME);
     private final LaunchForm form;
     private final GameChoice choice = new GameChoice();
+    private final ReadOnlyObjectWrapper<Step> currentStep =
+            new ReadOnlyObjectWrapper<>(this, "currentStep", Step.CONNECT);
     private final ReadOnlyStringWrapper status = new ReadOnlyStringWrapper(this, "status", "");
     private final ReadOnlyObjectWrapper<MessageKind> statusKind = new ReadOnlyObjectWrapper<>(this, "statusKind");
     private final ReadOnlyBooleanWrapper busy = new ReadOnlyBooleanWrapper(this, "busy");
-    private final ReadOnlyBooleanWrapper nextEnabled = new ReadOnlyBooleanWrapper(this, "nextEnabled", true);
-    private final ReadOnlyBooleanWrapper backEnabled = new ReadOnlyBooleanWrapper(this, "backEnabled");
-    private final ReadOnlyBooleanWrapper backVisible = new ReadOnlyBooleanWrapper(this, "backVisible");
-    private final ReadOnlyStringWrapper nextText = new ReadOnlyStringWrapper(this, "nextText", "Next...");
-    private final ReadOnlyBooleanWrapper remoteServerVisible = new ReadOnlyBooleanWrapper(this, "remoteServerVisible");
-    private final ReadOnlyBooleanWrapper serverPortVisible = new ReadOnlyBooleanWrapper(this, "serverPortVisible");
-    private final ReadOnlyBooleanWrapper mapChoiceEnabled = new ReadOnlyBooleanWrapper(this, "mapChoiceEnabled", true);
+    private final ReadOnlyStringWrapper thisComputerText = new ReadOnlyStringWrapper(this, "thisComputerText", "");
+    private final ReadOnlyBooleanWrapper connectEnabled = new ReadOnlyBooleanWrapper(this, "connectEnabled");
+    private final ReadOnlyBooleanWrapper startEnabled = new ReadOnlyBooleanWrapper(this, "startEnabled");
+    private final ReadOnlyBooleanWrapper playing = new ReadOnlyBooleanWrapper(this, "playing");
+    private final ReadOnlyBooleanWrapper lobbyHost = new ReadOnlyBooleanWrapper(this, "lobbyHost");
+    private final ReadOnlyStringWrapper lobbyText = new ReadOnlyStringWrapper(this, "lobbyText", "");
     private final ReadOnlyObjectWrapper<GameViewModel> game = new ReadOnlyObjectWrapper<>(this, "game");
     private final ReadOnlyBooleanWrapper finished = new ReadOnlyBooleanWrapper(this, "finished");
     private ServerViewModel lobby;
-    private boolean serverRunning;
+    // The server another process of the user runs, or null.
+    private RunningServer runningServer;
+    // Whether this launcher started the server it is connected to.
+    private boolean serverStarted;
+    // Whether the connected server runs a game, also while the host prepares the next one.
+    private boolean gameRunning;
+    // Whether the user wants to play, also in a saved game that is prepared later.
+    private boolean wantsToPlay;
+    // The prepared saved game in which the user already looked for a seat, or null.
+    private String seatedFor;
 
     /**
      * Creates the launcher.
      *
-     * @param localServer the operations of the local server, or {@code null} for a client-only role
+     * @param localServer starts and stops the user's own server, or {@code null} if this process may
+     *                    not run one
+     * @param runningServerLookup looks up the server another process of the user runs, which is then
+     *                            the server of this computer, or {@code null} if there is none; not
+     *                            used together with {@code localServer}
      * @param tokens the tokens the servers gave this user
-     * @param forcedMode the launch mode required by the role, or {@code null}
-     * @param allowServerOnly whether the server-only mode is available
+     * @param serverRole whether the application was started to run a server: it offers no other
+     *                   server, opens its server to the network unless told otherwise, and the user
+     *                   plays only if they choose to
      * @param settings the user's settings the launcher starts with
      * @param settingsChanged receives the settings whenever the user changes them
      * @param gameFactory creates the game of a player, on the user interface thread
      * @param ui the user interface thread
      */
-    public LauncherViewModel(LocalServer localServer, ServerTokens tokens, LaunchMode forcedMode,
-                             boolean allowServerOnly, ClientSettings settings,
+    public LauncherViewModel(LocalServer localServer, Supplier<Optional<RunningServer>> runningServerLookup,
+                             ServerTokens tokens, boolean serverRole, ClientSettings settings,
                              Consumer<ClientSettings> settingsChanged,
                              Function<String, GameViewModel> gameFactory, UiExecutor ui) {
         this.localServer = localServer;
+        this.runningServerLookup = runningServerLookup;
         this.tokens = Objects.requireNonNull(tokens, "tokens");
-        this.forcedMode = forcedMode;
-        this.allowServerOnly = allowServerOnly;
+        this.serverRole = serverRole;
         this.gameFactory = Objects.requireNonNull(gameFactory, "gameFactory");
         this.ui = Objects.requireNonNull(ui, "ui");
-        if (forcedMode != null) {
-            mode.set(forcedMode);
-        } else if (localServer == null) {
-            mode.set(LaunchMode.JOIN_GAME);
-        }
-        form = new LaunchForm(mode, settings, settingsChanged);
-
+        choices = offeredChoices(localServer != null || runningServerLookup != null, serverRole);
+        form = new LaunchForm(choices, localServer != null, serverRole, settings, settingsChanged);
         form.onChange(this::refresh);
         choice.selectedScenarioProperty().addListener((observable, oldValue, newValue) -> refresh());
         choice.selectedSavedGameProperty().addListener((observable, oldValue, newValue) -> {
@@ -126,12 +140,35 @@ public final class LauncherViewModel {
             }
             refresh();
         });
-        mode.addListener((observable, oldValue, newValue) -> refresh());
-        showStep(Step.GAME_TYPE);
+        lookForServer();
     }
 
     /**
-     * Returns the values the user enters.
+     * Returns the servers the role offers.
+     *
+     * @param thisComputer whether the user can have a server on this computer
+     * @param serverRole whether the application was started to run a server
+     * @return the choices, at least one
+     * @throws IllegalArgumentException if the application shall run a server but may not
+     */
+    private static List<ServerChoice> offeredChoices(boolean thisComputer, boolean serverRole) {
+        List<ServerChoice> result = new ArrayList<>();
+        if (thisComputer) {
+            result.add(ServerChoice.THIS_COMPUTER);
+        }
+        if (!serverRole) {
+            result.add(ServerChoice.OTHER_SERVER);
+        }
+        if (result.isEmpty()) {
+            throw new IllegalArgumentException("A launcher that runs a server needs one.");
+        }
+        return List.copyOf(result);
+    }
+
+    // ---- State ----
+
+    /**
+     * Returns the values the user enters on the first page.
      *
      * @return the form
      */
@@ -150,28 +187,23 @@ public final class LauncherViewModel {
     }
 
     /**
-     * Returns whether a launch mode may be chosen.
+     * Returns whether a server may be chosen.
      *
-     * @param launchMode the mode
-     * @return whether it may be chosen
+     * @param server the server
+     * @return whether the role offers it
      */
-    public boolean isModeSelectable(LaunchMode launchMode) {
-        if (forcedMode != null) {
-            return launchMode == forcedMode;
-        }
-        if (launchMode != LaunchMode.JOIN_GAME && localServer == null) {
-            return false;
-        }
-        return launchMode != LaunchMode.SERVER_ONLY || allowServerOnly;
+    public boolean isOffered(ServerChoice server) {
+        return choices.contains(server);
     }
 
     /**
-     * Returns whether the server-only mode is offered.
+     * Returns whether the choice of this computer starts a server, which has a port and can be open
+     * to other computers, rather than joining one that runs.
      *
-     * @return whether the mode is offered
+     * @return whether this launcher may start a server
      */
-    public boolean isServerOnlyOffered() {
-        return allowServerOnly;
+    public boolean startsServer() {
+        return localServer != null;
     }
 
     /**
@@ -184,27 +216,9 @@ public final class LauncherViewModel {
     }
 
     /**
-     * Returns the launch mode.
-     *
-     * @return the property
-     */
-    public ObjectProperty<LaunchMode> modeProperty() {
-        return mode;
-    }
-
-    /**
-     * Returns whether the scenario and saved game may be chosen: for the host in the lobby.
-     *
-     * @return the property
-     */
-    public ReadOnlyBooleanProperty mapChoiceEnabledProperty() {
-        return mapChoiceEnabled.getReadOnlyProperty();
-    }
-
-    /**
      * Returns the server's lobby, once a client is connected.
      *
-     * @return the lobby, or {@code null} before a client is connected
+     * @return the lobby, or {@code null} while no client is connected
      */
     public ServerViewModel lobby() {
         return lobby;
@@ -214,7 +228,7 @@ public final class LauncherViewModel {
      * Returns the number of open seats a new game gets besides those of the players who joined,
      * which latecomers can take. Only the host starts games.
      *
-     * @return the property, or {@code null} before a client is connected
+     * @return the property, or {@code null} while no client is connected
      */
     public IntegerProperty extraSeatsProperty() {
         GameViewModel connected = game.get();
@@ -249,57 +263,58 @@ public final class LauncherViewModel {
     }
 
     /**
-     * Returns whether the next button is enabled.
+     * Returns what connecting to the server of this computer does.
      *
      * @return the property
      */
-    public ReadOnlyBooleanProperty nextEnabledProperty() {
-        return nextEnabled.getReadOnlyProperty();
+    public ReadOnlyStringProperty thisComputerTextProperty() {
+        return thisComputerText.getReadOnlyProperty();
     }
 
     /**
-     * Returns whether the back button is enabled.
+     * Returns whether the user can connect now.
      *
      * @return the property
      */
-    public ReadOnlyBooleanProperty backEnabledProperty() {
-        return backEnabled.getReadOnlyProperty();
+    public ReadOnlyBooleanProperty connectEnabledProperty() {
+        return connectEnabled.getReadOnlyProperty();
     }
 
     /**
-     * Returns whether the back button is shown.
+     * Returns whether the user can start the chosen game now, which only the host can.
      *
      * @return the property
      */
-    public ReadOnlyBooleanProperty backVisibleProperty() {
-        return backVisible.getReadOnlyProperty();
+    public ReadOnlyBooleanProperty startEnabledProperty() {
+        return startEnabled.getReadOnlyProperty();
     }
 
     /**
-     * Returns the text of the next button.
+     * Returns whether the user is in the game, as the server says: on the list of players of the
+     * next new game, or holding a seat.
      *
      * @return the property
      */
-    public ReadOnlyStringProperty nextTextProperty() {
-        return nextText.getReadOnlyProperty();
+    public ReadOnlyBooleanProperty playingProperty() {
+        return playing.getReadOnlyProperty();
     }
 
     /**
-     * Returns whether the address of the remote server is shown.
+     * Returns whether the user is the host of the connected server.
      *
      * @return the property
      */
-    public ReadOnlyBooleanProperty remoteServerVisibleProperty() {
-        return remoteServerVisible.getReadOnlyProperty();
+    public ReadOnlyBooleanProperty lobbyHostProperty() {
+        return lobbyHost.getReadOnlyProperty();
     }
 
     /**
-     * Returns whether the port of the local server is shown on the player page.
+     * Returns what the lobby waits for.
      *
      * @return the property
      */
-    public ReadOnlyBooleanProperty serverPortVisibleProperty() {
-        return serverPortVisible.getReadOnlyProperty();
+    public ReadOnlyStringProperty lobbyTextProperty() {
+        return lobbyText.getReadOnlyProperty();
     }
 
     /**
@@ -312,8 +327,8 @@ public final class LauncherViewModel {
     }
 
     /**
-     * Returns whether the launcher is done and its window may close: the game of the connected
-     * client has begun, or the server-only role is closed.
+     * Returns whether the launcher is done and its window may close, because the game the user plays
+     * has begun.
      *
      * @return the property
      */
@@ -321,74 +336,189 @@ public final class LauncherViewModel {
         return finished.getReadOnlyProperty();
     }
 
+    // ---- Connecting ----
+
     /**
-     * Goes to the next page, or runs the operation of the shown page.
+     * Looks again for the server another process of the user runs, which may have started or stopped
+     * one since. Without such a process it only says what connecting does.
      */
-    public void next() {
-        if (busy.get()) {
+    public void lookForServer() {
+        if (currentStep.get() != Step.CONNECT || busy.get()) {
             return;
         }
-        clearStatus();
-        switch (currentStep.get()) {
-            case GAME_TYPE -> showStep(Step.CLIENT_OPTIONS);
-            case CLIENT_OPTIONS -> clientOptionsNext();
-            case LOBBY -> lobbyNext();
+        runningServer = runningServerLookup == null ? null : runningServerLookup.get().orElse(null);
+        if (localServer != null) {
+            thisComputerText.set("Starts your own server. Play alone, or let others join.");
+        } else if (runningServer == null) {
+            thisComputerText.set("Another FreeRails window is open, but it hosts no game yet. Start one there first.");
+        } else if (runningServer.insideApplication()) {
+            thisComputerText.set("Another FreeRails window runs your server on port " + runningServer.port()
+                    + ". You join it as an additional player with a name of your own.");
+        } else {
+            thisComputerText.set("Your server is already running on port " + runningServer.port()
+                    + ". You join it as its host.");
+        }
+        refresh();
+    }
+
+    /**
+     * Connects to the chosen server and shows its lobby.
+     */
+    public void connect() {
+        lookForServer();
+        if (!connectEnabled.get()) {
+            return;
+        }
+        String name = form.playerNameProperty().get();
+        if (form.serverChoiceProperty().get() == ServerChoice.OTHER_SERVER) {
+            connectToOtherServer(name);
+        } else if (localServer != null) {
+            startServer(name);
+        } else if (runningServer.insideApplication()) {
+            joinServer(name, THIS_COMPUTER, runningServer.port(), null, ServerTokens.inMemory());
+        } else {
+            joinServer(name, THIS_COMPUTER, runningServer.port(), runningServer.hostToken(), tokens);
         }
     }
 
     /**
-     * Goes back to the previous page.
+     * Connects to the server at the entered address. If that is the server inside another window of
+     * the user, the user is an additional one there, as with the choice of this computer.
+     *
+     * @param name the player's name
      */
-    public void back() {
-        if (busy.get()) {
-            return;
-        }
-        clearStatus();
-        switch (currentStep.get()) {
-            case CLIENT_OPTIONS -> showStep(Step.GAME_TYPE);
-            case GAME_TYPE, LOBBY -> {
-                // There is no previous page.
+    private void connectToOtherServer(String name) {
+        String host = form.remoteHostProperty().get().strip();
+        int port = LaunchForm.parsePort(form.remotePortProperty().get());
+        boolean otherWindow = runningServer != null && runningServer.insideApplication()
+                && runningServer.port() == port
+                && (THIS_COMPUTER.equals(host) || "localhost".equalsIgnoreCase(host));
+        joinServer(name, host, port, form.hostTokenProperty().get(), otherWindow ? ServerTokens.inMemory() : tokens);
+    }
+
+    /**
+     * Starts the user's own server and then joins it with the server's host token, as a client joins
+     * any server. Apart from starting and stopping it, the application leaves the server alone; the
+     * client does the rest.
+     *
+     * @param name the player's name
+     */
+    private void startServer(String name) {
+        int requestedPort = LaunchForm.parsePort(form.serverPortProperty().get());
+        run("Starting your server...", () -> localServer.start(requestedPort, form.openToNetworkProperty().get())
+                .thenComposeAsync(started -> join(name, THIS_COMPUTER, started.port(), started.hostToken(), tokens)
+                        .exceptionallyCompose(this::stopUnusedServer), ui),
+                connected -> {
+                    serverStarted = true;
+                    connected.server().setInsideApplication();
+                    enterLobby(connected);
+                    if (!serverRole) {
+                        // Whoever starts a server plays on it, unless the server is all they want.
+                        setPlaying(true);
+                    }
+                });
+    }
+
+    /**
+     * Stops the server that was started but could not be joined.
+     *
+     * @param joinError why it could not be joined
+     * @return a future that fails with that error when the server is stopped
+     */
+    private CompletableFuture<GameViewModel> stopUnusedServer(Throwable joinError) {
+        return localServer.stop().handle((stopped, stopError) -> {
+            throw joinError instanceof CompletionException completion ? completion
+                    : new CompletionException(joinError);
+        });
+    }
+
+    /**
+     * Joins a server that is already running. A server inside another window of the user is joined as
+     * a new user, whose token is not kept: with the kept token the server would take this client for
+     * that window and close its connection, and keeping the new token would lose the seat of that
+     * window's player.
+     *
+     * @param name the player's name
+     * @param host the server's host
+     * @param port the server's port
+     * @param hostToken the server's host token, or {@code null} or blank for none
+     * @param usedTokens the tokens that tell the server who the user is
+     */
+    private void joinServer(String name, String host, int port, String hostToken, ServerTokens usedTokens) {
+        run("Connecting to the server...", () -> join(name, host, port, hostToken, usedTokens), this::enterLobby);
+    }
+
+    /**
+     * Creates a game and joins a server with its client: the one way a client reaches a server.
+     *
+     * @param name the player's name
+     * @param host the server's host
+     * @param port the server's port
+     * @param hostToken the server's host token, or {@code null} or blank for none
+     * @param usedTokens the tokens that tell the server who the user is, which keep the one it gives
+     * @return the connected game
+     */
+    private CompletableFuture<GameViewModel> join(String name, String host, int port, String hostToken,
+                                                  ServerTokens usedTokens) {
+        GameViewModel newGame = gameFactory.apply(name);
+        String token = usedTokens.get(host, port).orElse(null);
+        return newGame.connect(host, port, token, hostToken).handle((response, error) -> {
+            if (error != null) {
+                newGame.stop();
+                throw error instanceof CompletionException completion ? completion : new CompletionException(error);
             }
-        }
+            if (!response.success()) {
+                newGame.stop();
+                throw new IllegalStateException(response.message());
+            }
+            usedTokens.put(host, port, response.token());
+            return newGame;
+        });
     }
 
     /**
-     * Joins the game: before a game starts, the user will play the next new game; otherwise the
-     * user takes the first open seat.
+     * Disconnects from the server, stops it if this launcher started it, and shows the first page
+     * again.
      */
-    public void joinGame() {
-        if (lobby != null) {
-            lobby.join();
+    public void disconnect() {
+        if (busy.get() || currentStep.get() != Step.LOBBY) {
+            return;
+        }
+        GameViewModel connected = game.get();
+        game.set(null);
+        lobby = null;
+        gameRunning = false;
+        wantsToPlay = false;
+        seatedFor = null;
+        connected.stop();
+        currentStep.set(Step.CONNECT);
+        clearStatus();
+        if (serverStarted) {
+            serverStarted = false;
+            run("Stopping your server...", localServer::stop, stopped -> {
+                clearStatus();
+                lookForServer();
+            });
+        } else {
+            lookForServer();
         }
     }
 
     /**
-     * Takes an open seat of the prepared saved game or of the running game.
+     * Returns what others or the user lose when the user disconnects or closes the launcher.
      *
-     * @param seat the seat
+     * @return the warning, or an empty string if nothing is lost
      */
-    public void takeSeat(Seat seat) {
-        if (lobby != null && seat != null) {
-            lobby.take(seat);
+    public String disconnectWarning() {
+        if (!serverStarted || lobby == null) {
+            return "";
         }
-    }
-
-    /** Leaves the game and stays logged on. */
-    public void leaveGame() {
-        if (lobby != null) {
-            lobby.leave();
+        int others = lobby.users().size() - 1;
+        if (others > 0) {
+            return "This stops your server and disconnects "
+                    + (others == 1 ? "another user." : others + " other users.");
         }
-    }
-
-    /**
-     * Changes the user's name without logging on again.
-     *
-     * @param name the new name
-     */
-    public void rename(String name) {
-        if (lobby != null) {
-            lobby.rename(name);
-        }
+        return gameRunning ? "This stops your server and ends the running game." : "";
     }
 
     /**
@@ -401,112 +531,107 @@ public final class LauncherViewModel {
         }
     }
 
-    /**
-     * Connects to the local or a remote server.
-     */
-    private void clientOptionsNext() {
-        String message = form.playerMessage();
-        if (!message.isEmpty()) {
-            showStatus(message, MessageKind.ERROR);
-            return;
-        }
-        form.persist();
-        String name = form.playerNameProperty().get();
-        if (mode.get() != LaunchMode.JOIN_GAME) {
-            startLocalClient(name, LaunchForm.parsePort(form.serverPortProperty().get()));
-        } else {
-            startRemoteClient(name, form.remoteHostProperty().get(),
-                    LaunchForm.parsePort(form.remotePortProperty().get()));
-        }
-    }
-
-    /**
-     * Starts the chosen game; only the host may. The launcher closes when the world arrives, or
-     * in the server-only role when the user closes it after the game runs.
-     */
-    private void lobbyNext() {
-        if (serverRunning) {
-            finished.set(true);
-            return;
-        }
-        if (!isLobbyHost()) {
-            return;
-        }
-        showStatus("Starting the game...", MessageKind.INFO);
-        lobby.start(choice.selectedScenarioProperty().get(), choice.selectedSavedGameProperty().get(),
-                Math.max(0, extraSeatsProperty().get()));
-    }
-
-    /**
-     * Starts the local server and then joins it with the server's host token, as a client joins any
-     * server. Starting is all the application does for the local server; the client does the rest.
-     *
-     * @param name the player's name
-     * @param requestedPort the port to listen on
-     */
-    private void startLocalClient(String name, int requestedPort) {
-        run("Starting local server...", () -> requireServices()
-                .start(requestedPort, form.openToNetworkProperty().get())
-                .thenComposeAsync(started -> join(name, InetAddress.getLoopbackAddress().getHostAddress(),
-                        started.port(), started.hostToken()), ui),
-                connected -> {
-                    connected.server().setInsideApplication();
-                    enterLobby(connected);
-                });
-    }
-
-    /**
-     * Joins a server that is already running, remote or local, with the host token the user
-     * entered, if any.
-     *
-     * @param name the player's name
-     * @param host the server's host
-     * @param port the server's port
-     */
-    private void startRemoteClient(String name, String host, int port) {
-        run("Connecting to server...", () -> join(name, host, port, form.hostTokenProperty().get()),
-                this::enterLobby);
-    }
+    // ---- Lobby ----
 
     /**
      * Shows the lobby of a connected client and starts its game loop, which receives the lobby's
-     * state. The launcher is done when the game's world arrives.
+     * state. The launcher is done when the world of a game the user plays arrives.
      *
      * @param connected the connected game
      */
     private void enterLobby(GameViewModel connected) {
         lobby = connected.server();
         game.set(connected);
-        choice.clear();
-        choice.follow(connected.files().scenarios(), connected.files().savedGames(), this::refresh);
-        lobby.hostProperty().addListener((observable, oldValue, newValue) -> refresh());
-        connected.statusMessageProperty().addListener((observable, oldValue, newValue) -> {
-            if (currentStep.get() == Step.LOBBY && newValue != null && !newValue.text().isEmpty()) {
+        // What still arrives from a client the user disconnected meanwhile is ignored.
+        lobby.hostProperty().addListener((observable, oldValue, newValue) -> ifCurrent(connected, this::refresh));
+        lobby.hostNameProperty().addListener((observable, oldValue, newValue) -> ifCurrent(connected, this::refresh));
+        lobby.joinedProperty().addListener((observable, oldValue, newValue) -> ifCurrent(connected, this::refresh));
+        lobby.seatUpdatesProperty().addListener((observable, oldValue, newValue) ->
+                ifCurrent(connected, this::seatsChanged));
+        connected.statusMessageProperty().addListener((observable, oldValue, newValue) -> ifCurrent(connected, () -> {
+            if (!newValue.text().isEmpty()) {
                 showStatus(newValue.text(), MessageKind.WARNING);
             }
-        });
-        connected.viewModelsProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue == null) {
-                return;
-            }
-            if (mode.get() == LaunchMode.SERVER_ONLY) {
-                serverRunning = true;
-                nextText.set("Close");
-                showStatus("Server is running. Close this window to stop it.", MessageKind.INFO);
-                refresh();
-            } else {
+        }));
+        connected.viewModelsProperty().addListener((observable, oldValue, newValue) -> ifCurrent(connected, () -> {
+            if (newValue != null) {
                 finished.set(true);
             }
-        });
+        }));
+        currentStep.set(Step.LOBBY);
+        clearStatus();
+        choice.follow(connected.files().scenarios(), connected.files().savedGames(), this::refresh);
         connected.start();
-        showStep(Step.LOBBY);
-        if (mode.get() == LaunchMode.HOST_GAME) {
-            // Whoever hosts a game plays it; the others join it themselves.
-            lobby.join();
+        refresh();
+    }
+
+    /**
+     * Runs a task if a client is still the connected one.
+     *
+     * @param connected the game of the client
+     * @param task the task
+     */
+    private void ifCurrent(GameViewModel connected, Runnable task) {
+        if (game.get() == connected) {
+            task.run();
         }
-        showStatus(lobby.hostProperty().get()
-                ? "Choose a scenario or saved game and start when everybody has joined."
-                : "Logged on. Join the game, then wait for the host to start it.", MessageKind.INFO);
+    }
+
+    /**
+     * Follows the seats: a user who wants to play takes an open seat once when the host prepares a
+     * saved game in which they own none. They do not take one again when the host releases it.
+     */
+    private void seatsChanged() {
+        Phase phase = lobby.phaseProperty().get();
+        gameRunning |= phase == Phase.RUNNING;
+        if (phase != Phase.PREPARED) {
+            seatedFor = null;
+        } else if (!Objects.equals(lobby.preparedGameProperty().get(), seatedFor)) {
+            seatedFor = lobby.preparedGameProperty().get();
+            if (wantsToPlay && !lobby.joinedProperty().get()) {
+                if (lobby.seats().stream().anyMatch(Seat::isOpen)) {
+                    lobby.join();
+                } else {
+                    showStatus(isLobbyHost()
+                            ? "This game has no open seat for you. Release one in the server console."
+                            : "This game has no open seat for you. The host can release one.", MessageKind.WARNING);
+                }
+            }
+        }
+        refresh();
+    }
+
+    /**
+     * Says whether the user wants to play. Who does joins the list of players of the next new game,
+     * or takes the first open seat of the prepared or running game; who does not leaves the game and
+     * stays logged on. {@link #playingProperty()} follows when the server has agreed.
+     *
+     * @param play whether the user wants to play
+     */
+    public void setPlaying(boolean play) {
+        if (lobby == null) {
+            return;
+        }
+        wantsToPlay = play;
+        clearStatus();
+        if (play) {
+            lobby.join();
+        } else {
+            lobby.leave();
+        }
+    }
+
+    /**
+     * Takes an open seat of the prepared saved game or of the running game.
+     *
+     * @param seat the seat
+     */
+    public void takeSeat(Seat seat) {
+        if (lobby != null && seat != null) {
+            wantsToPlay = true;
+            clearStatus();
+            lobby.take(seat);
+        }
     }
 
     /**
@@ -516,35 +641,69 @@ public final class LauncherViewModel {
      */
     private void prepareSavedGame(String savedGame) {
         if (currentStep.get() == Step.LOBBY && isLobbyHost()) {
+            // A game that is prepared again has the seats it was saved with.
+            seatedFor = null;
+            clearStatus();
             lobby.prepare(savedGame);
         }
     }
 
     /**
-     * Creates a game and joins a server with its client: the one way a client reaches a server.
-     *
-     * @param name the player's name
-     * @param host the server's host
-     * @param port the server's port
-     * @param hostToken the server's host token, or { null} or blank for none
-     * @return the connected game
+     * Starts the chosen game; only the host may. If the user plays, the launcher is done when the
+     * world arrives; otherwise the lobby stays.
      */
-    private CompletableFuture<GameViewModel> join(String name, String host, int port, String hostToken) {
-        GameViewModel newGame = gameFactory.apply(name);
-        String token = tokens.get(host, port).orElse(null);
-        return newGame.connect(host, port, token, hostToken).handle((response, error) -> {
-            if (error != null) {
-                newGame.stop();
-                throw error instanceof CompletionException completion ? completion : new CompletionException(error);
-            }
-            if (!response.success()) {
-                newGame.stop();
-                throw new IllegalStateException(response.message());
-            }
-            tokens.put(host, port, response.token());
-            return newGame;
-        });
+    public void startGame() {
+        if (!startEnabled.get()) {
+            return;
+        }
+        clearStatus();
+        lobby.start(choice.selectedScenarioProperty().get(), choice.selectedSavedGameProperty().get(),
+                Math.max(0, extraSeatsProperty().get()));
     }
+
+    /**
+     * Returns what is lost when the host starts a game now.
+     *
+     * @return the warning, or an empty string if nothing is lost
+     */
+    public String startWarning() {
+        return gameRunning ? "A game is already running. Starting another one ends it for everybody." : "";
+    }
+
+    /**
+     * Returns whether the local user is the host of the connected server.
+     *
+     * @return whether the lobby says so
+     */
+    private boolean isLobbyHost() {
+        return lobby != null && lobby.hostProperty().get();
+    }
+
+    /**
+     * Returns what the lobby waits for.
+     *
+     * @return the text, or an empty string without a lobby
+     */
+    private String describeLobby() {
+        if (lobby == null) {
+            return "";
+        }
+        if (isLobbyHost()) {
+            if (!gameRunning) {
+                return "Choose a game and start it when everybody is there.";
+            }
+            return serverStarted ? "The game is running. Closing this window stops your server."
+                    : "The game is running.";
+        }
+        if (lobby.phaseProperty().get() == Phase.RUNNING) {
+            return "A game is running. Tick \"I'm playing\" to take an open seat.";
+        }
+        String hostName = lobby.hostNameProperty().get();
+        return hostName == null ? "Waiting for a host to log on and start a game."
+                : "Waiting for " + hostName + " to start the game.";
+    }
+
+    // ---- Operations and status ----
 
     /**
      * Runs an operation; while it runs, the launcher is busy.
@@ -577,81 +736,26 @@ public final class LauncherViewModel {
     }
 
     /**
-     * Shows a page.
-     *
-     * @param step the page
-     */
-    private void showStep(Step step) {
-        currentStep.set(step);
-        remoteServerVisible.set(step == Step.CLIENT_OPTIONS && mode.get() == LaunchMode.JOIN_GAME);
-        serverPortVisible.set(step == Step.CLIENT_OPTIONS && mode.get() != LaunchMode.JOIN_GAME);
-        backVisible.set(step == Step.CLIENT_OPTIONS);
-        nextText.set(switch (step) {
-            case LOBBY -> serverRunning ? "Close" : "Start game";
-            case CLIENT_OPTIONS -> "Log on";
-            case GAME_TYPE -> "Next...";
-        });
-        clearStatus();
-        refresh();
-    }
-
-    /**
-     * Returns whether the local user is the host of the connected server.
-     *
-     * @return whether the lobby says so
-     */
-    private boolean isLobbyHost() {
-        return lobby != null && lobby.hostProperty().get();
-    }
-
-    /**
-     * Enables the buttons as the page's values allow and shows the first validation message.
+     * Brings the buttons and texts up to date, and shows the first invalid value of the first page.
      */
     private void refresh() {
-        String validation = validationMessage();
-        boolean valid = validation.isEmpty();
-        Step step = currentStep.get();
-        boolean mayGoOn = step != Step.LOBBY || isLobbyHost();
-        mapChoiceEnabled.set(step == Step.LOBBY && isLobbyHost());
-        nextEnabled.set(!busy.get() && (serverRunning || valid && mayGoOn));
-        backEnabled.set(!busy.get() && step == Step.CLIENT_OPTIONS);
-        if (step == Step.LOBBY && !isLobbyHost()) {
+        boolean connecting = currentStep.get() == Step.CONNECT;
+        String invalid = connecting ? form.validationMessage() : "";
+        boolean serverThere = form.serverChoiceProperty().get() == ServerChoice.OTHER_SERVER
+                || localServer != null || runningServer != null;
+        connectEnabled.set(connecting && !busy.get() && invalid.isEmpty() && serverThere);
+        startEnabled.set(!connecting && !busy.get() && isLobbyHost() && choice.isMade());
+        playing.set(lobby != null && lobby.joinedProperty().get());
+        lobbyHost.set(isLobbyHost());
+        lobbyText.set(describeLobby());
+        if (busy.get()) {
             return;
         }
-        if (!busy.get() && !valid) {
-            if (statusKind.get() != MessageKind.ERROR) {
-                showStatus(validation, MessageKind.ERROR);
-            }
-        } else if (valid && statusKind.get() == MessageKind.ERROR) {
+        if (!invalid.isEmpty()) {
+            showStatus(invalid, MessageKind.ERROR);
+        } else if (statusKind.get() == MessageKind.ERROR) {
             clearStatus();
         }
-    }
-
-    /**
-     * Returns the first validation message of the shown page.
-     *
-     * @return the message, or an empty string if the page's values are valid
-     */
-    String validationMessage() {
-        String noGame = "Select a scenario or saved game.";
-        return switch (currentStep.get()) {
-            case GAME_TYPE -> "";
-            case LOBBY -> choice.isMade() ? "" : noGame;
-            case CLIENT_OPTIONS -> form.playerMessage();
-        };
-    }
-
-    /**
-     * Returns the operations of the local server.
-     *
-     * @return the operations
-     * @throws IllegalStateException if the role has no local server
-     */
-    private LocalServer requireServices() {
-        if (localServer == null) {
-            throw new IllegalStateException("This launcher role has no local server services.");
-        }
-        return localServer;
     }
 
     /**
@@ -675,11 +779,9 @@ public final class LauncherViewModel {
 
     /** The pages of the launcher. */
     public enum Step {
-        /** The choice of hosting, joining, or only serving a game. */
-        GAME_TYPE,
-        /** The player name, the local server's port or the remote server, and the screen mode. */
-        CLIENT_OPTIONS,
-        /** The server's lobby: who is logged on, the host's choice of a game, and its seats. */
+        /** The player's name and the server to connect to. */
+        CONNECT,
+        /** The server's lobby: the host's choice of a game, and who plays. */
         LOBBY
     }
 

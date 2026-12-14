@@ -37,9 +37,6 @@ import java.util.Objects;
  */
 public record LogOnResponse(boolean success, boolean host, String message, String token) implements Serializable {
 
-    /** The refusal of a token the server does not know. A client then logs on as a new user. */
-    public static final String UNKNOWN_TOKEN = "This server does not know your token.";
-
     @Serial
     private static final long serialVersionUID = 3L;
 

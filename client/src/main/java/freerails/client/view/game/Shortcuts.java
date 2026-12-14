@@ -32,7 +32,7 @@ import java.util.List;
  * <p>The scheme: function keys open sidebar tabs, select map modes, and start build
  * actions, in the keyboard's blocks of four (F1-F4 look, F5-F8 map mode, F9-F12
  * business); Shift gives a related variant. Control and a letter handle the game itself.
- * F10 (menu bar) and F11 (full screen) stay free. Plain letters are only used inside a
+ * F11 switches full screen, as in other programs, and F10 (menu bar) stays free. Plain letters are only used inside a
  * context, such as the map view or the train orders screen (see {@link MapKeyBindings}).
  */
 final class Shortcuts {
@@ -67,14 +67,18 @@ final class Shortcuts {
         BUILD_TRAIN,
         /** Builds an engine shop. */
         BUILD_ENGINE_SHOP,
-        /** Calls the broker. */
-        CALL_BROKER,
+        /** Selects the broker tab. */
+        BROKER,
+        /** Selects the reports tab. */
+        REPORTS,
         /** Starts a new game. */
         NEW_GAME,
         /** Saves the game. */
         SAVE_GAME,
         /** Loads a saved game. */
         LOAD_GAME,
+        /** Switches between full screen and a window. */
+        FULL_SCREEN,
         /** Pauses or resumes the game. */
         PAUSE,
         /** Exits the game. */
@@ -106,7 +110,9 @@ final class Shortcuts {
             shortcut(Command.INSPECT, KeyCode.F8, "Inspect mode"),
             shortcut(Command.BUILD_TRAIN, KeyCode.F9, "Build a train"),
             shift(Command.BUILD_ENGINE_SHOP, KeyCode.F9, "Build an engine shop"),
-            shortcut(Command.CALL_BROKER, KeyCode.F12, "Call the broker"),
+            shortcut(Command.FULL_SCREEN, KeyCode.F11, "Switch full screen on or off"),
+            shortcut(Command.BROKER, KeyCode.F12, "Broker tab"),
+            shift(Command.REPORTS, KeyCode.F12, "Reports tab"),
             control(Command.NEW_GAME, KeyCode.N, "New game"),
             control(Command.SAVE_GAME, KeyCode.S, "Save game"),
             control(Command.LOAD_GAME, KeyCode.L, "Load game"),

@@ -21,6 +21,7 @@ package freerails.client.viewmodel.game;
 import freerails.client.audio.SoundService;
 import freerails.client.runtime.GameClient;
 import freerails.client.session.ClientSession;
+import freerails.client.viewmodel.map.GameOptions;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.world.World;
@@ -52,8 +53,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
         super.setUp();
         World world = MapFixtureFactory2.getCopy();
         session = new ClientSession(world.getPlayer(0).getName());
-        game = new GameViewModel(new GameClient(session, SoundService.SILENT), false, sounds -> {},
-                uiTasks::add);
+        game = new GameViewModel(new GameClient(session, SoundService.SILENT), new GameOptions(), uiTasks::add);
     }
 
     @Override

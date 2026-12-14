@@ -72,12 +72,15 @@ public class ModulePathServerTest extends TestCase {
         Connection connection = null;
         try {
             int port = awaitPort(process);
-            Optional<String> token = HostTokenFile.read(home.resolve("FreeRails User Data"), port);
-            assertTrue("The server wrote the host token file.", token.isPresent());
+            Optional<RunningServerFile.Content> running =
+                    RunningServerFile.read(home.resolve("FreeRails User Data"));
+            assertTrue("The server wrote the file about itself.", running.isPresent());
+            assertEquals(port, running.get().port());
+            assertFalse(running.get().insideApplication());
 
             connection = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
                     NetworkLimits.MESSAGE_FILTER);
-            connection.sendObject(new LogOnRequest("Host", null, token.get()));
+            connection.sendObject(new LogOnRequest("Host", null, running.get().hostToken()));
             LogOnResponse response = (LogOnResponse) connection.receiveObject();
             assertTrue(response.message(), response.success());
             assertTrue(response.host());
@@ -91,13 +94,13 @@ public class ModulePathServerTest extends TestCase {
             connection.close();
             connection = null;
 
-            // The same user stops the server with --stop, which reads the host token file.
+            // The same user stops the server with --stop, which reads that file.
             Process stop = new ProcessBuilder(
                     Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                     "-Duser.home=" + home,
                     "--module-path", modulePath,
                     "--module", "freerails.core/freerails.app.ServerMain",
-                    "--stop", "--port", Integer.toString(port))
+                    "--stop")
                     .redirectErrorStream(true)
                     .start();
             String stopOutput = new String(stop.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -105,8 +108,8 @@ public class ModulePathServerTest extends TestCase {
             assertEquals(stopOutput, 0, stop.exitValue());
             assertTrue("The server ends after the shutdown.", process.waitFor(30, TimeUnit.SECONDS));
             assertEquals(0, process.exitValue());
-            assertFalse("The shutdown removed the host token file.",
-                    HostTokenFile.read(home.resolve("FreeRails User Data"), port).isPresent());
+            assertFalse("The shutdown removed the file.",
+                    RunningServerFile.read(home.resolve("FreeRails User Data")).isPresent());
         } finally {
             if (connection != null) {
                 connection.close();

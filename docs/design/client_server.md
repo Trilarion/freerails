@@ -42,7 +42,7 @@ while the money lasts and then clears all the shop's orders; a train the player
 cannot afford is not built and not kept for later (`TrainProduction`). The player
 gets one message per shop about the trains that were not built
 (`StandardSimulation.buildTrains`).
-The share and bond rules live in `Broker`, which the broker dialog also uses.
+The share and bond rules live in `Broker`, which the broker tab also uses.
 The few moves clients send directly check their own content:
 `ChangeEngineShopProductionMove` checks the train templates,
 `ChangeTrainScheduleMove` only changes a schedule and only with the player's own
@@ -129,21 +129,22 @@ on a remote one.
   its use of its scenario source and saved-game store are the same. What differs
   is only what the application passes in when it composes the server (the stores,
   the port, and whether it listens on loopback only or on all interfaces; the launcher's
-  option "Allow other computers to join" decides that for every role, and
+  option "Let other computers join" decides that for every role, and
   `Start.serverSocketAddress` knows no role).
 - **Starting a server is not a server operation.** The only thing the application
   may do with a local server beyond composing it is to start and stop it
-  (`LocalServer.start`: create the server with a new host token, listen on an address).
+  (`LocalServer.start`: create the server with a new host token, listen on an address;
+  `LocalServer.stop` when the user disconnects from it).
   Everything else goes through a client.
 - **Same testing.** A game test that must hold for remote play runs over the
   protocol as a client would, and does not call `GameServer` methods that no message
   reaches.
 
-The server-only role is the same server, controlled by a host client that does not show
-the game: its launcher logs on with the host token, chooses the game in the lobby, and
-starts it through the protocol, as any host does; it does not join the game. The host token is part of the server's configuration
-(`GameServer`'s constructor), made new at every start, and is the same rule for every
-server.
+A host who runs a server without playing is the same host client that has not joined the game:
+its launcher logs on with the host token, chooses the game in the lobby, and starts it through
+the protocol, as any host does. A game may have no player at all. The host token is part of the
+server's configuration (`GameServer`'s constructor), made new at every start, and is the same
+rule for every server.
 
 The launcher has one way to reach a server: joining it by address (`LauncherViewModel.join`).
 Hosting only starts the local server first and then joins the loopback address like any
@@ -173,8 +174,9 @@ and the client finds its player by that id.
 the file `server-tokens.json` next to the settings) and sends it with every later log-on
 (`LogOnRequest.token`). The server stores only its SHA-256 hash. The token is the identity of
 the user: a log-on with a known token is the same user again and replaces a stale connection
-that the server has not yet noticed; a token the server does not know is refused with
-`LogOnResponse.UNKNOWN_TOKEN`, on which the client logs on once more as a new user. The log-on
+that the server has not yet noticed. A token the server does not know makes a new user who keeps
+that token, because it may own a seat of a saved game that the server has not read yet, such as
+after a restart: the user gets that seat as soon as the host prepares or loads the game. The log-on
 name is only a label: it is unique regardless of case, at most 32 characters, and can be
 changed at any time with `RenameCommandToServer`, without logging on again (the server answers
 with `SetNameCommandToClient`). Tokens travel unencrypted, like the host token.
@@ -220,12 +222,25 @@ games through the `GameServer` methods.
 
 The host token reaches the host in the way that suits the place. The application's own
 launcher gets it from `LocalServer.start` and uses it automatically, so a player who
-hosts a game becomes its host. The application also writes it to the file `host-token-<port>`
-in the user data folder (`HostTokenFile`), readable by its owner only and removed when the
-server stops, so that another process of the same user, such as a `--client` joining a
-`--server` on this computer, can read it; the launcher's join page has a "Host token"
-field for it. An operator of a remote server gets the token from that server's machine the
-same way. The file is only how the token is handed over: the server knows nothing about it.
+hosts a game becomes its host. The program that runs the server also writes the port,
+the token, and whether the server runs inside the desktop application to the file
+`running-server` in the user data folder (`RunningServerFile`), readable by its owner only and
+removed when the server stops. Only one server runs per user, so there is one file; whoever
+takes the server lock first removes a file left by a crash, so while the lock is held the file
+is current. (The lock file itself cannot hold these values: on Windows no other process can read
+a locked file.) An operator of a remote server gets the token from that server's machine the
+same way and enters it in the "Host token" field of the launcher's first page. The file is only
+how the token is handed over: the server knows nothing about it.
+
+A desktop application that finds the server lock taken reads this file, and the launcher's choice
+"This computer" joins that server. It joins a headless server with the host token and the user
+token kept for that address,
+so the user is its host and gets their seat back. A server inside another window already has
+that window's user as its host, and both windows share the kept user tokens; logging on with
+the kept token would replace the first window's connection. The second window therefore logs on
+without any token, as a new user, and does not keep the token it gets. Two windows that join the
+same headless server still share one identity, so the second replaces the first. The host
+token from the file only ever goes to the server on this computer.
 
 **Games and their seats.** Before a game, the lobby shows a roster: the users who joined the
 next new game (`SetSeatsCommandToClient.Phase.ROSTER`). A new game gives a player to each
@@ -238,7 +253,7 @@ seat goes to the user who holds it. A game loaded without being prepared seats o
 whose token owns a seat. Games saved before tokens remembered passwords instead, which are
 ignored: they load with open seats.
 
-**The server console** (`client.view.game.ServerConsole`, from the Server menu and the
+**The server console** (`client.view.game.ServerConsole`, from the Game menu and the
 launcher's lobby page) shows the seats and users of the server, lets everyone join, leave, take
 a seat, and rename, and lets the host release, kick, and see the statistics (uptime, users,
 seats, game ticks, memory). It is a view of `ServerViewModel`, which only uses the protocol,
@@ -247,14 +262,16 @@ the server's process, and the most it may grow to. A server the launcher started
 the desktop application, so the launcher tells `ServerViewModel`, and the console says that the
 memory includes the client's.
 
-The launcher follows the same path for hosting and joining: the player enters a
-name and the server (for hosting and the server-only role, the local server's port; the
-local server is then started and the client logs on to it with its host token), the client
-logs on, and the lobby page shows who is logged on and the seats. Hosting joins the game
-automatically; a guest presses "Join game". The host chooses a scenario or saved game from the
-server's lists and starts it with the number of extra seats; selecting a saved game prepares
-it. The launcher closes when the client's world arrives. In the server-only role it stays on
-the lobby page until the user closes it.
+The launcher follows the same path for every server: the player enters a name and chooses the
+server of this computer (which the launcher starts first, unless it runs already) or another one,
+the client logs on, and the lobby page shows the seats and who is logged on. "I'm playing" joins
+and leaves the game; for a player who started the server it is on at once. The host chooses a
+scenario or saved game from the server's lists and starts it with the number of extra seats;
+selecting a saved game prepares it. A client whose user wants to play joins a prepared game once
+if they own no seat in it, so it does not take a seat back that the host releases. Taking a seat
+of a prepared game also keeps the user on the roster, in case the host starts a new game after
+all. The launcher closes when the client's world arrives, so for a host who does not play it
+stays open. Disconnecting logs the client off and stops a server this launcher started.
 
 The lobby messages are, to the server: `JoinGameCommandToServer` (a seat name, or none for
 the first open seat), `LeaveGameCommandToServer`, `RenameCommandToServer`,

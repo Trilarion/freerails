@@ -18,7 +18,6 @@
 
 package freerails.server;
 
-import freerails.network.LogOnResponse;
 import freerails.network.message.SetSeatsCommandToClient;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
@@ -96,11 +95,20 @@ public class LobbyTest extends TestCase {
         assertEquals("The server's name stays.", List.of("Anna"), lobby.userNames());
 
         Lobby.LogOnResult unknown = lobby.logOn("Anna", "not a token", null);
-        assertEquals(LogOnResponse.UNKNOWN_TOKEN, unknown.refusal());
+        assertEquals("That name is already taken.", unknown.refusal());
 
         lobby.logOff(first.userId());
-        assertEquals("Without a seat, the token is worth nothing after the log-off.",
-                LogOnResponse.UNKNOWN_TOKEN, lobby.logOn("Anna", first.token(), null).refusal());
+        Lobby.LogOnResult later = lobby.logOn("Anna", first.token(), null);
+        assertTrue("Without a seat, the user is a new one.", later.userId() != first.userId());
+    }
+
+    /** Tests that a user with a token the server does not know is a new user who keeps that token. */
+    public void testUnknownTokenIsKept() {
+        Lobby.LogOnResult anna = lobby.logOn("Anna", "token of an earlier server", null);
+
+        assertTrue(anna.refusal(), anna.success());
+        assertEquals("token of an earlier server", anna.token());
+        assertEquals(anna.userId(), lobby.logOn("Anna", anna.token(), null).userId());
     }
 
     /** Tests that the user who logs on with the host token is the host, and nobody else. */
@@ -215,7 +223,20 @@ public class LobbyTest extends TestCase {
         assertTrue(removal.running());
         lobby.join(ben, "Anna");
         assertEquals(OptionalInt.of(0), lobby.seatOf(ben));
-        assertEquals(LogOnResponse.UNKNOWN_TOKEN, lobby.logOn("Anna", anna.token(), null).refusal());
+        int annaAgain = lobby.logOn("Anna", anna.token(), null).userId();
+        assertEquals("The released seat is gone.", OptionalInt.empty(), lobby.seatOf(annaAgain));
+    }
+
+    /** Tests that a kicked user stays barred from the seat after logging on again. */
+    public void testKickOutlastsTheLogOn() {
+        Lobby.LogOnResult anna = logOn("Anna");
+        lobby.join(anna.userId(), null);
+        lobby.seatNewGame(lobby.newGameNames(0));
+        lobby.release("Anna", true);
+        lobby.logOff(anna.userId());
+
+        int again = lobby.logOn("Anna", anna.token(), null).userId();
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(again, "Anna"));
     }
 
     /** Tests that a kick bars the user from the seat, and a release does not. */

@@ -26,7 +26,10 @@ import freerails.model.player.Player;
 import freerails.model.scenario.ScenarioData;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
+import freerails.move.automation.MonthEndMoves;
+import freerails.move.automation.YearEndMoves;
 import freerails.move.game.AddPlayerMove;
+import freerails.move.game.AdvanceClockMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.MoveReceiver;
 import freerails.move.MoveStatus;
@@ -67,6 +70,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -146,8 +150,9 @@ public class GameServerTest extends TestCase {
         server.joinGame(late, "Guest");
         assertEquals(OptionalInt.of(0), server.seatOf(late));
         Lobby.LogOnResult again = server.logOn(new LogOnRequest("Guest", guest.token()));
-        assertFalse("The token of the first user owns nothing anymore.", again.success());
-        assertEquals(LogOnResponse.UNKNOWN_TOKEN, again.refusal());
+        assertTrue(again.refusal(), again.success());
+        assertEquals("The token of the first user owns nothing anymore.",
+                OptionalInt.empty(), server.seatOf(again.userId()));
     }
 
     /** Tests that a user who leaves opens the seat at once. */
@@ -291,8 +296,8 @@ public class GameServerTest extends TestCase {
         assertEquals(2, otherServer.getWorld().getPlayers().size());
         assertEquals(List.of("Name", "Name2"), otherServer.getPlayerNames());
         assertEquals("Other stays logged on without a seat.", OptionalInt.empty(), otherServer.seatOf(other));
-        Lobby.LogOnResult stranger = otherServer.logOn(new LogOnRequest("Name", "not-a-token"));
-        assertEquals(LogOnResponse.UNKNOWN_TOKEN, stranger.refusal());
+        int stranger = otherServer.logOn(new LogOnRequest("Stranger", "not-a-token")).userId();
+        assertEquals("A token that owns no seat gives none.", OptionalInt.empty(), otherServer.seatOf(stranger));
         int name2 = otherServer.logOn(new LogOnRequest("Name2", second.token())).userId();
         assertEquals(OptionalInt.of(1), otherServer.seatOf(name2));
         int name = otherServer.logOn(new LogOnRequest("Name", first.token())).userId();
@@ -354,6 +359,40 @@ public class GameServerTest extends TestCase {
         assertEquals(OptionalInt.of(0), otherServer.seatOf(host));
         assertEquals("Bob holds his own seat.", OptionalInt.of(1), otherServer.seatOf(bobAgain));
         assertEquals(OptionalInt.of(2), otherServer.seatOf(dave));
+    }
+
+    /**
+     * Tests that a user who logs on to a restarted server before the host chooses the saved game
+     * gets their seat back when the host does.
+     * @throws Exception if loading the game fails.
+     */
+    public void testSeatComesBackAfterARestartBeforeTheGameIsChosen() throws Exception {
+        Lobby.LogOnResult alice = server.logOn(new LogOnRequest("Alice", null, HOST_TOKEN));
+        server.joinGame(alice.userId(), null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst(), 0);
+        server.saveGame("game");
+
+        GameServer restarted = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation(),
+                HOST_TOKEN);
+        Lobby.LogOnResult again = restarted.logOn(new LogOnRequest("Alice", alice.token(), HOST_TOKEN));
+        assertEquals(alice.token(), again.token());
+        restarted.prepareLoadGame("game");
+        restarted.loadGame("game");
+        assertEquals(OptionalInt.of(0), restarted.seatOf(again.userId()));
+    }
+
+    /** Tests that a game without players and open seats starts and runs through a year. */
+    public void testGameWithoutPlayersRuns() {
+        GameServer empty = new GameServer(new ClasspathScenarioSource(), savedGameStore, new YearSimulation(),
+                HOST_TOKEN);
+        empty.logOn(new LogOnRequest("Host", null, HOST_TOKEN));
+        empty.newGame(new ClasspathScenarioSource().names().getFirst(), 0);
+        int startYear = empty.getWorld().getClock().getCurrentYear();
+
+        empty.update();
+
+        assertEquals(startYear + 1, empty.getWorld().getClock().getCurrentYear());
+        assertEquals(List.of(), empty.getPlayerNames());
     }
 
     /**
@@ -932,5 +971,27 @@ public class GameServerTest extends TestCase {
         public void restart() {
             restartCount.incrementAndGet();
         }
+    }
+
+    /** A simulation that advances a whole year at each update, with the ends of months and years. */
+    private static final class YearSimulation implements GameSimulation {
+
+        /** Runs the ticks of a year. */
+        @Override
+        public void update(UnmodifiableWorld world, MoveReceiver moveReceiver, PlayerMessageReceiver messageReceiver) {
+            for (int tick = world.getClock().getTicksPerYear(); tick > 0; tick--) {
+                moveReceiver.process(new AdvanceClockMove(Player.AUTHORITATIVE));
+                if (world.getClock().isLastTickOfYear()) {
+                    YearEndMoves.submitAll(world, moveReceiver, new Random(1));
+                }
+                if (world.getClock().isLastTickOfMonth()) {
+                    MonthEndMoves.submitAll(world, moveReceiver);
+                }
+            }
+        }
+
+        /** Has nothing to restart. */
+        @Override
+        public void restart() {}
     }
 }

@@ -36,6 +36,8 @@ public final class GameChoice {
     private final ObservableList<String> savedGames = FXCollections.observableArrayList();
     private final StringProperty selectedScenario = new SimpleStringProperty(this, "selectedScenario");
     private final StringProperty selectedSavedGame = new SimpleStringProperty(this, "selectedSavedGame");
+    // Stops following the lists of the current server.
+    private Runnable unfollow = () -> {};
 
     /** Creates a choice with nothing to choose yet. */
     GameChoice() {
@@ -52,8 +54,7 @@ public final class GameChoice {
     }
 
     /**
-     * Returns the scenarios: on the lobby page those of the server, in the server-only role those
-     * of the local server.
+     * Returns the scenarios of the connected server.
      *
      * @return the scenario names
      */
@@ -62,7 +63,7 @@ public final class GameChoice {
     }
 
     /**
-     * Returns the saved games, from the same place as the scenarios.
+     * Returns the saved games of the connected server.
      *
      * @return the saved-game names
      */
@@ -98,55 +99,56 @@ public final class GameChoice {
     }
 
     /** Selects nothing. */
-    void clear() {
+    public void clear() {
         selectedScenario.set(null);
         selectedSavedGame.set(null);
     }
 
     /**
-     * Shows the games of a server and selects the first scenario, or the first saved game without
-     * scenarios, unless something is selected.
-     *
-     * @param scenarioNames the scenarios
-     * @param savedGameNames the saved games
-     */
-    void show(List<String> scenarioNames, List<String> savedGameNames) {
-        scenarios.setAll(scenarioNames);
-        savedGames.setAll(savedGameNames);
-        if (isMade()) {
-            return;
-        }
-        if (!scenarios.isEmpty()) {
-            selectedScenario.set(scenarios.getFirst());
-        } else if (!savedGames.isEmpty()) {
-            selectedSavedGame.set(savedGames.getFirst());
-        }
-    }
-
-    /**
-     * Keeps the games equal to those of a server's lists.
+     * Keeps the games equal to those of a server's lists, instead of those of a server followed
+     * before, and selects the first scenario once there is one, unless something is selected.
      *
      * @param sourceScenarios the scenarios to follow
      * @param sourceSavedGames the saved games to follow
      * @param changed runs after each change
      */
     void follow(ObservableList<String> sourceScenarios, ObservableList<String> sourceSavedGames, Runnable changed) {
-        keepEqual(scenarios, sourceScenarios, changed);
-        keepEqual(savedGames, sourceSavedGames, changed);
+        unfollow.run();
+        clear();
+        ListChangeListener<String> listener = change -> {
+            update(sourceScenarios, sourceSavedGames);
+            changed.run();
+        };
+        sourceScenarios.addListener(listener);
+        sourceSavedGames.addListener(listener);
+        unfollow = () -> {
+            sourceScenarios.removeListener(listener);
+            sourceSavedGames.removeListener(listener);
+        };
+        update(sourceScenarios, sourceSavedGames);
     }
 
     /**
-     * Keeps a list equal to a source list.
+     * Takes over changed lists; a selected game that is gone is no longer selected.
      *
-     * @param target the list to fill
-     * @param source the list to follow
-     * @param changed runs after each change
+     * @param newScenarios the scenarios
+     * @param newSavedGames the saved games
      */
-    private static void keepEqual(ObservableList<String> target, ObservableList<String> source, Runnable changed) {
-        target.setAll(source);
-        source.addListener((ListChangeListener<String>) change -> {
-            target.setAll(source);
-            changed.run();
-        });
+    private void update(List<String> newScenarios, List<String> newSavedGames) {
+        if (!scenarios.equals(newScenarios)) {
+            scenarios.setAll(newScenarios);
+        }
+        if (!savedGames.equals(newSavedGames)) {
+            savedGames.setAll(newSavedGames);
+        }
+        if (selectedScenario.get() != null && !scenarios.contains(selectedScenario.get())) {
+            selectedScenario.set(null);
+        }
+        if (selectedSavedGame.get() != null && !savedGames.contains(selectedSavedGame.get())) {
+            selectedSavedGame.set(null);
+        }
+        if (!isMade() && !scenarios.isEmpty()) {
+            selectedScenario.set(scenarios.getFirst());
+        }
     }
 }

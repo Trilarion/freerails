@@ -18,7 +18,7 @@
 
 /**
  * The graphics of a tile set: images, terrain colours, train images, and the tile
- * geometry.
+ * geometry. Also the Dock icon of macOS, which needs AWT.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

@@ -30,9 +30,11 @@ import java.util.Objects;
  * @param playSounds whether the game plays sounds
  * @param serverHost host of the remote server to join
  * @param serverPort port to host on or to join, from 0 to 65535
+ * @param joinsOtherServer whether the launcher starts with joining another server instead of
+ *                         playing on this computer
  */
 public record ClientSettings(String playerName, boolean fullScreen, boolean playSounds,
-                             String serverHost, int serverPort) {
+                             String serverHost, int serverPort, boolean joinsOtherServer) {
 
     /** Port used when none is configured. */
     public static final int DEFAULT_PORT = NetworkLimits.DEFAULT_PORT;
@@ -53,13 +55,13 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
 
     /**
      * Returns the default settings: the operating system's user name as player name, a
-     * window, sound off, and the default port on this computer.
+     * window, sound off, and the default port on this computer, where the user plays.
      *
      * @return the default settings
      */
     public static ClientSettings defaults() {
         return new ClientSettings(Objects.requireNonNullElse(System.getProperty("user.name"), "Player"),
-                false, false, "127.0.0.1", DEFAULT_PORT);
+                false, false, "127.0.0.1", DEFAULT_PORT, false);
     }
 
     /**
@@ -69,7 +71,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withPlayerName(String name) {
-        return new ClientSettings(name, fullScreen, playSounds, serverHost, serverPort);
+        return new ClientSettings(name, fullScreen, playSounds, serverHost, serverPort, joinsOtherServer);
     }
 
     /**
@@ -79,7 +81,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withFullScreen(boolean full) {
-        return new ClientSettings(playerName, full, playSounds, serverHost, serverPort);
+        return new ClientSettings(playerName, full, playSounds, serverHost, serverPort, joinsOtherServer);
     }
 
     /**
@@ -89,7 +91,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withPlaySounds(boolean sounds) {
-        return new ClientSettings(playerName, fullScreen, sounds, serverHost, serverPort);
+        return new ClientSettings(playerName, fullScreen, sounds, serverHost, serverPort, joinsOtherServer);
     }
 
     /**
@@ -99,7 +101,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withServerHost(String host) {
-        return new ClientSettings(playerName, fullScreen, playSounds, host, serverPort);
+        return new ClientSettings(playerName, fullScreen, playSounds, host, serverPort, joinsOtherServer);
     }
 
     /**
@@ -109,6 +111,16 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withServerPort(int port) {
-        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, port);
+        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, port, joinsOtherServer);
+    }
+
+    /**
+     * Returns these settings with another choice of the server.
+     *
+     * @param other whether the launcher starts with joining another server
+     * @return the changed settings
+     */
+    public ClientSettings withJoinsOtherServer(boolean other) {
+        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, serverPort, other);
     }
 }

@@ -17,7 +17,7 @@
  */
 
 /**
- * The launcher wizard that starts, joins, or hosts a game.
+ * The launcher window, which connects to a server and shows its lobby until the game begins.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

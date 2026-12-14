@@ -58,7 +58,7 @@ public final class GameViewModel {
 
     private final GameClient client;
     private final UiExecutor ui;
-    private final GameOptions gameOptions = new GameOptions();
+    private final GameOptions gameOptions;
     private final GameActions actions;
     private final GameQueries queries;
     private final GameFilesViewModel files;
@@ -75,13 +75,12 @@ public final class GameViewModel {
      * Creates the view model of a client.
      *
      * @param client the client, not yet connected
-     * @param playSounds whether sounds are switched on at the start
-     * @param playSoundsChanged receives the choice whenever the user switches sounds on or off
+     * @param gameOptions what the user switched on, which the window's menu changes
      * @param ui the user interface thread
      */
-    public GameViewModel(GameClient client, boolean playSounds, Consumer<Boolean> playSoundsChanged,
-                         UiExecutor ui) {
+    public GameViewModel(GameClient client, GameOptions gameOptions, UiExecutor ui) {
         this.client = Objects.requireNonNull(client, "client");
+        this.gameOptions = Objects.requireNonNull(gameOptions, "gameOptions");
         this.ui = Objects.requireNonNull(ui, "ui");
         actions = client.actions();
         queries = client.queries();
@@ -92,13 +91,9 @@ public final class GameViewModel {
         client.subscribeToSession(server, ui);
         client.subscribeToSession(new ServerEvents(), ui);
         client.subscribeToEvents(this::showInStatusBar, ui);
-        Objects.requireNonNull(playSoundsChanged, "playSoundsChanged");
-        gameOptions.playSoundsProperty().set(playSounds);
-        gameOptions.playSoundsProperty().addListener((observable, oldValue, newValue) -> {
-            client.setSoundsEnabled(newValue);
-            playSoundsChanged.accept(newValue);
-        });
-        client.setSoundsEnabled(playSounds);
+        gameOptions.playSoundsProperty().addListener((observable, oldValue, newValue) ->
+                client.setSoundsEnabled(newValue));
+        client.setSoundsEnabled(gameOptions.playSoundsProperty().get());
     }
 
     /**
@@ -286,20 +281,6 @@ public final class GameViewModel {
     }
 
     /**
-     * Shows a report of the running game, or says that there is none yet.
-     *
-     * @param show shows the report
-     */
-    public void withReports(Consumer<GameViewModelSet> show) {
-        GameViewModelSet current = viewModels.get();
-        if (current == null) {
-            showError("The game is not ready to display reports.");
-            return;
-        }
-        show.accept(current);
-    }
-
-    /**
      * Shows the orders of the selected train, or says that one has to be selected.
      *
      * @param show shows the orders and returns when they are closed
@@ -422,8 +403,11 @@ public final class GameViewModel {
         @Override
         public void gameClosed(String reason) {
             ui.execute(() -> {
-                viewModels.set(null);
-                statusMessage.set(new StatusMessage(reason, null));
+                // Without a game there is nothing to close; the lobby shows that a game runs.
+                if (viewModels.get() != null) {
+                    viewModels.set(null);
+                    statusMessage.set(new StatusMessage(reason, null));
+                }
             });
         }
 

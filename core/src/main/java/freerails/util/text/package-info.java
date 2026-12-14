@@ -16,8 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Provides text helpers: filling templates with named values and formatting numbers as
- * fixed-width binary strings.
+ * Provides text helpers: formatting numbers as fixed-width binary strings.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */

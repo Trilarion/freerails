@@ -27,23 +27,25 @@ import freerails.model.player.Player;
 import freerails.move.MoveStatus;
 import freerails.client.service.game.BrokerSnapshot;
 
-import java.util.Locale;
-import freerails.client.format.MoneyFormatter;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.ReadOnlyStringProperty;
-import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * The broker: the railroads' reports, the player's cash and bonds, and trading shares and bonds.
- * Confined to the user interface thread.
+ * The broker tab: the figures of the player's railroad and of a target railroad, and trading bonds
+ * and the target's shares. The figures are only read while the tab is shown, because they are
+ * calculated from all transactions. Confined to the user interface thread.
  */
 public final class BrokerViewModel {
 
@@ -51,14 +53,16 @@ public final class BrokerViewModel {
     private final GameQueries queries;
     private final UiExecutor ui;
     private final Consumer<String> errors;
-    private final ReadOnlyStringWrapper html = new ReadOnlyStringWrapper(this, "html", "");
-    private final ReadOnlyStringWrapper summary = new ReadOnlyStringWrapper(this, "summary", "");
+    private final ReadOnlyObjectWrapper<RailroadFigures> own = new ReadOnlyObjectWrapper<>(this, "own");
+    private final ReadOnlyObjectWrapper<RailroadFigures> targetFigures =
+            new ReadOnlyObjectWrapper<>(this, "targetFigures");
     private final ObservableList<Player> players = FXCollections.observableArrayList();
     private final ObjectProperty<Player> target = new SimpleObjectProperty<>(this, "target");
     private final ReadOnlyBooleanWrapper canBuy = new ReadOnlyBooleanWrapper(this, "canBuy");
     private final ReadOnlyBooleanWrapper canSell = new ReadOnlyBooleanWrapper(this, "canSell");
     private final ReadOnlyBooleanWrapper canIssueBond = new ReadOnlyBooleanWrapper(this, "canIssueBond");
     private final ReadOnlyBooleanWrapper canRepayBond = new ReadOnlyBooleanWrapper(this, "canRepayBond");
+    private boolean shown;
 
     /**
      * Creates the view model.
@@ -77,22 +81,21 @@ public final class BrokerViewModel {
     }
 
     /**
-     * Returns the broker reports of all railroads as HTML.
+     * Returns the figures of the player's own railroad.
      *
-     * @return the property
+     * @return the property, {@code null} until the figures are read
      */
-    public ReadOnlyStringProperty htmlProperty() {
-        return html.getReadOnlyProperty();
+    public ReadOnlyObjectProperty<RailroadFigures> ownProperty() {
+        return own.getReadOnlyProperty();
     }
 
     /**
-     * Returns the player's cash and bonds, and the target railroad's share price and the shares
-     * the player holds.
+     * Returns the figures of the target railroad.
      *
-     * @return the property
+     * @return the property, {@code null} until the figures are read
      */
-    public ReadOnlyStringProperty summaryProperty() {
-        return summary.getReadOnlyProperty();
+    public ReadOnlyObjectProperty<RailroadFigures> targetFiguresProperty() {
+        return targetFigures.getReadOnlyProperty();
     }
 
     /**
@@ -150,22 +153,27 @@ public final class BrokerViewModel {
     }
 
     /**
-     * Reads the broker's figures again.
+     * Sets whether the broker is shown, and reads the figures once it is.
      *
-     * @return completes on the user interface thread once the figures are shown
+     * @param shown whether the player sees the broker
      */
-    public CompletableFuture<Void> refresh() {
+    public void setShown(boolean shown) {
+        this.shown = shown;
+        refresh();
+    }
+
+    /** Reads the broker's figures again if the broker is shown. */
+    public void refresh() {
+        if (!shown) {
+            return;
+        }
         Player selected = target.get();
-        CompletableFuture<BrokerSnapshot> snapshot = UiResults.onUi(
-                queries.brokerSnapshot(selected == null ? null : selected.getId()), ui);
-        return snapshot.handle((result, error) -> {
-            if (error != null) {
-                errors.accept(UiResults.message(error));
-            } else {
-                show(result);
+        UiResults.handle(queries.brokerSnapshot(selected == null ? null : selected.getId()), ui, snapshot -> {
+            // The player may have selected another railroad in the meantime.
+            if (Objects.equals(selected, target.get())) {
+                show(snapshot);
             }
-            return null;
-        });
+        }, errors);
     }
 
     /**
@@ -174,26 +182,40 @@ public final class BrokerViewModel {
      * @param snapshot the figures
      */
     private void show(BrokerSnapshot snapshot) {
-        if (!players.equals(snapshot.players())) {
+        // Players are equal by their identifier, but they may also have changed their names.
+        if (!names(players).equals(names(snapshot.players()))) {
+            Player selected = target.get();
             players.setAll(snapshot.players());
+            int index = players.indexOf(selected);
+            target.set(index < 0 ? null : players.get(index));
         }
-        if (target.get() == null && !players.isEmpty()) {
+        if (target.get() == null) {
             // The listener reads the figures again, with those of the target.
-            target.set(players.getFirst());
+            target.set(snapshot.player());
             return;
         }
-        html.set(BrokerReportTemplate.html(snapshot.players(), snapshot.reports()));
-        String text = "Cash: " + MoneyFormatter.format(snapshot.cash()) + "\nOutstanding bonds: " + snapshot.bonds();
-        if (snapshot.target().isPresent()) {
-            BrokerSnapshot.Target shares = snapshot.target().get();
-            text += "\n" + shares.player().getName() + " share price: " + MoneyFormatter.format(shares.pricePerShare())
-                    + "\nShares held: " + shares.sharesHeld();
-        }
-        summary.set(text);
+        own.set(figures(snapshot, snapshot.player()));
+        targetFigures.set(snapshot.target().map(shares -> figures(snapshot, shares.player())).orElse(null));
         canIssueBond.set(snapshot.canIssueBond());
         canRepayBond.set(snapshot.canRepayBond());
         canBuy.set(snapshot.target().map(BrokerSnapshot.Target::canBuy).orElse(false));
         canSell.set(snapshot.target().map(BrokerSnapshot.Target::canSell).orElse(false));
+    }
+
+    private static List<String> names(List<Player> players) {
+        return players.stream().map(Player::getName).toList();
+    }
+
+    /**
+     * Returns the figures of a railroad.
+     *
+     * @param snapshot the broker's figures
+     * @param player the railroad's player
+     * @return the figures for display
+     */
+    private static RailroadFigures figures(BrokerSnapshot snapshot, Player player) {
+        int index = snapshot.players().indexOf(player);
+        return RailroadFigures.of(snapshot.players(), index, snapshot.reports().get(index), snapshot.player());
     }
 
     /**
@@ -201,7 +223,7 @@ public final class BrokerViewModel {
      *
      * @return the text, with the number of shares traded at once
      */
-    public String buyText() {
+    public static String buyText() {
         return "Buy " + bundle() + " shares";
     }
 
@@ -210,7 +232,7 @@ public final class BrokerViewModel {
      *
      * @return the text, with the number of shares traded at once
      */
-    public String sellText() {
+    public static String sellText() {
         return "Sell " + bundle() + " shares";
     }
 

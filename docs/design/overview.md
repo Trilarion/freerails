@@ -47,6 +47,7 @@ and each is a Java module (`module-info.java`):
 - `core/src/testFixtures` — test helpers that the tests of both `core` and `client` use, such
   as `WorldGenerator`, `TestUtils`, and the server test case.
 - `client/src/tools` — tools that generate resources, such as the track tiles.
+- `client/src/jpackage` — the application icon of the native packages.
 - `docs/design` — the design documents listed above; the Sphinx player manual is in
   `docs/user`.
 - `build.gradle`, `settings.gradle`, `core/build.gradle`, `client/build.gradle`, and `gradle` —
@@ -197,6 +198,8 @@ desktop application and `:core:run` the headless server.
 `.\gradlew.bat :client:generateTrackTiles` draws the track tile images and writes them
 over the game's track graphics in
 `client/src/main/resources/freerails/client/graphics/track`.
+`.\gradlew.bat :client:generateAppIcon` draws the application icon: the window icons in
+`graphics/app_icon` and those of the native packages in `client/src/jpackage`.
 
 ### Distributions
 
@@ -204,12 +207,12 @@ over the game's track graphics in
   freerails-server-<version>.zip`. It holds the module jars and the start script
   `bin/freerails-server [--port <port>] [--local-only]`, needs a Java 21 runtime but no
   JavaFX, and runs on any operating system. The server is open to the network unless
-  `--local-only` is given, and writes its host token to the file `host-token-<port>` in
+  `--local-only` is given, and writes its host token to the file `running-server` in
   `FreeRails User Data` in the user's home folder. It runs until Ctrl+C or `kill`, until the
   host presses "Shut down server" in the server console, or until `bin/freerails-server
-  --stop [--port <port>]` is run by the same user, which reads the token file, logs on as the
+  --stop` is run by the same user, which reads the port and token from that file, logs on as the
   host, and sends `ShutdownCommandToServer`. All of these run the shutdown hook, which stops the
-  server, removes the token file, and releases the lock.
+  server, removes that file, and releases the lock.
 - **Desktop application:** `.\gradlew.bat :client:distZip` builds
   `client/build/distributions/freerails-<version>-<os>.zip` with the start script
   `bin/freerails [--both|--client|--server]`. The zip contains the JavaFX natives of the

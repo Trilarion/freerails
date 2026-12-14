@@ -5,7 +5,7 @@ plugins {
 
 javafx {
     version = '21.0.6'
-    modules = ['javafx.controls', 'javafx.web']
+    modules = ['javafx.controls']
 }
 
 sourceSets {
@@ -20,6 +20,7 @@ dependencies {
     // The tests of the client use the test helpers of the core, such as the server test case.
     testImplementation testFixtures(project(':core'))
     testImplementation libs.jetbrains.annotations
+    toolsImplementation project(':core')
     toolsImplementation sourceSets.main.output
 }
 
@@ -68,6 +69,16 @@ tasks.register('generateTrackTiles', JavaExec) {
     args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics').asFile.path
 }
 
+// Draws the application icon for the windows and the native packages, see AppIconGenerator.
+tasks.register('generateAppIcon', JavaExec) {
+    group = 'tools'
+    description = 'Generates the application icon into the main resources and src/jpackage.'
+    classpath = sourceSets.tools.runtimeClasspath
+    mainClass = 'freerails.AppIconGenerator'
+    args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics/app_icon').asFile.path,
+            layout.projectDirectory.dir('src/jpackage').asFile.path
+}
+
 // Native packages with jpackage, which builds a runtime with only the modules the client needs:
 // no Java installation is required to run them. Each task builds for the operating system it
 // runs on, so build every platform on that platform.
@@ -78,6 +89,7 @@ tasks.register('generateTrackTiles', JavaExec) {
 //                                      another type with -PinstallerType=exe, pkg, or rpm
 def jpackageExecutable = file("${System.getProperty('java.home')}/bin/jpackage${isWindows ? '.exe' : ''}")
 def packageVersion = project.version.toString().replaceAll(/[^0-9.].*/, '')
+def packageIcon = file("src/jpackage/FreeRails.${isWindows ? 'ico' : isMac ? 'icns' : 'png'}")
 def installDistLib = layout.buildDirectory.dir('install/freerails/lib')
 
 def jpackageArguments = { String type, File destination ->
@@ -88,6 +100,7 @@ def jpackageArguments = { String type, File destination ->
             '--app-version', packageVersion,
             '--vendor', 'The FreeRails Team',
             '--description', 'FreeRails, a railroad strategy game',
+            '--icon', packageIcon.absolutePath,
             '--module-path', installDistLib.get().asFile.absolutePath,
             '--module', 'freerails.client/freerails.desktop.Start',
             '--dest', destination.absolutePath,
@@ -113,6 +126,7 @@ tasks.register('jpackageImage', Exec) {
     dependsOn tasks.named('installDist')
     def destination = layout.buildDirectory.dir('jpackage/image').get().asFile
     inputs.dir(installDistLib)
+    inputs.file(packageIcon)
     outputs.dir(destination)
     doFirst {
         delete destination
@@ -127,6 +141,7 @@ tasks.register('jpackageInstaller', Exec) {
     dependsOn tasks.named('installDist')
     def destination = layout.buildDirectory.dir('jpackage/installer').get().asFile
     inputs.dir(installDistLib)
+    inputs.file(packageIcon)
     outputs.dir(destination)
     doFirst {
         delete destination

@@ -36,6 +36,12 @@ import java.util.function.Consumer;
  */
 public final class GameViewModelSet {
 
+    /**
+     * The broker and the reports are read once in this many refreshes, about every two seconds,
+     * because they are calculated from all transactions.
+     */
+    static final int REFRESHES_PER_REPORT = 8;
+
     private final GameActions actions;
     private final GameQueries queries;
     private final UiExecutor ui;
@@ -50,6 +56,7 @@ public final class GameViewModelSet {
     private final BrokerViewModel broker;
     private final ReportViewModel reports;
     private TrainOrdersViewModel openOrders;
+    private int refreshes;
 
     /**
      * Creates the view models of a game.
@@ -73,7 +80,7 @@ public final class GameViewModelSet {
                 ui, errors);
         buildTrain = new BuildTrainViewModel(actions, queries, ui, errors);
         broker = new BrokerViewModel(actions, queries, ui, errors);
-        reports = new ReportViewModel(queries, ui);
+        reports = new ReportViewModel(queries, ui, errors);
         map.cursorProperty().addListener((observable, oldValue, newValue) -> refreshTileInfo());
     }
 
@@ -197,13 +204,18 @@ public final class GameViewModelSet {
     }
 
     /**
-     * Reads the trains, the description of the tile under the cursor, and open train orders again.
+     * Reads the trains, the description of the tile under the cursor, and open train orders again,
+     * and less often the broker and the reports, if they are shown.
      */
     void refresh() {
         UiResults.handle(queries.trainIds(), ui, trains::show, errors);
         refreshTileInfo();
         if (openOrders != null) {
             openOrders.refresh();
+        }
+        if (++refreshes % REFRESHES_PER_REPORT == 0) {
+            broker.refresh();
+            reports.refresh();
         }
     }
 }

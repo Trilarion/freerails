@@ -135,8 +135,8 @@ public final class ClientSession implements GameSession {
     /**
      * Connects this session to a server and logs on with the player name. A server that does
      * not answer the log-on within {@link NetworkLimits#LOG_ON_TIMEOUT} counts as a failed
-     * log-on. A token the server does not know, such as one of a server that started anew, is not
-     * an error: the session then logs on again as a new user.
+     * log-on. A server that does not know the token, such as one that started anew, keeps it as
+     * the token of a new user.
      *
      * @param address the server's host name or address
      * @param port the server's port
@@ -151,12 +151,7 @@ public final class ClientSession implements GameSession {
         logger.debug("Connect to remote server.  " + address + ':' + port);
         String presented = userToken == null || userToken.isBlank() ? null : userToken.strip();
         String hostPresented = hostToken == null || hostToken.isBlank() ? null : hostToken.strip();
-        LogOnResponse response = logOn(address, port, presented, hostPresented);
-        if (!response.success() && presented != null && LogOnResponse.UNKNOWN_TOKEN.equals(response.message())) {
-            logger.debug("The server does not know the token; logging on as a new user.");
-            response = logOn(address, port, null, hostPresented);
-        }
-        return response;
+        return logOn(address, port, presented, hostPresented);
     }
 
     /**

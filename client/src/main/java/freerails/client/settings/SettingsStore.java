@@ -43,7 +43,8 @@ public final class SettingsStore {
             "fullScreen", "MAINWINDOW_FULLSCREEN",
             "playSounds", "PLAY_SOUNDS",
             "serverHost", "IP",
-            "serverPort", "PORT");
+            "serverPort", "PORT",
+            "joinsOtherServer", "JOIN_OTHER_SERVER");
 
     private static final FieldNamingStrategy NAMING =
             field -> Objects.requireNonNull(KEYS.get(field.getName()), field.getName());

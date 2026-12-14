@@ -14,14 +14,15 @@ focus between the world view and the tab pane's content.
 
 The menu bar contains:
 
-- **Game**: New Game, Game Speed (Paused, Slow, Moderate, Fast), Save Game, Load Game,
-  Exit Game. Only the host can start, save, and load games and change the game speed.
-- **Server**: Server Console
-- **Display**: Regional Display, Area, Detailed Area, Options
-- **Reports**: Balance Sheet, Income Statement, Net Worth Graph, Stocks, Leaderboard,
-  Accomplishments
-- **Broker**: Call Broker
+- **Game**: New Game, Load Game, Save Game, Game Speed (Paused, Slow, Moderate, Fast),
+  Pause / Resume, Server Console, Options, Exit Game. Only the host can start, save, and load
+  games and change the game speed. Options switches the cargo, names, and influence of the
+  stations on the map, the sounds, and full screen on and off. Sounds and full screen are
+  remembered; Esc does not leave full screen, because it cancels the track preview.
 - **Help**: Controls, Quick Start, Manual, Report Bug, About
+
+The tab pane has the tabs Terrain Info, Station Info, Build, Train List, Broker, and Reports.
+They are opened there or with their shortcuts, not from the menu bar.
 
 Menu items that have a keyboard shortcut show it.
 
@@ -37,7 +38,7 @@ places:
 - **Control and a letter** handle the game itself: new, save, load, pause, and exit.
 - **Plain letters** are only used inside a context, such as the world view or the train
   orders screen, so they never clash with a global shortcut.
-- **F10** (menu bar) and **F11** (full screen) are not used for game commands.
+- **F11** switches full screen, as in other programs, and **F10** (menu bar) is not used.
 
 The shortcuts are:
 
@@ -54,7 +55,9 @@ The shortcuts are:
 - **F8**: inspect mode
 - **F9**: build train
 - **Shift+F9**: build engine shop
-- **F12**: call broker
+- **F11**: full screen on or off
+- **F12**: broker tab
+- **Shift+F12**: reports tab
 - **Ctrl+N**, **Ctrl+S**, **Ctrl+L**: new game, save game, load game (host only)
 - **Ctrl+P**: pause or resume the game (host only)
 - **Ctrl+Q**: exit game
@@ -129,14 +132,15 @@ that would interrupt building track with the keyboard. When a game is started or
 the build mode defaults to build track, with standard track, wooden trestle bridges, and
 tunnels selected.
 
-## Broker
+## Broker tab
 
-The broker screen has a bonds part and a stocks part. For the player's company it shows
+The broker tab has a bonds part for the player's own company and below it a stocks part for a
+selected railroad. The figures follow the game while the tab is shown. For the player's company it shows
 the company name, a portrait of its president, net worth, cash, and outstanding bonds,
 with actions to issue or repay a bond. It also shows the stock price per share and how
 the shares are held: by the public, in the company's treasury, and by each other player.
 Actions next to the holdings buy or sell shares. The same overview (net worth, cash,
-loans, share price, and holdings) is shown for every other railroad.
+loans, share price, and holdings) is shown for every other railroad when it is selected.
 
 ## Station report
 
@@ -186,6 +190,12 @@ mouse or number pad and accepted with a click or Enter.
 
 Important events are announced on a newspaper page laid over the game: a "News Weekly"
 masthead, a large headline, and a "click to continue" button.
+
+## Reports tab
+
+Buttons at the top of the reports tab select a report: the balance sheet, the income statement,
+the leaderboard, or the net worth graph. The report is shown below them and follows the game
+while the tab is shown.
 
 ## Leaderboard
 
@@ -256,34 +266,37 @@ window has a minimum size, at which everything is still readable.
 
 ## Launcher
 
-The launcher guides the player through three pages: game type, player and server, and lobby.
-Player name, server address, port, and screen mode are remembered from the last time the
-launcher was run. A message line shows progress, failures, and the first invalid value of the
-page. The rules for hosts and seats are in [specification.md](specification.md).
+The launcher has two pages: the server to connect to, and the server's lobby. With the default
+values, a player who plays alone only presses "Connect" and "Start game". The player name, the
+chosen server, its address, and the port are remembered from the last time. A message line shows
+progress, failures, and the first invalid value of the first page. The rules for hosts and seats
+are in [specification.md](specification.md).
 
-### Game type
+### Connect
 
-- **Start a network game**: hosts a game on this computer and plays in it. This is also the
-  way to play alone.
-- **Join a network game**: joins a game on a server that is already running.
-- **Server only**: runs a server on this computer and controls it without playing.
+The page asks for the player name, which defaults to the operating-system user name, and for the
+server:
 
-Choices that the way FreeRails was started does not allow are disabled or hidden.
+- **This computer** starts a server on this computer. Its fields are "Let other computers join",
+  which is off at each start so that nobody opens a server without noticing, and the port.
+- **Another server** connects to a server that is already running. Its fields are the host name,
+  the port, and optionally the host token, which makes the player the host.
 
-### Player and server
+If a server of the same user already runs on this computer, "This computer" joins that one instead
+of starting another, has no fields, and says so:
 
-The page asks for the player name, which defaults to the operating-system user name, and for
-the screen mode, windowed or full screen. The other fields depend on the game type:
+- a server without a window: the player becomes its host;
+- a server inside another FreeRails window, whose player is the host: the player joins as an
+  additional player and needs a name of their own;
+- another window that hosts no game yet: "Connect" is disabled until it does. The launcher looks
+  again whenever it gets the focus.
 
-- **Start a network game** and **Server only**: the port of the local server and "Allow other
-  computers to join", which is off for a hosted game and on when FreeRails was started for
-  running only a server.
-- **Join a network game**: the host name and port of the server and, optionally, its host
-  token, which makes the player the host.
+The way FreeRails was started can leave only one of the two choices: "Another server" for
+`--client`, and "This computer" for `--server`, where other computers can join unless the box is
+cleared.
 
-The port defaults to 55000. "Log on" starts the local server, if the game type needs one, and
-logs on to the server. It is disabled while a value is invalid, which is checked as text is
-entered:
+The port defaults to 55000. "Connect" is the default button. It is disabled while a value that the
+chosen server needs is invalid, which is checked as text is entered:
 
 - The player name is empty: "Please set a name for your player."
 - The host name is empty: "Please enter a host name."
@@ -294,15 +307,30 @@ player can correct the values and try again.
 
 ### Lobby
 
-The lobby shows who is logged on, with the host marked, and the seats: the players of the next
-new game, the seats of the saved game the host selected, or the seats of the running game.
-Everyone can join or leave the game, take an open seat of a saved or running game, and change
-their name. A player who hosts a game joins it automatically; the others press "Join the game".
+The left half is about the game, the right half about the players.
 
-The host also chooses a scenario or a saved game from the server's lists, sets the number of
-open seats for latecomers (0 to 9), and can open the server console. "Start game" is enabled
-only for the host and only when a scenario or saved game is selected.
+**Game.** A line says what the lobby waits for, such as "Waiting for Anna to start the game."
+Below it, the host chooses from one list with the headings "New game", for the scenarios, and
+"Saved games". The first scenario is selected. For a new game, the host sets the number of open
+seats for latecomers (0 to 9). Only the host sees the list and "Start game", the default button.
 
-The launcher closes and the game window opens when the game begins; a player who takes a seat
-in a running game gets there directly. With "Server only", the launcher stays open while the
-game runs, and closing it stops the server.
+**Players.** The list shows the seats, with the host marked: the players of the next new game, the
+seats of the saved game the host selected, or the seats of the running game. A line below it names
+who is logged on without playing.
+
+The box "I'm playing" says whether the user plays. It shows what the server has confirmed, so it
+clears again if no seat is free. It is ticked at the start for a player who started the server,
+except with `--server`, and not for others. A user who plays gets their own seat in the saved game
+the host selects, or else the first open one; "Take seat" takes a certain one.
+
+The other buttons are:
+
+- **Disconnect** goes back to the first page and stops the server if this launcher started it.
+- **Server console...** opens the server console, where everyone can change their name.
+
+The launcher asks before it disconnects or closes if that ends a running game or disconnects
+others, and before the host replaces a running game.
+
+The launcher closes and the game window opens when a game begins in which the user plays; a user
+who takes a seat in a running game gets there directly. For a host who does not play, the lobby
+stays open while the game runs, and the host can still start to play by taking an open seat.

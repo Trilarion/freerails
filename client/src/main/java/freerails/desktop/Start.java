@@ -19,11 +19,12 @@
 package freerails.desktop;
 
 import freerails.app.InstanceLock;
+import freerails.app.RunningServerFile;
 import freerails.app.ServerRunner;
 import freerails.app.UserDataFolder;
 import freerails.app.Version;
 import freerails.client.ClientApplication;
-import freerails.client.viewmodel.launcher.LaunchMode;
+import freerails.client.service.host.RunningServer;
 import freerails.io.savegame.FileSavedGameStore;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.server.storage.SavedGameStore;
@@ -32,6 +33,8 @@ import org.tinylog.Logger;
 
 import java.io.IOException;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Composes the desktop client and optional local game server. This is the application's
@@ -56,28 +59,38 @@ public final class Start {
      * @param args command-line role selection
      */
     public static void main(String[] args) {
-        Role role = parseRole(args);
+        Role requestedRole = parseRole(args);
         UserDataFolder.create();
         System.setProperty("tinylog.writerFile.file", UserDataFolder.LOG_FILE.toAbsolutePath().toString());
-        // Only one server may run for the user: it owns the port and the host token file. Clients
-        // are not limited, so a client can join a server on the same computer.
-        InstanceLock serverLock = null;
-        if (role != Role.CLIENT) {
-            serverLock = ServerRunner.acquireServerLock(
-                    "Close it first, or start this one with --client to join it.");
+        // Only one server may run for the user: it owns the port and the file about the running
+        // server. Clients are not limited, so a client can join a server on the same computer.
+        InstanceLock serverLock = switch (requestedRole) {
+            case CLIENT -> null;
+            case SERVER -> ServerRunner.acquireServerLock(
+                    "Close it first, or start this one without --server to join it.");
+            case BOTH -> ServerRunner.tryAcquireServerLock().orElse(null);
+        };
+        Role role = effectiveRole(requestedRole, serverLock != null);
+        // A user who asked for a client has a server in mind; one who did not is shown the server
+        // that is in the way.
+        Supplier<Optional<RunningServer>> runningServer = null;
+        if (role != requestedRole) {
+            Logger.tag("Start").info("Another server of this user is running; starting as a client.");
+            runningServer = Start::findRunningServer;
         }
         ScenarioSource scenarios = new ClasspathScenarioSource();
         SavedGameStore saveGames = new FileSavedGameStore(
                 UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
         EmbeddedLocalServer localServer = null;
         if (role != Role.CLIENT) {
-            localServer = new EmbeddedLocalServer(new ServerRunner(scenarios, saveGames, UserDataFolder.FOLDER));
+            localServer = new EmbeddedLocalServer(new ServerRunner(
+                    scenarios, saveGames, UserDataFolder.FOLDER, true));
         }
         EmbeddedLocalServer embedded = localServer;
         InstanceLock heldLock = serverLock;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             if (embedded != null) {
-                embedded.stop();
+                embedded.stopNow();
             }
             if (heldLock != null) {
                 try {
@@ -94,13 +107,29 @@ public final class Start {
             }
         }, "FreeRails shutdown logger"));
 
-        LaunchMode forcedMode = switch (role) {
-            case BOTH -> null;
-            case CLIENT -> LaunchMode.JOIN_GAME;
-            case SERVER -> LaunchMode.SERVER_ONLY;
-        };
-        ClientApplication.launch(localServer, forcedMode, role == Role.SERVER,
-                UserDataFolder.SETTINGS_FILE);
+        ClientApplication.launch(localServer, runningServer, role == Role.SERVER, UserDataFolder.SETTINGS_FILE);
+    }
+
+    /**
+     * Returns the role the application takes: without the server lock there can be no server, so a
+     * user who wanted both gets the client, which can join the server that runs.
+     *
+     * @param requested the role the user asked for
+     * @param hasServerLock whether this process holds the server lock
+     * @return the role
+     */
+    static Role effectiveRole(Role requested, boolean hasServerLock) {
+        return requested == Role.BOTH && !hasServerLock ? Role.CLIENT : requested;
+    }
+
+    /**
+     * Looks up the server another process of the user runs.
+     *
+     * @return the server, or empty if that process does not run one yet
+     */
+    private static Optional<RunningServer> findRunningServer() {
+        return RunningServerFile.read(UserDataFolder.FOLDER).map(content ->
+                new RunningServer(content.port(), content.hostToken(), content.insideApplication()));
     }
 
     /**

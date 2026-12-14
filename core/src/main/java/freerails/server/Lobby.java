@@ -18,7 +18,6 @@
 
 package freerails.server;
 
-import freerails.network.LogOnResponse;
 import freerails.network.message.SetSeatsCommandToClient;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
@@ -165,11 +164,12 @@ final class Lobby {
     /**
      * Logs a user on. A user who presents a token the server knows is that user again, also if
      * the user is still logged on through a connection the server has not noticed to be dead; the
-     * caller replaces that connection. A user without a token is a new user with the name they
-     * ask for.
+     * caller replaces that connection. Anybody else is a new user with the name they ask for. A
+     * token the server does not know is kept as the user's token: it may own a seat of a saved game
+     * the server has not read yet, such as after a restart.
      *
      * @param name the name the user asks for, used for a new user
-     * @param token the token the server gave the user, or {@code null} for a new user
+     * @param token the token a server gave the user before, or {@code null} for a user without one
      * @param presentedHostToken the host token the user presents, or {@code null} for none; the
      *                           right token makes the user the host, a wrong one refuses the
      *                           log-on, and so does a second host
@@ -191,9 +191,6 @@ final class Lobby {
                 hostUserId = known.getAsInt();
             }
             return LogOnResult.accepted(known.getAsInt(), token);
-        }
-        if (hash != null && !ownsSeat(hash)) {
-            return LogOnResult.refused(LogOnResponse.UNKNOWN_TOKEN);
         }
         String problem = nameProblem(name, hash, -1);
         if (problem != null) {
@@ -406,6 +403,10 @@ final class Lobby {
             table.free(held, false);
         }
         table.take(seat, user.hash(), user.name());
+        if (table == prepared) {
+            // The user wants to play, also if the host starts a new game after all.
+            roster.add(userId);
+        }
     }
 
     /**
@@ -763,15 +764,6 @@ final class Lobby {
             }
         }
         return OptionalInt.empty();
-    }
-
-    private boolean ownsSeat(String hash) {
-        for (SeatTable table : tables()) {
-            if (table.indexOfOwner(hash) >= 0) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private SeatTable activeTable() {

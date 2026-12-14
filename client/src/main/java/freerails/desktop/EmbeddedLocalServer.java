@@ -28,8 +28,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Lets the desktop application start the server it embeds. The application only starts it, on a
- * virtual thread so the caller never waits for it; the server itself is run by the
+ * Lets the desktop application start the server it embeds. The application only starts and stops it,
+ * on a virtual thread so the caller never waits for it; the server itself is run by the
  * {@link ServerRunner}, the same way as the headless server. Everything else goes through clients.
  */
 final class EmbeddedLocalServer implements LocalServer {
@@ -68,8 +68,18 @@ final class EmbeddedLocalServer implements LocalServer {
         return result;
     }
 
-    /** Stops the server from listening and removes its host token file. */
-    void stop() {
+    /**
+     * Stops the server from listening and removes the file about it.
+     *
+     * @return a future that completes when the server is stopped
+     */
+    @Override
+    public CompletableFuture<Void> stop() {
+        return CompletableFuture.runAsync(this::stopNow, executor);
+    }
+
+    /** Stops the server on the calling thread and returns when it is stopped. */
+    void stopNow() {
         runner.stop();
     }
 }

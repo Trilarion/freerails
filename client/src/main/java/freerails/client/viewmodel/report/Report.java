@@ -16,19 +16,36 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package freerails.util.text;
+package freerails.client.viewmodel.report;
 
-import junit.framework.TestCase;
+/** The reports of the reports tab. */
+public enum Report {
+    /** The balance sheet. */
+    BALANCE_SHEET("Balance Sheet"),
+    /** The income statement. */
+    INCOME_STATEMENT("Income Statement"),
+    /** The railroads ranked by net worth. */
+    LEADERBOARD("Leaderboard"),
+    /** The yearly net worth of the railroads. */
+    NET_WORTH("Net Worth");
 
-/**
- * Tests {@link Html}.
- */
-public class HtmlTest extends TestCase {
+    private final String title;
 
-    /** Tests that markup characters are replaced and other text is kept. */
-    public void testEscapesMarkup() {
-        assertEquals("&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;",
-                Html.escape("<a href=\"x\">Tom & Jerry's</a>"));
-        assertEquals("Zürich 1", Html.escape("Zürich 1"));
+    /**
+     * Creates a report.
+     *
+     * @param title the title
+     */
+    Report(String title) {
+        this.title = title;
+    }
+
+    /**
+     * Returns the title.
+     *
+     * @return the text
+     */
+    public String title() {
+        return title;
     }
 }

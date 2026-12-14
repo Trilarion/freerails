@@ -37,8 +37,8 @@ import javafx.scene.layout.VBox;
 
 /**
  * The side panel of the game window: the overview map and the tabs with the terrain and station
- * texts, the build tab, and the train list. It binds to the {@link GameViewModelSet} of the current
- * game.
+ * texts, the build tab, the train list, the broker, and the reports. It binds to the
+ * {@link GameViewModelSet} of the current game.
  */
 final class SidePanel {
 
@@ -48,10 +48,14 @@ final class SidePanel {
     private final TextArea stationInfo = readOnlyTextArea();
     private final ListView<Integer> trainList = new ListView<>();
     private final BuildPanel buildPanel;
+    private final BrokerPanel brokerPanel = new BrokerPanel();
+    private final ReportsPanel reportsPanel = new ReportsPanel();
     private final Tab terrainTab;
     private final Tab stationTab;
     private final Tab buildTab;
     private final Tab trainTab;
+    private final Tab brokerTab;
+    private final Tab reportsTab;
     private final VBox content;
     private final ChangeListener<Integer> selectedTrainListener = (observable, oldValue, newValue) -> {
         if (newValue == null) {
@@ -100,13 +104,16 @@ final class SidePanel {
         stationTab = tab("Station Info", stationInfo, Command.STATION_INFO);
         buildTab = new Tab("Build", buildPanel.content());
         trainTab = tab("Train List", trainContent, Command.TRAIN_LIST);
-        tabs.getTabs().setAll(terrainTab, stationTab, buildTab, trainTab);
+        brokerTab = tab("Broker", brokerPanel.content(), Command.BROKER);
+        reportsTab = tab("Reports", reportsPanel.content(), Command.REPORTS);
+        tabs.getTabs().setAll(terrainTab, stationTab, buildTab, trainTab, brokerTab, reportsTab);
         tabs.getTabs().forEach(tab -> tab.setClosable(false));
+        tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> updateShown());
 
         content = new VBox(8, overviewHolder, tabs);
         content.setPadding(new Insets(8));
-        content.setMinWidth(400);
-        content.setPrefWidth(420);
+        content.setMinWidth(500);
+        content.setPrefWidth(500);
         VBox.setVgrow(tabs, Priority.ALWAYS);
     }
 
@@ -138,6 +145,18 @@ final class SidePanel {
         trainList.setItems(trains.trains());
         trains.selectedTrainProperty().addListener(selectedTrainListener);
         buildPanel.bind(newViewModels.buildPanel());
+        brokerPanel.bind(newViewModels.broker());
+        reportsPanel.bind(newViewModels.reports());
+        updateShown();
+    }
+
+    /** Tells the broker and the reports whether their tab is shown: they are only read while it is. */
+    private void updateShown() {
+        if (viewModels != null) {
+            Tab selected = tabs.getSelectionModel().getSelectedItem();
+            viewModels.broker().setShown(selected == brokerTab);
+            viewModels.reports().setShown(selected == reportsTab);
+        }
     }
 
     /**
@@ -155,19 +174,23 @@ final class SidePanel {
         stationInfo.setText("");
         trainList.setItems(FXCollections.observableArrayList());
         buildPanel.content().setDisable(true);
+        brokerPanel.unbind();
+        reportsPanel.unbind();
     }
 
     /**
      * Shows a tab.
      *
-     * @param command the command of the tab: terrain info, station info, or train list; any
-     *                other command shows the build tab
+     * @param command the command of the tab: terrain info, station info, train list, broker, or
+     *                reports; any other command shows the build tab
      */
     void show(Command command) {
         tabs.getSelectionModel().select(switch (command) {
             case TERRAIN_INFO -> terrainTab;
             case STATION_INFO -> stationTab;
             case TRAIN_LIST -> trainTab;
+            case BROKER -> brokerTab;
+            case REPORTS -> reportsTab;
             default -> buildTab;
         });
     }

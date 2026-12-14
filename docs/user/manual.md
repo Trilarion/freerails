@@ -34,7 +34,9 @@ variant. Control and a letter handle the game itself.
 - **F8**: inspect mode: move the cursor without building anything
 - **F9**: build a train (after building an engine shop)
 - **Shift+F9**: build an engine shop (at an existing station; costs 10,000)
-- **F12**: call the broker
+- **F11**: full screen on or off
+- **F12**: Broker tab: issue and repay bonds, and buy and sell shares
+- **Shift+F12**: Reports tab: balance sheet, income statement, leaderboard, and net worth graph
 - **Ctrl+N**: new game
 - **Ctrl+S**: save game
 - **Ctrl+L**: load game
@@ -42,6 +44,9 @@ variant. Control and a letter handle the game itself.
 - **Ctrl+Q**: exit game
 
 F10 opens the menu bar. The build actions are also buttons on the Build tab.
+
+**Game > Options** chooses what the map shows at stations, whether sounds play, and whether the
+game fills the screen. FreeRails remembers the last two. Esc does not leave full screen.
 
 ### On the map view
 

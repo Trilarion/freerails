@@ -292,16 +292,13 @@ public final class GameQueries {
             for (Player each : players) {
                 reports.add(BrokerReport.create(world, each));
             }
-            BrokerReport own = reports.get(world.getPlayerIndex(player.getId()));
             Optional<BrokerSnapshot.Target> target = Optional.empty();
             if (targetPlayerId != null && IdentifiableUtils.containsId(targetPlayerId, world.getPlayers())) {
-                int index = world.getPlayerIndex(targetPlayerId);
-                target = Optional.of(new BrokerSnapshot.Target(players.get(index), reports.get(index).pricePerShare(),
-                        own.stockHeldInRailroads().get(index),
+                target = Optional.of(new BrokerSnapshot.Target(players.get(world.getPlayerIndex(targetPlayerId)),
                         Broker.checkShareTrade(world, player, targetPlayerId, EconomyConstants.STOCK_BUNDLE_SIZE).isEmpty(),
                         Broker.checkShareTrade(world, player, targetPlayerId, -EconomyConstants.STOCK_BUNDLE_SIZE).isEmpty()));
             }
-            return new BrokerSnapshot(players, reports, own.cash(), own.bonds(),
+            return new BrokerSnapshot(players, reports, player,
                     Broker.checkIssueBond(world, player).isEmpty(), Broker.checkRepayBond(world, player).isEmpty(),
                     target);
         });

@@ -35,8 +35,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The menu bar of the game window. Its items run the same actions as the shortcuts; the display
- * toggles are bound to the display options in both directions.
+ * The menu bar of the game window. Its items run the same actions as the shortcuts; the
+ * toggles are bound to the game options in both directions.
  */
 final class GameMenus {
 
@@ -46,33 +46,15 @@ final class GameMenus {
     /**
      * Creates the menu bar.
      *
-     * @param game the game, whose speed and display options the menus show
+     * @param game the game, whose speed and options the menus show
      * @param actions the action of each command
-     * @param reports the action of each report
      * @param serverConsole shows the server console
      * @return the menu bar
      */
-    static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Map<Report, Runnable> reports,
-                          Runnable serverConsole) {
+    static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Runnable serverConsole) {
         MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(gameMenu(game, actions), serverMenu(serverConsole), brokerMenu(actions),
-                displayMenu(game.gameOptions(), actions), reportsMenu(reports), helpMenu(actions));
+        menuBar.getMenus().setAll(gameMenu(game, actions, serverConsole), helpMenu(actions));
         return menuBar;
-    }
-
-    /**
-     * Creates the server menu: the seats and players, where every user joins or leaves the game
-     * and the host manages the seats.
-     *
-     * @param serverConsole shows the server console
-     * @return the menu
-     */
-    private static Menu serverMenu(Runnable serverConsole) {
-        Menu menu = new Menu("Server");
-        MenuItem console = new MenuItem("Server console...");
-        console.setOnAction(event -> serverConsole.run());
-        menu.getItems().add(console);
-        return menu;
     }
 
     /**
@@ -80,9 +62,11 @@ final class GameMenus {
      *
      * @param game the game
      * @param actions the actions
+     * @param serverConsole shows the server console, where every user joins or leaves the game and
+     *                      the host manages the seats
      * @return the menu
      */
-    private static Menu gameMenu(GameViewModel game, Map<Command, Runnable> actions) {
+    private static Menu gameMenu(GameViewModel game, Map<Command, Runnable> actions, Runnable serverConsole) {
         Menu menu = new Menu("Game");
         Menu speedMenu = new Menu("Game speed");
         speedMenu.setOnShowing(event -> populateSpeedMenu(speedMenu, game));
@@ -95,9 +79,16 @@ final class GameMenus {
         for (MenuItem hostOnly : List.of(newGame, loadGame, saveGame)) {
             hostOnly.disableProperty().bind(game.hostProperty().not());
         }
+        MenuItem console = new MenuItem("Server console...");
+        console.setOnAction(event -> serverConsole.run());
         menu.getItems().setAll(newGame, loadGame, saveGame,
+                new SeparatorMenuItem(),
                 speedMenu,
                 item("Pause / Resume", Command.PAUSE, actions),
+                new SeparatorMenuItem(),
+                console,
+                optionsMenu(game.gameOptions()),
+                new SeparatorMenuItem(),
                 item("Exit Game...", Command.EXIT_GAME, actions));
         return menu;
     }
@@ -125,51 +116,21 @@ final class GameMenus {
     }
 
     /**
-     * Creates the broker menu.
+     * Creates the menu of the options: what the map shows, the sounds, and full screen.
      *
-     * @param actions the actions
+     * @param options the options
      * @return the menu
      */
-    private static Menu brokerMenu(Map<Command, Runnable> actions) {
-        Menu menu = new Menu("Broker");
-        menu.getItems().add(item("Call Broker...", Command.CALL_BROKER, actions));
-        return menu;
-    }
-
-    /**
-     * Creates the display menu.
-     *
-     * @param options the display options
-     * @param actions the actions
-     * @return the menu
-     */
-    private static Menu displayMenu(GameOptions options, Map<Command, Runnable> actions) {
-        Menu menu = new Menu("Display");
-        menu.getItems().setAll(item("Terrain Info", Command.TERRAIN_INFO, actions),
-                item("Station Info", Command.STATION_INFO, actions),
-                item("Train List", Command.TRAIN_LIST, actions),
-                item("Train Orders", Command.TRAIN_ORDERS, actions),
-                new SeparatorMenuItem(),
+    private static Menu optionsMenu(GameOptions options) {
+        Menu menu = new Menu("Options");
+        CheckMenuItem fullScreen = toggle("Full screen", options.fullScreenProperty());
+        fullScreen.setAccelerator(Shortcuts.keys(Command.FULL_SCREEN));
+        menu.getItems().setAll(
                 toggle("Show cargo at stations", options.showCargoAtStationsProperty()),
                 toggle("Show station names", options.showStationNamesProperty()),
                 toggle("Show station influence", options.showStationBordersProperty()),
-                toggle("Play sounds", options.playSoundsProperty()));
-        return menu;
-    }
-
-    /**
-     * Creates the reports menu.
-     *
-     * @param reports the actions of the reports
-     * @return the menu
-     */
-    private static Menu reportsMenu(Map<Report, Runnable> reports) {
-        Menu menu = new Menu("Reports");
-        for (Report report : Report.values()) {
-            MenuItem item = new MenuItem(report.title());
-            item.setOnAction(event -> reports.get(report).run());
-            menu.getItems().add(item);
-        }
+                toggle("Play sounds", options.playSoundsProperty()),
+                fullScreen);
         return menu;
     }
 
@@ -201,7 +162,7 @@ final class GameMenus {
     }
 
     /**
-     * Creates a toggle bound to a display option.
+     * Creates a toggle bound to an option.
      *
      * @param text the text
      * @param option the option
@@ -211,37 +172,5 @@ final class GameMenus {
         CheckMenuItem item = new CheckMenuItem(text);
         item.selectedProperty().bindBidirectional(option);
         return item;
-    }
-
-    /** The reports of the reports menu. */
-    enum Report {
-        /** The balance sheet. */
-        BALANCE_SHEET("Balance Sheet"),
-        /** The income statement. */
-        INCOME_STATEMENT("Income Statement"),
-        /** The leaderboard. */
-        LEADERBOARD("Leaderboard"),
-        /** The net worth graph. */
-        NET_WORTH("Net Worth Graph");
-
-        private final String title;
-
-        /**
-         * Creates a report.
-         *
-         * @param title the menu text
-         */
-        Report(String title) {
-            this.title = title;
-        }
-
-        /**
-         * Returns the menu text.
-         *
-         * @return the text
-         */
-        String title() {
-            return title;
-        }
     }
 }

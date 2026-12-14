@@ -17,8 +17,8 @@
  */
 
 /**
- * The asynchronous operations of a locally hosted server, which the composition root supplies to
- * the client.
+ * The asynchronous operations of a locally hosted server, and the server another process of the
+ * user runs, which the composition root supplies to the client.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

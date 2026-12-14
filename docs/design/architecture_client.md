@@ -30,13 +30,14 @@ client built on the model-view-viewmodel pattern:
 `freerails.client` is split by layer:
 
 - `client.view`: the JavaFX views, which build the controls, bind them to the view
-  models, and pass the input on. `view.launcher` holds the launcher wizard, `view.game`
-  the game window (`GameWindow` with `GameMenus`, `SidePanel`, `BuildPanel`, and the
-  `Shortcuts`), `view.map` the `MapView` and its key bindings, and `view.dialog` one
-  class per game dialog. The root holds `FxUiExecutor`.
+  models, and pass the input on. `view.launcher` holds the launcher window, `view.game`
+  the game window (`GameWindow` with `GameMenus`, `SidePanel`, its tabs `BuildPanel`,
+  `BrokerPanel`, and `ReportsPanel`, and the `Shortcuts`), `view.map` the `MapView` and its
+  key bindings, and `view.dialog` one class per game dialog. The root holds `FxUiExecutor`
+  and `AppIcon`, which every window that is not a dialog adds.
 - `client.viewmodel`: the state and commands of the views as JavaFX bean properties,
   confined to the JavaFX application thread and without `Platform` calls.
-  `viewmodel.launcher` holds the `LauncherViewModel` with its `LaunchForm`,
+  `viewmodel.launcher` holds the `LauncherViewModel` with its `LaunchForm`, `ServerChoice`,
   and `GameChoice`; `viewmodel.game` the `ServerViewModel` (lobby, seats, and
   server console), the
   `GameViewModel`, the game window's view of a running client, and the
@@ -44,8 +45,9 @@ client built on the model-view-viewmodel pattern:
   list, tile texts, status bar, train orders, and dialogs; `viewmodel.map` the
   `MapViewModel` (the cursor, the map input, the frames, and the map names), the
   `GameOptions`, and the scrolling arithmetic (`MapViewport` and `MapGeometry`);
-  `viewmodel.report` the broker and report view models and the HTML templates. The
-  root holds `UiResults`, which hands service results to the user interface thread.
+  `viewmodel.report` the broker and report view models, which lay out the
+  figures for display. The root holds `UiResults`, which hands service results to the user
+  interface thread.
 - `client.runtime`: the running client without a user interface. `GameClient` owns the
   session, the game thread, and the game loop, creates the services and renderers of
   each new world, and reports what happens to a `GameClientListener`.
@@ -79,7 +81,8 @@ client built on the model-view-viewmodel pattern:
   and writes them as JSON.
 - the root package with the composition root `ClientApplication`, which loads the
   settings, creates the launcher's view model and, for each connection, the
-  `GameClient` and its `GameViewModel`, and starts the launcher.
+  `GameClient` and its `GameViewModel` with the `GameOptions`, whose changes it keeps in the
+  settings, and starts the launcher.
 
 Each client layer uses only the layers below it, in the order `concurrent`,
 `settings`, `audio`, and `format`, then `session`, `service`, `render`, `runtime`,
@@ -126,25 +129,25 @@ creates the `io` implementations and the local server and passes them to
 
 - `freerails.desktop.Start` composes the JavaFX desktop client and optional local server.
   (The headless server, `freerails.app.ServerMain`, composes only the server.)
-  Run with no arguments or `--both` for the local server and interactive client
-  setup (the default local-game option connects the client to that server, while
-  the client can also join another server). Use `--client` to launch remote-client
-  setup, or `--server` to launch server-only setup. The server-only setup starts the
-  server and logs a host client on to it, which chooses the scenario or saved game in
-  the lobby like any host and does not show the game. The standalone
-  server starts open to remote clients and a locally hosted game starts closed; both
-  are one setting of the launcher ("Allow other computers to join"), which decides
-  between listening on all network interfaces and on loopback only. Only one server runs
+  Run with no arguments or `--both` to choose in the launcher between a server on this
+  computer, which the launcher starts, and another server. `--client` offers only another
+  server and `--server` only one on this computer, where the user does not play unless they
+  choose to in the lobby. That server starts open to remote clients with `--server` and
+  closed otherwise; this is a setting of the launcher ("Let other computers join"), which
+  decides between listening on all network interfaces and on loopback only. Only one server runs
   per user: `--both` and `--server` take an exclusive lock on `server.lock` in the user
   data folder (`InstanceLock`), held until the application ends and released by the
-  operating system after a crash, and a second one exits with a message. Clients are not
-  limited, so a `--client` can join the running server on the same computer.
+  operating system after a crash. Clients are not limited. If the lock is taken, `--server`
+  exits with a message, while a start with no arguments or `--both` continues as a client:
+  `Start` gives the launcher a lookup of the running server (`RunningServer`, read from
+  `RunningServerFile`), which the launcher joins as the server of this computer. An explicit
+  `--client` gets no lookup, so it offers only another server.
 - The JavaFX gameplay shell includes the map,
   overview, terrain and station details, track and station building, train
   production and schedule editing, save/load and exit dialogs, broker
-  transactions, and HTML-backed financial reports.
+  transactions, and financial reports.
 - Build the distributions separately on each supported platform, so that they include that
-  platform's JavaFX runtime, including the WebView module used for HTML display (see
+  platform's JavaFX runtime (see
   [Distributions](overview.md#distributions)).
 
 ## Threads
@@ -164,7 +167,7 @@ world is guarded by the server's lock (see the
 - **Connection reader:** reads and queues the incoming messages (see the
   [threads of the connection](client_server.md#threads)). The game thread takes the queued
   messages in each tick.
-- **Virtual threads of `LocalServer`** (`Start.EmbeddedLocalServer`): start the local
+- **Virtual threads of `LocalServer`** (`EmbeddedLocalServer`): start and stop the local
   server for the launcher, so it never waits for the server; their futures
   complete on those threads, and the launcher moves the results to the JavaFX
   application thread.
@@ -175,6 +178,9 @@ The `GameLoop` ticks on the game thread. Each tick updates the session and then 
 participants: the track search, the refresh of the status bar, train list, and tile texts, and
 the rendering of the newest map frame that `MapViewModel` requested from the
 `MapFrameRenderer`. An exception in a tick stops the loop and is shown in the status bar.
+
+The broker and the reports are calculated from all transactions, so they are only read while
+their tab is shown: at once when it is opened and then about every two seconds.
 
 A game ends in this order: the view closes, the loop stops, the session disconnects, the game
 thread ends, and the sound service closes.

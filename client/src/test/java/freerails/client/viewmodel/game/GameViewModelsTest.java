@@ -21,6 +21,10 @@ package freerails.client.viewmodel.game;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.viewmodel.TestGame;
+import freerails.client.viewmodel.map.GameOptions;
+import freerails.client.viewmodel.map.MapGeometry;
+import freerails.client.viewmodel.map.MapViewModel;
+import freerails.client.service.game.MapLabels;
 import freerails.model.track.TrackCategory;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.service.game.TrackChoice;
@@ -30,6 +34,7 @@ import junit.framework.TestCase;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Tests the view models of the side panel and the status bar: the build panel, the tile texts,
@@ -111,6 +116,45 @@ public class GameViewModelsTest extends TestCase {
 
         trains.show(List.of(1));
         assertNull(trains.selectedTrainProperty().get());
+    }
+
+    /** Tests that the broker is read again after some refreshes, but only while it is shown. */
+    public void testRefreshesTheShownBroker() {
+        ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
+                change -> {});
+        MapViewModel map = new MapViewModel(
+                new MapGeometry(game.world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
+                request -> new CompletableFuture<>(),
+                () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
+                new GameOptions(), TestGame.UI, game.errors::add);
+        GameViewModelSet viewModels = new GameViewModelSet(map, construction, game.actions, game.queries,
+                TestGame.UI, game.errors::add);
+        viewModels.broker().setShown(true);
+        int bonds = viewModels.broker().ownProperty().get().bonds();
+        game.actions.issueBond();
+
+        refresh(viewModels);
+        assertEquals(bonds + 1, viewModels.broker().ownProperty().get().bonds());
+
+        viewModels.broker().setShown(false);
+        game.actions.repayBond();
+        refresh(viewModels);
+        assertEquals(bonds + 1, viewModels.broker().ownProperty().get().bonds());
+
+        viewModels.broker().setShown(true);
+        assertEquals(bonds, viewModels.broker().ownProperty().get().bonds());
+        assertTrue(game.errors.toString(), game.errors.isEmpty());
+    }
+
+    /**
+     * Refreshes the view models until the broker and the reports were due.
+     *
+     * @param viewModels the view models
+     */
+    private static void refresh(GameViewModelSet viewModels) {
+        for (int i = 0; i < GameViewModelSet.REFRESHES_PER_REPORT; i++) {
+            viewModels.refresh();
+        }
     }
 
     /** Tests the date and cash of the status bar. */

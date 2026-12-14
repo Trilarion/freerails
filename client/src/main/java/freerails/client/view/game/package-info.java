@@ -17,7 +17,7 @@
  */
 
 /**
- * The game window: its menus, side panel, build panel, status bar, and shortcuts.
+ * The game window: its menus, side panel with the tabs, status bar, and shortcuts.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

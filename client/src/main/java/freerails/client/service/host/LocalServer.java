@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * The lifecycle of a server that runs inside the application. It is deliberately small: a local
- * server is treated exactly like a remote one, so the application may only start it, with the
+ * server is treated exactly like a remote one, so the application may only start and stop it, with the
  * same configuration a remote server has. Everything else, such as choosing and starting games or
  * seeing who is logged on, is done by a client through the protocol. The operation may block, so
  * it runs away from the calling thread and returns a future, which completes on another thread.
@@ -40,6 +40,14 @@ public interface LocalServer {
      *         the server cannot listen on the port
      */
     CompletableFuture<Started> start(int port, boolean openToNetwork);
+
+    /**
+     * Stops the server, which disconnects everybody and ends its game. Without a running server it
+     * does nothing.
+     *
+     * @return a future that completes when the server is stopped
+     */
+    CompletableFuture<Void> stop();
 
     /**
      * What a started server tells the application.

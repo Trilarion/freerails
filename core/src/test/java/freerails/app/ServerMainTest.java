@@ -43,14 +43,11 @@ public class ServerMainTest extends TestCase {
         assertEquals("Zero chooses a free port.", 0, ServerMain.parse(new String[] {"--port", "0"}).port());
     }
 
-    /** Tests that the stop option asks for a running server on a given port, and for no other option. */
+    /** Tests that the stop option takes no other option, as the running server is known. */
     public void testStop() {
-        ServerMain.Options options = ServerMain.parse(new String[] {"--stop", "--port", "1234"});
-
-        assertTrue(options.stop());
-        assertEquals(1234, options.port());
+        assertTrue(ServerMain.parse(new String[] {"--stop"}).stop());
         assertFalse(ServerMain.parse(new String[0]).stop());
-        for (String[] args : new String[][] {{"--stop", "--local-only"}, {"--stop", "--port", "0"}}) {
+        for (String[] args : new String[][] {{"--stop", "--local-only"}, {"--stop", "--port", "1234"}}) {
             try {
                 ServerMain.parse(args);
                 fail("Accepted " + String.join(" ", args));

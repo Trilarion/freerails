@@ -22,7 +22,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 
 /**
- * What the map shows and whether sounds play. The menu binds its toggles to these properties in
+ * What the map shows, whether sounds play, and whether the window fills the screen. The menu binds its toggles to these properties in
  * both directions. Confined to the user interface thread.
  */
 public final class GameOptions {
@@ -34,6 +34,7 @@ public final class GameOptions {
     private final BooleanProperty showCargoAtStations = new SimpleBooleanProperty(this, "showCargoAtStations", true);
     private final BooleanProperty showStationBorders = new SimpleBooleanProperty(this, "showStationBorders", true);
     private final BooleanProperty playSounds = new SimpleBooleanProperty(this, "playSounds", DEFAULT_PLAY_SOUNDS);
+    private final BooleanProperty fullScreen = new SimpleBooleanProperty(this, "fullScreen");
 
     /** Creates the options with their defaults. */
     public GameOptions() {}
@@ -72,5 +73,14 @@ public final class GameOptions {
      */
     public BooleanProperty playSoundsProperty() {
         return playSounds;
+    }
+
+    /**
+     * Returns whether the game window fills the screen.
+     *
+     * @return the property
+     */
+    public BooleanProperty fullScreenProperty() {
+        return fullScreen;
     }
 }

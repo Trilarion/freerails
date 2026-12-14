@@ -21,8 +21,8 @@ package freerails.client;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.ServerTokens;
 import freerails.client.settings.SettingsStore;
-import freerails.client.viewmodel.launcher.LaunchMode;
 import freerails.client.service.host.LocalServer;
+import freerails.client.service.host.RunningServer;
 import freerails.client.audio.ClipSoundService;
 import freerails.client.audio.SoundService;
 import freerails.client.view.launcher.LauncherApplication;
@@ -30,11 +30,14 @@ import freerails.client.runtime.GameClient;
 import freerails.client.view.FxUiExecutor;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel;
+import freerails.client.viewmodel.map.GameOptions;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.tinylog.Logger;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -49,29 +52,31 @@ public final class ClientApplication {
     /**
      * Loads the settings and shows the launcher. Returns when the JavaFX application exits.
      *
-     * @param localServer the local host operations, or {@code null} for a client-only role
-     * @param forcedMode the launch mode required by the application role, or {@code null}
-     * @param allowServerOnly whether the server-only launch mode is available
+     * @param localServer starts and stops the user's own server, or {@code null} if this process may
+     *                    not run one
+     * @param runningServer looks up the server another process of the user runs, which the launcher
+     *                      joins as the server of this computer, or {@code null} if there is none
+     * @param serverRole whether the application was started to run a server: it offers no other
+     *                   server, and the user plays only if they choose to
      * @param settingsFile the file the settings are loaded from and saved to
      */
-    public static void launch(LocalServer localServer, LaunchMode forcedMode,
-                              boolean allowServerOnly, Path settingsFile) {
+    public static void launch(LocalServer localServer, Supplier<Optional<RunningServer>> runningServer,
+                              boolean serverRole, Path settingsFile) {
         Objects.requireNonNull(settingsFile, "settingsFile");
         AtomicReference<ClientSettings> settings = new AtomicReference<>(SettingsStore.load(settingsFile));
         Runnable save = () -> SettingsStore.save(settingsFile, settings.get());
         ServerTokens tokens = ServerTokens.load(settingsFile.resolveSibling("server-tokens.json"));
-        SoundService soundService =
-                forcedMode == LaunchMode.SERVER_ONLY ? SoundService.SILENT : new ClipSoundService();
+        SoundService soundService = new ClipSoundService();
         Function<String, GameViewModel> games = playerName -> new GameViewModel(
-                new GameClient(playerName, soundService), settings.get().playSounds(),
-                sounds -> settings.updateAndGet(old -> old.withPlaySounds(sounds)), FxUiExecutor.INSTANCE);
+                new GameClient(playerName, soundService), gameOptions(settings), FxUiExecutor.INSTANCE);
         LauncherApplication.launch(
-                () -> new LauncherViewModel(localServer, tokens, forcedMode, allowServerOnly, settings.get(),
-                        // The launcher does not change the sound choice, which the game does.
-                        changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())),
+                () -> new LauncherViewModel(localServer, runningServer, tokens, serverRole, settings.get(),
+                        // The launcher does not change the choices of the game's options menu.
+                        changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())
+                                .withFullScreen(old.fullScreen())),
                         games, FxUiExecutor.INSTANCE),
                 () -> {
-                    if (forcedMode != LaunchMode.SERVER_ONLY) {
+                    if (!serverRole) {
                         Logger.tag("ClientApplication").info("Client started.");
                     }
                     save.run();
@@ -80,5 +85,22 @@ public final class ClientApplication {
                     soundService.close();
                     save.run();
                 });
+    }
+
+    /**
+     * Creates the options of a game from the settings, which keep the user's changes.
+     *
+     * @param settings the settings
+     * @return the options
+     */
+    private static GameOptions gameOptions(AtomicReference<ClientSettings> settings) {
+        GameOptions options = new GameOptions();
+        options.playSoundsProperty().set(settings.get().playSounds());
+        options.fullScreenProperty().set(settings.get().fullScreen());
+        options.playSoundsProperty().addListener((observable, oldValue, newValue) ->
+                settings.updateAndGet(old -> old.withPlaySounds(newValue)));
+        options.fullScreenProperty().addListener((observable, oldValue, newValue) ->
+                settings.updateAndGet(old -> old.withFullScreen(newValue)));
+        return options;
     }
 }

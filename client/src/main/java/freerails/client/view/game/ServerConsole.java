@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.view.AppIcon;
 import freerails.client.viewmodel.game.ServerStatistic;
 import freerails.client.viewmodel.game.ServerViewModel;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
@@ -79,6 +80,7 @@ public final class ServerConsole {
     public ServerConsole(Stage owner, ServerViewModel server) {
         this.server = Objects.requireNonNull(server, "server");
         stage.initOwner(owner);
+        AppIcon.addTo(stage);
         stage.setTitle("Server console");
         stage.setScene(new Scene(content(), 760, 540));
         stage.setMinWidth(660);
@@ -98,6 +100,11 @@ public final class ServerConsole {
             }
         }
         stage.toFront();
+    }
+
+    /** Closes the console, such as when the user disconnects from its server. */
+    public void close() {
+        stage.close();
     }
 
     /**

@@ -37,8 +37,8 @@ import java.util.concurrent.CountDownLatch;
 /**
  * Starts a game server without any user interface, as for a dedicated server. It needs no JavaFX.
  * The server is open to the network unless {@code --local-only} is given. Like every server it is
- * controlled by a host client, which logs on with the host token; the token is written to the
- * file {@code host-token-<port>} in the user data folder (see {@link HostTokenFile}).
+ * controlled by a host client, which logs on with the host token; the token is written to a file
+ * in the user data folder (see {@link RunningServerFile}).
  *
  * <p>The server runs until the host asks it to shut down (the server console, or {@code --stop} on
  * the same computer) or the program is stopped, for example with Ctrl+C.
@@ -50,7 +50,7 @@ public final class ServerMain {
      *
      * @param port the port to listen on, or zero to choose a free one
      * @param openToNetwork whether other computers may connect
-     * @param stop whether to ask the server that runs on the port to shut down instead of starting one
+     * @param stop whether to ask the running server to shut down instead of starting one
      */
     record Options(int port, boolean openToNetwork, boolean stop) {
     }
@@ -74,7 +74,7 @@ public final class ServerMain {
             return;
         }
         if (options.stop()) {
-            System.exit(requestShutdown(options.port()));
+            System.exit(requestShutdown());
             return;
         }
         UserDataFolder.create();
@@ -82,7 +82,7 @@ public final class ServerMain {
         InstanceLock lock = ServerRunner.acquireServerLock("Stop it first, or use another user account.");
         ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(),
                 new FileSavedGameStore(UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")"),
-                UserDataFolder.FOLDER);
+                UserDataFolder.FOLDER, false);
         CountDownLatch shutdownRequested = new CountDownLatch(1);
         runner.setShutdownHandler(shutdownRequested::countDown);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -104,30 +104,35 @@ public final class ServerMain {
         }
         String message = "FreeRails server listening on port " + started.port()
                 + (options.openToNetwork() ? " (open to the network)" : " (this computer only)")
-                + ". The host token is in " + HostTokenFile.fileFor(UserDataFolder.FOLDER, started.port()) + ".";
+                + ". The host token is in " + RunningServerFile.fileIn(UserDataFolder.FOLDER) + ".";
         Logger.tag("Server").info(message);
         System.out.println(message);
         shutdownRequested.await();
-        // The shutdown hook stops the server, removes the host token file, and releases the lock.
+        // The shutdown hook stops the server, removes the file about it, and releases the lock.
         System.exit(0);
     }
 
     /**
-     * Asks the server of this user that listens on a port to shut down, as its host: the host token
-     * is in the file the server wrote.
+     * Asks the running server of this user to shut down, as its host: the port and the host token
+     * are in the file the server wrote.
      *
-     * @param port the port of the server
      * @return the exit status: 0 if the server stopped, 1 if it could not be asked
      */
-    private static int requestShutdown(int port) {
-        Optional<String> token = HostTokenFile.read(UserDataFolder.FOLDER, port);
-        if (token.isEmpty()) {
-            System.err.println("No server of this user runs on port " + port + " (there is no host token file).");
+    private static int requestShutdown() {
+        Optional<RunningServerFile.Content> running = RunningServerFile.read(UserDataFolder.FOLDER);
+        if (running.isEmpty()) {
+            System.err.println("No server of this user runs (there is no file "
+                    + RunningServerFile.fileIn(UserDataFolder.FOLDER) + ").");
             return 1;
         }
+        if (running.get().insideApplication()) {
+            System.err.println("The server runs inside a FreeRails window. Close that window to stop it.");
+            return 1;
+        }
+        int port = running.get().port();
         try (Connection connection = Connection.make(
                 new InetSocketAddress(InetAddress.getLoopbackAddress(), port), NetworkLimits.MESSAGE_FILTER)) {
-            connection.sendObject(new LogOnRequest("Shutdown", null, token.get()));
+            connection.sendObject(new LogOnRequest("Shutdown", null, running.get().hostToken()));
             if (!(connection.receiveObject() instanceof LogOnResponse response) || !response.success()) {
                 System.err.println("The server refused the log-on.");
                 return 1;
@@ -161,6 +166,7 @@ public final class ServerMain {
         int port = NetworkLimits.DEFAULT_PORT;
         boolean open = true;
         boolean stop = false;
+        boolean portGiven = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port" -> {
@@ -175,13 +181,14 @@ public final class ServerMain {
                     if (port < 0 || port > 65535) {
                         throw new IllegalArgumentException(usage());
                     }
+                    portGiven = true;
                 }
                 case "--local-only" -> open = false;
                 case "--stop" -> stop = true;
                 default -> throw new IllegalArgumentException(usage());
             }
         }
-        if (stop && (!open || port == 0)) {
+        if (stop && (!open || portGiven)) {
             throw new IllegalArgumentException(usage());
         }
         return new Options(port, open, stop);
@@ -189,6 +196,6 @@ public final class ServerMain {
 
     /** Returns the command-line usage string. */
     static String usage() {
-        return "Usage: freerails-server [--port <0-65535>] [--local-only]\n       freerails-server --stop [--port <1-65535>]";
+        return "Usage: freerails-server [--port <0-65535>] [--local-only]\n       freerails-server --stop";
     }
 }
