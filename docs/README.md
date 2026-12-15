@@ -28,4 +28,4 @@ Build the HTML documentation from the docs/user directory with:
 
     python -m sphinx -M html . _build
 
-The project dictionary is in the dictionary folder; see its README there.
+The project dictionary for spell checkers is spelling.dic in this folder.

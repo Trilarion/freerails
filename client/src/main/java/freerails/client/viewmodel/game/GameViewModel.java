@@ -432,40 +432,41 @@ public final class GameViewModel {
     }
 
     /**
-         * A message of the status bar. Each message is a new object, so showing the same text again
-         * is a change the view sees.
+     * A message of the status bar. Each message is a new object, so showing the same text again
+     * is a change the view sees. It is not a record, as equal messages would be no change.
+     */
+    public static final class StatusMessage {
+
+        private final String text;
+        private final Duration duration;
+
+        /**
+         * Creates a message.
+         *
+         * @param text the text, empty for none
+         * @param duration how long the message stays, or {@code null} until another replaces it
          */
-        public record StatusMessage(String text, Duration duration) {
-
-            /**
-             * Creates a message.
-             *
-             * @param text     the text, empty for none
-             * @param duration how long the message stays, or {@code null} until another replaces it
-             */
-            public StatusMessage(String text, Duration duration) {
-                this.text = Objects.requireNonNull(text, "text");
-                this.duration = duration;
-            }
-
-            /**
-             * Returns the text.
-             *
-             * @return the text, empty for none
-             */
-            @Override
-            public String text() {
-                return text;
-            }
-
-            /**
-             * Returns how long the message stays.
-             *
-             * @return the duration, or {@code null} until another message replaces it
-             */
-            @Override
-            public Duration duration() {
-                return duration;
-            }
+        public StatusMessage(String text, Duration duration) {
+            this.text = Objects.requireNonNull(text, "text");
+            this.duration = duration;
         }
+
+        /**
+         * Returns the text.
+         *
+         * @return the text, empty for none
+         */
+        public String text() {
+            return text;
+        }
+
+        /**
+         * Returns how long the message stays.
+         *
+         * @return the duration, or {@code null} until another message replaces it
+         */
+        public Duration duration() {
+            return duration;
+        }
+    }
 }

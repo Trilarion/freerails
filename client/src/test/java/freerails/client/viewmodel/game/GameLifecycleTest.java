@@ -29,9 +29,12 @@ import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.message.NoSeatCommandToClient;
 import freerails.network.message.ResyncWorldCommandToClient;
 import freerails.network.message.SetWorldCommandToClient;
+import freerails.network.message.ShowMessageCommandToClient;
 import freerails.server.GameServerInspector;
 import freerails.util.TestUtils;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -96,6 +99,17 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
 
         assertNull(game.viewModelsProperty().get());
         assertEquals("No seat", game.statusMessageProperty().get().text());
+    }
+
+    /** Tests that the view sees a message again that is shown twice, so it stays its full time. */
+    public void testRepeatedMessageIsAChange() {
+        List<String> shown = new ArrayList<>();
+        game.statusMessageProperty().addListener((observable, oldValue, newValue) -> shown.add(newValue.text()));
+
+        receive(new ShowMessageCommandToClient("Saved"));
+        receive(new ShowMessageCommandToClient("Saved"));
+
+        assertEquals(List.of("Saved", "Saved"), shown);
     }
 
     /** Tests that stopping disconnects from the server and ends the game thread, once. */
