@@ -55,7 +55,7 @@ public final class SoundEffects implements Consumer<GameEvent> {
             case GameEvent.DeliveryEvent delivery -> {
                 // The greater the revenue, the more loops of the sample are played.
                 long loops = delivery.revenue().amount() / REVENUE_PER_CASH_SOUND_LOOP;
-                soundService.play(Sound.CASH, (int) Math.clamp(loops, 0, Integer.MAX_VALUE));
+                soundService.play(Sound.CASH, Math.clamp(loops, 0, Integer.MAX_VALUE));
             }
             case GameEvent.TrainDepartedEvent ignored -> soundService.play(Sound.WHISTLE, 0);
             case GameEvent.TrackBuiltEvent ignored -> soundService.play(Sound.BUILD_TRACK, 0);

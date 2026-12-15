@@ -21,6 +21,7 @@ package freerails.move.map;
 
 import freerails.model.construction.PlacementRules;
 import freerails.move.MoveStatus;
+import freerails.util.IdentifiableUtils;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
@@ -60,7 +61,7 @@ public record ChangeTileMove(@NotNull IntPoint2D location, @NotNull TerrainTile 
 
     /**
      * Checks that the tile is clear terrain that may change to the new terrain with its track,
-     * and that the track stays the same.
+     * that the new terrain has the variant, and that the track stays the same.
      *
      * @param world the world whose state is used or updated
      * @return a status indicating whether the move can be applied
@@ -71,6 +72,10 @@ public record ChangeTileMove(@NotNull IntPoint2D location, @NotNull TerrainTile 
         Optional<String> refusal = PlacementRules.checkTerrainChange(world, location, after.terrainTypeId());
         if (refusal.isPresent()) {
             return MoveStatus.fail(refusal.get());
+        }
+        if (!IdentifiableUtils.containsId(after.terrainTypeId(), world.getTerrains())
+                || after.variant() >= world.getTerrain(after.terrainTypeId()).getVariants()) {
+            return MoveStatus.fail("There is no such terrain.");
         }
         // Track, including its owner, only changes through track moves and their rules.
         if (!Objects.equals(world.getTile(location).trackPiece(), after.trackPiece())) {

@@ -165,6 +165,13 @@ persistence implementations belong to `freerails.io.savegame`, while the server-
 state remains outside
 scenario configuration and is handled by game setup or save-game persistence.
 
+A terrain type can have variants, which only look different: `variants` in
+`terrain_types.json` is their number, 1 if missing. Each `TerrainTile` states its variant.
+The server chooses it, each variant with the same probability: for all tiles when a game
+starts, and for the tiles a city adds when it grows. An industry that a player builds gets the
+first variant. Changing track keeps the variant. The client draws it from a row of the
+[terrain type's image](architecture_client.md#terrain-images).
+
 Economic value types belong under `freerails.model.economy` and transaction records
 under `freerails.model.economy.transaction`. Calculations over the game world, such as
 the broker, maintenance, statistics, and stock prices, belong under

@@ -30,6 +30,7 @@ import freerails.model.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 /** Builds a game world from scenario configuration. */
 public final class ScenarioWorldInitializer {
@@ -117,7 +118,28 @@ public final class ScenarioWorldInitializer {
         }
 
         new CityInitializer(world).initializeCities();
+        chooseVariants(world, new Random());
         return world;
+    }
+
+    /**
+     * Gives every tile a random variant of its terrain type, each with the same probability.
+     *
+     * @param world the world whose tiles are changed
+     * @param random the source of the random choices
+     */
+    static void chooseVariants(World world, Random random) {
+        IntPoint2D size = world.getMapSize();
+        for (int x = 0; x < size.x(); x++) {
+            for (int y = 0; y < size.y(); y++) {
+                IntPoint2D location = new IntPoint2D(x, y);
+                TerrainTile tile = world.getTile(location);
+                int variant = world.getTerrain(tile.terrainTypeId()).chooseVariant(random);
+                if (variant != tile.variant()) {
+                    world.setTile(location, tile.withVariant(variant));
+                }
+            }
+        }
     }
 
     /**

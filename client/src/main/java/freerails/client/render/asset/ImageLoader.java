@@ -223,16 +223,32 @@ public class ImageLoader {
      *                     of its height
      */
     public Image[] getStrip(String relativeFilename) throws IOException {
-        Image strip = getImage(relativeFilename);
-        int size = strip.getHeight(null);
-        int width = strip.getWidth(null);
-        if (width % size != 0) {
-            throw new IOException("The image " + relativeFilename + " is not a strip of square tiles: "
-                    + width + " x " + size + " pixels.");
+        return getTiles(relativeFilename, getImage(relativeFilename).getHeight(null))[0];
+    }
+
+    /**
+     * Loads an image that consists of rows of square tiles and cuts it into its tiles.
+     *
+     * @param relativeFilename relative resource filename
+     * @param size the width and height of a tile in pixels
+     * @return the tiles by row from top to bottom and, in a row, from left to right
+     * @throws IOException if the resource cannot be found or read, or its width or height is not a
+     *                     multiple of the tile size
+     */
+    public Image[][] getTiles(String relativeFilename, int size) throws IOException {
+        Image image = getImage(relativeFilename);
+        int width = image.getWidth(null);
+        int height = image.getHeight(null);
+        if (width % size != 0 || height % size != 0) {
+            throw new IOException("The image " + relativeFilename + " does not consist of square tiles of " + size
+                    + " pixels: " + width + " x " + height + " pixels.");
         }
-        Image[] tiles = new Image[width / size];
-        for (int i = 0; i < tiles.length; i++) {
-            tiles[i] = getScaledRegion(relativeFilename, new Rectangle(i * size, 0, size, size), size);
+        Image[][] tiles = new Image[height / size][width / size];
+        for (int row = 0; row < tiles.length; row++) {
+            for (int column = 0; column < tiles[row].length; column++) {
+                tiles[row][column] = getScaledRegion(relativeFilename,
+                        new Rectangle(column * size, row * size, size, size), size);
+            }
         }
         return tiles;
     }

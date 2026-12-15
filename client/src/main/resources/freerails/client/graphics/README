@@ -16,8 +16,10 @@ It is a strip of 8 square tiles, one for each direction, clockwise from north:
 N, NE, E, SE, S, SW, W, NW
 
 Terrain Graphics
-terrain has one image for each terrain type, named after it. It is a strip of square tiles of 48 x 48 pixels, and the
-number of tiles says how the terrain type is drawn:
+terrain has one image for each terrain type, named after it. It consists of square tiles of 48 x 48 pixels. Each row
+is a variant of the terrain type; the number of rows must be the "variants" of the terrain type in
+/freerails/data/scenario/terrain_types.json, or 1 if it has none. The number of tiles in a row says how the terrain
+type is drawn:
 
 1 tile		The terrain type always looks the same.
 
@@ -27,7 +29,7 @@ number of tiles says how the terrain type is drawn:
 16 tiles	The tile depends on whether the tiles above, right, below, and left have the same terrain type (a river also
 		connects to the ocean). The position, counted from 0, is the sum of: above 1, right 2, below 4, left 8.
 
-City_0, City_1, Farm_0, Farm_1, Village_0, Village_1, slums_0, and slums_1 are variants that are not used yet.
+slums has two variants and is not used yet, as there is no such terrain type.
 
 Track Graphics
 The sheets and the index in track are written by the Gradle task generateTrackTiles. Do not edit them by hand.

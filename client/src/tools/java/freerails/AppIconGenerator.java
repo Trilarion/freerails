@@ -92,7 +92,7 @@ final class AppIconGenerator {
             Files.write(windowIcons.resolve("app_icon_" + size + ".png"), png);
         }
         Files.write(packageIcons.resolve("FreeRails.ico"), ico(images));
-        Files.write(packageIcons.resolve("FreeRails.icns"), icns());
+        Files.write(packageIcons.resolve("FreeRails.icns"), icons());
         Files.write(packageIcons.resolve("FreeRails.png"), png(draw(512, 1)));
     }
 
@@ -254,7 +254,7 @@ final class AppIconGenerator {
     }
 
     /** Builds a macOS icon file, whose entries are PNG images. */
-    private static byte[] icns() throws IOException {
+    private static byte[] icons() throws IOException {
         Map<String, Integer> sizes = new LinkedHashMap<>();
         sizes.put("ic11", 32);
         sizes.put("ic12", 64);

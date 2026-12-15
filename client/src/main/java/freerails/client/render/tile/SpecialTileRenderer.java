@@ -42,13 +42,13 @@ public class SpecialTileRenderer extends AbstractTileRenderer {
     /**
      * Creates a special tile renderer instance.
      *
-     * @param tile the icon
+     * @param tiles the single icon of each variant
      * @param treatTypeAsSame the treat type as same parameter
      * @param tileModel the tile model parameter
      * @param parentRenderer renders the tile underneath, or {@code null}
      */
-    public SpecialTileRenderer(Image tile, Set<Integer> treatTypeAsSame, Terrain tileModel, TileRenderer parentRenderer) {
-        super(tileModel, treatTypeAsSame, new Image[] {tile}, 1);
+    public SpecialTileRenderer(Image[][] tiles, Set<Integer> treatTypeAsSame, Terrain tileModel, TileRenderer parentRenderer) {
+        super(tileModel, treatTypeAsSame, tiles, 1);
         this.parentRenderer = parentRenderer;
     }
 

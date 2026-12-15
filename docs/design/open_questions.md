@@ -48,17 +48,11 @@ The sheets `graphics/track/ferry-boat_route.png` and `graphics/track/signal_towe
 by `TrackTilesGenerator`, but no track type in `track_types.json` uses them, so the game does not
 load them.
 
-## Terrain variants
+## Slums
 
-Cities, farms, and villages always look the same. `graphics/terrain` already holds variants that
-add some variety: `City_0`, `City_1`, `Farm_0`, `Farm_1`, `Village_0`, `Village_1`, `slums_0`, and
-`slums_1`. No code loads them yet; we want to use them later. Open points:
-
-- Choosing the variant of a tile from its position on the map, so that a tile always looks the same
-  without being saved or sent to the clients.
-- Where the slums belong, as there is no such terrain type.
-- The files: the number of tiles in the image of a terrain type already selects how it connects to
-  its neighbors, so variants need their own rule.
+`graphics/terrain/slums.png` holds two variants of slums. No code loads them, as there is no such
+terrain type; we want to use them later. Open is whether slums become a terrain type of their own,
+with its own production and demand, or further variants of the city.
 
 ## Server moves that are not applicable on the client
 

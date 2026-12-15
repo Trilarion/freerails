@@ -27,6 +27,7 @@ import freerails.model.track.TrackType;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
+import freerails.model.WorldGenerator;
 import freerails.util.geometry.IntPoint2D;
 
 /**
@@ -90,6 +91,36 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         assertFalse(status.isSuccess());
         assertEquals("Can't keep " + track.trackType().getName() + " on ocean", status.getMessage());
         assertEquals(before, world.getTile(p));
+    }
+
+    /**
+     * Tests that a tile can change to a variant its new terrain type has, and to no other.
+     */
+    public void testRefusesMissingVariant() {
+        IntPoint2D p = new IntPoint2D(10, 10);
+        Terrain varied = world.getTerrains().stream()
+                .filter(terrain -> terrain.getVariants() > 1).findFirst().orElseThrow();
+        TrackPiece track = world.getTile(p).trackPiece();
+
+        TerrainTile last = new TerrainTile(track, varied.getId(), varied.getVariants() - 1);
+        assertTrue(new ChangeTileMove(p, last).applicable(world).isSuccess());
+        TerrainTile missing = new TerrainTile(track, varied.getId(), varied.getVariants());
+        assertFalse(new ChangeTileMove(p, missing).applicable(world).isSuccess());
+    }
+
+    /**
+     * Tests that building track keeps the variant of the tile.
+     */
+    public void testTrackChangeKeepsVariant() {
+        TerrainTile tile = new TerrainTile(null, 5, 2);
+        TrackPiece track = new TrackPiece(TrackConfiguration.getFlatInstance("00000001"),
+                world.getTrackTypes().iterator().next(), 0);
+        IntPoint2D p = new IntPoint2D(10, 10);
+        world.setTile(p, tile);
+
+        new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, null, track, p).apply(world);
+
+        assertEquals(new TerrainTile(track, 5, 2), world.getTile(p));
     }
 
     /**

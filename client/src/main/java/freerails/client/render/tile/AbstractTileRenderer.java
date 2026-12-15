@@ -27,8 +27,9 @@ import freerails.model.terrain.Terrain;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 
-import java.util.Objects;
 import java.awt.*;
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -38,26 +39,32 @@ public abstract class AbstractTileRenderer implements TileRenderer {
 
     private final Set<Integer> typesTreatedAsSame;
     private final Terrain terrainType;
-    private final Image[] tileIcons;
+    private final Image[][] tileIcons;
 
     /**
      * Creates an abstract tile renderer instance.
      *
      * @param terrainType the terrain type
      * @param typesTreatedAsSame IDs of the terrain types that neighbouring tiles connect to
-     * @param tileIcons the tile icons, which {@link #selectTileIconIndex} chooses from
-     * @param numberTileIcons the number of tile icons the style needs
-     * @throws IllegalArgumentException if the number of tile icons is different
+     * @param tileIcons for each variant of the terrain type, the tile icons that
+     *                  {@link #selectTileIconIndex} chooses from
+     * @param numberTileIcons the number of tile icons the style needs for each variant
+     * @throws IllegalArgumentException if there is no variant or the number of tile icons is different
      */
-    protected AbstractTileRenderer(Terrain terrainType, Set<Integer> typesTreatedAsSame, Image[] tileIcons,
+    protected AbstractTileRenderer(Terrain terrainType, Set<Integer> typesTreatedAsSame, Image[][] tileIcons,
                                    int numberTileIcons) {
-        if (tileIcons.length != numberTileIcons) {
-            throw new IllegalArgumentException("The terrain type " + terrainType.getName() + " has "
-                    + tileIcons.length + " tiles instead of " + numberTileIcons + '.');
+        if (tileIcons.length == 0) {
+            throw new IllegalArgumentException("The terrain type " + terrainType.getName() + " has no tiles.");
+        }
+        for (Image[] variant : tileIcons) {
+            if (variant.length != numberTileIcons) {
+                throw new IllegalArgumentException("The terrain type " + terrainType.getName() + " has "
+                        + variant.length + " tiles instead of " + numberTileIcons + '.');
+            }
         }
         this.terrainType = Objects.requireNonNull(terrainType);
         this.typesTreatedAsSame = Set.copyOf(Objects.requireNonNull(typesTreatedAsSame));
-        this.tileIcons = tileIcons.clone();
+        this.tileIcons = Arrays.stream(tileIcons).map(Image[]::clone).toArray(Image[][]::new);
     }
 
     /**
@@ -82,9 +89,8 @@ public abstract class AbstractTileRenderer implements TileRenderer {
     }
 
     /**
-     * Returns an icon for the tile at x,y, which may also depend on the terrain types of the surrounding tiles.
-     * <p>
-     * In the standard implementation it doesn't though.
+     * Returns an icon for the tile at x,y, which depends on the variant of the tile and may also depend on the
+     * terrain types of the surrounding tiles.
      *
      * @param mapLocation the map coordinate
      * @param world the game world being queried
@@ -92,7 +98,9 @@ public abstract class AbstractTileRenderer implements TileRenderer {
      */
     protected Image getIcon(IntPoint2D mapLocation, UnmodifiableWorld world) {
         int index = selectTileIconIndex(mapLocation, world);
-        return Objects.requireNonNull(tileIcons[index], String.format("TileRenderer.getIcon: icon at index %d is null", index));
+        // Another terrain type with more variants may be drawn on top, such as a harbour on the ocean.
+        int variant = world.getTile(mapLocation).variant() % tileIcons.length;
+        return Objects.requireNonNull(tileIcons[variant][index], String.format("TileRenderer.getIcon: icon at index %d is null", index));
     }
 
     /**

@@ -121,6 +121,29 @@ Each layer may use only the layers listed for it, with their subpackages:
 
 Inside `viewmodel` and `view` the packages may use each other.
 
+## Terrain images
+
+Each terrain type has one image in `graphics/terrain`, a grid of square tiles whose two
+directions mean different things:
+
+- **Columns: the neighbors.** The map decides which column is drawn, so that the edges of
+  adjacent tiles join up. There are 16 columns for the neighbors on all four sides (rivers,
+  ocean, desert, jungle), 4 for the left and right neighbors (hills, foothills, mountains), or
+  1 if the neighbors do not matter (cities, farms, industries). The number of columns selects
+  the renderer in `render.tile`.
+- **Rows: the variants.** Rows are interchangeable pictures of the same terrain. The tile states
+  its variant, see [Where game data and logic
+  belong](architecture_core.md#where-game-data-and-logic-belong), and the number of rows must be
+  the number of variants of the terrain type.
+
+Variants are therefore never placed side by side: four variants of a city in one row would look
+like the four tiles of the hills, and the neighbors would select the picture. Keeping the
+directions apart also lets them be combined: a second kind of jungle is a second row of 16 tiles
+and `"variants": 2` in `terrain_types.json`, without a change to the code.
+
+`TileSetGraphicsAssets` refuses an image with another number of columns or rows. The
+`README` in `graphics` gives the order of the columns.
+
 ## Desktop application
 
 `freerails.desktop` holds the composition root of the desktop application, `Start`, which alone

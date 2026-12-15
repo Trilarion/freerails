@@ -34,6 +34,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.terrain.TerrainCategory;
 import freerails.client.render.asset.ImageLoader;
 import freerails.client.render.asset.TerrainColors;
+import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.asset.TrainImages;
 
 import java.awt.*;
@@ -132,7 +133,7 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
 
         for (Terrain terrainType: world.getTerrains()) {
             if (isHarbour(terrainType)) {
-                TileRenderer tr = new SpecialTileRenderer(imageLoader.getImage(terrainFile(terrainType)),
+                TileRenderer tr = new SpecialTileRenderer(loadTerrainTiles(terrainType),
                         Set.of(terrainType.getId()), terrainType, oceanTileRenderer);
                 tileRenderers.put(terrainType.getId(), tr);
             }
@@ -181,8 +182,8 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
     }
 
     /**
-     * Loads the tile renderer for one terrain type. The number of tiles in its image selects the
-     * style: river style, forest style, or a single tile.
+     * Loads the tile renderer for one terrain type. The number of tiles in a row of its image
+     * selects the style: river style, forest style, or a single tile.
      *
      * @param world the world
      * @param terrainType the terrain type
@@ -192,15 +193,31 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
     private TileRenderer loadTileRenderer(UnmodifiableWorld world, Terrain terrainType) throws IOException {
         Set<Integer> typesTreatedAsTheSame = connectingTerrainIds(world, terrainType);
 
-        Image[] tiles = imageLoader.getStrip(terrainFile(terrainType));
-        return switch (tiles.length) {
+        Image[][] tiles = loadTerrainTiles(terrainType);
+        return switch (tiles[0].length) {
             case RiverStyleTileRenderer.TILES -> new RiverStyleTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
             case ForestStyleTileRenderer.TILES -> new ForestStyleTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
-            case 1 -> new StandardTileRenderer(tiles[0], typesTreatedAsTheSame, terrainType);
-            default -> throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles.length
-                    + " tiles instead of 1, " + ForestStyleTileRenderer.TILES + ", or "
+            case 1 -> new StandardTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
+            default -> throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles[0].length
+                    + " tiles in a row instead of 1, " + ForestStyleTileRenderer.TILES + ", or "
                     + RiverStyleTileRenderer.TILES + '.');
         };
+    }
+
+    /**
+     * Loads the tiles of a terrain type.
+     *
+     * @param terrainType the terrain type
+     * @return the tiles of each variant
+     * @throws IOException if the image does not exist or does not have one row for each variant
+     */
+    private Image[][] loadTerrainTiles(Terrain terrainType) throws IOException {
+        Image[][] tiles = imageLoader.getTiles(terrainFile(terrainType), TileGeometry.TILE_PIXEL_SIZE);
+        if (tiles.length != terrainType.getVariants()) {
+            throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles.length
+                    + " rows instead of " + terrainType.getVariants() + ", one for each variant.");
+        }
+        return tiles;
     }
 
     /**

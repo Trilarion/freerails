@@ -117,10 +117,7 @@ public record ChangeTrackPieceMove(Player player, TrackPiece trackPieceBefore, T
      * @param world the world whose state is updated
      */
     private void setTrackPiece(@NotNull World world) {
-        TerrainTile oldTile = world.getTile(location);
-        int terrain = oldTile.terrainTypeId();
-        TerrainTile newTile = new TerrainTile(terrain, trackPieceAfter);
-        world.setTile(location, newTile);
+        world.setTile(location, world.getTile(location).withTrackPiece(trackPieceAfter));
     }
 
     /**

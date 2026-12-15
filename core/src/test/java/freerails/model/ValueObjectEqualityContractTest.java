@@ -87,13 +87,14 @@ public class ValueObjectEqualityContractTest extends TestCase {
     public void testTerrainTileEqualityContractAndEveryField() {
         TrackPiece track = new TrackPiece(TrackConfiguration.getFlatInstance(TileTransition.NORTH),
                 WorldGenerator.testTrackTypes().first(), 1);
-        TerrainTile tile = new TerrainTile(track, 3);
-        assertEqualContract(tile, new TerrainTile(track, 3), new TerrainTile(track, 3));
-        assertDifferent(tile, new TerrainTile(track, 4));
+        TerrainTile tile = new TerrainTile(track, 3, 1);
+        assertEqualContract(tile, new TerrainTile(track, 3, 1), new TerrainTile(track, 3, 1));
+        assertDifferent(tile, new TerrainTile(track, 4, 1));
+        assertDifferent(tile, new TerrainTile(track, 3, 2));
         assertDifferent(tile, new TerrainTile(
                 new TrackPiece(TrackConfiguration.getFlatInstance(TileTransition.SOUTH),
-                        track.trackType(), track.playerId()), 3));
-        assertDifferent(tile, new TerrainTile(3));
+                        track.trackType(), track.playerId()), 3, 1));
+        assertDifferent(tile, new TerrainTile(null, 3, 1));
     }
 
     /**

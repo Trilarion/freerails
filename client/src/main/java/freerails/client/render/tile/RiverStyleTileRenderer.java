@@ -39,9 +39,9 @@ public final class RiverStyleTileRenderer extends AbstractTileRenderer {
     /**
      * Offsets of the neighbours that are checked, in the order left, below,
      * right, above. The first neighbour becomes the highest bit of the icon
-     * index, which is the position of the tile in the strip of the terrain
-     * type: above counts 1, right 2, below 4, and left 8. Do not reorder
-     * without rearranging the strips.
+     * index, which is the position of the tile in its row of the image of the
+     * terrain type: above counts 1, right 2, below 4, and left 8. Do not reorder
+     * without rearranging the images.
      */
     private static final IntPoint2D[] NEIGHBOURS = {
             new IntPoint2D(-1, 0), new IntPoint2D(0, 1), new IntPoint2D(1, 0), new IntPoint2D(0, -1)};
@@ -49,11 +49,11 @@ public final class RiverStyleTileRenderer extends AbstractTileRenderer {
     /**
      * Creates a river style tile renderer instance.
      *
-     * @param tiles the 16 tiles of the strip
+     * @param tiles the 16 tiles of each variant
      * @param typesTreatedAsSame the types treated as same parameter
      * @param tileModel the tile model parameter
      */
-    public RiverStyleTileRenderer(Image[] tiles, Set<Integer> typesTreatedAsSame, Terrain tileModel) {
+    public RiverStyleTileRenderer(Image[][] tiles, Set<Integer> typesTreatedAsSame, Terrain tileModel) {
         super(tileModel, typesTreatedAsSame, tiles, TILES);
     }
 

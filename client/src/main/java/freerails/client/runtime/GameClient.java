@@ -106,14 +106,11 @@ public final class GameClient {
         notifier.subscribe(messages::show, DirectExecutor.INSTANCE);
         notifier.subscribe(new SoundEffects(soundService), DirectExecutor.INSTANCE);
         session.subscribe(new Events(), DirectExecutor.INSTANCE);
-        session.addMapListener(new WorldMapListener() {
-            @Override
-            public void tilesChanged(IntRectangle changedTiles) {
-                if (frameRenderer != null) {
-                    frameRenderer.tilesChanged(changedTiles);
-                }
-                listener.mapChanged();
+        session.addMapListener(changedTiles -> {
+            if (frameRenderer != null) {
+                frameRenderer.tilesChanged(changedTiles);
             }
+            listener.mapChanged();
         });
         loop = new GameLoop(gameThread, session::update,
                 exception -> listener.failed("The game update loop stopped: " + exception.getMessage()));

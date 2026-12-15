@@ -93,6 +93,21 @@ public class TerrainTypeTest extends TestCase {
     }
 
     /**
+     * Tests that a terrain type has one variant unless more are given, and needs at least one.
+     */
+    public void testVariants() {
+        Terrain single = new Terrain(1, "Grassland", TerrainCategory.COUNTRY,
+                Money.ZERO, Money.ZERO, List.of(), List.of(), List.of());
+        Terrain varied = new Terrain(1, "Grassland", TerrainCategory.COUNTRY,
+                Money.ZERO, Money.ZERO, List.of(), List.of(), List.of(), 3);
+
+        assertEquals(1, single.getVariants());
+        assertEquals(3, varied.getVariants());
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> new Terrain(1, "Grassland",
+                TerrainCategory.COUNTRY, Money.ZERO, Money.ZERO, List.of(), List.of(), List.of(), 0));
+    }
+
+    /**
      * Asserts throws unsupported operation.
      * @param action the action to use in the test.
      */

@@ -74,7 +74,7 @@ public class RecordCustomBehaviorTest extends TestCase {
      */
     public void testDomainSpecificStringRepresentations() {
         assertEquals("42", new Time(42).toString());
-        assertEquals("trackPiece=null and terrainType is 7", new TerrainTile(7).toString());
+        assertEquals("trackPiece=null and terrainType is 7 variant 0", new TerrainTile(7).toString());
         assertEquals("engine type: 1, with 2 wagons", new TrainTemplate(1, List.of(2, 3)).toString());
     }
 }

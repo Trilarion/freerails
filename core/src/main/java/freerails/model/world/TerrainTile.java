@@ -29,37 +29,69 @@ import java.io.Serializable;
  *
  * @param trackPiece the track piece on the tile, or {@code null} if there is none
  * @param terrainTypeId the identifier of the tile's terrain type
+ * @param variant the variant of the terrain type, counted from 0, which only changes how the tile looks
  */
-public record TerrainTile(TrackPiece trackPiece, int terrainTypeId) implements Serializable {
+public record TerrainTile(TrackPiece trackPiece, int terrainTypeId, int variant) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     /**
-     * Creates a tile with the specified terrain and no track.
+     * Checks the variant.
+     *
+     * @throws IllegalArgumentException if the variant is negative
+     */
+    public TerrainTile {
+        if (variant < 0) {
+            throw new IllegalArgumentException("Negative terrain variant: " + variant);
+        }
+    }
+
+    /**
+     * Creates a tile with the first variant of the specified terrain and no track.
      *
      * @param terrainTypeId identifier of the terrain on the tile
      */
     public TerrainTile(int terrainTypeId) {
-        this(null, terrainTypeId);
+        this(null, terrainTypeId, 0);
     }
 
     /**
-     * Creates a tile with the specified terrain and track piece.
+     * Creates a tile with the first variant of the specified terrain and a track piece.
      *
      * @param terrainTypeId identifier of the terrain on the tile
      * @param trackPiece    track piece present on the tile
      */
     public TerrainTile(int terrainTypeId, TrackPiece trackPiece) {
-        this(trackPiece, terrainTypeId);
+        this(trackPiece, terrainTypeId, 0);
     }
 
     /**
-     * Returns a readable representation of the track and terrain identifier.
+     * Returns this tile with another track piece and the same terrain.
+     *
+     * @param newTrackPiece the track piece, or {@code null} for none
+     * @return the changed tile
+     */
+    public TerrainTile withTrackPiece(TrackPiece newTrackPiece) {
+        return new TerrainTile(newTrackPiece, terrainTypeId, variant);
+    }
+
+    /**
+     * Returns this tile with another variant of the same terrain type.
+     *
+     * @param newVariant the variant, counted from 0
+     * @return the changed tile
+     */
+    public TerrainTile withVariant(int newVariant) {
+        return new TerrainTile(trackPiece, terrainTypeId, newVariant);
+    }
+
+    /**
+     * Returns a readable representation of the track, terrain identifier, and variant.
      */
     @Override
     public @NotNull String toString() {
-        return "trackPiece=" + trackPiece + " and terrainType is " + terrainTypeId;
+        return "trackPiece=" + trackPiece + " and terrainType is " + terrainTypeId + " variant " + variant;
     }
 
     /**

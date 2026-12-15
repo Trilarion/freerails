@@ -29,19 +29,19 @@ import java.awt.Image;
 import java.util.Set;
 
 /**
- * Paints a tile for which there only one tile icon.
+ * Paints a tile that looks the same whatever its neighbours are.
  */
 public class StandardTileRenderer extends AbstractTileRenderer {
 
     /**
      * Creates a standard tile renderer instance.
      *
-     * @param tile the only tile
+     * @param tiles the single tile of each variant
      * @param typesTreatedAsSame the types treated as same parameter
      * @param terrainType the terrain type parameter
      */
-    public StandardTileRenderer(Image tile, Set<Integer> typesTreatedAsSame, Terrain terrainType) {
-        super(terrainType, typesTreatedAsSame, new Image[] {tile}, 1);
+    public StandardTileRenderer(Image[][] tiles, Set<Integer> typesTreatedAsSame, Terrain terrainType) {
+        super(terrainType, typesTreatedAsSame, tiles, 1);
     }
 
     /**

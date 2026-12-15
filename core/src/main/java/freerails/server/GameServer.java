@@ -35,7 +35,6 @@ import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.message.*;
 import freerails.server.simulation.GameSimulation;
-import freerails.server.storage.PlayerAccount;
 import freerails.server.storage.SavedGame;
 import freerails.server.storage.SavedGameStore;
 import freerails.server.storage.ScenarioSource;
@@ -45,9 +44,7 @@ import org.tinylog.TaggedLogger;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -712,12 +709,6 @@ public class GameServer {
         }
     }
 
-    /**
-     * Checks that a user is the host.
-     *
-     * @param userId the user id
-     * @throws IllegalStateException if the user is not the host
-     */
     /**
      * Lets the owner of the server say what happens when the host asks it to shut down. The
      * handler only has to signal the owner, which then stops the server; it runs on a thread of the

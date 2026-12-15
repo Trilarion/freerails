@@ -111,23 +111,20 @@ public class TrackBuilder {
         }
         BuildTrackStrategy.SectionTrackTypes trackTypes = strategy.getSectionRules(world, from, trackVector);
 
-        switch (getBuildMode()) {
-            case UPGRADE_TRACK: {
+        return switch (getBuildMode()) {
+            case UPGRADE_TRACK -> {
                 for (TrackUpgrades.Upgrade upgrade : TrackUpgrades.ofSection(world, player, from, trackVector, trackTypes)) {
                     MoveStatus status = send(new UpgradeTrackMoveGenerator(upgrade.location(), upgrade.trackTypeId(), player));
                     if (!status.isSuccess()) {
-                        return status;
+                        yield status;
                     }
                 }
-                return MoveStatus.OK;
+                yield MoveStatus.OK;
             }
-            case BUILD_TRACK: {
-                return send(new BuildTrackMoveGenerator(
-                        from, trackVector, trackTypes.fromTrackTypeId(), trackTypes.toTrackTypeId(), player));
-            }
-            default:
-                throw new IllegalArgumentException(String.valueOf(getBuildMode()));
-        }
+            case BUILD_TRACK -> send(new BuildTrackMoveGenerator(
+                    from, trackVector, trackTypes.fromTrackTypeId(), trackTypes.toTrackTypeId(), player));
+            default -> throw new IllegalArgumentException(String.valueOf(getBuildMode()));
+        };
     }
 
     /**

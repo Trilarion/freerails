@@ -59,7 +59,7 @@ public final class FileSavedGameStore implements SavedGameStore {
      * Version of the save-game structure. Bump it whenever {@code SaveGameFormatTest} reports that
      * the structure of the serialized classes changed, then regenerate the test's golden file.
      */
-    static final int FORMAT_VERSION = 11;
+    static final int FORMAT_VERSION = 12;
     /** Suffix of save-game files; it is not part of a saved game's name. */
     static final String FILE_SUFFIX = ".sav";
     /** Deserialization limits and class allowlist for save-game files. */

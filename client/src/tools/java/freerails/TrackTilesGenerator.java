@@ -312,7 +312,7 @@ final class TrackTilesGenerator {
         SortedSet<Integer> remaining = new TreeSet<>();
         configurations.forEach(remaining::add);
         List<Integer> shapes = remaining.stream().map(TrackTilesGenerator::shape).distinct()
-                .sorted(Comparator.<Integer>comparingInt(Integer::bitCount).thenComparing(Comparator.reverseOrder()))
+                .sorted(Comparator.comparingInt(Integer::bitCount).thenComparing(Comparator.reverseOrder()))
                 .toList();
         List<Integer> cells = new ArrayList<>();
         for (int shape : shapes) {

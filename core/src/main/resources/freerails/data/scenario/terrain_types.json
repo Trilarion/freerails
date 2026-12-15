@@ -33,6 +33,7 @@
         "prerequisite": 2
       }
     ],
+    "variants": 3,
     "id": 0
   },
   {
@@ -81,6 +82,7 @@
         "prerequisite": 4
       }
     ],
+    "variants": 3,
     "id": 2
   },
   {
@@ -132,6 +134,7 @@
     "productions": [],
     "conversions": [],
     "consumptions": [],
+    "variants": 3,
     "id": 5
   },
   {

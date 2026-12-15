@@ -297,9 +297,7 @@ public class World implements UnmodifiableWorld {
         mapSize = new IntPoint2D(builder.mapSize);
         map = new TerrainTile[Math.toIntExact((long) mapSize.x() * mapSize.y())];
 
-        for (int i = 0; i < map.length; i++) {
-            map[i] = new TerrainTile(0);
-        }
+        Arrays.fill(map, new TerrainTile(0));
         initializeIndexes();
     }
 

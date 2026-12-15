@@ -18,12 +18,19 @@
 
 package freerails.model.scenario;
 
+import freerails.io.scenario.ClasspathScenarioSource;
+import freerails.model.terrain.Terrain;
+import freerails.model.world.TerrainTile;
+import freerails.model.world.World;
+import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Random;
 
 /**
- * Tests the terrain randomization of {@link ScenarioWorldInitializer}.
+ * Tests the terrain randomization and the terrain variants of {@link ScenarioWorldInitializer}.
  */
 public class ScenarioWorldInitializerTest extends TestCase {
 
@@ -44,5 +51,59 @@ public class ScenarioWorldInitializerTest extends TestCase {
             int result = ScenarioWorldInitializer.randomizeTerrain(6, candidates, List.of(10));
             assertTrue(result == 4 || candidates.contains(result));
         }
+    }
+
+    /**
+     * Tests that a tile gets every variant of its terrain type about equally often and keeps its
+     * terrain type, and that cities, villages, and farms have variants.
+     * @throws IOException if the scenario cannot be loaded
+     */
+    public void testVariantsAreEquallyProbable() throws IOException {
+        World world = ScenarioWorldInitializer.createWorld(new ClasspathScenarioSource().load("Small South America"));
+        for (String name : List.of("City", "Village", "Farm")) {
+            Terrain terrain = world.getTerrains().stream()
+                    .filter(candidate -> candidate.getName().equals(name)).findFirst().orElseThrow();
+            assertEquals(3, terrain.getVariants());
+            IntPoint2D size = world.getMapSize();
+            for (int x = 0; x < size.x(); x++) {
+                for (int y = 0; y < size.y(); y++) {
+                    world.setTile(new IntPoint2D(x, y), new TerrainTile(terrain.getId()));
+                }
+            }
+
+            ScenarioWorldInitializer.chooseVariants(world, new Random(1));
+
+            int[] counts = new int[3];
+            for (int x = 0; x < size.x(); x++) {
+                for (int y = 0; y < size.y(); y++) {
+                    TerrainTile tile = world.getTile(new IntPoint2D(x, y));
+                    assertEquals(terrain.getId(), tile.terrainTypeId());
+                    counts[tile.variant()]++;
+                }
+            }
+            double expected = size.x() * size.y() / 3.0;
+            for (int count : counts) {
+                assertEquals(expected, count, expected * 0.1);
+            }
+        }
+    }
+
+    /**
+     * Tests that the tiles of a new world have only variants their terrain type has, and that
+     * some have another than the first.
+     * @throws IOException if the scenario cannot be loaded
+     */
+    public void testNewWorldUsesVariants() throws IOException {
+        World world = ScenarioWorldInitializer.createWorld(new ClasspathScenarioSource().load("Small South America"));
+        IntPoint2D size = world.getMapSize();
+        boolean used = false;
+        for (int x = 0; x < size.x(); x++) {
+            for (int y = 0; y < size.y(); y++) {
+                TerrainTile tile = world.getTile(new IntPoint2D(x, y));
+                assertTrue(tile.variant() < world.getTerrain(tile.terrainTypeId()).getVariants());
+                used |= tile.variant() > 0;
+            }
+        }
+        assertTrue(used);
     }
 }

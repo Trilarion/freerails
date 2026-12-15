@@ -190,7 +190,7 @@ public final class TrainOrdersViewModel {
 
     /** Sends the train to the selected stop now. */
     public void goTo() {
-        changeSelected((schedule, index) -> schedule.setOrderToGoto(index));
+        changeSelected(ScheduleState::setOrderToGoto);
     }
 
     /**

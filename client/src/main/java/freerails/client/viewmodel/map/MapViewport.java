@@ -43,8 +43,8 @@ public record MapViewport(double width, double height, double horizontalValue, d
         long x = Math.round(horizontalValue * scrollRange(mapPixels.x(), width));
         long y = Math.round(verticalValue * scrollRange(mapPixels.y(), height));
         return new IntRectangle(
-                (int) Math.clamp(x, 0, Math.max(0, mapPixels.x() - areaWidth)),
-                (int) Math.clamp(y, 0, Math.max(0, mapPixels.y() - areaHeight)),
+                Math.clamp(x, 0, Math.max(0, mapPixels.x() - areaWidth)),
+                Math.clamp(y, 0, Math.max(0, mapPixels.y() - areaHeight)),
                 areaWidth, areaHeight);
     }
 

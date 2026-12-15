@@ -34,8 +34,8 @@ import java.util.Set;
  * this tile.
  * <p>
  * The left neighbour is the high bit of the icon index and the right
- * neighbour the low bit. The index is the position of the tile in the strip of
- * the terrain type, so the tiles connect to neither, right, left, and both.
+ * neighbour the low bit. The index is the position of the tile in its row of
+ * the image of the terrain type, so the tiles connect to neither, right, left, and both.
  */
 public final class ForestStyleTileRenderer extends AbstractTileRenderer {
 
@@ -48,11 +48,11 @@ public final class ForestStyleTileRenderer extends AbstractTileRenderer {
     /**
      * Creates a forest style tile renderer instance.
      *
-     * @param tiles the 4 tiles of the strip
+     * @param tiles the 4 tiles of each variant
      * @param typesTreatedAsSame the types treated as same parameter
      * @param tileModel the tile model parameter
      */
-    public ForestStyleTileRenderer(Image[] tiles, Set<Integer> typesTreatedAsSame, Terrain tileModel) {
+    public ForestStyleTileRenderer(Image[][] tiles, Set<Integer> typesTreatedAsSame, Terrain tileModel) {
         super(tileModel, typesTreatedAsSame, tiles, TILES);
     }
 

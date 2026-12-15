@@ -117,7 +117,7 @@ public final class ProposedTrackWorld implements UnmodifiableWorld {
         if (!proposedTrack.containsKey(location)) {
             return liveTile;
         }
-        return new TerrainTile(liveTile.terrainTypeId(), proposedTrack.get(location));
+        return liveTile.withTrackPiece(proposedTrack.get(location));
     }
 
     // Everything else is read from the live world.
