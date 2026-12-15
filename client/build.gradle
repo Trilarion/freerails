@@ -71,6 +71,15 @@ tasks.register('generateCursors', JavaExec) {
     args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics/cursor').asFile.path
 }
 
+// Draws the engines and wagons on the map over those in the main resources, see TrainGenerator.
+tasks.register('generateTrains', JavaExec) {
+    group = 'tools'
+    description = 'Generates the overhead images of engines and wagons into the main resources.'
+    classpath = sourceSets.tools.runtimeClasspath + sourceSets.main.runtimeClasspath
+    mainClass = 'freerails.TrainGenerator'
+    args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics/trains/overhead').asFile.path
+}
+
 // Draws the application icon for the windows and the native packages, see AppIconGenerator.
 tasks.register('generateAppIcon', JavaExec) {
     group = 'tools'
