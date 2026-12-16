@@ -1,8 +1,8 @@
 # Open Questions
 
 This document collects planned features, known gaps, and options that are not decided or not
-done yet. Remove an entry when it is settled, and describe the result in the document it
-belongs to.
+done yet, and the known differences between the design documents and the code. Remove an entry
+when it is settled, and describe the result in the document it belongs to.
 
 ## Train crashes
 
@@ -85,3 +85,131 @@ surface, and allow migrations should savegame compatibility become a goal. It is
 pursued while compatibility with older savegames is not required.
 
 This concerns the [savegame compatibility](architecture_core.md#savegame-compatibility).
+
+## Differences between the design and the code
+
+A comparison of all binding design documents with the code (December 2026) found the differences
+below. For each one, either the code has to follow the document or the document has to change;
+which of the two is open unless an entry says otherwise. Features described in their own section
+above, such as the [newspaper](#newspaper), are not repeated.
+
+### Game rules
+
+These concern the [specification](specification.md).
+
+Building and stations:
+
+- **Right-of-way cost.** Track is to cost more on difficult terrain. `TrackCosts` charges the
+  terrain's cost per mile, but `trackConstructionCostPerMile` in `terrain_types.json` is 0 for
+  every terrain except the factory (1000). Hills and rivers cost more only through the prices of
+  tunnels and bridges.
+- **Upgrading a station in place** is to be allowed, but
+  `PlacementRules.checkStationPlacement` refuses every tile that has a station ("There is already
+  a station here."). The overlap check is already prepared for upgrades.
+- **Station improvements** other than engine shops (operations, maintenance, storage, return on
+  selected cargo) do not exist.
+
+Trains and cargo:
+
+- **Train performance** is to depend on engine, consist, cargo, and terrain.
+  `TrainMotion.calculateMotionForNextSegment` uses only the number of wagons. The engine's
+  `maximumSpeed` and `maximumThrust` and the cargo's `unitWeight` are defined in the scenario data
+  but not used; neither is the engine's `upkeep`, as every train costs the same maintenance.
+- **Delivery needs of cargo.** Some cargo is to benefit more from speed, and cargo may lose value
+  over time. `CargoBatch.deliveryEarnings` depends only on the amount and the distance, not on
+  the cargo type or the age of the cargo. Only the amount waiting at a station shrinks over time.
+- **Shared track capacity.** Trains are to contend for track, but `OccupiedTracks` counts only the
+  trains of one player, so trains of different players never block each other.
+- **Priority services** are to have precedence on contested routes. Trains have no priority:
+  moving trains merely go before stopped ones. An "urgent stop" in the train orders only changes
+  the order of the stops.
+
+Economy and competition:
+
+- **Changing economic conditions.** The `Sentiment` of the world sets the interest rate of new
+  bonds, but nothing changes it during a game, and it does not affect the cost of investment.
+- **Control of rival railroads.** Shares can be traded, but holding them gives no influence, and a
+  railroad cannot be acquired.
+- **Computer-controlled railroads** do not exist.
+- **Cities and industries.** `CityGrowth` lets a city with a station grow at random, by at most one
+  tile a year and up to 16 tiles. Growth does not depend on the traffic delivered or on the
+  surroundings, and nothing ever declines or moves.
+
+Interaction:
+
+- **Localized help.** All texts are fixed English texts in the code.
+
+### Screens and controls
+
+These concern the [user interface design](user_interface.md), which is the target design, so the
+code has to follow unless the design is changed.
+
+Screens that are missing altogether:
+
+- **Train report.** The train orders dialog covers the schedule, as text: it has no picture of the
+  consist, no cargo summary, no arrow at the next stop, no "last" and "next" buttons, and no button
+  for the train list.
+- **Station list.**
+- **Cargo chart**, including printing it.
+- **Report bug dialog**, both in the Help menu and after an unexpected error.
+
+Main window:
+
+- The **Help menu** has only "Controls"; Quick Start, Manual, Report Bug, and About are missing.
+- **Cash and date** are in a status bar at the bottom, not in the column beside the world view. That
+  column is 500 pixels wide rather than narrow.
+- The **game speed** menu shows the names of the constants ("PAUSE", "SLOW", "MODERATE", "FAST")
+  instead of "Paused", "Slow", "Moderate", and "Fast".
+- **Tab key.** No code moves the focus between the world view and the tab pane; there is only the
+  default focus traversal of JavaFX.
+
+World view and cursor:
+
+- **Zoom levels.** There is one fixed scale of 48 × 48 pixels per tile instead of the four zoom
+  levels, and the mini map is always visible.
+- **Cursor visibility.** The cursor is drawn always, not only while the world view has the
+  keyboard focus.
+- **Cursor position.** The cursor starts at the top-left tile in every new or loaded game, also if
+  the map has the size of the previous one.
+- **Place station mode.** The cursor shows neither the radius of the station type nor, in red,
+  that the station cannot be built; the reason appears only after clicking. After a station is
+  built, and after Esc or the right mouse button, the mode stays instead of returning to the
+  previous one.
+
+Build tab:
+
+- The track, bridge, tunnel, and station types are combo boxes instead of **rows of icon buttons**.
+- The **"none" choices** for bridges and tunnels are missing. Their icons exist but are not used.
+- The selectors are **not hidden** in modes that do not use them, only disabled, and not always
+  that: the track, bridge, and tunnel types stay enabled for bulldozing, and the tunnel types for
+  upgrading.
+- **Keyboard focus.** Nothing stops the controls of the build tab from taking the keyboard focus
+  from the world view.
+
+Trains and stations:
+
+- The **train roster and train list** show only "Train N": no engine and wagons, no full or empty
+  wagons, no speed, no destination. A click centers the map on the train; double-clicking a train
+  there or on the map, Enter, and "show details" do nothing.
+- The **station report** is the Station Info tab, one text with the demand, supply, and waiting
+  cargo. The tabs "Trains" and "Improvements" and the rows of wagon icons are missing. Cargo that
+  waits but is neither demanded nor supplied is left out.
+- **Select station** is a plain choice dialog without the simplified map, the stop numbers, the
+  route, and the side panel.
+
+Broker and reports:
+
+- The **broker tab** has no portrait of the president. The player's own share price and holdings
+  are not in the part of the own company but only in the stocks part, when the own railroad is
+  selected there. Shares are bought and sold with buttons below the figures, not next to the
+  holdings.
+- The **balance sheet** also lists "Treasury stock" and "Other railroads' stock", which the design
+  does not mention.
+- The **income statement** always shows zero as "Other income".
+- The **net worth graph** always spans 100 years from the start year, so a longer game is not shown
+  completely.
+
+In the code but not in the design:
+
+- Dragging with the right mouse button moves the map, C centers it on the cursor, and a click on
+  the mini map centers it there.

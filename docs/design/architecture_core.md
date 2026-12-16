@@ -217,9 +217,10 @@ savegames need to be loaded.
 Instead, incompatible savegames must be rejected cleanly. `FileSavedGameStore` writes a
 gzipped Java object stream containing a magic number, the `FORMAT_VERSION`, the build
 version that wrote the file (informational only), and the `SavedGame`. Loading rejects
-files with a different magic number or format version with an `IOException` that names
-both builds. Saves are written to a temporary file and then moved into place, so a failed
-save never damages an existing savegame.
+files with a different format version with an `IOException` that names both builds. A file
+with a different magic number is not a FreeRails savegame, so the build that wrote it cannot
+be read: its `IOException` says so and names only the loading build. Saves are written to a
+temporary file and then moved into place, so a failed save never damages an existing savegame.
 
 `SaveGameFormatTest` describes the serialized structure of every FreeRails class that can
 be stored in a savegame and compares it with

@@ -31,7 +31,7 @@ import java.util.Objects;
 public record NewGameCommandToServer(String scenarioName, int extraSeats) implements CommandToServer {
 
     @Serial
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates the command.

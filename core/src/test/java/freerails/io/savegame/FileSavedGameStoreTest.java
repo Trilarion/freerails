@@ -173,6 +173,11 @@ public class FileSavedGameStoreTest extends TestCase {
                     "legacy", "payload")) {
                 TestUtils.assertThrows(IOException.class, () -> store.load(name));
             }
+
+            String otherMagic = TestUtils.assertThrows(IOException.class, () -> store.load("magic")).getMessage();
+            assertTrue(otherMagic, otherMagic.contains("unknown build") && otherMagic.contains("test build"));
+            String otherFormat = TestUtils.assertThrows(IOException.class, () -> store.load("format")).getMessage();
+            assertTrue(otherFormat, otherFormat.contains("written by build test)") && otherFormat.contains("test build"));
         } finally {
             TestUtils.deleteDirectory(saveGameDirectory);
         }

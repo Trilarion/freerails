@@ -22,11 +22,11 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
+import freerails.util.json.JsonFiles;
 import org.tinylog.Logger;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -75,7 +75,7 @@ public final class ServerTokens {
         ServerTokens result = new ServerTokens(Objects.requireNonNull(file, "file"));
         if (Files.exists(file)) {
             try {
-                Map<String, String> stored = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), MAP_TYPE);
+                Map<String, String> stored = JsonFiles.load(GSON, file.toFile(), MAP_TYPE);
                 if (stored != null) {
                     result.tokens.putAll(stored);
                 }
@@ -124,7 +124,7 @@ public final class ServerTokens {
                 file.toFile().setWritable(false, false);
                 file.toFile().setWritable(true, true);
             }
-            Files.writeString(file, GSON.toJson(tokens, MAP_TYPE), StandardCharsets.UTF_8);
+            JsonFiles.save(GSON, file.toFile(), tokens);
         } catch (IOException e) {
             Logger.tag("ServerTokens").warn(e, "Could not write the server tokens.");
         }

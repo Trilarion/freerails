@@ -32,7 +32,7 @@ import java.util.NoSuchElementException;
  */
 public class TestPathIterator implements PathIterator {
 
-    private static final long serialVersionUID = 3258411750679720758L;
+    private static final long serialVersionUID = 1L;
     private final boolean forwards;
     private final List<IntPoint2D> points;
     private int position;

@@ -154,7 +154,9 @@ public final class FileSavedGameStore implements SavedGameStore {
             objectInputStream.setObjectInputFilter(INPUT_FILTER);
 
             if (objectInputStream.readInt() != MAGIC) {
-                throw new IOException("Not a FreeRails save game: " + name);
+                // What follows another magic number is unknown, so the writing build cannot be read.
+                throw new IOException(name + " is not a FreeRails save game (written by an unknown build), "
+                        + "so this build (" + buildVersion + ") cannot load it");
             }
             int formatVersion = objectInputStream.readInt();
             String writtenBy = objectInputStream.readUTF();

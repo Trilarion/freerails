@@ -58,10 +58,11 @@ and each is a Java module (`module-info.java`):
 A package belongs to exactly one module, so the `freerails.app` package, which the headless
 server uses, is in `core` and the desktop application has its own package, `freerails.desktop`.
 Each module exports its packages explicitly and opens to Gson only those packages whose
-classes it reads reflectively (the scenario types, the settings); add an `opens` when a new
-class is read that way. `ModulePathServerTest` and `ModulePathClientTest` run the server and
-the client as modules, because the other tests run on the class path, where the encapsulation of
-modules, such as of resources, does not show.
+classes it reads reflectively (the scenario types, the settings in `client.settings`, the
+track tile index in `client.render.asset`); add an `opens` when a new class is read that way.
+`ModulePathServerTest` and `ModulePathClientTest` run the server and the client as modules,
+because the other tests run on the class path, where the encapsulation of modules, such as of
+resources, does not show.
 
 ## Architecture in brief
 
@@ -109,9 +110,10 @@ Libraries may be used only where they are listed:
 - `javafx.beans` and `javafx.collections`: only `client.view` and `client.viewmodel`.
 - AWT (`java.awt.*`, including Java2D) and `javax.imageio`: only `client.render`.
 - Java Sound (`javax.sound.*`): only `client.audio`.
-- Gson: `util.json`, `io`, and two client packages that read their JSON with
-  `util.json.JsonFiles` and their own Gson instance: `client.settings` (`SettingsStore`
-  maps the old keys of the settings file) and `client.render.asset` (`TerrainColors`, `TrackTiles`).
+- Gson: `util.json`, `io`, and two client packages that read and write their JSON with
+  `util.json.JsonFiles` and their own Gson instance: `client.settings` (`SettingsStore`, which
+  maps the old keys of the settings file, and `ServerTokens`) and `client.render.asset`
+  (`TerrainColors`, `TrackTiles`).
 
 No package outside these may use them, not even for simple value types such as
 `Rectangle`, `Point`, `Dimension`, or `Color`: use `IntPoint2D` and `IntRectangle` from
@@ -156,9 +158,12 @@ together, and fix new violations rather than extending the lists.
 ### Diagnostics and errors
 
 - Production source under `src/main/java` must not write directly to the
-  console. Use the project logger for diagnostics, which are written to
-  `freerails.log` in the user's `FreeRails User Data` folder. Avoid swallowed
-  errors. Logged exception traces omit frames from configured Java runtime and
+  console. The only exception is the command line of the server: `ServerMain` and
+  `ServerRunner` may write to the console, solely to answer the user who runs them there,
+  such as with the usage, a failure to start, or the result of `--stop`. Use the project
+  logger for diagnostics, which are written to `freerails.log` in the user's
+  `FreeRails User Data` folder. Avoid swallowed errors. Logged
+  exception traces omit frames from configured Java runtime and
   dependency package prefixes while keeping application frames, exception
   messages, causes, and suppressed exceptions. The configured prefixes are
   explicit; frames from other third-party packages remain in the trace.
@@ -205,6 +210,8 @@ a row for each shape and a column for each rotation, and the index `tiles.json`,
 track configuration is in which cell. Run it after changing the valid configurations in
 `track_types.json`.
 `.\gradlew.bat :client:generateCursors` does the same for the map cursors in `graphics/cursor`.
+`.\gradlew.bat :client:generateTrains` does the same for the engines and wagons on the map in
+`graphics/trains/overhead`.
 `.\gradlew.bat :client:generateAppIcon` draws the application icon: the window icons in
 `graphics/app_icon` and those of the native packages in `client/src/jpackage`.
 

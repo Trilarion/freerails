@@ -25,7 +25,7 @@ import java.io.Serializable;
  */
 public class TestState implements Serializable {
 
-    private static final long serialVersionUID = 5122023949873919060L;
+    private static final long serialVersionUID = 1L;
 
     /** The value used to test world-state serialization and equality. */
     private final int x;

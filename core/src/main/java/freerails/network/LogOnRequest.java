@@ -41,7 +41,7 @@ import java.util.Objects;
 public record LogOnRequest(String username, String token, String hostToken) implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 3L;
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates a log-on request.

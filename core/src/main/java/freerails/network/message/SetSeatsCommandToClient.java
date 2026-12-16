@@ -35,7 +35,7 @@ import java.util.Objects;
 public record SetSeatsCommandToClient(Phase phase, String savedGame, List<Seat> seats) implements CommandToClient {
 
     @Serial
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 1L;
 
     /**
      * Creates a command with an unmodifiable copy of the seats.
@@ -82,7 +82,7 @@ public record SetSeatsCommandToClient(Phase phase, String savedGame, List<Seat> 
     public record Seat(String playerName, String holder, State state) implements Serializable {
 
         @Serial
-        private static final long serialVersionUID = 2L;
+        private static final long serialVersionUID = 1L;
 
         /**
          * Creates a seat.
