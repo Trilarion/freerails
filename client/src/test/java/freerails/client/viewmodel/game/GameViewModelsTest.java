@@ -69,19 +69,57 @@ public class GameViewModelsTest extends TestCase {
         assertTrue(panel.trackTypes().stream().allMatch(type -> type.category() == TrackCategory.TRACK));
         assertEquals(panel.trackTypes().getFirst(), panel.selectedTrackProperty().get());
         assertEquals(BuildMode.BUILD_TRACK, construction.settings().mode());
-        assertFalse(panel.trackTypesDisabledBinding().get());
-        assertTrue(panel.stationTypesDisabledBinding().get());
+        assertTrue(panel.trackTypesShownBinding().get());
+        assertTrue(panel.tunnelTypesShownBinding().get());
+        assertFalse(panel.stationTypesShownBinding().get());
+
+        panel.buildModeProperty().set(BuildMode.UPGRADE_TRACK);
+        assertTrue(panel.trackTypesShownBinding().get());
+        assertFalse(panel.tunnelTypesShownBinding().get());
 
         panel.buildModeProperty().set(BuildMode.BUILD_STATION);
         assertEquals(BuildMode.BUILD_STATION, construction.settings().mode());
         assertEquals(panel.selectedStationProperty().get().id(), construction.settings().stationType().getAsInt());
-        assertTrue(panel.trackTypesDisabledBinding().get());
-        assertFalse(panel.stationTypesDisabledBinding().get());
+        assertFalse(panel.trackTypesShownBinding().get());
+        assertFalse(panel.tunnelTypesShownBinding().get());
+        assertTrue(panel.stationTypesShownBinding().get());
 
         panel.buildModeProperty().set(BuildMode.INSPECT);
         assertEquals(BuildMode.INSPECT, construction.settings().mode());
         assertTrue(construction.settings().stationType().isEmpty());
         assertTrue(game.errors.isEmpty());
+    }
+
+    /** Tests that choosing no bridges and no tunnels builds track without them. */
+    public void testBuildPanelChoosesNone() {
+        ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
+                change -> {});
+        BuildPanelViewModel panel = new BuildPanelViewModel(construction, TestGame.UI, game.errors::add);
+        panel.load(game.queries.trackTypes().join());
+        assertTrue(builds(construction, TrackCategory.BRIDGE));
+        assertTrue(builds(construction, TrackCategory.TUNNEL));
+
+        panel.selectedBridgeProperty().set(null);
+        panel.selectedTunnelProperty().set(null);
+
+        assertFalse(builds(construction, TrackCategory.BRIDGE));
+        assertFalse(builds(construction, TrackCategory.TUNNEL));
+        assertTrue(builds(construction, TrackCategory.TRACK));
+        assertTrue(game.errors.isEmpty());
+    }
+
+    /**
+     * Returns whether building track builds track of a category on some terrain.
+     *
+     * @param construction the construction services
+     * @param category the category
+     * @return whether it does
+     */
+    private boolean builds(ConstructionService construction, TrackCategory category) {
+        return game.world.getTerrains().stream()
+                .mapToInt(terrain -> construction.settings().trackStrategy().getRule(terrain.getId()))
+                .filter(rule -> rule >= 0)
+                .anyMatch(rule -> game.world.getTrackType(rule).getCategory() == category);
     }
 
     /** Tests the texts of a tile with a station, of a tile without one, and of no tile. */

@@ -167,15 +167,6 @@ World view and cursor:
   built, and after Esc or the right mouse button, the mode stays instead of returning to the
   previous one.
 
-Build tab:
-
-- The track, bridge, tunnel, and station types are combo boxes instead of **rows of icon buttons**.
-  Their icons exist as SVGs in `graphics/icons`, named after the types, but are not used yet.
-- The **"none" choices** for bridges and tunnels are missing. Their icons exist but are not used.
-- The selectors are **not hidden** in modes that do not use them, only disabled, and not always
-  that: the track, bridge, and tunnel types stay enabled for bulldozing, and the tunnel types for
-  upgrading.
-
 Trains and stations:
 
 - The **train roster and train list** show only "Train N": no engine and wagons, no full or empty

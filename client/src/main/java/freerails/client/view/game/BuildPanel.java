@@ -22,14 +22,16 @@ import freerails.client.service.construction.BuildMode;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.BuildPanelViewModel;
 import freerails.client.service.game.TrackChoice;
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
+import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -39,21 +41,24 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignB;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignE;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * The build tab: the build modes, the track type selectors, and the buttons that build trains,
- * engine shops, and industries. It binds to the {@link BuildPanelViewModel} of the current game.
+ * The build tab: the build modes, the rows of track, bridge, tunnel, and station types, and the
+ * buttons that build trains, engine shops, and industries. It binds to the
+ * {@link BuildPanelViewModel} of the current game.
  */
 final class BuildPanel {
 
+    private static final double BUTTON_EXTENT = 36;
+
     private final ToggleGroup modeGroup = new ToggleGroup();
     private final Map<BuildMode, ToggleButton> modeButtons = new EnumMap<>(BuildMode.class);
-    private final ComboBox<TrackChoice> trackSelector = selector();
-    private final ComboBox<TrackChoice> bridgeSelector = selector();
-    private final ComboBox<TrackChoice> tunnelSelector = selector();
-    private final ComboBox<TrackChoice> stationSelector = selector();
+    private final TypeRow trackRow = new TypeRow("Track type", null, null);
+    private final TypeRow bridgeRow = new TypeRow("Bridge type", "no_bridges", "No bridges");
+    private final TypeRow tunnelRow = new TypeRow("Tunnel type", "no_tunnels", "No tunnels");
+    private final TypeRow stationRow = new TypeRow("Station type", null, null);
     private final ChangeListener<BuildMode> modeListener = (observable, oldValue, newValue) -> showMode(newValue);
     private final VBox content;
     private BuildPanelViewModel viewModel;
@@ -79,14 +84,12 @@ final class BuildPanel {
                 modeButton(BuildMode.INSPECT, Icons.icon(MaterialDesignE.EYE_OUTLINE, Icons.BUTTON_SIZE),
                         "Inspect the map without building", Command.INSPECT));
         modeButtons.get(BuildMode.BUILD_TRACK).setSelected(true);
-        stationSelector.setPromptText("Select station type");
+        Label help = new Label("Drag across the map to build, upgrade, or remove track. "
+                + "Choose a station type, then click a tile to build a station.");
+        help.setWrapText(true);
         content = new VBox(8, new Label("Map action"), modes,
-                new Label("Track type"), trackSelector,
-                new Label("Bridge type"), bridgeSelector,
-                new Label("Tunnel type"), tunnelSelector,
-                new Label("Station type"), stationSelector,
-                new Label("Drag across the map to build, upgrade, or remove track. "
-                        + "Choose a station type, then click a tile to build a station."),
+                trackRow.content(), bridgeRow.content(), tunnelRow.content(), stationRow.content(),
+                help,
                 actionButton("Build train...", Command.BUILD_TRAIN, "Choose a train to build at a station.", buildTrain),
                 actionButton("Build engine shop...", Command.BUILD_ENGINE_SHOP,
                         "Choose a station at which to build an engine shop.", buildEngineShop),
@@ -112,21 +115,16 @@ final class BuildPanel {
     void bind(BuildPanelViewModel newViewModel) {
         if (viewModel != null) {
             viewModel.buildModeProperty().removeListener(modeListener);
-            trackSelector.valueProperty().unbindBidirectional(viewModel.selectedTrackProperty());
-            bridgeSelector.valueProperty().unbindBidirectional(viewModel.selectedBridgeProperty());
-            tunnelSelector.valueProperty().unbindBidirectional(viewModel.selectedTunnelProperty());
-            stationSelector.valueProperty().unbindBidirectional(viewModel.selectedStationProperty());
         }
         viewModel = newViewModel;
-        bindSelector(trackSelector, newViewModel.trackTypes(), newViewModel);
-        bindSelector(bridgeSelector, newViewModel.bridgeTypes(), newViewModel);
-        bindSelector(tunnelSelector, newViewModel.tunnelTypes(), newViewModel);
-        stationSelector.setItems(newViewModel.stationTypes());
-        trackSelector.valueProperty().bindBidirectional(newViewModel.selectedTrackProperty());
-        bridgeSelector.valueProperty().bindBidirectional(newViewModel.selectedBridgeProperty());
-        tunnelSelector.valueProperty().bindBidirectional(newViewModel.selectedTunnelProperty());
-        stationSelector.valueProperty().bindBidirectional(newViewModel.selectedStationProperty());
-        stationSelector.disableProperty().bind(newViewModel.stationTypesDisabledBinding());
+        trackRow.bind(newViewModel.trackTypes(), newViewModel.selectedTrackProperty(),
+                newViewModel.trackTypesShownBinding());
+        bridgeRow.bind(newViewModel.bridgeTypes(), newViewModel.selectedBridgeProperty(),
+                newViewModel.trackTypesShownBinding());
+        tunnelRow.bind(newViewModel.tunnelTypes(), newViewModel.selectedTunnelProperty(),
+                newViewModel.tunnelTypesShownBinding());
+        stationRow.bind(newViewModel.stationTypes(), newViewModel.selectedStationProperty(),
+                newViewModel.stationTypesShownBinding());
         newViewModel.buildModeProperty().addListener(modeListener);
         showMode(newViewModel.buildModeProperty().get());
     }
@@ -141,19 +139,6 @@ final class BuildPanel {
             viewModel.buildModeProperty().set(mode);
         }
         showMode(mode);
-    }
-
-    /**
-     * Shows the items of a track selector and disables it in the modes that build no track.
-     *
-     * @param selector the selector
-     * @param items the track types
-     * @param newViewModel the build panel
-     */
-    private static void bindSelector(ComboBox<TrackChoice> selector, javafx.collections.ObservableList<TrackChoice> items,
-                                     BuildPanelViewModel newViewModel) {
-        selector.setItems(items);
-        selector.disableProperty().bind(newViewModel.trackTypesDisabledBinding());
     }
 
     /**
@@ -179,15 +164,27 @@ final class BuildPanel {
      */
     private ToggleButton modeButton(BuildMode mode, Node icon, String description, Command command) {
         String tooltipText = Shortcuts.withKey(description, command);
+        ToggleButton button = iconButton(icon, tooltipText);
+        button.setToggleGroup(modeGroup);
+        button.setOnAction(event -> selectMode(mode));
+        modeButtons.put(mode, button);
+        return button;
+    }
+
+    /**
+     * Creates an icon-only toggle button that names what it does in its tooltip.
+     *
+     * @param icon the icon
+     * @param tooltipText what the button does
+     * @return the button
+     */
+    private static ToggleButton iconButton(Node icon, String tooltipText) {
         ToggleButton button = new ToggleButton();
         button.setGraphic(icon);
         button.setTooltip(new Tooltip(tooltipText));
         button.setAccessibleText(tooltipText);
-        button.setToggleGroup(modeGroup);
-        button.setMinSize(36, 36);
-        button.setPrefSize(36, 36);
-        button.setOnAction(event -> selectMode(mode));
-        modeButtons.put(mode, button);
+        button.setMinSize(BUTTON_EXTENT, BUTTON_EXTENT);
+        button.setPrefSize(BUTTON_EXTENT, BUTTON_EXTENT);
         return button;
     }
 
@@ -209,29 +206,112 @@ final class BuildPanel {
     }
 
     /**
-     * Creates a selector that shows track types by name.
-     *
-     * @return the selector
+     * A labelled row of icon buttons, one for each track type of a category, and optionally a
+     * last button that chooses none. The selected button follows the selected type of the view
+     * model, and the row is shown only in the build modes that use it.
      */
-    private static ComboBox<TrackChoice> selector() {
-        ComboBox<TrackChoice> selector = new ComboBox<>(FXCollections.observableArrayList(List.of()));
-        selector.setCellFactory(list -> trackCell());
-        selector.setButtonCell(trackCell());
-        return selector;
-    }
+    private static final class TypeRow {
 
-    /**
-     * Creates a cell that shows a track type's name.
-     *
-     * @return the cell
-     */
-    private static ListCell<TrackChoice> trackCell() {
-        return new ListCell<>() {
-            @Override
-            protected void updateItem(TrackChoice type, boolean empty) {
-                super.updateItem(type, empty);
-                setText(empty || type == null ? null : type.name());
+        private final ToggleGroup group = new ToggleGroup();
+        private final HBox buttons = new HBox(4);
+        private final VBox content;
+        private final String noneIcon;
+        private final String noneText;
+        private final ChangeListener<TrackChoice> selectionListener =
+                (observable, oldValue, newValue) -> showSelection(newValue);
+        private final ListChangeListener<TrackChoice> typesListener = change -> rebuild();
+        private ObservableList<TrackChoice> types;
+        private ObjectProperty<TrackChoice> selection;
+
+        /**
+         * Creates an empty row.
+         *
+         * @param title the label above the buttons
+         * @param noneIcon the icon of the button that chooses none, or {@code null} for no such
+         *     button
+         * @param noneText the tooltip of the button that chooses none
+         */
+        TypeRow(String title, String noneIcon, String noneText) {
+            this.noneIcon = noneIcon;
+            this.noneText = noneText;
+            content = new VBox(4, new Label(title), buttons);
+        }
+
+        /**
+         * Returns the label and the buttons.
+         *
+         * @return the content
+         */
+        Node content() {
+            return content;
+        }
+
+        /**
+         * Binds the row to the types and the selected type of a new game.
+         *
+         * @param newTypes the types
+         * @param newSelection the selected type
+         * @param shown whether the build mode uses the row
+         */
+        void bind(ObservableList<TrackChoice> newTypes, ObjectProperty<TrackChoice> newSelection,
+                  BooleanBinding shown) {
+            if (types != null) {
+                types.removeListener(typesListener);
+                selection.removeListener(selectionListener);
             }
-        };
+            types = newTypes;
+            selection = newSelection;
+            types.addListener(typesListener);
+            selection.addListener(selectionListener);
+            content.visibleProperty().bind(shown);
+            content.managedProperty().bind(shown);
+            rebuild();
+        }
+
+        /**
+         * Creates a button for each type, and the button that chooses none.
+         */
+        private void rebuild() {
+            group.getToggles().clear();
+            buttons.getChildren().clear();
+            for (TrackChoice type : types) {
+                addButton(Icons.drawn(type.name().replace(' ', '_'), Icons.BUTTON_SIZE), type.name(), type);
+            }
+            if (noneIcon != null) {
+                addButton(Icons.drawn(noneIcon, Icons.BUTTON_SIZE), noneText, null);
+            }
+            showSelection(selection.get());
+        }
+
+        /**
+         * Adds a button that selects a type.
+         *
+         * @param icon the icon
+         * @param tooltipText the name of the type
+         * @param type the type, or {@code null} for none
+         */
+        private void addButton(Node icon, String tooltipText, TrackChoice type) {
+            ToggleButton button = iconButton(icon, tooltipText);
+            button.setUserData(type);
+            button.setToggleGroup(group);
+            button.setFocusTraversable(false);
+            button.setOnAction(event -> {
+                // Clicking the selected button keeps it selected, so the row never has none.
+                button.setSelected(true);
+                selection.set(type);
+            });
+            buttons.getChildren().add(button);
+        }
+
+        /**
+         * Selects the button of a type.
+         *
+         * @param type the type, or {@code null} for none
+         */
+        private void showSelection(TrackChoice type) {
+            for (Toggle toggle : group.getToggles()) {
+                toggle.setSelected(Objects.equals(toggle.getUserData(), type));
+            }
+        }
     }
 }

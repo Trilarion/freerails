@@ -145,7 +145,7 @@ five build modes:
 - **Inspect** (shows no options): nothing is built, upgraded, or removed when the cursor
   moves.
 
-Below the selectors, the build tab has buttons that build a train, an engine shop, and an
+Below the rows, the build tab has buttons that build a train, an engine shop, and an
 industry on the cursor tile. There is no build menu; the build tab holds all build
 actions. Each build mode and build action has a shortcut (see Keyboard shortcuts).
 

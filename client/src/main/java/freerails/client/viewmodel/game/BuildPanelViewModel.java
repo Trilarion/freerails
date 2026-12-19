@@ -40,7 +40,8 @@ import java.util.function.Consumer;
  * Confined to the user interface thread.
  * <p>
  * Switching to the station mode selects the chosen station type for building; the type stays
- * selected after a station is built.
+ * selected after a station is built. No selected bridge or tunnel type ({@code null}) means
+ * building no bridges or no tunnels.
  */
 public final class BuildPanelViewModel {
 
@@ -56,10 +57,12 @@ public final class BuildPanelViewModel {
     private final ObjectProperty<TrackChoice> selectedBridge = new SimpleObjectProperty<>(this, "selectedBridge");
     private final ObjectProperty<TrackChoice> selectedTunnel = new SimpleObjectProperty<>(this, "selectedTunnel");
     private final ObjectProperty<TrackChoice> selectedStation = new SimpleObjectProperty<>(this, "selectedStation");
-    private final BooleanBinding trackTypesDisabled = Bindings.createBooleanBinding(
-            () -> buildMode.get() == BuildMode.BUILD_STATION || buildMode.get() == BuildMode.INSPECT, buildMode);
-    private final BooleanBinding stationTypesDisabled = Bindings.createBooleanBinding(
-            () -> buildMode.get() != BuildMode.BUILD_STATION, buildMode);
+    private final BooleanBinding trackTypesShown = Bindings.createBooleanBinding(
+            () -> buildMode.get() == BuildMode.BUILD_TRACK || buildMode.get() == BuildMode.UPGRADE_TRACK, buildMode);
+    private final BooleanBinding tunnelTypesShown = Bindings.createBooleanBinding(
+            () -> buildMode.get() == BuildMode.BUILD_TRACK, buildMode);
+    private final BooleanBinding stationTypesShown = Bindings.createBooleanBinding(
+            () -> buildMode.get() == BuildMode.BUILD_STATION, buildMode);
     private boolean loading;
 
     /**
@@ -162,21 +165,31 @@ public final class BuildPanelViewModel {
     }
 
     /**
-     * Returns whether the track, bridge, and tunnel types cannot be chosen in the build mode.
+     * Returns whether the build mode uses the track and bridge types: building and upgrading
+     * track.
      *
      * @return the binding
      */
-    public BooleanBinding trackTypesDisabledBinding() {
-        return trackTypesDisabled;
+    public BooleanBinding trackTypesShownBinding() {
+        return trackTypesShown;
     }
 
     /**
-     * Returns whether the station types cannot be chosen in the build mode.
+     * Returns whether the build mode uses the tunnel types: building track.
      *
      * @return the binding
      */
-    public BooleanBinding stationTypesDisabledBinding() {
-        return stationTypesDisabled;
+    public BooleanBinding tunnelTypesShownBinding() {
+        return tunnelTypesShown;
+    }
+
+    /**
+     * Returns whether the build mode uses the station types: building stations.
+     *
+     * @return the binding
+     */
+    public BooleanBinding stationTypesShownBinding() {
+        return stationTypesShown;
     }
 
     /**
