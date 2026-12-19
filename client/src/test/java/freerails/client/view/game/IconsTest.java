@@ -18,6 +18,8 @@
 
 package freerails.client.view.game;
 
+import freerails.io.scenario.ClasspathScenarioSource;
+import freerails.model.track.TrackType;
 import junit.framework.TestCase;
 
 /**
@@ -29,8 +31,24 @@ public class IconsTest extends TestCase {
      * Tests that each of our own icons has path data.
      */
     public void testOwnIconsHavePathData() {
-        for (String name : new String[] {"build_track", "upgrade_track", "build_station"}) {
+        for (String name : new String[] {"build_track", "upgrade_track", "build_station", "no_bridges",
+                "no_tunnels"}) {
             assertTrue(name, Icons.pathData(name).startsWith("M"));
+        }
+    }
+
+    /**
+     * Tests that every track type of every scenario has an icon, named after the type with
+     * underscores for the spaces.
+     * @throws Exception if a scenario cannot be read.
+     */
+    public void testEveryTrackTypeHasAnIcon() throws Exception {
+        ClasspathScenarioSource scenarios = new ClasspathScenarioSource();
+        for (String scenario : scenarios.names()) {
+            for (TrackType trackType : scenarios.load(scenario).trackTypes()) {
+                String name = trackType.getName().replace(' ', '_');
+                assertTrue(scenario + ": " + name, Icons.pathData(name).startsWith("M"));
+            }
         }
     }
 

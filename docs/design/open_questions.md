@@ -46,7 +46,8 @@ events get a headline is not decided.
 
 The sheets `graphics/track/ferry-boat_route.png` and `graphics/track/signal_tower.png` are drawn
 by `TrackTilesGenerator`, but no track type in `track_types.json` uses them, so the game does not
-load them.
+load them. When they become track types, they also need icons in `graphics/icons`, drawn in the
+style of the other track type icons (`IconsTest` checks that every track type has one).
 
 ## Slums
 
@@ -169,6 +170,7 @@ World view and cursor:
 Build tab:
 
 - The track, bridge, tunnel, and station types are combo boxes instead of **rows of icon buttons**.
+  Their icons exist as SVGs in `graphics/icons`, named after the types, but are not used yet.
 - The **"none" choices** for bridges and tunnels are missing. Their icons exist but are not used.
 - The selectors are **not hidden** in modes that do not use them, only disabled, and not always
   that: the track, bridge, and tunnel types stay enabled for bulldozing, and the tunnel types for
