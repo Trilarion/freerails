@@ -2,7 +2,7 @@
   {
     "name": "City",
     "category": "URBAN",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 5000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -39,7 +39,7 @@
   {
     "name": "Refinery",
     "category": "INDUSTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 3000,
     "industryBuildCost": 300000,
     "productions": [],
     "conversions": [
@@ -55,7 +55,7 @@
   {
     "name": "Village",
     "category": "URBAN",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 3000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -88,7 +88,7 @@
   {
     "name": "Factory",
     "category": "INDUSTRY",
-    "trackConstructionCostPerMile": 1000,
+    "trackConstructionCostPerMile": 3000,
     "industryBuildCost": 600000,
     "productions": [],
     "conversions": [
@@ -119,7 +119,7 @@
   {
     "name": "Clear",
     "category": "COUNTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 1000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -129,7 +129,7 @@
   {
     "name": "Farm",
     "category": "COUNTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 2000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -140,7 +140,7 @@
   {
     "name": "Desert",
     "category": "COUNTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 1000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -211,7 +211,7 @@
   {
     "name": "Stock-Yard",
     "category": "INDUSTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 3000,
     "industryBuildCost": 200000,
     "productions": [],
     "conversions": [
@@ -227,7 +227,7 @@
   {
     "name": "Food_Proc._Plant",
     "category": "INDUSTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 3000,
     "industryBuildCost": 200000,
     "productions": [],
     "conversions": [
@@ -243,7 +243,7 @@
   {
     "name": "Cattle_Ranch",
     "category": "RESOURCE",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 2000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -258,7 +258,7 @@
   {
     "name": "Grain_Elevator",
     "category": "RESOURCE",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 2000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -273,7 +273,7 @@
   {
     "name": "Oil_Well",
     "category": "RESOURCE",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 2000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -288,7 +288,7 @@
   {
     "name": "Lumber_Mill",
     "category": "RESOURCE",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 2000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -303,7 +303,7 @@
   {
     "name": "Sugar_Plant.",
     "category": "RESOURCE",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 2000,
     "industryBuildCost": null,
     "productions": [
       {
@@ -318,7 +318,7 @@
   {
     "name": "River",
     "category": "RIVER",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 4000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -328,7 +328,7 @@
   {
     "name": "Landing",
     "category": "RIVER",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 5000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -359,7 +359,7 @@
   {
     "name": "Terminal",
     "category": "SPECIAL",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 1000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -369,7 +369,7 @@
   {
     "name": "Jungle",
     "category": "COUNTRY",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 4000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -379,7 +379,7 @@
   {
     "name": "Hills",
     "category": "HILL",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 6000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -389,7 +389,7 @@
   {
     "name": "Foothills",
     "category": "HILL",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 4000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],
@@ -399,7 +399,7 @@
   {
     "name": "Mountain",
     "category": "HILL",
-    "trackConstructionCostPerMile": 0,
+    "trackConstructionCostPerMile": 10000,
     "industryBuildCost": null,
     "productions": [],
     "conversions": [],

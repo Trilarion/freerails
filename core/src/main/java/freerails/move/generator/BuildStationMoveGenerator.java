@@ -30,9 +30,11 @@ import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.track.TrackPiece;
 import freerails.model.construction.PlacementRules;
+import freerails.model.operations.StationLookup;
 import freerails.model.operations.StationNames;
 import freerails.model.operations.StationCargoSupply;
 import freerails.move.station.AddStationMove;
+import freerails.move.station.UpdateStationCargoPolicyMove;
 import freerails.move.MoveGenerator;
 import freerails.move.CompositeMove;
 import freerails.move.Move;
@@ -46,16 +48,18 @@ import java.util.Optional;
  * Generates a move that adds or upgrades a station.
  *
  * <p>The generated composite move changes the track type of the tile to the station
- * type and adds the new station. A location off the map, without connected track, or
- * with a station already is refused with a {@link RefusedMove}; everything else, such
- * as cost, overlap with other stations, terrain, and track ownership, is checked by the
- * generated move.
+ * type and adds the new station. On a tile with a station of the player, it instead upgrades
+ * that station to the larger type: the station keeps its identifier, name, waiting cargo, and
+ * engine shop, and its supply and demand are those of the larger area. A location off the map or
+ * without connected track, another player's station, and a station type that is not larger are
+ * refused with a {@link RefusedMove}; everything else, such as cost, overlap with other
+ * stations, terrain, and track ownership, is checked by the generated move.
  *
- * <p>Cost: {@link TrackCharges} appends the charges. Building the
+ * <p>Cost: {@link TrackCharges} appends the charges. Building or upgrading the
  * station changes the tile's track type, so the player pays the difference in
  * purchasing price between the station type and the tile's track type for the track
- * length (nothing if the station type costs less), plus a fixed charge of the station
- * type's yearly maintenance. The player must afford the charges: building fails if the
+ * length (nothing if the station type costs less), plus the fixed cost of the
+ * station type. The player must afford the charges: building fails if the
  * player cannot pay them. From then on the tile's track counts as station track for
  * yearly maintenance and the balance sheet; removing the station refunds half the
  * station type's purchasing price for the removed length.
@@ -124,11 +128,17 @@ public class BuildStationMoveGenerator implements MoveGenerator {
 
     /**
      * @param world the game world used by this operation
-     * @return the move that adds the station to the world, or a refused move if no
-     *         station can be built at the location
+     * @return the move that adds the station to the world or upgrades it, or a refused move if
+     *         that is not possible at the location
      */
     @Override
     public Move generate(UnmodifiableWorld world) {
+        if (location != null && world.boundsContain(location)) {
+            TrackPiece present = world.getTile(location).trackPiece();
+            if (present != null && present.trackType().isStation()) {
+                return generateUpgrade(world, present);
+            }
+        }
         Optional<String> refusal = PlacementRules.checkStationPlacement(world, location);
         if (refusal.isPresent()) {
             return new RefusedMove(refusal.get());
@@ -148,6 +158,29 @@ public class BuildStationMoveGenerator implements MoveGenerator {
         Move addStationMove = AddStationMove.of(player, station);
 
         Move move = CompositeMove.of(upgradeTrackMove, addStationMove);
+        return TrackCharges.addTo(move, world, player);
+    }
+
+    /**
+     * Generates the upgrade of the station at the location.
+     *
+     * @param world the game world
+     * @param present the station's track piece
+     * @return the move that upgrades the station, or a refused move if it cannot be upgraded
+     */
+    private Move generateUpgrade(UnmodifiableWorld world, TrackPiece present) {
+        TrackType trackType = world.getTrackType(ruleNumber);
+        Optional<String> refusal = PlacementRules.checkStationUpgrade(world, player, location, trackType);
+        if (refusal.isPresent()) {
+            return new RefusedMove(refusal.get());
+        }
+        Move changeTrack = new ChangeTrackPieceMove(player, present, present.withTrackType(trackType), location);
+
+        Station station = new Station(world.getStation(player,
+                StationLookup.getStationIdAtLocation(world, player, location)));
+        StationCargoSupply.calculateCargoSupplyRateAtStation(world, ruleNumber, station);
+
+        Move move = CompositeMove.of(changeTrack, UpdateStationCargoPolicyMove.of(player, station));
         return TrackCharges.addTo(move, world, player);
     }
 

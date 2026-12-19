@@ -77,7 +77,7 @@ public final class TileInfoViewModel {
         IntPoint2D position = tile.position();
         StringBuilder terrain = new StringBuilder()
                 .append(tile.terrainName()).append(" at ").append(position).append('\n')
-                .append("Track construction: ").append(MoneyFormatter.format(tile.trackCostPerMile())).append(" per mile.\n");
+                .append("Right-of-way for track: ").append(MoneyFormatter.format(tile.trackCostPerMile())).append(" per mile.\n");
         if (tile.industryCost() != null) {
             terrain.append("Industry construction: ").append(MoneyFormatter.format(tile.industryCost())).append('\n');
         }

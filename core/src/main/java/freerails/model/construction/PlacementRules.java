@@ -177,7 +177,7 @@ public final class PlacementRules {
     }
 
     /**
-     * Checks whether a station can be placed at a location: on the map, on existing connected
+     * Checks whether a new station can be placed at a location: on the map, on existing connected
      * track, and not on another station.
      *
      * @param world world to check in
@@ -194,6 +194,31 @@ public final class PlacementRules {
         }
         if (trackPiece == null || trackPiece.trackConfiguration().get8bitTemplate() == 0) {
             return Optional.of("A station must be placed on existing connected track.");
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Checks whether a player's station can be upgraded in place: the player must own the station
+     * at the location, and the new station type must cover a larger area than the present one.
+     *
+     * @param world world to check in
+     * @param player the player who upgrades
+     * @param location the tile of the station, on the map
+     * @param stationType the new station type
+     * @return the reason why the station cannot be upgraded, or empty if it can
+     */
+    public static Optional<String> checkStationUpgrade(@NotNull UnmodifiableWorld world, @NotNull Player player,
+                                                       @NotNull IntPoint2D location, @NotNull TrackType stationType) {
+        TrackPiece trackPiece = world.getTile(location).trackPiece();
+        if (trackPiece == null || !trackPiece.trackType().isStation()) {
+            return Optional.of("There is no station to upgrade here.");
+        }
+        if (trackPiece.playerId() != player.getId()) {
+            return Optional.of("The station here belongs to another player.");
+        }
+        if (!stationType.isStation() || stationType.getStationRadius() <= trackPiece.trackType().getStationRadius()) {
+            return Optional.of("A station can only be upgraded to a larger one.");
         }
         return Optional.empty();
     }

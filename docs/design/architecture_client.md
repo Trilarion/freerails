@@ -97,7 +97,8 @@ Each layer may use only the layers listed for it, with their subpackages:
 - `client.session`: `concurrent`.
 - `client.service` (root): package documentation only; nothing.
   - `service.host`: nothing.
-  - `service.construction` and `service.game`: `session`, `concurrent`.
+  - `service.construction`: `session`, `concurrent`, `format`.
+  - `service.game`: `session`, `concurrent`.
   - `service.notification`: `session`, `concurrent`, `audio`, `format`.
 - `client.render`, whose packages each have their own rule:
   - `render.asset`: nothing.

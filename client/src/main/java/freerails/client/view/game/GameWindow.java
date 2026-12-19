@@ -101,6 +101,7 @@ public final class GameWindow {
         stage.titleProperty().bind(game.titleProperty());
         Scene scene = new Scene(shell, 1100, 750);
         installShortcuts(scene, actions);
+        FocusCycle.install(scene, () -> mapView == null ? null : mapView.getMainView(), sidePanel::selectedContent);
         stage.setScene(scene);
         // The size of the window, also the one it gets when the user leaves full screen.
         var availableBounds = Screen.getPrimary().getVisualBounds();
@@ -182,6 +183,8 @@ public final class GameWindow {
         mapView = new MapView(viewModels.map(), game.gameOptions());
         mapHolder.getChildren().setAll(mapView.getMainView());
         sidePanel.bind(viewModels, mapView.getOverviewView());
+        // Tab starts its cycle from the world view.
+        mapView.getMainView().requestFocus();
         dateLabel.textProperty().bind(viewModels.statusBar().dateProperty());
         cashLabel.textProperty().bind(viewModels.statusBar().cashProperty());
     }

@@ -73,7 +73,7 @@ public class StationBuilderTest extends TestCase {
     }
 
     /**
-     * Tests that a station on an existing station, on a tile without track, or off
+     * Tests that a station on one of the same type, on a tile without track, or off
      * the map is refused with a reason instead of an exception.
      */
     public void testImpossibleStationsAreRefused() {
@@ -81,7 +81,7 @@ public class StationBuilderTest extends TestCase {
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), TileTransition.EAST).isSuccess());
         assertTrue(stationBuilder.buildStation(new IntPoint2D(10, 10)).isSuccess());
 
-        assertEquals("There is already a station here.",
+        assertEquals("A station can only be upgraded to a larger one.",
                 stationBuilder.buildStation(new IntPoint2D(10, 10)).getMessage());
         assertEquals("A station must be placed on existing connected track.",
                 stationBuilder.buildStation(new IntPoint2D(3, 3)).getMessage());

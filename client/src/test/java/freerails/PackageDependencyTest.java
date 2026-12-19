@@ -206,7 +206,7 @@ public class PackageDependencyTest extends TestCase {
         // Root package: documentation only.
         CLIENT_RULES.put("service", List.of());
         CLIENT_RULES.put("service.host", List.of());
-        CLIENT_RULES.put("service.construction", List.of("concurrent", "session"));
+        CLIENT_RULES.put("service.construction", List.of("concurrent", "session", "format"));
         CLIENT_RULES.put("service.game", List.of("concurrent", "session"));
         CLIENT_RULES.put("service.notification", List.of("concurrent", "session", "audio", "format"));
         // The graphics of a game; "=" allows a package without its subpackages.

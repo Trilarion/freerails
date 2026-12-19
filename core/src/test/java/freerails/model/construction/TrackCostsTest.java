@@ -42,7 +42,7 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 
 /**
- * Tests the fixed costs of {@link TrackCosts}.
+ * Tests the fixed costs and right-of-way costs of {@link TrackCosts}.
  */
 public class TrackCostsTest extends TestCase {
 
@@ -106,6 +106,29 @@ public class TrackCostsTest extends TestCase {
         costs.addChange(piece("00010000", bridge), piece("00010001", bridge), LOCATION);
         costs.addChange(piece("00010000", bridge), null, new IntPoint2D(1, 0));
         assertEquals(Money.ZERO, total(costs, TransactionCategory.BRIDGES));
+    }
+
+    /** Added track pays the terrain's right-of-way cost for its length; removed track refunds none. */
+    public void testRightOfWayCost() {
+        SortedSet<Terrain> terrains = new TreeSet<>(List.of(new Terrain(0, "Hills", TerrainCategory.COUNTRY,
+                new Money(6000), null, List.of(), List.of(), List.of())));
+        World hills = new World.Builder().setMapSize(new IntPoint2D(1, 1)).setTerrainTypes(terrains)
+                .setTrackTypes(new TreeSet<>(List.of(track, bridge, tunnel))).setRules(new Rules(false, false)).build();
+        hills.setTile(LOCATION, new TerrainTile(0));
+        TrackPiece straight = piece("00010001", track);
+        int length = straight.trackConfiguration().getLength();
+        long rightOfWay = 6000L * length / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
+        long price = 10_000L * length / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
+
+        TrackCosts building = new TrackCosts(hills);
+        building.addChange(null, straight, LOCATION);
+        assertEquals(new Money(rightOfWay), building.getRightOfWayCost());
+        assertEquals(new Money(-price - rightOfWay), total(building, TransactionCategory.TRACK));
+
+        TrackCosts removing = new TrackCosts(hills);
+        removing.addChange(straight, null, LOCATION);
+        assertEquals(Money.ZERO, removing.getRightOfWayCost());
+        assertEquals(new Money(price / 2), total(removing, TransactionCategory.TRACK));
     }
 
     /**

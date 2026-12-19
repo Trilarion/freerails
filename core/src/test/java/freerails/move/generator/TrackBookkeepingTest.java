@@ -19,12 +19,15 @@
 package freerails.move.generator;
 
 import freerails.model.MapFixtureFactory2;
+import freerails.model.cargo.CargoBatch;
+import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.finance.aggregator.ItemsTransactionAggregator;
 import freerails.model.game.Rules;
 import freerails.model.player.Player;
+import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.TerrainTile;
@@ -36,6 +39,7 @@ import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
+import freerails.move.RefusedMove;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
@@ -91,6 +95,56 @@ public class TrackBookkeepingTest extends TestCase {
         apply(new RemoveTrackMoveGenerator(start, TileTransition.EAST, player).generate(world));
         assertBookkeepingMatchesMap();
         assertEquals(0, recorded(player, terminal));
+    }
+
+    /**
+     * Tests upgrading a depot in place: it stays the same station with its cargo and engine shop,
+     * covers the larger area, and costs the fixed cost of the new type. A station that is not
+     * larger and another player's station are refused, as is an overlap with another station.
+     */
+    public void testStationUpgradeInPlace() {
+        IntPoint2D location = new IntPoint2D(10, 10);
+        for (int i = 0; i < 12; i++) {
+            apply(new BuildTrackMoveGenerator(new IntPoint2D(10 + i, 10), TileTransition.EAST,
+                    0, 0, player).generate(world));
+        }
+        TrackType depot = type("depot");
+        TrackType terminal = type("terminal");
+        int city = world.getTerrains().stream().filter(terrain -> terrain.getName().equals("City"))
+                .findFirst().orElseThrow().getId();
+        // Outside the depot's area, but inside the terminal's.
+        world.setTile(new IntPoint2D(10, 13), new TerrainTile(city));
+        apply(new BuildStationMoveGenerator(location, depot.getId(), player).generate(world));
+        apply(new BuildEngineShopMoveGenerator(location, player).generate(world));
+        Station before = new Station(world.getStations(player).iterator().next());
+        assertEquals(0, before.getSupply().getSupply(0));
+        CargoBatchBundle cargo = new CargoBatchBundle();
+        cargo.setAmount(new CargoBatch(0, location, world.getClock().getCurrentTime(), before.getId()), 7);
+        world.getStation(player, before.getId()).setCargoBatchBundle(cargo);
+
+        Money balance = world.getCurrentBalance(player);
+        apply(new BuildStationMoveGenerator(location, terminal.getId(), player).generate(world));
+        assertEquals(Money.subtract(balance, terminal.getFixedCost()), world.getCurrentBalance(player));
+        assertBookkeepingMatchesMap();
+        assertEquals(terminal, world.getTile(location).trackPiece().trackType());
+        assertEquals(1, world.getStations(player).size());
+        assertEquals(1, world.getEngineShops(player).size());
+        Station after = world.getStation(player, before.getId());
+        assertEquals(before.getStationName(), after.getStationName());
+        assertEquals(7, after.getCargoBatchBundle().getAmountOfType(0));
+        assertTrue(after.getSupply().getSupply(0) > 0);
+
+        RefusedMove notLarger = new RefusedMove("A station can only be upgraded to a larger one.");
+        assertEquals(notLarger, new BuildStationMoveGenerator(location, terminal.getId(), player).generate(world));
+        assertEquals(notLarger, new BuildStationMoveGenerator(location, depot.getId(), player).generate(world));
+        assertEquals(new RefusedMove("The station here belongs to another player."),
+                new BuildStationMoveGenerator(location, terminal.getId(), world.getPlayer(1)).generate(world));
+
+        // A depot fits five tiles away, but a terminal there would overlap.
+        IntPoint2D near = new IntPoint2D(15, 10);
+        apply(new BuildStationMoveGenerator(near, depot.getId(), player).generate(world));
+        Move overlapping = new BuildStationMoveGenerator(near, terminal.getId(), player).generate(world);
+        assertTrue(overlapping.applicable(world).getMessage().startsWith("Too close to "));
     }
 
     /**

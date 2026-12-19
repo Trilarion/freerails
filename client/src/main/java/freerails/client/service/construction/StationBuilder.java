@@ -92,14 +92,14 @@ public class StationBuilder {
             return MoveStatus.fail("Select a station type before building a station.");
         }
         // The generated move checks every reason a station cannot be built: off the map, no
-        // connected track, a station already there, overlap with another station, terrain,
+        // connected track, a station there that cannot be upgraded, overlap with another station, terrain,
         // another player's track, and not enough money. The server checks it again.
         Move move = generator(location, stationType.getAsInt()).generate(executor.getWorld());
         return executor.tryMove(move);
     }
 
     /**
-     * Builds a station of the selected type.
+     * Builds a station of the selected type, or upgrades the player's station on the tile to it.
      *
      * @param location the tile of the station
      * @return success, or the reason it was not built

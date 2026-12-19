@@ -42,6 +42,8 @@ variant. Control and a letter handle the game itself.
 - **Ctrl+L**: load game
 - **Ctrl+P**: pause or resume the game (host only)
 - **Ctrl+Q**: exit game
+- **Tab**: move the keyboard focus from the map view to the selected tab, through its controls,
+  and back to the map view; **Shift+Tab** goes the other way
 
 F10 opens the menu bar. The build actions are also buttons on the Build tab.
 
@@ -50,7 +52,10 @@ game fills the screen. FreeRails remembers the last two. Esc does not leave full
 
 ### On the map view
 
-- Build track: drag the mouse, or use the number pad, in build track mode.
+- Build track: drag the mouse, or use the number pad, in build track mode. While you drag, the
+  cost is shown below the cursor. It includes the right-of-way, which costs more on difficult
+  terrain such as hills and rivers; the Terrain Info tab shows it for each tile.
+- Upgrade a station: in build station mode, choose a larger station type and click the station.
 - Upgrade or remove track: drag the mouse in upgrade track or bulldoze mode.
 - Move the cursor: Ctrl and the arrow keys.
 - Scroll the map: drag with the right mouse button.

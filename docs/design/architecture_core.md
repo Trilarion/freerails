@@ -337,15 +337,21 @@ length of that type on the tiles the player owns; yearly maintenance, the
 balance-sheet track value, and `Statistics.hasAnyTrackBeenBuilt` rely on
 this. Quantities are booked on the owner of the track, also when another player
 changes it, and a change of track type moves the length from the old type to the
-new one. The acting player pays: the purchasing price and terrain construction cost
-for added length; half the purchasing price back for removed length; and, for a
-change of track type (upgrade, station, or bridge), the difference in purchasing
-price if the new type costs more. Each tile that gets a track type it did not have
-before, built new or changed, also pays that type's `fixedCost` from
-`track_types.json` once (stations, bridges, and tunnels have one; removal refunds
-none of it). The player must be able to afford all charges of a track change
-together: one `RequireFundsMove` covers their total.
-`TrackBookkeepingTest` checks the quantities against the map.
+new one. The acting player pays: the purchasing price and the terrain's right-of-way
+cost (`trackConstructionCostPerMile` in `terrain_types.json`) for added length; half the
+purchasing price back for removed length; and, for a change of track type (upgrade,
+station, or bridge), the difference in purchasing price if the new type costs more.
+Each tile that gets a track type it did not have before, built new or changed, also pays
+that type's `fixedCost` from `track_types.json` once (stations, bridges, and
+tunnels have one; removal refunds none of it). The player must be able to afford all
+charges of a track change together: one `RequireFundsMove` covers their total.
+The client shows the price of planned track with `TrackCharges.priceOf`, which uses the same
+calculation. `TrackBookkeepingTest` checks the quantities against the map.
+
+`BuildStationMoveGenerator` also upgrades a station in place, to a type with a larger radius
+(`PlacementRules.checkStationUpgrade`): the move changes the track piece and, with
+`UpdateStationCargoPolicyMove`, the supply and demand of the station, which stays the same
+`Station`.
 
 ### Track model
 

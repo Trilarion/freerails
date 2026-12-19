@@ -130,7 +130,7 @@ public class BuildTrackExplorerTest extends TestCase {
      */
     public void testTerrainConstructionCostIsIncludedInEdgeEstimate() {
         world.setTile(new IntPoint2D(10, 10), new TerrainTile(3));
-        assertEquals(1000, world.getTerrain(3).getTrackConstructionCostPerMile().amount());
+        assertEquals(3000, world.getTerrain(3).getTrackConstructionCostPerMile().amount());
         assertEquals(600000, world.getTerrain(3).getIndustryBuildCost().amount());
         TilePosition start = new TilePosition(new IntPoint2D(10, 10), TileTransition.NORTH);
 
@@ -139,7 +139,7 @@ public class BuildTrackExplorerTest extends TestCase {
         assertTrue(explorer.hasNextEdge());
         explorer.nextEdge();
 
-        assertEquals(1_030_000, explorer.getEdgeCost());
+        assertEquals(1_240_000, explorer.getEdgeCost());
     }
 
     /**
@@ -351,13 +351,13 @@ public class BuildTrackExplorerTest extends TestCase {
         int east = new TilePosition(new IntPoint2D(11, 10), TileTransition.EAST).toInt();
         int west = new TilePosition(new IntPoint2D(9, 10), TileTransition.WEST).toInt();
         assertEquals(Integer.valueOf(1_000_000), costs.get(east));
-        assertEquals(Integer.valueOf(1_030_000), costs.get(west));
+        assertEquals(Integer.valueOf(1_240_000), costs.get(west));
     }
 
     /**
      * Tests that the edges of every position on a varied map stay the same: order, targets, and
      * costs. The fingerprint was recorded from the explorer before its cursor interface was
-     * replaced.
+     * replaced, and recorded again when the terrains got their right-of-way costs.
      */
     public void testEdgeFingerprint() {
         TrackType trackType = world.getTrackType(0);
@@ -383,6 +383,6 @@ public class BuildTrackExplorerTest extends TestCase {
             }
         }
         java.util.List<String> edges = EdgeRecorder.edges(new BuildTrackExplorer(world, player), positions);
-        assertEquals("14644/839335070", EdgeRecorder.fingerprint(edges));
+        assertEquals("14644/-1868150302", EdgeRecorder.fingerprint(edges));
     }
 }

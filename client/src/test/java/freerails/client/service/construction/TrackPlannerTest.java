@@ -21,6 +21,8 @@
  */
 package freerails.client.service.construction;
 
+import freerails.client.format.MoneyFormatter;
+import freerails.model.economy.Money;
 import freerails.client.session.GameSession;
 import freerails.client.session.TestGameSessions;
 import freerails.model.MapFixtureFactory2;
@@ -110,6 +112,55 @@ public class TrackPlannerTest extends TestCase {
         tile = world.getTile(new IntPoint2D(20, 10));
         assertTrue(tile.hasTrack());
         assertEquals(List.of(TrackChange.BUILT), trackChanges);
+    }
+
+    /**
+     * Tests that the cost shown with the preview, of which the right-of-way is a part, is what
+     * the player pays across clear terrain, hills, and a river, and that the refund shown for
+     * removing the track is what the player gets.
+     */
+    public void testShownPriceIsWhatIsCharged() {
+        Player player = world.getPlayer(0);
+        world.setTile(new IntPoint2D(12, 10), new TerrainTile(terrainId("Hills")));
+        world.setTile(new IntPoint2D(15, 10), new TerrainTile(terrainId("River")));
+        cursor = new IntPoint2D(10, 10);
+        IntPoint2D to = new IntPoint2D(20, 10);
+
+        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
+        completeSearch();
+        String shown = cursorMessage;
+        assertTrue(shown, shown.contains(" (right-of-way "));
+        long before = world.getCurrentBalance(player).amount();
+        trackPlanner.buildPlanned(cursor, trackBuilder);
+        long paid = before - world.getCurrentBalance(player).amount();
+        assertTrue(paid > 0);
+        assertTrue(shown, shown.startsWith("Cost: " + MoneyFormatter.format(new Money(paid)) + " ("));
+        assertEquals("", cursorMessage);
+
+        settings.setMode(BuildMode.REMOVE_TRACK);
+        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
+        completeSearch();
+        shown = cursorMessage;
+        before = world.getCurrentBalance(player).amount();
+        trackPlanner.buildPlanned(cursor, trackBuilder);
+        long refund = world.getCurrentBalance(player).amount() - before;
+        assertTrue(refund > 0);
+        assertEquals("Refund: " + MoneyFormatter.format(new Money(refund)), shown);
+    }
+
+    /** Tests that dropping the plan removes its price from the cursor. */
+    public void testPriceDisappearsWithThePlan() {
+        cursor = new IntPoint2D(10, 10);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(13, 10), trackBuilder);
+        completeSearch();
+        assertTrue(cursorMessage, cursorMessage.startsWith("Cost: "));
+        trackPlanner.hide();
+        assertEquals("", cursorMessage);
+    }
+
+    private int terrainId(String name) {
+        return world.getTerrains().stream().filter(terrain -> terrain.getName().equals(name))
+                .findFirst().orElseThrow().getId();
     }
 
     /**

@@ -106,7 +106,12 @@ final class GameMenus {
         }
         ToggleGroup group = new ToggleGroup();
         for (Speed speed : Speed.values()) {
-            RadioMenuItem item = new RadioMenuItem(speed.name());
+            RadioMenuItem item = new RadioMenuItem(switch (speed) {
+                case PAUSE -> "Paused";
+                case SLOW -> "Slow";
+                case MODERATE -> "Moderate";
+                case FAST -> "Fast";
+            });
             item.setToggleGroup(group);
             item.setSelected(speed == game.speedProperty().get());
             item.setDisable(!game.hostProperty().get());

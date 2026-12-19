@@ -2,15 +2,23 @@
 
 This document records the intended screen design. It is distilled from earlier design notes
 and screenshots. Not every screen or detail is implemented in the current JavaFX client yet;
-where they differ, treat this document as the target design. The game's rules and the general
+where they differ, treat this document as the target design. The parts that are missing are
+listed as [implementation gaps](open_questions.md#implementation-gaps). The game's rules and the general
 visual and interaction style are in [specification.md](specification.md).
 
 ## Main window
 
-The main window has a menu bar, the world view, a mini map, and a tab pane. The world
-view fills most of the window. The mini map, the current cash, the date (year and month),
-and the tab pane are arranged in a narrow column beside it. Pressing Tab moves keyboard
-focus between the world view and the tab pane's content.
+The main window has a menu bar, the world view, a mini map, a tab pane, and a status bar.
+The world view takes most of the window's width. The mini map and the tab pane are arranged
+in a column beside it, which takes between a quarter and a third of the window's width;
+ideally the user can adjust its width within that range. The status bar at the bottom shows
+the date (year and month), the current cash, and messages.
+
+Tab moves the keyboard focus in a cycle: from the world view to the first control of the
+selected tab, through the tab's controls, and after the last one back to the world view.
+Shift+Tab goes the other way round. The tab headers, the mini map, and the menu bar are not
+part of the cycle; the function keys switch the tabs. A tab without controls that can take the
+focus leaves the focus on the world view.
 
 The menu bar contains:
 
@@ -19,7 +27,7 @@ The menu bar contains:
   games and change the game speed. Options switches the cargo, names, and influence of the
   stations on the map, the sounds, and full screen on and off. Sounds and full screen are
   remembered; Esc does not leave full screen, because it cancels the track preview.
-- **Help**: Controls, Quick Start, Manual, Report Bug, About
+- **Help**: Controls
 
 The tab pane has the tabs Terrain Info, Station Info, Build, Train List, Broker, and Reports.
 They are opened there or with their shortcuts, not from the menu bar.
@@ -61,6 +69,7 @@ The shortcuts are:
 - **Ctrl+N**, **Ctrl+S**, **Ctrl+L**: new game, save game, load game (host only)
 - **Ctrl+P**: pause or resume the game (host only)
 - **Ctrl+Q**: exit game
+- **Tab**, **Shift+Tab**: move the focus between the world view and the selected tab
 
 ## World view
 
@@ -72,10 +81,12 @@ The world view can show the map at four zoom levels:
   stations, and track, but not geography.
 - Regional: scaled so that the whole map is visible. The mini map is hidden.
 
+Dragging with the right mouse button scrolls the map, and **C** centers the view on the cursor.
+A click on the mini map centers the view on that point.
+
 ## Cursor
 
-The map cursor is visible only while the world view has keyboard focus, and its
-appearance shows its current mode. It starts at the top-left tile. When a game is loaded
+The map cursor is always visible, and its appearance shows its current mode. It starts at the top-left tile. When a game is loaded
 or a new game is started on a map of the same size as the previous one, the cursor keeps
 its previous position.
 
@@ -87,17 +98,18 @@ inspecting. The cursor pulses gently but never disappears.
   The cursor shows the radius of the selected station type. It is red when the station
   cannot be built on the tile and white otherwise; this reflects whether building is
   actually possible, not merely whether the tile has track. Clicking the left mouse
-  button tries to place the station. If the station is built, the cursor returns to its
-  previous mode; otherwise it stays in place station mode. The right mouse button or
-  Esc cancels and returns to the previous mode.
-- **Build track mode**: dragging with the left mouse button shows the proposed track,
-  and releasing the button builds it. The right mouse button or Esc cancels the proposed
-  track. Track can also be built by moving the cursor with the number pad keys; control
-  and the arrow keys only move the cursor.
+  button tries to place the station; on a smaller station of the player it upgrades that
+  station. If the station is built, the cursor returns to its previous mode; otherwise it
+  stays in place station mode. The right mouse button or Esc cancels and returns to the
+  previous mode.
+- **Build track mode**: dragging with the left mouse button shows the proposed track and,
+  below the cursor, its cost with the right-of-way part, and releasing the button builds it.
+  The right mouse button or Esc cancels the proposed track. Track can also be built by moving
+  the cursor with the number pad keys; control and the arrow keys only move the cursor.
 - **Upgrade track mode** and **remove track mode**: dragging with the left mouse button
-  shows the proposed change, and releasing the button applies it. In these modes the
-  keyboard only moves the cursor: only building track is done with the keyboard, so a
-  cursor move never upgrades or removes track by accident.
+  shows the proposed change and its cost or refund, and releasing the button applies it. In
+  these modes the keyboard only moves the cursor: only building track is done with the
+  keyboard, so a cursor move never upgrades or removes track by accident.
 - **Inspect mode** shows information about the tile under the cursor. The cursor moves
   without building, upgrading, or removing anything.
 
@@ -238,16 +250,6 @@ The cargo chart shows where each cargo type is supplied and demanded. Each row h
 For example, a refinery turns oil into petroleum, which a factory demands to produce
 export goods. Manufactured goods are supplied by harbors and demanded by cities (two
 tiles needed) or villages (four tiles needed). The chart can be printed.
-
-## Report bug dialog
-
-The report bug dialog is available from the Help menu and is also shown after an
-unexpected error. It explains how to report a bug in the project's issue tracker:
-include the steps to reproduce it (with a saved game if helpful), what was expected,
-and what happened instead (with a screenshot if helpful). It shows diagnostic details
-that can be copied to the clipboard: operating system and version, Java VM and version,
-and FreeRails version and build. After an unexpected error it also suggests a bug title
-of the form "<exception type> at <file> line <line number>" and includes the stack trace.
 
 ## Load game
 

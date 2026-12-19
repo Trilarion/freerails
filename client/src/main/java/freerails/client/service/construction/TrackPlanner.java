@@ -20,10 +20,13 @@ package freerails.client.service.construction;
 
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
+import freerails.client.format.MoneyFormatter;
 import freerails.client.session.GameSession;
+import freerails.model.economy.Money;
 import freerails.model.track.TrackType;
 import freerails.model.world.ProposedTrackWorld;
 import freerails.model.track.NoTrackException;
+import freerails.move.generator.TrackCharges;
 import freerails.move.generator.TrackMoves;
 import freerails.move.map.ChangeTrackPieceMove;
 import freerails.move.map.DemolishStationMove;
@@ -57,7 +60,8 @@ import java.util.function.Consumer;
  * <p>The preview is checked against a {@link ProposedTrackWorld}: the live world
  * with the track pieces proposed so far on top. Each preview step is generated and
  * checked against that view, so later steps build on earlier ones, and only the
- * changed track pieces are recorded; the world is never copied or changed.
+ * changed track pieces are recorded; the world is never copied or changed. The prices of the
+ * steps are added up, and the total is shown at the cursor with the finished preview.
  */
 public class TrackPlanner {
 
@@ -79,6 +83,10 @@ public class TrackPlanner {
     private IntPoint2D startPoint;
     private IntPoint2D targetPoint;
     private boolean visible = false;
+    /** What building the plan costs the player. */
+    private TrackCharges.Price plannedPrice = TrackCharges.Price.ZERO;
+    /** Whether the message at the cursor is the price of the plan. */
+    private boolean priceShown = false;
 
     /**
      * Creates a track planner for a world.
@@ -143,9 +151,10 @@ public class TrackPlanner {
     }
 
     /**
-     * Hides and cancels any proposed track.
+     * Hides and cancels any proposed track, and its price.
      */
     public void hide() {
+        clearPrice();
         setVisible(false);
         setTargetPoint(null);
         reset();
@@ -175,9 +184,10 @@ public class TrackPlanner {
      *
      * @param from the tile the path starts from
      * @param track the tiles of the path
+     * @return success, or the reason the track cannot be built
      */
-    private void layAlongPath(IntPoint2D from, List<IntPoint2D> track) {
-        layAlongPath(from, track, null);
+    private MoveStatus layAlongPath(IntPoint2D from, List<IntPoint2D> track) {
+        return layAlongPath(from, track, null);
     }
 
     /**
@@ -277,9 +287,45 @@ public class TrackPlanner {
 
         MoveStatus status = move.applicable(preview);
         if (status.isSuccess()) {
-            propose(move);
+            plan(move);
         }
         return status;
+    }
+
+    /**
+     * Proposes a track move and adds its price, which is the price the server charges for it
+     * after the steps before it.
+     *
+     * @param move a track move
+     */
+    private void plan(Move move) {
+        plannedPrice = plannedPrice.plus(TrackCharges.priceOf(move, preview));
+        propose(move);
+    }
+
+    /**
+     * Shows the price of the plan at the cursor.
+     */
+    private void showPrice() {
+        long total = plannedPrice.total().amount();
+        String message = total < 0
+                ? "Refund: " + MoneyFormatter.format(Money.opposite(plannedPrice.total()))
+                : "Cost: " + MoneyFormatter.format(plannedPrice.total());
+        if (!plannedPrice.rightOfWay().equals(Money.ZERO)) {
+            message += " (right-of-way " + MoneyFormatter.format(plannedPrice.rightOfWay()) + ")";
+        }
+        setCursorMessage(message);
+        priceShown = true;
+    }
+
+    /**
+     * Forgets the price of the plan and, if it is shown at the cursor, removes it there.
+     */
+    private void clearPrice() {
+        plannedPrice = TrackCharges.Price.ZERO;
+        if (priceShown) {
+            setCursorMessage("");
+        }
     }
 
     /**
@@ -328,6 +374,7 @@ public class TrackPlanner {
      * @param s the message, or {@code null} or empty for none
      */
     private void setCursorMessage(String s) {
+        priceShown = false;
         cursorMessages.accept(s);
     }
 
@@ -356,6 +403,7 @@ public class TrackPlanner {
         preview.clear();
         builtTrack.clear();
         isBuildTrackSuccessful = false;
+        clearPrice();
 
         if (from.equals(to)) {
             hide();
@@ -453,7 +501,9 @@ public class TrackPlanner {
         if (result == PathFinderStatus.PATH_FOUND) {
             if (buildNewTrack) {
                 builtTrack = trackPathFinder.pathAsPoints();
-                layAlongPath(startPoint, builtTrack);
+                if (layAlongPath(startPoint, builtTrack).isSuccess()) {
+                    showPrice();
+                }
             } else {
                 boolean okSoFar = true;
                 path = pathOnTrackFinder.pathAsVectors();
@@ -476,7 +526,7 @@ public class TrackPlanner {
                 startPoint = new IntPoint2D(location);
                 isBuildTrackSuccessful = okSoFar;
                 if (okSoFar) {
-                    setCursorMessage("");
+                    showPrice();
                 }
             }
             show();
@@ -541,7 +591,7 @@ public class TrackPlanner {
         if (!status.isSuccess()) {
             return Optional.of(status.getMessage());
         }
-        propose(move);
+        plan(move);
         return Optional.empty();
     }
 

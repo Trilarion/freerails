@@ -127,6 +127,16 @@ final class SidePanel {
     }
 
     /**
+     * Returns the content of the selected tab.
+     *
+     * @return the content, or null if no tab is selected
+     */
+    Node selectedContent() {
+        Tab selected = tabs.getSelectionModel().getSelectedItem();
+        return selected == null ? null : selected.getContent();
+    }
+
+    /**
      * Binds the side panel to a new game.
      *
      * @param newViewModels the view models of the game

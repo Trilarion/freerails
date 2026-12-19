@@ -1,7 +1,7 @@
 # Open Questions
 
 This document collects planned features, known gaps, and options that are not decided or not
-done yet, and the known differences between the design documents and the code. Remove an entry
+done yet, and the gaps between the design documents and their implementation. Remove an entry
 when it is settled, and describe the result in the document it belongs to.
 
 ## Train crashes
@@ -86,12 +86,18 @@ pursued while compatibility with older savegames is not required.
 
 This concerns the [savegame compatibility](architecture_core.md#savegame-compatibility).
 
-## Differences between the design and the code
+## Balancing right-of-way costs
 
-A comparison of all binding design documents with the code (December 2026) found the differences
-below. For each one, either the code has to follow the document or the document has to change;
-which of the two is open unless an entry says otherwise. Features described in their own section
-above, such as the [newspaper](#newspaper), are not repeated.
+The right-of-way costs of the terrains (`trackConstructionCostPerMile` in `terrain_types.json`)
+are first estimates, between 1000 on clear land and 10000 on mountains, next to 10000 for a
+tile of standard track. They still have to be balanced.
+
+## Implementation gaps
+
+A comparison of all binding design documents with the code (December 2026) found the parts of the
+design below that the code does not implement yet. The design is settled for them: the code has
+to follow it. Features described in their own section above, such as the [newspaper](#newspaper),
+are not repeated.
 
 ### Game rules
 
@@ -99,13 +105,6 @@ These concern the [specification](specification.md).
 
 Building and stations:
 
-- **Right-of-way cost.** Track is to cost more on difficult terrain. `TrackCosts` charges the
-  terrain's cost per mile, but `trackConstructionCostPerMile` in `terrain_types.json` is 0 for
-  every terrain except the factory (1000). Hills and rivers cost more only through the prices of
-  tunnels and bridges.
-- **Upgrading a station in place** is to be allowed, but
-  `PlacementRules.checkStationPlacement` refuses every tile that has a station ("There is already
-  a station here."). The overlap check is already prepared for upgrades.
 - **Station improvements** other than engine shops (operations, maintenance, storage, return on
   selected cargo) do not exist.
 
@@ -141,8 +140,7 @@ Interaction:
 
 ### Screens and controls
 
-These concern the [user interface design](user_interface.md), which is the target design, so the
-code has to follow unless the design is changed.
+These concern the [user interface design](user_interface.md).
 
 Screens that are missing altogether:
 
@@ -151,24 +149,16 @@ Screens that are missing altogether:
   for the train list.
 - **Station list.**
 - **Cargo chart**, including printing it.
-- **Report bug dialog**, both in the Help menu and after an unexpected error.
 
 Main window:
 
-- The **Help menu** has only "Controls"; Quick Start, Manual, Report Bug, and About are missing.
-- **Cash and date** are in a status bar at the bottom, not in the column beside the world view. That
-  column is 500 pixels wide rather than narrow.
-- The **game speed** menu shows the names of the constants ("PAUSE", "SLOW", "MODERATE", "FAST")
-  instead of "Paused", "Slow", "Moderate", and "Fast".
-- **Tab key.** No code moves the focus between the world view and the tab pane; there is only the
-  default focus traversal of JavaFX.
+- **Side column width.** The column beside the world view is a fixed 500 pixels wide instead of
+  a quarter to a third of the window's width, and the user cannot adjust it.
 
 World view and cursor:
 
 - **Zoom levels.** There is one fixed scale of 48 × 48 pixels per tile instead of the four zoom
   levels, and the mini map is always visible.
-- **Cursor visibility.** The cursor is drawn always, not only while the world view has the
-  keyboard focus.
 - **Cursor position.** The cursor starts at the top-left tile in every new or loaded game, also if
   the map has the size of the previous one.
 - **Place station mode.** The cursor shows neither the radius of the station type nor, in red,
@@ -208,8 +198,3 @@ Broker and reports:
 - The **income statement** always shows zero as "Other income".
 - The **net worth graph** always spans 100 years from the start year, so a longer game is not shown
   completely.
-
-In the code but not in the design:
-
-- Dragging with the right mouse button moves the map, C centers it on the cursor, and a click on
-  the mini map centers it there.

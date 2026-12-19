@@ -126,6 +126,10 @@ final class Shortcuts {
             "C: center the map on the cursor",
             "Esc: cancel the track preview");
 
+    /** What Tab does, for the controls reference (see {@link FocusCycle}). */
+    static final String FOCUS_KEYS =
+            "move the focus between the map view and the selected tab (Shift+Tab: backwards)";
+
     private Shortcuts() {
     }
 
@@ -190,6 +194,7 @@ final class Shortcuts {
         for (Shortcut shortcut : SHORTCUTS) {
             text.append(String.format("%-10s %s%n", keyName(shortcut.keys()), shortcut.description()));
         }
+        text.append(String.format("%-10s %s%n", "Tab", FOCUS_KEYS));
         text.append("\nOn the map view\n\n");
         MAP_VIEW_KEYS.forEach(line -> text.append(line).append('\n'));
         return text.toString();

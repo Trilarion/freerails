@@ -94,5 +94,6 @@ public class ShortcutsTest extends TestCase {
         for (String line : Shortcuts.MAP_VIEW_KEYS) {
             assertTrue(line, reference.contains(line));
         }
+        assertTrue(reference.contains(Shortcuts.FOCUS_KEYS));
     }
 }

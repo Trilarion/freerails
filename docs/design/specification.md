@@ -47,8 +47,14 @@ difficult terrain. Building and upgrading require investment, while track and tr
 ongoing costs.
 
 Track construction is charged at the selected track type's price plus the terrain's
-right-of-way cost per mile. Industry construction has a separate terrain-specific build
-cost.
+right-of-way cost, both for the length of the track. The right-of-way cost is low on open land,
+higher on farms, at industries, and in settlements, and highest on difficult terrain: jungle,
+rivers, and hills, with mountains the most expensive. Bridges and tunnels pay it in addition to
+their own price. It is paid once, when track is added: changing the type of track or building a
+station on it does not pay it again, and removing track does not refund it. It is therefore an
+expense and not part of the track value on the balance sheet. While the player plans track, the
+game shows the total cost and the part of it that is the right-of-way. Industry construction has
+a separate terrain-specific build cost.
 
 Track is shared infrastructure with limited capacity. Trains must contend for available
 routes, but a train that has stopped should not permanently prevent other trains from
@@ -61,7 +67,10 @@ Stations gather the goods and passengers produced or needed in the surrounding a
 service area and local development determine the traffic available to a railroad. The
 three station types cover a square around the station: a depot 3×3 tiles, a station 5×5,
 and a terminal 7×7. Stations must be placed so their service areas do not overlap, not
-even with the stations of other players; upgrading a station in place is allowed.
+even with the stations of other players. Players can upgrade their own stations in place to a
+larger type if the larger service area overlaps no other station. The station keeps its name,
+its waiting cargo, and its engine shop, and serves the larger area from then on. An upgrade costs
+the same as building the larger type on that track.
 
 Every tile in the service area adds its production to the station's supply. Demand needs a
 minimum of development: a station demands a cargo once its area holds enough tiles that

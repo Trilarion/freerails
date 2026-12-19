@@ -49,9 +49,10 @@ import java.util.TreeMap;
  * <p><b>Prices</b>, all charged to or refunded to the acting player:
  * <ul>
  *     <li>Added length: the track type's purchasing price per
- *     {@link TrackType#LENGTH_OF_STRAIGHT_TRACK_PIECE}, plus the terrain's track
- *     construction cost.</li>
- *     <li>Removed length: half the track type's purchasing price.</li>
+ *     {@link TrackType#LENGTH_OF_STRAIGHT_TRACK_PIECE}, plus the terrain's
+ *     right-of-way cost.</li>
+ *     <li>Removed length: half the track type's purchasing price. The right-of-way cost is not
+ *     refunded.</li>
  *     <li>A change of track type (upgrade, station, bridge): the difference in purchasing price
  *     for the length, if the new type costs more; there is no refund if it costs less.</li>
  *     <li>Each tile that gets a track type it did not have before, whether built new or changed:
@@ -70,7 +71,7 @@ public final class TrackCosts {
     private final Map<Integer, Integer> lengthRemoved = new TreeMap<>();
     /** Price differences of type changes, multiplied by the length. */
     private long typeChangeCostByLength;
-    private long trackConstructionCostByLength;
+    private long rightOfWayCostByLength;
     private long fixedCostsStations;
     private long fixedCostsBridges;
     private long fixedCostsOther;
@@ -115,7 +116,7 @@ public final class TrackCosts {
             TrackType trackType = before != null ? before.trackType() : after.trackType();
             if (newLength > oldLength) {
                 lengthAdded.merge(trackType.getId(), newLength - oldLength, Integer::sum);
-                addTerrainTrackCost(location, newLength - oldLength);
+                addRightOfWayCost(location, newLength - oldLength);
             } else if (oldLength > newLength) {
                 lengthRemoved.merge(trackType.getId(), oldLength - newLength, Integer::sum);
             }
@@ -132,7 +133,7 @@ public final class TrackCosts {
         }
         if (newLength > oldLength) {
             lengthAdded.merge(newType.getId(), newLength - oldLength, Integer::sum);
-            addTerrainTrackCost(location, newLength - oldLength);
+            addRightOfWayCost(location, newLength - oldLength);
         } else if (oldLength > newLength) {
             lengthRemoved.merge(oldType.getId(), oldLength - newLength, Integer::sum);
         }
@@ -185,9 +186,9 @@ public final class TrackCosts {
         if (typeChangeCost != 0) {
             charges.add(new Transaction(TransactionCategory.TRACK, new Money(-typeChangeCost), time));
         }
-        long trackConstructionCost = trackConstructionCostByLength / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE;
-        if (trackConstructionCost != 0) {
-            charges.add(new Transaction(TransactionCategory.TRACK, new Money(-trackConstructionCost), time));
+        Money rightOfWayCost = getRightOfWayCost();
+        if (!rightOfWayCost.equals(Money.ZERO)) {
+            charges.add(new Transaction(TransactionCategory.TRACK, Money.opposite(rightOfWayCost), time));
         }
         if (fixedCostsStations != 0) {
             charges.add(new Transaction(TransactionCategory.STATIONS, new Money(-fixedCostsStations), time));
@@ -199,6 +200,15 @@ public final class TrackCosts {
             charges.add(new Transaction(TransactionCategory.TRACK, new Money(-fixedCostsOther), time));
         }
         return charges;
+    }
+
+    /**
+     * Returns the right-of-way cost of the added track, which {@link #createCharges} includes.
+     *
+     * @return the cost, as a positive amount
+     */
+    public Money getRightOfWayCost() {
+        return new Money(rightOfWayCostByLength / TrackType.LENGTH_OF_STRAIGHT_TRACK_PIECE);
     }
 
     /**
@@ -227,14 +237,14 @@ public final class TrackCosts {
     }
 
     /**
-     * Adds the terrain's track construction cost for added track length.
+     * Adds the terrain's right-of-way cost for added track length.
      *
      * @param location tile of the added track
      * @param addedLength added track length
      */
-    private void addTerrainTrackCost(IntPoint2D location, int addedLength) {
+    private void addRightOfWayCost(IntPoint2D location, int addedLength) {
         Terrain terrain = world.getTerrain(world.getTile(location).terrainTypeId());
         long weightedCost = Math.multiplyExact(terrain.getTrackConstructionCostPerMile().amount(), addedLength);
-        trackConstructionCostByLength = Math.addExact(trackConstructionCostByLength, weightedCost);
+        rightOfWayCostByLength = Math.addExact(rightOfWayCostByLength, weightedCost);
     }
 }

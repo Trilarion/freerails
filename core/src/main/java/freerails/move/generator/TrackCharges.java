@@ -42,9 +42,49 @@ import java.util.Map;
  * the world that generates them. The player must afford the charges together: a
  * {@link RequireFundsMove} for their total makes the move fail if the player cannot pay them all.
  */
-final class TrackCharges {
+public final class TrackCharges {
 
     private TrackCharges() {
+    }
+
+    /**
+     * The price of a track move for the acting player.
+     *
+     * @param total what the player pays in total; negative if the player gets money back
+     * @param rightOfWay the part of the total that is the right-of-way cost of the terrain
+     */
+    public record Price(Money total, Money rightOfWay) {
+
+        /** The price of nothing. */
+        public static final Price ZERO = new Price(Money.ZERO, Money.ZERO);
+
+        /**
+         * Adds another price to this one.
+         *
+         * @param other the other price
+         * @return the sum
+         */
+        public Price plus(Price other) {
+            return new Price(Money.add(total, other.total), Money.add(rightOfWay, other.rightOfWay));
+        }
+    }
+
+    /**
+     * Returns what the acting player pays for a track move, without making it. It is the sum of
+     * the charges that the generators add to the same move.
+     *
+     * @param move a track move, possibly a composite of track moves
+     * @param world world in which the track move would be made
+     * @return the price
+     */
+    public static Price priceOf(Move move, UnmodifiableWorld world) {
+        TrackCosts costs = new TrackCosts(world);
+        unpackMove(move, costs);
+        Money total = Money.ZERO;
+        for (Transaction charge : costs.createCharges(world.getClock().getCurrentTime())) {
+            total = Money.subtract(total, charge.getAmount());
+        }
+        return new Price(total, costs.getRightOfWayCost());
     }
 
     /**
