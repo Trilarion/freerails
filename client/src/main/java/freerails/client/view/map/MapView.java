@@ -114,9 +114,8 @@ public final class MapView implements AutoCloseable {
         scrollPane.setFocusTraversable(true);
         scrollPane.setStyle("-fx-background: #202020; -fx-background-color: #202020;");
 
-        overviewPane.setMinSize(200, 200);
-        overviewPane.setPrefSize(200, 200);
-        overviewPane.setMaxSize(200, 200);
+        // The pane takes the size of the overview image, so clicks beside the map select no tile.
+        sizeOverview(0, 0);
         overviewImage.setPreserveRatio(false);
         overviewViewport.setFill(Color.TRANSPARENT);
         overviewViewport.setStroke(Color.WHITE);
@@ -161,6 +160,18 @@ public final class MapView implements AutoCloseable {
      */
     public Node getOverviewView() {
         return overviewPane;
+    }
+
+    /**
+     * Gives the overview pane a fixed size.
+     *
+     * @param width the width in pixels
+     * @param height the height in pixels
+     */
+    private void sizeOverview(double width, double height) {
+        overviewPane.setMinSize(width, height);
+        overviewPane.setPrefSize(width, height);
+        overviewPane.setMaxSize(width, height);
     }
 
     /**
@@ -293,6 +304,7 @@ public final class MapView implements AutoCloseable {
         if (frame.overviewPixels() != null) {
             overviewImage.setImage(image(frame.overviewWidth(), frame.overviewHeight(), frame.overviewPixels()));
             overviewImage.relocate(0, 0);
+            sizeOverview(frame.overviewWidth(), frame.overviewHeight());
         }
         if (currentViewport) {
             resetTranslation();

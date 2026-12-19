@@ -303,7 +303,7 @@ public final class GameClient {
             ConstructionService newConstruction = ConstructionService.create(session, gameThread,
                     listener::cursorMessage, this::trackChanged);
             DetailMapRenderer mainMap = new DetailMapRenderer(world, graphicsAssets, player);
-            MapRenderer overviewMap = OverviewMapRenderer.create(world, new IntPoint2D(200, 200),
+            MapRenderer overviewMap = OverviewMapRenderer.create(world, OverviewMapRenderer.SPACE,
                     graphicsAssets.getTerrainColors());
             MapFrameRenderer newRenderer = new MapFrameRenderer(world,
                     request -> overlay(world, newConstruction, request), mainMap, overviewMap);

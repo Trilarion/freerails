@@ -101,6 +101,21 @@ public class OverviewMapRendererTest extends TestCase {
     }
 
     /**
+     * Tests that the overview fills its space horizontally when the map is wider than the space,
+     * and vertically when it is taller, keeping the map's aspect ratio.
+     */
+    public void testFillsTheSpace() {
+        Map<Integer, ARGBColor> colors = Map.of(CLEAR, new ARGBColor(CLEAR_COLOR), OCEAN, new ARGBColor(OCEAN_COLOR));
+
+        assertEquals(new IntPoint2D(40, 20),
+                OverviewMapRenderer.create(world, new IntPoint2D(40, 40), colors).getMapSizeInPixels());
+        assertEquals(new IntPoint2D(40, 20),
+                OverviewMapRenderer.create(world, new IntPoint2D(100, 20), colors).getMapSizeInPixels());
+        assertEquals(new IntPoint2D(484, 242),
+                OverviewMapRenderer.create(world, OverviewMapRenderer.SPACE, colors).getMapSizeInPixels());
+    }
+
+    /**
      * Paints the overview into a new image the way the map view does.
      *
      * @return the painted image

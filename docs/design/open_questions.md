@@ -151,11 +151,6 @@ Screens that are missing altogether:
 - **Station list.**
 - **Cargo chart**, including printing it.
 
-Main window:
-
-- **Side column width.** The column beside the world view is a fixed 500 pixels wide instead of
-  a quarter to a third of the window's width, and the user cannot adjust it.
-
 World view and cursor:
 
 - **Zoom levels.** There is one fixed scale of 48 × 48 pixels per tile instead of the four zoom
@@ -172,7 +167,7 @@ Trains and stations:
 - The **train roster and train list** show only "Train N": no engine and wagons, no full or empty
   wagons, no speed, no destination. A click centers the map on the train; double-clicking a train
   there or on the map, Enter, and "show details" do nothing.
-- The **station report** is the Station Info tab, one text with the demand, supply, and waiting
+- The **station report** is the Station tab, one text with the demand, supply, and waiting
   cargo. The tabs "Trains" and "Improvements" and the rows of wagon icons are missing. Cargo that
   waits but is neither demanded nor supplied is left out.
 - **Select station** is a plain choice dialog without the simplified map, the stop numbers, the

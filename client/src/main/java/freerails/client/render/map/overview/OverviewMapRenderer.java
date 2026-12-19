@@ -49,6 +49,12 @@ import java.util.Map;
  */
 public class OverviewMapRenderer implements MapRenderer {
 
+    /**
+     * The space for the overview map at the top of the side panel, in pixels: the panel's inner
+     * width and a fixed height. The overview fills it horizontally or vertically.
+     */
+    public static final IntPoint2D SPACE = new IntPoint2D(484, 280);
+
     private final IntPoint2D imageSize;
     private final IntPoint2D mapSize;
     private final IntPoint2D mapLocation = IntPoint2D.ZERO;

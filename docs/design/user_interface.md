@@ -11,7 +11,9 @@ visual and interaction style are in [specification.md](specification.md).
 The main window has a menu bar, the world view, a mini map, a tab pane, and a status bar.
 The world view takes most of the window's width. The mini map and the tab pane are arranged
 in a column beside it, which takes between a quarter and a third of the window's width;
-ideally the user can adjust its width within that range. The status bar at the bottom shows,
+ideally the user can adjust its width within that range. The mini map fills the width of
+the column or the height of its space, keeping the map's aspect ratio, and is centered in
+that space. The status bar at the bottom shows,
 from left to right, the date (year and month), the game speed, messages, and at its right end
 the current cash. The game speed is one compact control of fused icon buttons: Paused, Slow,
 Moderate, and Fast, whose names are tooltips. Only the host can
@@ -33,7 +35,7 @@ The menu bar contains:
   remembered; Esc does not leave full screen, because it cancels the track preview.
 - **Help**: Controls
 
-The tab pane has the tabs Terrain Info, Station Info, Build, Train List, Broker, and Reports.
+The tab pane has the tabs Terrain, Station, Build, Trains, Broker, and Reports.
 They are opened there or with their shortcuts, not from the menu bar. Each tab header shows an
 icon beside its title: mountains, a station, a hammer and wrench, a train, a bank, and a bar
 chart.

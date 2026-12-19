@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.render.map.overview.OverviewMapRenderer;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.TrainListViewModel;
 import freerails.client.viewmodel.game.GameViewModelSet;
@@ -33,6 +34,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignB;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignC;
@@ -46,7 +48,7 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
  */
 final class SidePanel {
 
-    private final VBox overviewHolder = new VBox();
+    private final StackPane overviewHolder = new StackPane();
     private final TabPane tabs = new TabPane();
     private final TextArea terrainInfo = readOnlyTextArea();
     private final TextArea stationInfo = readOnlyTextArea();
@@ -78,8 +80,11 @@ final class SidePanel {
      */
     SidePanel(BuildPanel buildPanel, Runnable showTrainOrders) {
         this.buildPanel = buildPanel;
-        overviewHolder.setMinSize(200, 200);
-        overviewHolder.setPrefSize(200, 200);
+        // The overview map is rendered to fit this space and centered in it.
+        overviewHolder.setMinSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
+        overviewHolder.setPrefSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
+        overviewHolder.setMaxSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
+        overviewHolder.setStyle("-fx-background-color: #202020;");
         trainList.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(Integer trainId, boolean empty) {
@@ -104,15 +109,15 @@ final class SidePanel {
         trainOrders.setOnAction(event -> showTrainOrders.run());
         VBox trainContent = new VBox(6, trainList, trainOrders);
         VBox.setVgrow(trainList, Priority.ALWAYS);
-        terrainTab = tab("Terrain Info", Icons.icon(MaterialDesignT.TERRAIN, Icons.TAB_SIZE), terrainInfo,
+        terrainTab = tab("Terrain", Icons.icon(MaterialDesignT.TERRAIN, Icons.TAB_SIZE), terrainInfo,
                 Command.TERRAIN_INFO);
         // The icon font has no railway station, so the tab has the station icon of our own.
-        stationTab = tab("Station Info", Icons.drawn("build_station", Icons.TAB_SIZE), stationInfo,
+        stationTab = tab("Station", Icons.drawn("build_station", Icons.TAB_SIZE), stationInfo,
                 Command.STATION_INFO);
         // The build tab has no shortcut of its own; the build modes show it.
         buildTab = new Tab("Build", buildPanel.content());
         buildTab.setGraphic(Icons.icon(MaterialDesignH.HAMMER_WRENCH, Icons.TAB_SIZE));
-        trainTab = tab("Train List", Icons.icon(MaterialDesignT.TRAIN, Icons.TAB_SIZE), trainContent,
+        trainTab = tab("Trains", Icons.icon(MaterialDesignT.TRAIN, Icons.TAB_SIZE), trainContent,
                 Command.TRAIN_LIST);
         brokerTab = tab("Broker", Icons.icon(MaterialDesignB.BANK, Icons.TAB_SIZE), brokerPanel.content(),
                 Command.BROKER);

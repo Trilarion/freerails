@@ -2,7 +2,7 @@
 
 ## How to play
 
-1. Open the Terrain Info tab (F2) and move the cursor to see what tiles supply and demand.
+1. Open the Terrain tab (F2) and move the cursor to see what tiles supply and demand.
 2. Pick two cities 10-20 tiles apart. A station demands passengers and mail once its area
    covers at least 2 city tiles or 4 village tiles.
 3. Build track between them: drag the mouse, or use the number pad with Num Lock on.
@@ -23,9 +23,9 @@ Function keys open tabs, select map modes, and start build actions; Shift gives 
 variant. Control and a letter handle the game itself.
 
 - **F1**: show the keyboard reference
-- **F2**: Terrain Info tab
-- **F3**: Station Info tab
-- **F4**: Train List tab
+- **F2**: Terrain tab
+- **F3**: Station tab
+- **F4**: Trains tab
 - **Shift+F4**: orders of the selected train
 - **F5**: build track mode
 - **Shift+F5**: upgrade track mode
@@ -60,7 +60,7 @@ game fills the screen. FreeRails remembers the last two. Esc does not leave full
 
 - Build track: drag the mouse, or use the number pad, in build track mode. While you drag, the
   cost is shown below the cursor. It includes the right-of-way, which costs more on difficult
-  terrain such as hills and rivers; the Terrain Info tab shows it for each tile.
+  terrain such as hills and rivers; the Terrain tab shows it for each tile.
 - Upgrade a station: in build station mode, choose a larger station type and click the station.
 - Upgrade or remove track: drag the mouse in upgrade track or bulldoze mode.
 - Move the cursor: Ctrl and the arrow keys.
