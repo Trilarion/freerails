@@ -58,18 +58,18 @@ public class ImageLoaderTest extends TestCase {
     public void testLoadsAndCachesImageAndScaledVariants() throws Exception {
         ImageLoader manager = new ImageLoader("/freerails/client/graphics/");
 
-        Image image = manager.getImage("icons/error.gif");
+        Image image = manager.getImage("cursor/infomode.png");
 
         assertTrue(image.getWidth(null) > 0);
         assertTrue(image.getHeight(null) > 0);
-        assertSame(image, manager.getImage("icons/error.gif"));
-        assertSame(image, manager.getScaledImage("icons/error.gif", image.getHeight(null)));
+        assertSame(image, manager.getImage("cursor/infomode.png"));
+        assertSame(image, manager.getScaledImage("cursor/infomode.png", image.getHeight(null)));
 
         int scaledHeight = image.getHeight(null) * 2;
-        Image scaled = manager.getScaledImage("icons/error.gif", scaledHeight);
+        Image scaled = manager.getScaledImage("cursor/infomode.png", scaledHeight);
         assertEquals(scaledHeight, scaled.getHeight(null));
         assertEquals(image.getWidth(null) * 2, scaled.getWidth(null));
-        assertSame(scaled, manager.getScaledImage("icons/error.gif", scaledHeight));
+        assertSame(scaled, manager.getScaledImage("cursor/infomode.png", scaledHeight));
     }
 
     /**
@@ -79,14 +79,14 @@ public class ImageLoaderTest extends TestCase {
     public void testRejectsMissingImagesAndInvalidImageArguments() throws Exception {
         ImageLoader manager = new ImageLoader("/freerails/client/graphics/");
 
-        TestUtils.assertThrows(java.io.IOException.class, () -> manager.getImage("missing.gif"));
-        assertInvalidImagePath(manager, "../icons/error.gif");
+        TestUtils.assertThrows(java.io.IOException.class, () -> manager.getImage("missing.png"));
+        assertInvalidImagePath(manager, "../cursor/infomode.png");
         TestUtils.assertThrows(NullPointerException.class, () -> manager.getImage(null));
         assertInvalidBlankImageDimensions(manager, 0, 1);
         assertInvalidBlankImageDimensions(manager, 1, 0);
-        TestUtils.assertThrows(NullPointerException.class, () -> manager.setImage("icons/error.gif", null));
+        TestUtils.assertThrows(NullPointerException.class, () -> manager.setImage("cursor/infomode.png", null));
         TestUtils.assertThrows(IllegalArgumentException.class,
-                () -> manager.setImage("icons/error.gif", new ZeroSizedImage()));
+                () -> manager.setImage("cursor/infomode.png", new ZeroSizedImage()));
     }
 
     /**

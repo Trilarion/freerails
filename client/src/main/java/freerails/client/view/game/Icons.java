@@ -47,6 +47,9 @@ final class Icons {
     /** The size of the icons in the status bar. */
     static final int STATUS_BAR_SIZE = 14;
 
+    /** The size of the icons in the headers of the side panel's tabs. */
+    static final int TAB_SIZE = 16;
+
     /** The color of all icons, so that both kinds look alike. */
     private static final Color COLOR = Color.web("#222222");
 

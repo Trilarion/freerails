@@ -34,7 +34,9 @@ The menu bar contains:
 - **Help**: Controls
 
 The tab pane has the tabs Terrain Info, Station Info, Build, Train List, Broker, and Reports.
-They are opened there or with their shortcuts, not from the menu bar.
+They are opened there or with their shortcuts, not from the menu bar. Each tab header shows an
+icon beside its title: mountains, a station, a hammer and wrench, a train, a bank, and a bar
+chart.
 
 Menu items that have a keyboard shortcut show it.
 

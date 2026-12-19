@@ -34,6 +34,9 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignB;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignC;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignH;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 
 /**
@@ -101,12 +104,20 @@ final class SidePanel {
         trainOrders.setOnAction(event -> showTrainOrders.run());
         VBox trainContent = new VBox(6, trainList, trainOrders);
         VBox.setVgrow(trainList, Priority.ALWAYS);
-        terrainTab = tab("Terrain Info", terrainInfo, Command.TERRAIN_INFO);
-        stationTab = tab("Station Info", stationInfo, Command.STATION_INFO);
+        terrainTab = tab("Terrain Info", Icons.icon(MaterialDesignT.TERRAIN, Icons.TAB_SIZE), terrainInfo,
+                Command.TERRAIN_INFO);
+        // The icon font has no railway station, so the tab has the station icon of our own.
+        stationTab = tab("Station Info", Icons.drawn("build_station", Icons.TAB_SIZE), stationInfo,
+                Command.STATION_INFO);
+        // The build tab has no shortcut of its own; the build modes show it.
         buildTab = new Tab("Build", buildPanel.content());
-        trainTab = tab("Train List", trainContent, Command.TRAIN_LIST);
-        brokerTab = tab("Broker", brokerPanel.content(), Command.BROKER);
-        reportsTab = tab("Reports", reportsPanel.content(), Command.REPORTS);
+        buildTab.setGraphic(Icons.icon(MaterialDesignH.HAMMER_WRENCH, Icons.TAB_SIZE));
+        trainTab = tab("Train List", Icons.icon(MaterialDesignT.TRAIN, Icons.TAB_SIZE), trainContent,
+                Command.TRAIN_LIST);
+        brokerTab = tab("Broker", Icons.icon(MaterialDesignB.BANK, Icons.TAB_SIZE), brokerPanel.content(),
+                Command.BROKER);
+        reportsTab = tab("Reports", Icons.icon(MaterialDesignC.CHART_BAR, Icons.TAB_SIZE), reportsPanel.content(),
+                Command.REPORTS);
         tabs.getTabs().setAll(terrainTab, stationTab, buildTab, trainTab, brokerTab, reportsTab);
         tabs.getTabs().forEach(tab -> tab.setClosable(false));
         tabs.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> updateShown());
@@ -207,15 +218,17 @@ final class SidePanel {
     }
 
     /**
-     * Creates a tab whose tooltip names its shortcut.
+     * Creates a tab with an icon, whose tooltip names its shortcut.
      *
      * @param title the title
+     * @param icon the icon beside the title
      * @param tabContent the content
      * @param command the command that shows the tab
      * @return the tab
      */
-    private static Tab tab(String title, Node tabContent, Command command) {
+    private static Tab tab(String title, Node icon, Node tabContent, Command command) {
         Tab tab = new Tab(title, tabContent);
+        tab.setGraphic(icon);
         tab.setTooltip(new Tooltip(Shortcuts.keyName(command)));
         return tab;
     }
