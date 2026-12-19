@@ -25,7 +25,9 @@ import freerails.client.viewmodel.map.GameOptions;
 import freerails.client.viewmodel.map.MapGeometry;
 import freerails.client.viewmodel.map.MapViewModel;
 import freerails.client.service.game.MapLabels;
+import freerails.model.map.TileTransition;
 import freerails.model.track.TrackCategory;
+import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.service.game.TrackChoice;
 import freerails.client.format.GameDateFormatter;
@@ -88,6 +90,57 @@ public class GameViewModelsTest extends TestCase {
         assertEquals(BuildMode.INSPECT, construction.settings().mode());
         assertTrue(construction.settings().stationType().isEmpty());
         assertTrue(game.errors.isEmpty());
+    }
+
+    /**
+     * Tests the place station mode on the map: the cursor follows the mouse, a failed station
+     * stays in the mode, and a built station, Esc, and a right click return to the mode before.
+     */
+    public void testPlaceStationMode() {
+        ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
+                change -> {});
+        MapViewModel map = new MapViewModel(
+                new MapGeometry(game.world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
+                request -> new CompletableFuture<>(),
+                () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
+                new GameOptions(), TestGame.UI, game.errors::add);
+        GameViewModelSet viewModels = new GameViewModelSet(map, construction, game.actions, game.queries,
+                TestGame.UI, game.errors::add);
+        BuildPanelViewModel panel = viewModels.buildPanel();
+        panel.load(game.queries.trackTypes().join());
+        // New track has to connect to the track of the test game, which ends at its last terminal.
+        IntPoint2D track = new IntPoint2D(30, 10);
+        for (int i = 0; i < 12; i++) {
+            MoveStatus built = construction.moveCursorBuilding(track, TileTransition.EAST).join().orElseThrow();
+            assertTrue(built.getMessage(), built.isSuccess());
+            track = new IntPoint2D(track.x() + 1, track.y());
+        }
+        IntPoint2D empty = new IntPoint2D(track.x(), 2);
+
+        panel.buildModeProperty().set(BuildMode.UPGRADE_TRACK);
+        map.hover(empty);
+        assertFalse("The cursor follows the mouse only in the station mode.", empty.equals(map.cursorProperty().get()));
+        panel.buildModeProperty().set(BuildMode.BUILD_STATION);
+        map.hover(empty);
+        assertEquals(empty, map.cursorProperty().get());
+
+        map.pressPrimary(empty);
+        map.release(empty);
+        assertEquals(BuildMode.BUILD_STATION, panel.buildModeProperty().get());
+
+        map.pressPrimary(track);
+        map.release(track);
+        assertEquals(BuildMode.UPGRADE_TRACK, panel.buildModeProperty().get());
+
+        panel.buildModeProperty().set(BuildMode.BUILD_STATION);
+        map.cancel();
+        assertEquals(BuildMode.UPGRADE_TRACK, panel.buildModeProperty().get());
+
+        panel.buildModeProperty().set(BuildMode.INSPECT);
+        panel.buildModeProperty().set(BuildMode.BUILD_STATION);
+        map.clickSecondary();
+        assertEquals(BuildMode.INSPECT, panel.buildModeProperty().get());
+        assertTrue(game.errors.toString(), game.errors.isEmpty());
     }
 
     /** Tests that choosing no bridges and no tunnels builds track without them. */

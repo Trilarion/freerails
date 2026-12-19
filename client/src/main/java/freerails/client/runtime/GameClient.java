@@ -311,7 +311,7 @@ public final class GameClient {
             construction = newConstruction;
             frameRenderer = newRenderer;
             listener.gameStarted(new StartedGame(player.getName(), world.getMapSize(), newConstruction, newRenderer,
-                    trackTypes));
+                    trackTypes, StartTile.of(world, player)));
         } catch (IOException | RuntimeException exception) {
             LOGGER.error(exception, "Could not initialize the game for the new world.");
             listener.failed("Could not initialize the game: " + exception.getMessage());
@@ -331,7 +331,7 @@ public final class GameClient {
         double time = MapOverlay.interpolatedTime(world.getClock().getCurrentTime().ticks(),
                 world.getSpeed().getTicksPerSecond(), session.getLastTickTime(), System.currentTimeMillis());
         return new MapOverlay(request.cursor(), request.cursorMessage(), services.settings().mode(),
-                services.proposedTrack(), services.targetPoint(),
+                services.proposedTrack(), services.targetPoint(), services.stationPreview(request.cursor()),
                 request.showCargoAtStations(), request.showStationBorders(),
                 messages.quickMessage(), messages.permanentMessage(), time);
     }

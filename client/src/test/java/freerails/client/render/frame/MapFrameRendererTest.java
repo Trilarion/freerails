@@ -52,7 +52,7 @@ public class MapFrameRendererTest extends TestCase {
         TileSetGraphicsAssets assets = new TileSetGraphicsAssets(world);
         renderer = new MapFrameRenderer(world,
                 request -> new MapOverlay(request.cursor(), request.cursorMessage(), BuildMode.BUILD_TRACK, Map.of(),
-                        null, request.showCargoAtStations(), request.showStationBorders(), null, null, 0),
+                        null, null, request.showCargoAtStations(), request.showStationBorders(), null, null, 0),
                 new DetailMapRenderer(world, assets, world.getPlayer(0)),
                 OverviewMapRenderer.create(world, new IntPoint2D(200, 200), assets.getTerrainColors()));
     }

@@ -13,7 +13,9 @@ The world view takes most of the window's width. The mini map and the tab pane a
 in a column beside it, which takes between a quarter and a third of the window's width;
 ideally the user can adjust its width within that range. The mini map fills the width of
 the column or the height of its space, keeping the map's aspect ratio, and is centered in
-that space. The status bar at the bottom shows,
+that space. It is drawn like a small atlas map: soft terrain colors, shaded hills and
+mountains, smooth coasts and rivers, and the track as dark lines; with enough room also
+stations, cities, villages, and markers for industries. The status bar at the bottom shows,
 from left to right, the date (year and month), the game speed, messages, and at its right end
 the current cash. The game speed is one compact control of fused icon buttons: Paused, Slow,
 Moderate, and Fast, whose names are tooltips. Only the host can
@@ -94,16 +96,20 @@ A click on the mini map centers the view on that point.
 
 ## Cursor
 
-The map cursor is always visible, and its appearance shows its current mode. It starts at the top-left tile. When a game is loaded
-or a new game is started on a map of the same size as the previous one, the cursor keeps
-its previous position.
+The map cursor is always visible, and its appearance shows its current mode. In a loaded game it starts on the
+player's most recently built station, so that the player continues where they left off; in a
+new game, or without stations, it starts on the land tile nearest the center of the map. The
+view starts centered on it. The game records no build order, so the station with the highest
+number counts as the most recent; after a station was removed, a later station may reuse its
+lower number.
 
 Brackets mark the corners of the tile, and a badge shows the mode: a white plus for building
 track or a station, a yellow arrow for upgrading, a red cross for removing, and a blue "i" for
 inspecting. The cursor pulses gently but never disappears.
 
 - **Place station mode** starts when the player selects a station type on the build tab.
-  The cursor shows the radius of the selected station type. It is red when the station
+  The cursor follows the mouse, so it shows where the station would go before the click,
+  and it still moves with the keyboard. It shows the radius of the selected station type. It is red when the station
   cannot be built on the tile and white otherwise; this reflects whether building is
   actually possible, not merely whether the tile has track. Clicking the left mouse
   button tries to place the station; on a smaller station of the player it upgrades that

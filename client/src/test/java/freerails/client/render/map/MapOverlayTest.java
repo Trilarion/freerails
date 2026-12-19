@@ -66,7 +66,7 @@ public class MapOverlayTest {
         IntPoint2D removed = new IntPoint2D(1, 2);
         planned.put(removed, null);
 
-        MapOverlay overlay = new MapOverlay(IntPoint2D.ZERO, null, BuildMode.REMOVE_TRACK, planned, null,
+        MapOverlay overlay = new MapOverlay(IntPoint2D.ZERO, null, BuildMode.REMOVE_TRACK, planned, null, null,
                 true, true, null, null, 0);
         planned.clear();
 

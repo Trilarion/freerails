@@ -19,6 +19,7 @@
 package freerails.client.render.map;
 
 import freerails.client.service.construction.BuildMode;
+import freerails.client.service.construction.StationPreview;
 import freerails.model.track.TrackPiece;
 import freerails.util.geometry.IntPoint2D;
 
@@ -38,6 +39,8 @@ import java.util.Objects;
  * @param proposedTrack the planned track pieces by tile; a null piece means that the track
  *                      is removed. Empty when no track is planned
  * @param targetPoint the tile the track is planned to, or {@code null}
+ * @param stationPreview the radius of the station type and whether the station can be built at
+ *     the cursor in the station mode, or {@code null}
  * @param showCargoAtStations whether the cargo waiting at the player's stations is drawn
  * @param showStationBorders whether the station influence borders are drawn
  * @param quickMessage the quick message to the player, or {@code null}
@@ -50,6 +53,7 @@ public record MapOverlay(
         BuildMode buildMode,
         Map<IntPoint2D, TrackPiece> proposedTrack,
         IntPoint2D targetPoint,
+        StationPreview stationPreview,
         boolean showCargoAtStations,
         boolean showStationBorders,
         String quickMessage,

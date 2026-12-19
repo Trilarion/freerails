@@ -59,6 +59,9 @@ import java.util.Objects;
  */
 public final class MapView implements AutoCloseable {
 
+    /** How far the mouse moves, in pixels, before a right drag counts as panning. */
+    private static final double PAN_THRESHOLD = 3;
+
     private final MapViewModel viewModel;
     private final MapGeometry geometry;
     private final GameOptions gameOptions;
@@ -71,6 +74,8 @@ public final class MapView implements AutoCloseable {
     private final Pane overviewPane = new Pane();
     private final ImageView overviewImage = new ImageView();
     private final javafx.scene.shape.Rectangle overviewViewport = new javafx.scene.shape.Rectangle();
+    private final javafx.scene.shape.Rectangle overviewViewportOutline = new javafx.scene.shape.Rectangle();
+    private final javafx.scene.shape.Rectangle overviewBorder = new javafx.scene.shape.Rectangle();
     private final Timeline animation;
     private final ChangeListener<Boolean> stationNamesListener;
     private final int mapWidth;
@@ -83,6 +88,10 @@ public final class MapView implements AutoCloseable {
     private double panStartScreenY;
     private MapViewport panStart;
     private boolean panning;
+    /** Whether the map was panned since the secondary button was pressed. */
+    private boolean panned;
+    /** Whether the map was centered on the cursor once the view had a size. */
+    private boolean centeredOnStart;
     private MapViewport viewport = new MapViewport(1, 1, 0, 0);
 
     /**
@@ -120,15 +129,38 @@ public final class MapView implements AutoCloseable {
         overviewViewport.setFill(Color.TRANSPARENT);
         overviewViewport.setStroke(Color.WHITE);
         overviewViewport.setStrokeWidth(1);
-        overviewPane.getChildren().setAll(overviewImage, overviewViewport);
+        // A dark line around the white rectangle, so that it shows on light land, too.
+        overviewViewportOutline.setFill(Color.TRANSPARENT);
+        overviewViewportOutline.setStroke(Color.rgb(0x22, 0x22, 0x22, 0.7));
+        overviewViewportOutline.setStrokeWidth(3);
+        overviewViewportOutline.xProperty().bind(overviewViewport.xProperty());
+        overviewViewportOutline.yProperty().bind(overviewViewport.yProperty());
+        overviewViewportOutline.widthProperty().bind(overviewViewport.widthProperty());
+        overviewViewportOutline.heightProperty().bind(overviewViewport.heightProperty());
+        // A thin border shows the edges of the map on the light background of the side panel.
+        overviewBorder.setFill(Color.TRANSPARENT);
+        overviewBorder.setStroke(Color.web("#222222"));
+        overviewBorder.setStrokeType(javafx.scene.shape.StrokeType.INSIDE);
+        overviewBorder.setMouseTransparent(true);
+        overviewViewportOutline.setMouseTransparent(true);
+        overviewViewport.setMouseTransparent(true);
+        overviewPane.getChildren().setAll(overviewImage, overviewBorder, overviewViewportOutline, overviewViewport);
 
         scrollPane.hvalueProperty().addListener((observable, oldValue, newValue) -> captureViewport());
         scrollPane.vvalueProperty().addListener((observable, oldValue, newValue) -> captureViewport());
-        scrollPane.viewportBoundsProperty().addListener((observable, oldValue, newValue) -> captureViewport());
+        scrollPane.viewportBoundsProperty().addListener((observable, oldValue, newValue) -> {
+            // A new game starts with the view centered on the cursor, once the view has a size.
+            if (!centeredOnStart && newValue.getWidth() > 0 && newValue.getHeight() > 0) {
+                centeredOnStart = true;
+                centerOnTile(viewModel.cursorProperty().get());
+            }
+            captureViewport();
+        });
         scrollPane.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyPressed);
         mapImage.setOnMousePressed(this::handleMousePressed);
         mapImage.setOnMouseDragged(this::handleMouseDragged);
         mapImage.setOnMouseReleased(this::handleMouseReleased);
+        mapImage.setOnMouseMoved(event -> viewModel.hover(mapPoint(event.getX(), event.getY())));
         overviewPane.setOnMouseClicked(event -> centerOnTile(geometry.tileOnOverview(event.getX(), event.getY())));
 
         viewModel.setCenterHandler(this::centerOnTile);
@@ -172,6 +204,8 @@ public final class MapView implements AutoCloseable {
         overviewPane.setMinSize(width, height);
         overviewPane.setPrefSize(width, height);
         overviewPane.setMaxSize(width, height);
+        overviewBorder.setWidth(width);
+        overviewBorder.setHeight(height);
     }
 
     /**
@@ -378,6 +412,7 @@ public final class MapView implements AutoCloseable {
         } else if (event.getButton() == MouseButton.SECONDARY) {
             viewModel.pressSecondary();
             panning = true;
+            panned = false;
             panStartScreenX = event.getScreenX();
             panStartScreenY = event.getScreenY();
             panStart = viewport;
@@ -391,8 +426,10 @@ public final class MapView implements AutoCloseable {
      */
     private void handleMouseDragged(MouseEvent event) {
         if (event.isSecondaryButtonDown() && panning) {
-            scrollTo(panStart.draggedBy(event.getScreenX() - panStartScreenX, event.getScreenY() - panStartScreenY,
-                    geometry.pixels()));
+            double dx = event.getScreenX() - panStartScreenX;
+            double dy = event.getScreenY() - panStartScreenY;
+            panned |= Math.abs(dx) > PAN_THRESHOLD || Math.abs(dy) > PAN_THRESHOLD;
+            scrollTo(panStart.draggedBy(dx, dy, geometry.pixels()));
             event.consume();
         } else if (event.isPrimaryButtonDown()) {
             viewModel.drag(mapPoint(event.getX(), event.getY()));
@@ -407,6 +444,10 @@ public final class MapView implements AutoCloseable {
     private void handleMouseReleased(MouseEvent event) {
         if (event.getButton() == MouseButton.SECONDARY) {
             panning = false;
+            // A right click without panning cancels the place station mode.
+            if (!panned) {
+                viewModel.clickSecondary();
+            }
         } else if (event.getButton() == MouseButton.PRIMARY) {
             viewModel.release(mapPoint(event.getX(), event.getY()));
         }

@@ -44,6 +44,9 @@ import java.util.function.Consumer;
  */
 public final class ConstructionService {
 
+    /** How long a station preview is kept before it is worked out again. */
+    private static final long PREVIEW_AGE_MILLIS = 250;
+
     private final GameExecutor executor;
     private final UnmodifiableWorld world;
     private final BuildSettings settings;
@@ -51,6 +54,11 @@ public final class ConstructionService {
     private final TrackBuilder trackBuilder;
     private final StationBuilder stationBuilder;
     private final Consumer<TrackChange> trackChanges;
+    /** The station preview, kept for a short time because it tries a whole move. */
+    private StationPreview stationPreview;
+    private IntPoint2D stationPreviewTile;
+    private OptionalInt stationPreviewType = OptionalInt.empty();
+    private long stationPreviewTime;
 
     /**
      * Creates the services.
@@ -160,22 +168,55 @@ public final class ConstructionService {
      *
      * @param from the tile where the plan starts, which is the cursor
      * @param to the tile where the drag ends
-     * @return the tile the cursor moves to after building planned track, or empty if no track was
-     *         built
+     * @return what was built
      */
-    public CompletableFuture<Optional<IntPoint2D>> finishDrag(IntPoint2D from, IntPoint2D to) {
+    public CompletableFuture<DragEnd> finishDrag(IntPoint2D from, IntPoint2D to) {
         return executor.supply(() -> {
             if (stationBuilder != null && settings.mode() == BuildMode.BUILD_STATION
                     && stationBuilder.isStationTypeSelected()) {
-                stationBuilder.buildStation(to);
-                return Optional.empty();
+                boolean built = stationBuilder.buildStation(to).isSuccess();
+                stationPreview = null;
+                return new DragEnd(Optional.empty(), built);
             }
             if (trackBuilder != null && planner.isPlanShown() && planner.isBuildTrackSuccessful()) {
-                return Optional.of(planner.buildPlanned(from, trackBuilder));
+                return new DragEnd(Optional.of(planner.buildPlanned(from, trackBuilder)), false);
             }
             planner.hide();
-            return Optional.empty();
+            return new DragEnd(Optional.empty(), false);
         });
+    }
+
+    /**
+     * What the end of a drag built.
+     *
+     * @param cursor the tile the cursor moves to after building planned track, or empty if no
+     *               track was built
+     * @param stationBuilt whether a station was built
+     */
+    public record DragEnd(Optional<IntPoint2D> cursor, boolean stationBuilt) {}
+
+    /**
+     * Returns what the cursor shows at a tile in the station mode. It is worked out again when
+     * the tile or the station type changes, and a few times a second, since track and money
+     * change too. Call it on the game executor.
+     *
+     * @param cursor the tile of the cursor
+     * @return the preview, or {@code null} outside the station mode or without a station type
+     */
+    public StationPreview stationPreview(IntPoint2D cursor) {
+        if (stationBuilder == null || settings.mode() != BuildMode.BUILD_STATION) {
+            stationPreview = null;
+            return null;
+        }
+        long now = System.currentTimeMillis();
+        if (stationPreview == null || !cursor.equals(stationPreviewTile)
+                || !settings.stationType().equals(stationPreviewType) || now - stationPreviewTime > PREVIEW_AGE_MILLIS) {
+            stationPreview = stationBuilder.preview(cursor);
+            stationPreviewTile = cursor;
+            stationPreviewType = settings.stationType();
+            stationPreviewTime = now;
+        }
+        return stationPreview;
     }
 
     /**

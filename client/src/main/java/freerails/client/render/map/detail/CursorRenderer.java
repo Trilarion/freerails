@@ -21,12 +21,15 @@ package freerails.client.render.map.detail;
 import freerails.client.render.asset.TileGeometry;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
+import freerails.client.service.construction.StationPreview;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.render.GraphicsAssets;
 
 import java.awt.*;
 import java.awt.font.FontRenderContext;
 import java.awt.font.TextLayout;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 
 /**
@@ -41,7 +44,10 @@ public class CursorRenderer implements Painter {
     private static final double MIN_OPACITY = 0.5;
     private static final Font MESSAGE_FONT = new Font("Arial", Font.PLAIN, 12);
 
-    private final Image buildTrack, upgradeTrack, removeTrack, infoMode;
+    /** The red of a station that cannot be built at the cursor. */
+    private static final Color NOT_BUILDABLE = new Color(0xe0, 0x30, 0x30);
+
+    private final Image buildTrack, upgradeTrack, removeTrack, infoMode, notBuildable;
 
     /**
      * The location of the cursor last time the cursor was painted.
@@ -64,6 +70,59 @@ public class CursorRenderer implements Painter {
         upgradeTrack = graphicsAssets.getImage("cursor/upgradetrack.png");
         removeTrack = graphicsAssets.getImage("cursor/removetrack.png");
         infoMode = graphicsAssets.getImage("cursor/infomode.png");
+        notBuildable = tinted(buildTrack, NOT_BUILDABLE);
+    }
+
+    /**
+     * Paints the area a station at the cursor would serve: white if the station can be built
+     * there, red if not.
+     *
+     * @param g the graphics
+     * @param cursor the cursor tile
+     * @param preview the radius and whether the station can be built
+     */
+    private static void paintStationRadius(Graphics2D g, IntPoint2D cursor, StationPreview preview) {
+        int tileSize = TileGeometry.TILE_PIXEL_SIZE;
+        int radius = preview.radius();
+        int size = (radius * 2 + 1) * tileSize;
+        RoundRectangle2D area = new RoundRectangle2D.Double((cursor.x() - radius) * tileSize,
+                (cursor.y() - radius) * tileSize, size, size, 10, 10);
+        Color color = preview.buildable() ? Color.WHITE : NOT_BUILDABLE;
+        Object antialiasing = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+        Stroke stroke = g.getStroke();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 40));
+        g.fill(area);
+        g.setColor(color);
+        g.setStroke(new BasicStroke(2));
+        g.draw(area);
+        g.setStroke(stroke);
+        if (antialiasing != null) {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antialiasing);
+        }
+    }
+
+    /**
+     * Returns a copy of an image in one color, keeping its transparency.
+     *
+     * @param image the image
+     * @param color the color
+     * @return the copy
+     */
+    private static Image tinted(Image image, Color color) {
+        int width = Math.max(1, image.getWidth(null));
+        int height = Math.max(1, image.getHeight(null));
+        BufferedImage copy = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = copy.createGraphics();
+        try {
+            g.drawImage(image, 0, 0, null);
+            g.setComposite(AlphaComposite.SrcAtop);
+            g.setColor(color);
+            g.fillRect(0, 0, width, height);
+        } finally {
+            g.dispose();
+        }
+        return copy;
     }
 
     /**
@@ -87,8 +146,13 @@ public class CursorRenderer implements Painter {
         int x = cursorMapPosition.x() * tileSize;
         int y = cursorMapPosition.y() * tileSize;
 
+        StationPreview preview = overlay.stationPreview();
+        if (preview != null) {
+            paintStationRadius(g, cursorMapPosition, preview);
+        }
         Image cursor = switch (overlay.buildMode()) {
-            case BUILD_TRACK, BUILD_STATION -> buildTrack;
+            case BUILD_TRACK -> buildTrack;
+            case BUILD_STATION -> preview == null || preview.buildable() ? buildTrack : notBuildable;
             case REMOVE_TRACK -> removeTrack;
             case UPGRADE_TRACK -> upgradeTrack;
             case INSPECT -> infoMode;

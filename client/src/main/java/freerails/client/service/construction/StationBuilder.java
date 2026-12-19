@@ -99,6 +99,22 @@ public class StationBuilder {
     }
 
     /**
+     * Returns what the cursor shows at a tile in the station mode: the radius of the selected
+     * station type and whether the station can be built there.
+     *
+     * @param location the tile
+     * @return the preview, or {@code null} without a selected station type
+     */
+    public StationPreview preview(IntPoint2D location) {
+        OptionalInt stationType = settings.stationType();
+        if (stationType.isEmpty()) {
+            return null;
+        }
+        int radius = executor.getWorld().getTrackType(stationType.getAsInt()).getStationRadius();
+        return new StationPreview(radius, tryBuildingStation(location).isSuccess());
+    }
+
+    /**
      * Builds a station of the selected type, or upgrades the player's station on the tile to it.
      *
      * @param location the tile of the station

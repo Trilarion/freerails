@@ -33,7 +33,9 @@ import java.util.List;
  * @param construction the construction services of the game
  * @param renderer draws the map
  * @param trackTypes the track types that can be built
+ * @param startTile where the map cursor starts: the player's most recently built station, or
+ *     else the land tile nearest the center of the map
  */
 public record StartedGame(String playerName, IntPoint2D mapSize, ConstructionService construction,
-                          MapFrameRenderer renderer, List<TrackChoice> trackTypes) {
+                          MapFrameRenderer renderer, List<TrackChoice> trackTypes, IntPoint2D startTile) {
 }

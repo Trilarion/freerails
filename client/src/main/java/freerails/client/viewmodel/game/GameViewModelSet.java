@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
@@ -82,6 +83,8 @@ public final class GameViewModelSet {
         broker = new BrokerViewModel(actions, queries, ui, errors);
         reports = new ReportViewModel(queries, ui, errors);
         map.cursorProperty().addListener((observable, oldValue, newValue) -> refreshTileInfo());
+        map.setStationMode(() -> buildPanel.buildModeProperty().get() == BuildMode.BUILD_STATION,
+                buildPanel::leaveStationMode);
     }
 
     /**

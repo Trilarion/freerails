@@ -155,12 +155,6 @@ World view and cursor:
 
 - **Zoom levels.** There is one fixed scale of 48 × 48 pixels per tile instead of the four zoom
   levels, and the mini map is always visible.
-- **Cursor position.** The cursor starts at the top-left tile in every new or loaded game, also if
-  the map has the size of the previous one.
-- **Place station mode.** The cursor shows neither the radius of the station type nor, in red,
-  that the station cannot be built; the reason appears only after clicking. After a station is
-  built, and after Esc or the right mouse button, the mode stays instead of returning to the
-  previous one.
 
 Trains and stations:
 

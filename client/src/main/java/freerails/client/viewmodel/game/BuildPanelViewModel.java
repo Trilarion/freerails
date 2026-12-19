@@ -64,6 +64,8 @@ public final class BuildPanelViewModel {
     private final BooleanBinding stationTypesShown = Bindings.createBooleanBinding(
             () -> buildMode.get() == BuildMode.BUILD_STATION, buildMode);
     private boolean loading;
+    /** The build mode before the place station mode, which leaving that mode returns to. */
+    private BuildMode modeBeforeStation = BuildMode.BUILD_TRACK;
 
     /**
      * Creates the build tab. The track types are filled in by {@link #load(List)}.
@@ -76,7 +78,12 @@ public final class BuildPanelViewModel {
         this.construction = Objects.requireNonNull(construction, "construction");
         this.ui = Objects.requireNonNull(ui, "ui");
         this.errors = Objects.requireNonNull(errors, "errors");
-        buildMode.addListener((observable, oldValue, newValue) -> modeChanged(newValue));
+        buildMode.addListener((observable, oldValue, newValue) -> {
+            if (newValue == BuildMode.BUILD_STATION && oldValue != BuildMode.BUILD_STATION && oldValue != null) {
+                modeBeforeStation = oldValue;
+            }
+            modeChanged(newValue);
+        });
         selectedTrack.addListener((observable, oldValue, newValue) -> updateTrackTypes());
         selectedBridge.addListener((observable, oldValue, newValue) -> updateTrackTypes());
         selectedTunnel.addListener((observable, oldValue, newValue) -> updateTrackTypes());
@@ -162,6 +169,16 @@ public final class BuildPanelViewModel {
      */
     public ObjectProperty<TrackChoice> selectedStationProperty() {
         return selectedStation;
+    }
+
+    /**
+     * Leaves the place station mode for the build mode before it, as after building a station
+     * or cancelling. Does nothing in the other modes.
+     */
+    public void leaveStationMode() {
+        if (buildMode.get() == BuildMode.BUILD_STATION) {
+            buildMode.set(modeBeforeStation);
+        }
     }
 
     /**

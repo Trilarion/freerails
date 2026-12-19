@@ -84,7 +84,6 @@ final class SidePanel {
         overviewHolder.setMinSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
         overviewHolder.setPrefSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
         overviewHolder.setMaxSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
-        overviewHolder.setStyle("-fx-background-color: #202020;");
         trainList.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(Integer trainId, boolean empty) {

@@ -36,6 +36,7 @@ import javafx.beans.property.StringProperty;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -62,6 +63,8 @@ public final class MapViewModel {
     private final ReadOnlyObjectWrapper<RenderedFrame> currentFrame = new ReadOnlyObjectWrapper<>(this, "currentFrame");
     private final ReadOnlyObjectWrapper<MapLabels> labels = new ReadOnlyObjectWrapper<>(this, "labels");
     private Consumer<IntPoint2D> centerHandler = tile -> {};
+    private BooleanSupplier stationMode = () -> false;
+    private Runnable leaveStationMode = () -> {};
     private IntPoint2D dragStart;
     private boolean rendering;
     private boolean failed;
@@ -195,22 +198,62 @@ public final class MapViewModel {
             return;
         }
         dragStart = null;
-        UiResults.handle(construction.finishDrag(cursor.get(), tile), ui,
-                end -> end.ifPresent(cursor::set), errors);
+        UiResults.handle(construction.finishDrag(cursor.get(), tile), ui, end -> {
+            end.cursor().ifPresent(cursor::set);
+            // A built station ends the place station mode; a failed one stays in it.
+            if (end.stationBuilt()) {
+                leaveStationMode.run();
+            }
+        }, errors);
+    }
+
+    /**
+     * Moves the mouse over a tile without a button pressed: in the place station mode the cursor
+     * follows the mouse, so that it shows where the station would go before the click.
+     *
+     * @param tile the tile
+     */
+    public void hover(IntPoint2D tile) {
+        if (dragStart == null && stationMode.getAsBoolean() && isOnMap(tile)) {
+            cursor.set(tile);
+        }
     }
 
     /**
      * Presses the secondary mouse button, which pans the map: drops the planned track.
      */
     public void pressSecondary() {
-        cancel();
+        UiResults.handle(construction.cancelPlan(), ui, ignored -> {}, errors);
     }
 
     /**
-     * Drops the planned track.
+     * Clicks the secondary mouse button without panning: cancels the place station mode.
+     */
+    public void clickSecondary() {
+        if (stationMode.getAsBoolean()) {
+            leaveStationMode.run();
+        }
+    }
+
+    /**
+     * Cancels, as Esc does: drops the planned track and cancels the place station mode.
      */
     public void cancel() {
         UiResults.handle(construction.cancelPlan(), ui, ignored -> {}, errors);
+        if (stationMode.getAsBoolean()) {
+            leaveStationMode.run();
+        }
+    }
+
+    /**
+     * Sets how the map learns of the place station mode and leaves it.
+     *
+     * @param isStationMode tells whether the place station mode is on
+     * @param leave returns to the build mode before the place station mode
+     */
+    public void setStationMode(BooleanSupplier isStationMode, Runnable leave) {
+        stationMode = Objects.requireNonNull(isStationMode, "isStationMode");
+        leaveStationMode = Objects.requireNonNull(leave, "leave");
     }
 
     /**

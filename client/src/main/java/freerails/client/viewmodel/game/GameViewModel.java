@@ -343,6 +343,8 @@ public final class GameViewModel {
         GameViewModelSet next = new GameViewModelSet(map, game.construction(), actions, queries, ui,
                 this::showError);
         next.buildPanel().load(game.trackTypes());
+        // The map view centers on the cursor when it is first shown.
+        map.cursorProperty().set(game.startTile());
         title.set(game.playerName() + " - Freerails");
         statusMessage.set(new StatusMessage("", null));
         viewModels.set(next);

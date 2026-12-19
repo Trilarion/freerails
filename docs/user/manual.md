@@ -29,7 +29,9 @@ variant. Control and a letter handle the game itself.
 - **Shift+F4**: orders of the selected train
 - **F5**: build track mode
 - **Shift+F5**: upgrade track mode
-- **F6**: build station mode: choose a station type, then click a tile on existing track
+- **F6**: build station mode: choose a station type, then click a tile on existing track. The
+  area around the cursor shows the station's reach, in red if it cannot be built there; Esc or a right
+  click goes back to the previous mode
 - **Shift+F6**: build an industry on the cursor tile
 - **F7**: bulldoze mode
 - **F8**: inspect mode: move the cursor without building anything

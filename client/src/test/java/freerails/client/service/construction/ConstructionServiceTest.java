@@ -21,6 +21,7 @@ package freerails.client.service.construction;
 import freerails.client.session.TestGameSessions;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.map.TileTransition;
+import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
@@ -45,5 +46,30 @@ public class ConstructionServiceTest extends TestCase {
                 .join().orElseThrow().isSuccess());
 
         assertEquals(List.of(TrackChange.BUILT), changes);
+    }
+
+    /**
+     * Tests that the station preview shows the station type's radius and whether a station can
+     * be built at the cursor, and that building one is reported.
+     */
+    public void testStationPreview() {
+        World world = MapFixtureFactory2.getCopy();
+        ConstructionService construction = ConstructionService.create(
+                TestGameSessions.create(world, world.getPlayer(0)), Runnable::run, message -> { }, change -> { });
+        IntPoint2D track = new IntPoint2D(5, 5);
+        construction.selectMode(BuildMode.BUILD_TRACK, null).join();
+        assertTrue(construction.moveCursorBuilding(track, TileTransition.EAST).join().orElseThrow().isSuccess());
+        assertNull(construction.stationPreview(track));
+
+        TrackType station = TrackType.stationTypes(world.getTrackTypes()).getFirst();
+        construction.selectMode(BuildMode.BUILD_STATION, station.getId()).join();
+
+        StationPreview onTrack = construction.stationPreview(track);
+        assertEquals(station.getStationRadius(), onTrack.radius());
+        assertTrue(onTrack.buildable());
+        assertFalse(construction.stationPreview(new IntPoint2D(20, 20)).buildable());
+
+        assertTrue(construction.finishDrag(track, track).join().stationBuilt());
+        assertFalse(construction.finishDrag(track, new IntPoint2D(20, 20)).join().stationBuilt());
     }
 }
