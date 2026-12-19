@@ -217,6 +217,10 @@ track configuration is in which cell. Run it after changing the valid configurat
 `.\gradlew.bat :client:generateAppIcon` draws the application icon: the window icons in
 `graphics/app_icon` and those of the native packages in `client/src/jpackage`.
 
+The interface icons that the Material Design Icons lack are SVG files in `graphics/icons`, edited
+by hand or in a vector editor: a `viewBox` of 0 0 24 24 and a single filled `<path>` without
+colors or transforms, in the style of the Material Design Icons (`Icons.drawn` shows them).
+
 ### Distributions
 
 - **Headless server:** `.\gradlew.bat :core:distZip` builds `core/build/distributions/

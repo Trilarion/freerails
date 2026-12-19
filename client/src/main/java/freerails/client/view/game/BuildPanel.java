@@ -67,12 +67,13 @@ final class BuildPanel {
      */
     BuildPanel(Runnable buildTrain, Runnable buildEngineShop, Runnable buildIndustry) {
         HBox modes = new HBox(4,
-                // The icon font has no track, so the track modes keep their images.
-                modeButton(BuildMode.BUILD_TRACK, Icons.icon("build_track.png"), "Build track", Command.BUILD_TRACK),
-                modeButton(BuildMode.UPGRADE_TRACK, Icons.icon("upgrade_track.png"), "Upgrade track",
-                        Command.UPGRADE_TRACK),
-                modeButton(BuildMode.BUILD_STATION, Icons.icon("build_stations.png"), "Build a station",
-                        Command.BUILD_STATION),
+                // The icon font has no track, so the track modes have icons of our own.
+                modeButton(BuildMode.BUILD_TRACK, Icons.drawn("build_track", Icons.BUTTON_SIZE), "Build track",
+                        Command.BUILD_TRACK),
+                modeButton(BuildMode.UPGRADE_TRACK, Icons.drawn("upgrade_track", Icons.BUTTON_SIZE),
+                        "Upgrade track", Command.UPGRADE_TRACK),
+                modeButton(BuildMode.BUILD_STATION, Icons.drawn("build_station", Icons.BUTTON_SIZE),
+                        "Build a station", Command.BUILD_STATION),
                 modeButton(BuildMode.REMOVE_TRACK, Icons.icon(MaterialDesignB.BULLDOZER, Icons.BUTTON_SIZE),
                         "Remove track", Command.REMOVE_TRACK),
                 modeButton(BuildMode.INSPECT, Icons.icon(MaterialDesignE.EYE_OUTLINE, Icons.BUTTON_SIZE),

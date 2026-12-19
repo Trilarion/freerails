@@ -18,16 +18,26 @@
 
 package freerails.client.view.game;
 
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
+import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.transform.Scale;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.util.Objects;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * Loads the icons of the game window. Icons of the user interface come from the Material Design
- * Icons of Ikonli; only icons that show something of the game, such as a kind of track, are images.
+ * Creates the icons of the game window. They come from the Material Design Icons of Ikonli;
+ * where that has no suitable icon, from our own vector icons in the same style: SVG files with
+ * a single path on a 24 × 24 grid.
  */
 final class Icons {
 
@@ -37,37 +47,80 @@ final class Icons {
     /** The size of the icons in the status bar. */
     static final int STATUS_BAR_SIZE = 14;
 
-    /** The classpath folder of the icons. */
+    /** The color of all icons, so that both kinds look alike. */
+    private static final Color COLOR = Color.web("#222222");
+
+    /** The classpath folder of our own icons. */
     private static final String ICONS_PATH = "/freerails/client/graphics/icons/";
+
+    /** The size of the grid that our own icons are drawn on, as the Material Design Icons are. */
+    private static final double GRID = 24;
+
+    /** The path data of an SVG file's path. */
+    private static final Pattern PATH_DATA = Pattern.compile("<path\\s[^>]*?\\bd=\"([^\"]+)\"");
 
     private Icons() {
     }
 
     /**
-     * Loads an icon.
-     *
-     * @param iconName the icon's file name
-     * @return the icon, 28 pixels in size
-     * @throws NullPointerException if the icon does not exist
-     */
-    static ImageView icon(String iconName) {
-        String resource = ICONS_PATH + iconName;
-        var imageUrl = Objects.requireNonNull(Icons.class.getResource(resource), "Missing gameplay icon: " + resource);
-        ImageView imageView = new ImageView(new Image(imageUrl.toExternalForm()));
-        imageView.setFitWidth(28);
-        imageView.setFitHeight(28);
-        imageView.setPreserveRatio(true);
-        return imageView;
-    }
-
-    /**
-     * Creates an icon of an icon font.
+     * Creates an icon of the Material Design Icons.
      *
      * @param ikon the icon, such as {@code MaterialDesignP.PAUSE}
      * @param size the size in pixels
      * @return the icon
      */
     static FontIcon icon(Ikon ikon, int size) {
-        return FontIcon.of(ikon, size);
+        FontIcon icon = FontIcon.of(ikon, size);
+        icon.setIconColor(COLOR);
+        return icon;
+    }
+
+    /**
+     * Creates one of our own icons.
+     *
+     * @param name the name of its SVG file without the extension, such as {@code build_track}
+     * @param size the size in pixels
+     * @return the icon, a square of the size, with the margins as drawn
+     * @throws IllegalArgumentException if the file does not exist or has not exactly one path
+     */
+    static Node drawn(String name, int size) {
+        SVGPath path = new SVGPath();
+        path.setContent(pathData(name));
+        path.setFill(COLOR);
+        // The empty square keeps the margins of the grid in the size of the icon.
+        Rectangle grid = new Rectangle(GRID, GRID, Color.TRANSPARENT);
+        Scale scale = new Scale(size / GRID, size / GRID, 0, 0);
+        grid.getTransforms().add(scale);
+        path.getTransforms().add(scale);
+        return new Group(grid, path);
+    }
+
+    /**
+     * Reads the path data of one of our own icons.
+     *
+     * @param name the name of its SVG file without the extension
+     * @return the path data
+     * @throws IllegalArgumentException if the file does not exist or has not exactly one path
+     */
+    static String pathData(String name) {
+        String resource = ICONS_PATH + name + ".svg";
+        String svg;
+        try (InputStream in = Icons.class.getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IllegalArgumentException("Missing icon: " + resource);
+            }
+            svg = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the icon " + resource, e);
+        }
+        Matcher matcher = PATH_DATA.matcher(svg);
+        if (!matcher.find()) {
+            throw new IllegalArgumentException("The icon " + resource + " has no path.");
+        }
+        String data = matcher.group(1);
+        if (matcher.find() || svg.split("<path\\b", -1).length != 2) {
+            throw new IllegalArgumentException("The icon " + resource + " must have exactly one path.");
+        }
+        return data;
     }
 }

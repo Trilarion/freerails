@@ -173,5 +173,9 @@ tasks, with consistent controls and locally available, localized help.
 The icons of buttons, menus, and the status bar come from the Material Design Icons of
 [Ikonli](https://kordamp.org/ikonli/), which the game already uses and prefers to drawing its
 own: they look alike, stay sharp at every size, and follow the colors of their control. Their
-names are shown as tooltips. Images remain for what an icon font cannot show, such as the map
-and icons that show a kind of track or a station.
+names are shown as tooltips. Where the pack has no suitable icon, such as for building and
+upgrading track, the game draws its own vector icons in the same style, and prefers that to
+images also in future cases. Images remain only for what shows how something looks, such as the
+map and the kinds of track and stations. Should more icons of our own accumulate, an icon pack
+of our own for Ikonli would be a good next step, so that they are used just like the Material
+Design Icons.
