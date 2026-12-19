@@ -38,6 +38,9 @@ Game time is abstracted so that a relatively short play session can represent th
 development of a railroad over many years. The economy and the world change as time
 passes, creating new opportunities and changing the value of existing services.
 
+Every new or loaded game starts paused, so that the players can look around before time runs.
+The host starts the clock and chooses its speed.
+
 ## Building a railroad
 
 Players extend their network by acquiring rights of way and building track. Terrain
@@ -166,3 +169,9 @@ choose an action, see clear feedback about its likely result, and confirm or can
 without losing their place. Invalid or unaffordable actions should be apparent before they
 cause confusion. Mouse and keyboard input should both support common map and management
 tasks, with consistent controls and locally available, localized help.
+
+The icons of buttons, menus, and the status bar come from the Material Design Icons of
+[Ikonli](https://kordamp.org/ikonli/), which the game already uses and prefers to drawing its
+own: they look alike, stay sharp at every size, and follow the colors of their control. Their
+names are shown as tooltips. Images remain for what an icon font cannot show, such as the map
+and icons that show a kind of track or a station.

@@ -102,6 +102,7 @@ public class PackageDependencyTest extends TestCase {
             new LibraryRule("AWT and Image I/O",
                     "\\b(?:java\\.awt|javax\\.imageio)\\.\\w+", List.of("client.render")),
             new LibraryRule("Java Sound", "\\bjavax\\.sound\\.\\w+", List.of("client.audio")),
+            new LibraryRule("Ikonli", "\\borg\\.kordamp\\.ikonli\\.\\w+", List.of("client.view")),
             new LibraryRule("Gson", "\\bcom\\.google\\.gson\\.\\w+",
                     List.of("util.json", "io", "client.settings", "client.render.asset")));
 

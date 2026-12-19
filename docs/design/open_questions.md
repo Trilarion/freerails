@@ -173,8 +173,6 @@ Build tab:
 - The selectors are **not hidden** in modes that do not use them, only disabled, and not always
   that: the track, bridge, and tunnel types stay enabled for bulldozing, and the tunnel types for
   upgrading.
-- **Keyboard focus.** Nothing stops the controls of the build tab from taking the keyboard focus
-  from the world view.
 
 Trains and stations:
 

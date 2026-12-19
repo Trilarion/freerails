@@ -18,11 +18,14 @@
 
 package freerails.client.view.game;
 
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +35,11 @@ import java.util.function.Supplier;
  * Moves the keyboard focus with Tab between the world view and the content of the selected tab.
  * From the world view, Tab focuses the first control of the tab and Shift+Tab the last one.
  * Within the tab, Tab and Shift+Tab move between its controls, and past the last or first control
- * the focus returns to the world view.
+ * the focus returns to the world view. A focus owner in neither place, such as a tab header,
+ * counts as the world view.
+ * <p>
+ * Content set up with {@link #returnAfterClick} gives the focus back to the world view after the
+ * mouse used one of its controls, so that the keys keep working on the map.
  */
 final class FocusCycle {
 
@@ -60,25 +67,83 @@ final class FocusCycle {
             }
             boolean backward = event.isShiftDown();
             List<Node> controls = controls(content);
-            if (isInside(owner, world)) {
-                if (!controls.isEmpty()) {
+            if (!isInside(owner, content)) {
+                // The world view, or a node outside the cycle such as a tab header.
+                if (controls.isEmpty()) {
+                    world.requestFocus();
+                } else {
                     controls.get(backward ? controls.size() - 1 : 0).requestFocus();
                 }
                 event.consume();
-            } else if (isInside(owner, content)) {
-                int index = indexOf(controls, owner);
-                if (index < 0) {
-                    return;
-                }
-                int next = index + (backward ? -1 : 1);
-                if (next < 0 || next >= controls.size()) {
-                    world.requestFocus();
-                } else {
-                    controls.get(next).requestFocus();
-                }
-                event.consume();
+                return;
             }
+            int index = indexOf(controls, owner);
+            if (index < 0) {
+                return;
+            }
+            int next = index + (backward ? -1 : 1);
+            if (next < 0 || next >= controls.size()) {
+                world.requestFocus();
+            } else {
+                controls.get(next).requestFocus();
+            }
+            event.consume();
         });
+    }
+
+    /**
+     * Gives the focus back to the world view whenever the mouse has used a control of some content:
+     * after a mouse button is released over it, and after the popup of a combo box that the mouse
+     * opened closes. Controls reached with the keyboard keep the focus.
+     *
+     * @param content the content, whose combo boxes must not change later
+     * @param worldView returns the world view, or null when no game is shown
+     */
+    static void returnAfterClick(Node content, Supplier<Node> worldView) {
+        boolean[] usedByMouse = {false};
+        content.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> usedByMouse[0] = true);
+        content.addEventFilter(KeyEvent.KEY_PRESSED, event -> usedByMouse[0] = false);
+        // Later, so that the control has handled the event first.
+        Runnable returnFocus = () -> Platform.runLater(() -> {
+            Node world = worldView.get();
+            Scene scene = content.getScene();
+            Node owner = scene == null ? null : scene.getFocusOwner();
+            if (world == null || owner == null || !isInside(owner, content)) {
+                return;
+            }
+            // A combo box keeps the focus while its popup is open; it opens when the mouse is released.
+            if (owner instanceof ComboBoxBase<?> comboBox && comboBox.isShowing()) {
+                return;
+            }
+            world.requestFocus();
+        });
+        content.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> returnFocus.run());
+        // An item of the popup is chosen in another window, whose events the content does not see.
+        for (ComboBoxBase<?> comboBox : comboBoxes(content)) {
+            comboBox.addEventHandler(ComboBoxBase.ON_HIDDEN, event -> {
+                if (usedByMouse[0]) {
+                    returnFocus.run();
+                }
+            });
+        }
+    }
+
+    /**
+     * Returns the combo boxes below a node.
+     *
+     * @param root the node
+     * @return the combo boxes
+     */
+    private static List<ComboBoxBase<?>> comboBoxes(Node root) {
+        List<ComboBoxBase<?>> comboBoxes = new ArrayList<>();
+        if (root instanceof ComboBoxBase<?> comboBox) {
+            comboBoxes.add(comboBox);
+        } else if (root instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                comboBoxes.addAll(comboBoxes(child));
+            }
+        }
+        return comboBoxes;
     }
 
     /**

@@ -16,6 +16,8 @@ dependencies {
     implementation project(':core')
     implementation libs.tinylog.api
     implementation libs.gson
+    implementation libs.ikonli.javafx
+    implementation libs.ikonli.materialdesign2
     compileOnly libs.jetbrains.annotations
     // The tests of the client use the test helpers of the core, such as the server test case.
     testImplementation testFixtures(project(':core'))

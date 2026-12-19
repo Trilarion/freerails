@@ -26,6 +26,8 @@ module freerails.client {
     requires javafx.controls;
     requires com.google.gson;
     requires org.tinylog.api;
+    requires org.kordamp.ikonli.javafx;
+    requires org.kordamp.ikonli.materialdesign2;
     requires static org.jetbrains.annotations;
 
     // JavaFX creates the launcher application through its class.

@@ -35,6 +35,7 @@ import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -53,6 +54,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * The game window: the menus, the detailed map, the side panel, and the status bar. It binds to
@@ -90,7 +92,8 @@ public final class GameWindow {
         statusLabel.setMaxWidth(Double.MAX_VALUE);
         statusLabel.setWrapText(true);
         statusLabel.setStyle("-fx-text-fill: #8b0000;");
-        HBox status = new HBox(18, dateLabel, cashLabel, statusLabel);
+        // The message grows and so keeps the cash at the right border.
+        HBox status = new HBox(18, dateLabel, new SpeedControls(game).content(), statusLabel, cashLabel);
         status.setAlignment(Pos.CENTER_LEFT);
         status.setPadding(new Insets(5, 8, 5, 8));
         HBox.setHgrow(statusLabel, Priority.ALWAYS);
@@ -101,7 +104,10 @@ public final class GameWindow {
         stage.titleProperty().bind(game.titleProperty());
         Scene scene = new Scene(shell, 1100, 750);
         installShortcuts(scene, actions);
-        FocusCycle.install(scene, () -> mapView == null ? null : mapView.getMainView(), sidePanel::selectedContent);
+        Supplier<Node> worldView = () -> mapView == null ? null : mapView.getMainView();
+        FocusCycle.install(scene, worldView, sidePanel::selectedContent);
+        // Clicking the build tab must not interrupt building track with the keyboard.
+        FocusCycle.returnAfterClick(buildPanel.content(), worldView);
         stage.setScene(scene);
         // The size of the window, also the one it gets when the user leaves full screen.
         var availableBounds = Screen.getPrimary().getVisualBounds();

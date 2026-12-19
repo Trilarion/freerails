@@ -11,6 +11,7 @@
 5. Build an engine shop at one of the stations (Shift+F9). It costs 10,000.
 6. Build a train (F9): choose the engine shop and an engine. Add no wagons; they are then
    chosen automatically at each stop.
+7. The game starts paused. Start the clock with Ctrl+P or a speed button in the status bar.
 
 ## Game controls
 
@@ -46,6 +47,11 @@ variant. Control and a letter handle the game itself.
   and back to the map view; **Shift+Tab** goes the other way
 
 F10 opens the menu bar. The build actions are also buttons on the Build tab.
+
+The buttons next to the date in the status bar set the game speed: paused, slow, moderate, and
+fast. Only the host can change it. Every new or loaded game starts paused; the host starts it
+with a speed button, or with Ctrl+P or the pause button, which resume at slow speed the first time
+and later at the speed before the pause.
 
 **Game > Options** chooses what the map shows at stations, whether sounds play, and whether the
 game fills the screen. FreeRails remembers the last two. Esc does not leave full screen.

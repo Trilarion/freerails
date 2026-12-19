@@ -20,16 +20,13 @@ package freerails.client.view.game;
 
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.GameViewModel;
-import freerails.model.simulation.Speed;
 import freerails.client.viewmodel.map.GameOptions;
 import javafx.beans.property.BooleanProperty;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.ToggleGroup;
 
 import java.util.List;
 import java.util.Map;
@@ -46,7 +43,7 @@ final class GameMenus {
     /**
      * Creates the menu bar.
      *
-     * @param game the game, whose speed and options the menus show
+     * @param game the game, whose options the menus show
      * @param actions the action of each command
      * @param serverConsole shows the server console
      * @return the menu bar
@@ -68,10 +65,7 @@ final class GameMenus {
      */
     private static Menu gameMenu(GameViewModel game, Map<Command, Runnable> actions, Runnable serverConsole) {
         Menu menu = new Menu("Game");
-        Menu speedMenu = new Menu("Game speed");
-        speedMenu.setOnShowing(event -> populateSpeedMenu(speedMenu, game));
-        // A menu without items does not open.
-        speedMenu.getItems().add(new MenuItem());
+        // The game speed is chosen in the status bar (SpeedControls).
         MenuItem newGame = item("New Game...", Command.NEW_GAME, actions);
         MenuItem loadGame = item("Load Game...", Command.LOAD_GAME, actions);
         MenuItem saveGame = item("Save Game...", Command.SAVE_GAME, actions);
@@ -83,41 +77,11 @@ final class GameMenus {
         console.setOnAction(event -> serverConsole.run());
         menu.getItems().setAll(newGame, loadGame, saveGame,
                 new SeparatorMenuItem(),
-                speedMenu,
-                item("Pause / Resume", Command.PAUSE, actions),
-                new SeparatorMenuItem(),
                 console,
                 optionsMenu(game.gameOptions()),
                 new SeparatorMenuItem(),
                 item("Exit Game...", Command.EXIT_GAME, actions));
         return menu;
-    }
-
-    /**
-     * Shows the game speeds; only the host may choose one.
-     *
-     * @param speedMenu the menu
-     * @param game the game
-     */
-    private static void populateSpeedMenu(Menu speedMenu, GameViewModel game) {
-        speedMenu.getItems().clear();
-        if (game.viewModelsProperty().get() == null) {
-            return;
-        }
-        ToggleGroup group = new ToggleGroup();
-        for (Speed speed : Speed.values()) {
-            RadioMenuItem item = new RadioMenuItem(switch (speed) {
-                case PAUSE -> "Paused";
-                case SLOW -> "Slow";
-                case MODERATE -> "Moderate";
-                case FAST -> "Fast";
-            });
-            item.setToggleGroup(group);
-            item.setSelected(speed == game.speedProperty().get());
-            item.setDisable(!game.hostProperty().get());
-            item.setOnAction(event -> game.setSpeed(speed));
-            speedMenu.getItems().add(item);
-        }
     }
 
     /**

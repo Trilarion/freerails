@@ -35,6 +35,8 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignB;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignE;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -65,11 +67,16 @@ final class BuildPanel {
      */
     BuildPanel(Runnable buildTrain, Runnable buildEngineShop, Runnable buildIndustry) {
         HBox modes = new HBox(4,
-                modeButton(BuildMode.BUILD_TRACK, "build_track.png", "Build track", Command.BUILD_TRACK),
-                modeButton(BuildMode.UPGRADE_TRACK, "upgrade_track.png", "Upgrade track", Command.UPGRADE_TRACK),
-                modeButton(BuildMode.BUILD_STATION, "build_stations.png", "Build a station", Command.BUILD_STATION),
-                modeButton(BuildMode.REMOVE_TRACK, "bulldozer.png", "Remove track", Command.REMOVE_TRACK),
-                modeButton(BuildMode.INSPECT, "eye.png", "Inspect the map without building", Command.INSPECT));
+                // The icon font has no track, so the track modes keep their images.
+                modeButton(BuildMode.BUILD_TRACK, Icons.icon("build_track.png"), "Build track", Command.BUILD_TRACK),
+                modeButton(BuildMode.UPGRADE_TRACK, Icons.icon("upgrade_track.png"), "Upgrade track",
+                        Command.UPGRADE_TRACK),
+                modeButton(BuildMode.BUILD_STATION, Icons.icon("build_stations.png"), "Build a station",
+                        Command.BUILD_STATION),
+                modeButton(BuildMode.REMOVE_TRACK, Icons.icon(MaterialDesignB.BULLDOZER, Icons.BUTTON_SIZE),
+                        "Remove track", Command.REMOVE_TRACK),
+                modeButton(BuildMode.INSPECT, Icons.icon(MaterialDesignE.EYE_OUTLINE, Icons.BUTTON_SIZE),
+                        "Inspect the map without building", Command.INSPECT));
         modeButtons.get(BuildMode.BUILD_TRACK).setSelected(true);
         stationSelector.setPromptText("Select station type");
         content = new VBox(8, new Label("Map action"), modes,
@@ -164,15 +171,15 @@ final class BuildPanel {
      * Creates the icon-only toggle of a build mode.
      *
      * @param mode the mode
-     * @param iconName the icon's file name
+     * @param icon the icon
      * @param description what the mode does
      * @param command the command that selects the mode
      * @return the button
      */
-    private ToggleButton modeButton(BuildMode mode, String iconName, String description, Command command) {
+    private ToggleButton modeButton(BuildMode mode, Node icon, String description, Command command) {
         String tooltipText = Shortcuts.withKey(description, command);
         ToggleButton button = new ToggleButton();
-        button.setGraphic(Icons.icon(iconName));
+        button.setGraphic(icon);
         button.setTooltip(new Tooltip(tooltipText));
         button.setAccessibleText(tooltipText);
         button.setToggleGroup(modeGroup);

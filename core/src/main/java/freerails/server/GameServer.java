@@ -21,6 +21,7 @@ package freerails.server;
 import freerails.model.player.Player;
 import freerails.model.scenario.ScenarioData;
 import freerails.model.scenario.ScenarioWorldInitializer;
+import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.ClientMove;
@@ -490,11 +491,14 @@ public class GameServer {
     }
 
     /**
-     * Installs the world of a new or loaded game and restarts the simulation's timing.
+     * Installs the world of a new or loaded game and restarts the simulation's timing. The game
+     * starts paused, whatever speed a saved game had, so that the players can look around until
+     * the host starts the clock.
      *
      * @param newWorld the world
      */
     private void installWorld(World newWorld) {
+        newWorld.setSpeed(Speed.PAUSE);
         world = newWorld;
         simulation.restart();
     }

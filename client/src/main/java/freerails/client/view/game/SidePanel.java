@@ -34,6 +34,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 
 /**
  * The side panel of the game window: the overview map and the tabs with the terrain and station
@@ -94,7 +95,7 @@ final class SidePanel {
             }
         });
         Button trainOrders = new Button("Train orders");
-        trainOrders.setGraphic(Icons.icon("train_list.png"));
+        trainOrders.setGraphic(Icons.icon(MaterialDesignT.TIMETABLE, Icons.BUTTON_SIZE));
         trainOrders.setTooltip(new Tooltip(Shortcuts.withKey("Show orders for the selected train.", Command.TRAIN_ORDERS)));
         trainOrders.setMaxWidth(Double.MAX_VALUE);
         trainOrders.setOnAction(event -> showTrainOrders.run());

@@ -51,6 +51,7 @@ import freerails.network.message.ShowMessageCommandToClient;
 import freerails.network.message.ShutdownCommandToServer;
 import freerails.model.simulation.Speed;
 import freerails.util.geometry.IntPoint2D;
+import freerails.server.storage.SavedGame;
 import freerails.server.storage.ScenarioSource;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.simulation.PlayerMessageReceiver;
@@ -245,6 +246,22 @@ public class GameServerTest extends TestCase {
         server.saveGame("game");
         server.loadGame("game");
         assertEquals(2, simulation.restartCount.get());
+    }
+
+    /**
+     * Tests that a new game and a loaded game start paused, also a game saved while it ran.
+     * @throws Exception if saving or loading the game fails.
+     */
+    public void testGamesStartPaused() throws Exception {
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+        assertEquals(Speed.PAUSE, server.getWorld().getSpeed());
+
+        server.saveGame("game");
+        SavedGame saved = savedGameStore.load("game");
+        saved.world().setSpeed(Speed.FAST);
+        savedGameStore.save("game", saved);
+        server.loadGame("game");
+        assertEquals(Speed.PAUSE, server.getWorld().getSpeed());
     }
 
     /**

@@ -1,10 +1,14 @@
 # The versions of the libraries and plugins of all projects, used in the build files as libs.<name>.
 [versions]
 tinylog = "2.8.1"
+ikonli = "12.4.0"
 
 [libraries]
 tinylog-api = { module = "org.tinylog:tinylog-api", version.ref = "tinylog" }
 tinylog-impl = { module = "org.tinylog:tinylog-impl", version.ref = "tinylog" }
+ikonli-javafx = { module = "org.kordamp.ikonli:ikonli-javafx", version.ref = "ikonli" }
+# The Material Design Icons (pictogrammers.com), the icons of the user interface.
+ikonli-materialdesign2 = { module = "org.kordamp.ikonli:ikonli-materialdesign2-pack", version.ref = "ikonli" }
 gson = "com.google.code.gson:gson:2.15.0"
 jetbrains-annotations = "org.jetbrains:annotations:26.1.0"
 junit = "junit:junit:4.13.2"

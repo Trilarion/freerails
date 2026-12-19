@@ -25,6 +25,7 @@ import freerails.model.simulation.Speed;
 import freerails.model.train.Train;
 import freerails.model.train.TrainTemplate;
 import freerails.model.train.schedule.ScheduleState;
+import freerails.model.world.UnmodifiableWorld;
 import freerails.move.MoveStatus;
 import freerails.move.game.ChangeGameSpeedMove;
 import freerails.move.generator.BuildEngineShopMoveGenerator;
@@ -51,8 +52,15 @@ public final class GameActions {
 
     private final GameSession session;
     private final GameExecutor executor;
-    /** The speed to return to after a pause; confined to the game executor. */
-    private Speed speedBeforePause = Speed.MODERATE;
+    /** The speed a game resumes at that started paused and that the player has not paused yet. */
+    static final Speed FIRST_SPEED = Speed.SLOW;
+
+    /**
+     * The speed to return to after a pause, and the world of the game it belongs to: a new game
+     * brings another world object. Both are confined to the game executor.
+     */
+    private Speed speedBeforePause = FIRST_SPEED;
+    private UnmodifiableWorld speedBeforePauseWorld;
 
     /**
      * Creates the actions.
@@ -78,13 +86,16 @@ public final class GameActions {
             if (!session.isHost()) {
                 return MoveStatus.fail("Only the host can change the game speed.");
             }
+            if (speed == Speed.PAUSE) {
+                rememberSpeedBeforePause();
+            }
             return session.applyMove(new ChangeGameSpeedMove(player, speed));
         });
     }
 
     /**
-     * Pauses the game, or resumes it at the speed it had before it was paused. Only the host
-     * may.
+     * Pauses the game, or resumes it at the speed it had before it was paused. A game that started
+     * paused resumes at {@link #FIRST_SPEED}. Only the host may.
      *
      * @return the result
      */
@@ -94,15 +105,25 @@ public final class GameActions {
             if (!session.isHost()) {
                 return MoveStatus.fail("Only the host can pause the game.");
             }
-            Speed current = session.getWorld().getSpeed();
             Speed next = Speed.PAUSE;
-            if (current == Speed.PAUSE) {
-                next = speedBeforePause;
+            if (session.getWorld().getSpeed() == Speed.PAUSE) {
+                next = speedBeforePauseWorld == session.getWorld() ? speedBeforePause : FIRST_SPEED;
             } else {
-                speedBeforePause = current;
+                rememberSpeedBeforePause();
             }
             return session.applyMove(new ChangeGameSpeedMove(player, next));
         });
+    }
+
+    /**
+     * Remembers the current speed of the game, unless it is paused already, to resume at it later.
+     */
+    private void rememberSpeedBeforePause() {
+        UnmodifiableWorld world = session.getWorld();
+        if (world.getSpeed() != Speed.PAUSE) {
+            speedBeforePause = world.getSpeed();
+            speedBeforePauseWorld = world;
+        }
     }
 
     /**

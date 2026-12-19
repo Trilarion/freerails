@@ -11,8 +11,13 @@ visual and interaction style are in [specification.md](specification.md).
 The main window has a menu bar, the world view, a mini map, a tab pane, and a status bar.
 The world view takes most of the window's width. The mini map and the tab pane are arranged
 in a column beside it, which takes between a quarter and a third of the window's width;
-ideally the user can adjust its width within that range. The status bar at the bottom shows
-the date (year and month), the current cash, and messages.
+ideally the user can adjust its width within that range. The status bar at the bottom shows,
+from left to right, the date (year and month), the game speed, messages, and at its right end
+the current cash. The game speed is one compact control of fused icon buttons: Paused, Slow,
+Moderate, and Fast, whose names are tooltips. Only the host can
+change the speed. A new or loaded game starts paused. Clicking Paused while the game is paused
+resumes it, like Ctrl+P: at the speed it had before the pause, or Slow if it has been paused
+since it started. The speed buttons do not take the keyboard focus.
 
 Tab moves the keyboard focus in a cycle: from the world view to the first control of the
 selected tab, through the tab's controls, and after the last one back to the world view.
@@ -22,9 +27,8 @@ focus leaves the focus on the world view.
 
 The menu bar contains:
 
-- **Game**: New Game, Load Game, Save Game, Game Speed (Paused, Slow, Moderate, Fast),
-  Pause / Resume, Server Console, Options, Exit Game. Only the host can start, save, and load
-  games and change the game speed. Options switches the cargo, names, and influence of the
+- **Game**: New Game, Load Game, Save Game, Server Console, Options, Exit Game. Only the host
+  can start, save, and load games. Options switches the cargo, names, and influence of the
   stations on the map, the sounds, and full screen on and off. Sounds and full screen are
   remembered; Esc does not leave full screen, because it cancels the track preview.
 - **Help**: Controls

@@ -20,13 +20,22 @@ package freerails.client.view.game;
 
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.Objects;
 
 /**
- * Loads the icons of the game window.
+ * Loads the icons of the game window. Icons of the user interface come from the Material Design
+ * Icons of Ikonli; only icons that show something of the game, such as a kind of track, are images.
  */
 final class Icons {
+
+    /** The size of the icons of the build tab's buttons. */
+    static final int BUTTON_SIZE = 24;
+
+    /** The size of the icons in the status bar. */
+    static final int STATUS_BAR_SIZE = 14;
 
     /** The classpath folder of the icons. */
     private static final String ICONS_PATH = "/freerails/client/graphics/icons/";
@@ -49,5 +58,16 @@ final class Icons {
         imageView.setFitHeight(28);
         imageView.setPreserveRatio(true);
         return imageView;
+    }
+
+    /**
+     * Creates an icon of an icon font.
+     *
+     * @param ikon the icon, such as {@code MaterialDesignP.PAUSE}
+     * @param size the size in pixels
+     * @return the icon
+     */
+    static FontIcon icon(Ikon ikon, int size) {
+        return FontIcon.of(ikon, size);
     }
 }

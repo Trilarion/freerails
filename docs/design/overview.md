@@ -110,6 +110,7 @@ Libraries may be used only where they are listed:
 - `javafx.beans` and `javafx.collections`: only `client.view` and `client.viewmodel`.
 - AWT (`java.awt.*`, including Java2D) and `javax.imageio`: only `client.render`.
 - Java Sound (`javax.sound.*`): only `client.audio`.
+- Ikonli (`org.kordamp.ikonli.*`) with the Material Design Icons pack: only `client.view`.
 - Gson: `util.json`, `io`, and two client packages that read and write their JSON with
   `util.json.JsonFiles` and their own Gson instance: `client.settings` (`SettingsStore`, which
   maps the old keys of the settings file, and `ServerTokens`) and `client.render.asset`
@@ -122,7 +123,8 @@ types where they are allowed.
 
 JavaFX is the production desktop UI framework, in `client.view` and, for properties
 and collections, `client.viewmodel`. Java2D remains for map rendering and image
-processing in `client.render`.
+processing in `client.render`. The icons of the user interface come from Ikonli (see the
+[specification](specification.md#visual-and-interaction-style)).
 
 ### Checking the rules
 
