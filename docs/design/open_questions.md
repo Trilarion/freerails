@@ -145,10 +145,6 @@ These concern the [user interface design](user_interface.md).
 
 Screens that are missing altogether:
 
-- **Train report.** The train orders dialog covers the schedule, as text: it has no picture of the
-  consist, no cargo summary, no arrow at the next stop, no "last" and "next" buttons, and no button
-  for the train list.
-- **Station list.**
 - **Cargo chart**, including printing it.
 
 World view and cursor:
@@ -158,12 +154,16 @@ World view and cursor:
 
 Trains and stations:
 
-- The **train roster and train list** show only "Train N": no engine and wagons, no full or empty
-  wagons, no speed, no destination. A click centers the map on the train; double-clicking a train
-  there or on the map, Enter, and "show details" do nothing.
-- The **station report** is the Station tab, one text with the demand, supply, and waiting
-  cargo. The tabs "Trains" and "Improvements" and the rows of wagon icons are missing. Cargo that
-  waits but is neither demanded nor supplied is left out.
+- The **train roster and train list** show each train with a picture of its engine and wagons,
+  but not which wagons are full or empty, its speed, or its destination. A click centers the map on
+  the train; double-clicking a train there or on the map and Enter do nothing; the Train report
+  button opens the report of the selected train.
+- The **station report** is one text below the station list in the Station tab, with the demand,
+  supply, and waiting cargo. The tabs "Trains" and "Improvements" and the rows of wagon icons are
+  missing. Cargo that waits but is neither demanded nor supplied is left out.
+- The **station list** sits above the station report in the Station tab rather than being a
+  screen of its own. Its waiting cargo leaves out the same cargo as the report, and its revenue
+  counts only the cargo delivered to the station, not the cargo picked up there.
 - **Select station** is a plain choice dialog without the simplified map, the stop numbers, the
   route, and the side panel.
 

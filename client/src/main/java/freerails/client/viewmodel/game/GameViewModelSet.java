@@ -19,15 +19,18 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.render.SideOnImages;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
+import freerails.client.service.game.StationSummary;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.map.MapViewModel;
 import freerails.client.viewmodel.report.BrokerViewModel;
 import freerails.client.viewmodel.report.ReportViewModel;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -51,12 +54,14 @@ public final class GameViewModelSet {
     private final BuildPanelViewModel buildPanel;
     private final StatusBarViewModel statusBar = new StatusBarViewModel();
     private final TrainListViewModel trains = new TrainListViewModel();
+    private final StationListViewModel stations = new StationListViewModel();
     private final TileInfoViewModel tileInfo = new TileInfoViewModel();
     private final ConstructionDialogsViewModel constructionDialogs;
     private final BuildTrainViewModel buildTrain;
     private final BrokerViewModel broker;
     private final ReportViewModel reports;
-    private TrainOrdersViewModel openOrders;
+    private TrainReportViewModel openOrders;
+    private SideOnImages sideOnImages;
     private int refreshes;
 
     /**
@@ -82,7 +87,10 @@ public final class GameViewModelSet {
         buildTrain = new BuildTrainViewModel(actions, queries, ui, errors);
         broker = new BrokerViewModel(actions, queries, ui, errors);
         reports = new ReportViewModel(queries, ui, errors);
-        map.cursorProperty().addListener((observable, oldValue, newValue) -> refreshTileInfo());
+        map.cursorProperty().addListener((observable, oldValue, newValue) -> {
+            refreshTileInfo();
+            stations.selectAt(newValue);
+        });
         map.setStationMode(() -> buildPanel.buildModeProperty().get() == BuildMode.BUILD_STATION,
                 buildPanel::leaveStationMode);
     }
@@ -121,6 +129,15 @@ public final class GameViewModelSet {
      */
     public TrainListViewModel trains() {
         return trains;
+    }
+
+    /**
+     * Returns the station list.
+     *
+     * @return the station list view model
+     */
+    public StationListViewModel stations() {
+        return stations;
     }
 
     /**
@@ -169,18 +186,38 @@ public final class GameViewModelSet {
     }
 
     /**
-     * Shows the orders of the selected train, or tells the player to select one. The orders are
-     * kept up to date until {@code show} returns.
+     * Returns the side-on pictures of the engines and wagons.
      *
-     * @param show shows the orders and returns when they are closed
+     * @return the pictures, or {@code null} if the game has none
      */
-    public void showOrdersOfSelectedTrain(Consumer<TrainOrdersViewModel> show) {
+    public SideOnImages sideOnImages() {
+        return sideOnImages;
+    }
+
+    /**
+     * Sets the side-on pictures of the engines and wagons of the game.
+     *
+     * @param images the pictures
+     */
+    public void setSideOnImages(SideOnImages images) {
+        sideOnImages = images;
+    }
+
+    /**
+     * Shows the report of the selected train, or tells the player to select one. The report is
+     * kept up to date until {@code show} returns; the train it shows stays selected in the list.
+     *
+     * @param show shows the report and returns when it is closed
+     */
+    public void showReportOfSelectedTrain(Consumer<TrainReportViewModel> show) {
         Integer selected = trains.selectedTrainProperty().get();
         if (selected == null) {
-            errors.accept("Select a train to view its orders.");
+            errors.accept("Select a train to view its report.");
             return;
         }
-        openOrders = new TrainOrdersViewModel(selected, actions, queries, ui, errors);
+        openOrders = new TrainReportViewModel(selected, actions, queries, ui, errors);
+        openOrders.trainIdProperty().addListener((observable, oldValue, newValue) ->
+                trains.selectedTrainProperty().set(newValue.intValue()));
         try {
             show.accept(openOrders);
         } finally {
@@ -200,6 +237,17 @@ public final class GameViewModelSet {
     }
 
     /**
+     * Moves the cursor to the selected station and centers the map on it, so that the station
+     * report shows it.
+     */
+    public void showSelectedStation() {
+        stations.selectedLocation().ifPresent(location -> {
+            map.cursorProperty().set(location);
+            map.centerOn(location);
+        });
+    }
+
+    /**
      * Reads the description of the tile under the cursor again.
      */
     public void refreshTileInfo() {
@@ -207,11 +255,12 @@ public final class GameViewModelSet {
     }
 
     /**
-     * Reads the trains, the description of the tile under the cursor, and open train orders again,
-     * and less often the broker and the reports, if they are shown.
+     * Reads the trains, the stations, the description of the tile under the cursor, and an open
+     * train report again, and less often the broker and the reports, if they are shown.
      */
     void refresh() {
-        UiResults.handle(queries.trainIds(), ui, trains::show, errors);
+        UiResults.handle(queries.trainConsists(), ui, trains::showConsists, errors);
+        UiResults.handle(queries.stationSummaries(), ui, this::showStations, errors);
         refreshTileInfo();
         if (openOrders != null) {
             openOrders.refresh();
@@ -219,6 +268,18 @@ public final class GameViewModelSet {
         if (++refreshes % REFRESHES_PER_REPORT == 0) {
             broker.refresh();
             reports.refresh();
+        }
+    }
+
+    /**
+     * Shows the player's stations. Without a selection, the station under the cursor is selected.
+     *
+     * @param summaries the stations
+     */
+    private void showStations(List<StationSummary> summaries) {
+        stations.show(summaries);
+        if (stations.selectedStationProperty().get() == null) {
+            stations.selectAt(map.cursorProperty().get());
         }
     }
 }

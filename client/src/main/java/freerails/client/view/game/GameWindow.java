@@ -24,7 +24,6 @@ import freerails.client.view.dialog.BuildTrainDialog;
 import freerails.client.view.dialog.ConstructionDialogs;
 import freerails.client.view.dialog.GameFileDialogs;
 import freerails.client.view.dialog.LoadGameDialog;
-import freerails.client.view.dialog.TrainOrdersDialog;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.view.map.MapView;
 import freerails.client.viewmodel.game.GameViewModel;
@@ -82,7 +81,7 @@ public final class GameWindow {
     public GameWindow(GameViewModel game) {
         this.game = Objects.requireNonNull(game, "game");
         buildPanel = new BuildPanel(this::showBuildTrain, this::showBuildEngineShop, this::showBuildIndustry);
-        sidePanel = new SidePanel(buildPanel, this::showTrainOrders);
+        sidePanel = new SidePanel(buildPanel, this::showTrainReport);
         Map<Command, Runnable> actions = commandActions();
 
         BorderPane root = new BorderPane();
@@ -258,7 +257,7 @@ public final class GameWindow {
         actions.put(Command.TERRAIN_INFO, () -> sidePanel.show(Command.TERRAIN_INFO));
         actions.put(Command.STATION_INFO, () -> sidePanel.show(Command.STATION_INFO));
         actions.put(Command.TRAIN_LIST, () -> sidePanel.show(Command.TRAIN_LIST));
-        actions.put(Command.TRAIN_ORDERS, this::showTrainOrders);
+        actions.put(Command.TRAIN_REPORT, this::showTrainReport);
         actions.put(Command.BUILD_TRACK, () -> selectBuildMode(BuildMode.BUILD_TRACK));
         actions.put(Command.UPGRADE_TRACK, () -> selectBuildMode(BuildMode.UPGRADE_TRACK));
         actions.put(Command.BUILD_STATION, () -> selectBuildMode(BuildMode.BUILD_STATION));
@@ -313,10 +312,11 @@ public final class GameWindow {
     }
 
     /**
-     * Opens the orders of the selected train.
+     * Opens the report of the selected train.
      */
-    private void showTrainOrders() {
-        game.showTrainOrders(orders -> TrainOrdersDialog.show(stage, orders));
+    private void showTrainReport() {
+        game.showTrainReport(report -> TrainReportDialog.show(stage, report, sidePanel.consistView(),
+                () -> sidePanel.show(Command.TRAIN_LIST)));
     }
 
     /**

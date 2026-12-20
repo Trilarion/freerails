@@ -209,6 +209,20 @@ public class GameViewModelsTest extends TestCase {
         assertNull(trains.selectedTrainProperty().get());
     }
 
+    /** Tests that the train list gets the engine and wagons of each train. */
+    public void testTrainListConsists() {
+        TrainListViewModel trains = new TrainListViewModel();
+        trains.showConsists(game.queries.trainConsists().join());
+
+        assertEquals(List.of(0), trains.trains());
+        assertEquals(List.of(0, 0), trains.consists().get(0).wagons());
+        assertEquals(game.world.getTrain(game.player, 0).getEngine(), trains.consists().get(0).engineId());
+
+        trains.showConsists(List.of());
+        assertTrue(trains.trains().isEmpty());
+        assertTrue(trains.consists().isEmpty());
+    }
+
     /** Tests that the broker is read again after some refreshes, but only while it is shown. */
     public void testRefreshesTheShownBroker() {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},

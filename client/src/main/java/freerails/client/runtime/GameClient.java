@@ -22,6 +22,7 @@ import freerails.client.audio.SoundService;
 import freerails.client.concurrent.GameLoop;
 import freerails.client.concurrent.GameThread;
 import freerails.client.render.GraphicsAssets;
+import freerails.client.render.SideOnImages;
 import freerails.client.render.TileSetGraphicsAssets;
 import freerails.client.render.frame.MapFrameRenderer;
 import freerails.client.render.frame.MapFrameRequest;
@@ -311,7 +312,7 @@ public final class GameClient {
             construction = newConstruction;
             frameRenderer = newRenderer;
             listener.gameStarted(new StartedGame(player.getName(), world.getMapSize(), newConstruction, newRenderer,
-                    trackTypes, StartTile.of(world, player)));
+                    trackTypes, StartTile.of(world, player), new SideOnImages(graphicsAssets)));
         } catch (IOException | RuntimeException exception) {
             LOGGER.error(exception, "Could not initialize the game for the new world.");
             listener.failed("Could not initialize the game: " + exception.getMessage());

@@ -33,7 +33,7 @@ import java.util.List;
  * actions, in the keyboard's blocks of four (F1-F4 look, F5-F8 map mode, F9-F12
  * business); Shift gives a related variant. Control and a letter handle the game itself.
  * F11 switches full screen, as in other programs, and F10 (menu bar) stays free. Plain letters are only used inside a
- * context, such as the map view or the train orders screen (see {@link MapKeyBindings}).
+ * context, such as the map view or the train report (see {@link MapKeyBindings}).
  */
 final class Shortcuts {
 
@@ -49,8 +49,8 @@ final class Shortcuts {
         STATION_INFO,
         /** Selects the train list tab. */
         TRAIN_LIST,
-        /** Shows the orders of the selected train. */
-        TRAIN_ORDERS,
+        /** Shows the report of the selected train. */
+        TRAIN_REPORT,
         /** Selects the build track mode. */
         BUILD_TRACK,
         /** Selects the upgrade track mode. */
@@ -101,7 +101,7 @@ final class Shortcuts {
             shortcut(Command.TERRAIN_INFO, KeyCode.F2, "Terrain info tab"),
             shortcut(Command.STATION_INFO, KeyCode.F3, "Station info tab"),
             shortcut(Command.TRAIN_LIST, KeyCode.F4, "Train list tab"),
-            shift(Command.TRAIN_ORDERS, KeyCode.F4, "Orders of the selected train"),
+            shift(Command.TRAIN_REPORT, KeyCode.F4, "Report of the selected train"),
             shortcut(Command.BUILD_TRACK, KeyCode.F5, "Build track mode"),
             shift(Command.UPGRADE_TRACK, KeyCode.F5, "Upgrade track mode"),
             shortcut(Command.BUILD_STATION, KeyCode.F6, "Build station mode"),

@@ -24,9 +24,11 @@ variant. Control and a letter handle the game itself.
 
 - **F1**: show the keyboard reference
 - **F2**: Terrain tab
-- **F3**: Station tab
+- **F3**: Station tab: the list of your stations with their type, waiting cargo, and revenue this
+  year (click a column header to sort, click a station to move the cursor to it), and below it
+  the report of the station under the cursor
 - **F4**: Trains tab
-- **Shift+F4**: orders of the selected train
+- **Shift+F4**: report of the selected train
 - **F5**: build track mode
 - **Shift+F5**: upgrade track mode
 - **F6**: build station mode: choose a station type, then click a tile on existing track. The
@@ -70,9 +72,11 @@ game fills the screen. FreeRails remembers the last two. Esc does not leave full
 - Center the map on the cursor: C.
 - Cancel the track preview: Esc or the right mouse button.
 
-### Train orders
+### Train report
 
-The train orders dialog lists the train's stops. Select a stop and use the buttons to add,
+The train report shows the train's engine and wagons, the cargo on board, and its stops, with
+an arrow at the stop it heads for. Last and Next step through your trains; Train list goes back
+to the Trains tab. Select a stop and use the buttons to add,
 remove, or reorder stops, add an urgent stop, send the train to a stop now, or change a
 stop's station. For a stop's wagons, choose Keep consist, Auto consist, or add and remove
 wagons yourself. For a stop with wagons added by hand, Toggle wait until full makes the

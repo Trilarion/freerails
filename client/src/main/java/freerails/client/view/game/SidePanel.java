@@ -19,11 +19,13 @@
 package freerails.client.view.game;
 
 import freerails.client.render.map.overview.OverviewMapRenderer;
+import freerails.client.service.game.TrainConsist;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.TrainListViewModel;
 import freerails.client.viewmodel.game.GameViewModelSet;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
+import javafx.collections.MapChangeListener;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -42,16 +44,20 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignH;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT;
 
 /**
- * The side panel of the game window: the overview map and the tabs with the terrain and station
- * texts, the build tab, the train list, the broker, and the reports. It binds to the
+ * The side panel of the game window: the overview map and the tabs with the terrain text, the
+ * station list and report, the build tab, the train list, the broker, and the reports. It binds to the
  * {@link GameViewModelSet} of the current game.
  */
 final class SidePanel {
+
+    /** The height of a train's picture in the train list, in pixels. */
+    private static final double TRAIN_PICTURE_HEIGHT = 22;
 
     private final StackPane overviewHolder = new StackPane();
     private final TabPane tabs = new TabPane();
     private final TextArea terrainInfo = readOnlyTextArea();
     private final TextArea stationInfo = readOnlyTextArea();
+    private final StationTable stationTable = new StationTable();
     private final ListView<Integer> trainList = new ListView<>();
     private final BuildPanel buildPanel;
     private final BrokerPanel brokerPanel = new BrokerPanel();
@@ -71,14 +77,18 @@ final class SidePanel {
         }
     };
     private GameViewModelSet viewModels;
+    /** Draws the trains of the current game in the list. */
+    private ConsistView consistView = new ConsistView(null);
+    /** Draws the list again when a train's engine or wagons change. */
+    private final MapChangeListener<Integer, TrainConsist> consistsListener = change -> trainList.refresh();
 
     /**
      * Creates the side panel.
      *
      * @param buildPanel the build tab
-     * @param showTrainOrders opens the orders of the selected train
+     * @param showTrainReport opens the report of the selected train
      */
-    SidePanel(BuildPanel buildPanel, Runnable showTrainOrders) {
+    SidePanel(BuildPanel buildPanel, Runnable showTrainReport) {
         this.buildPanel = buildPanel;
         // The overview map is rendered to fit this space and centered in it.
         overviewHolder.setMinSize(OverviewMapRenderer.SPACE.x(), OverviewMapRenderer.SPACE.y());
@@ -89,6 +99,9 @@ final class SidePanel {
             protected void updateItem(Integer trainId, boolean empty) {
                 super.updateItem(trainId, empty);
                 setText(empty || trainId == null ? null : "Train " + trainId);
+                TrainConsist consist = empty || trainId == null || viewModels == null ? null
+                        : viewModels.trains().consists().get(trainId);
+                setGraphic(consist == null ? null : consistView.picture(consist, TRAIN_PICTURE_HEIGHT));
             }
         });
         trainList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -101,17 +114,21 @@ final class SidePanel {
                 viewModels.centerOnSelectedTrain();
             }
         });
-        Button trainOrders = new Button("Train orders");
-        trainOrders.setGraphic(Icons.icon(MaterialDesignT.TIMETABLE, Icons.BUTTON_SIZE));
-        trainOrders.setTooltip(new Tooltip(Shortcuts.withKey("Show orders for the selected train.", Command.TRAIN_ORDERS)));
-        trainOrders.setMaxWidth(Double.MAX_VALUE);
-        trainOrders.setOnAction(event -> showTrainOrders.run());
-        VBox trainContent = new VBox(6, trainList, trainOrders);
+        Button trainReport = new Button("Train report");
+        trainReport.setGraphic(Icons.icon(MaterialDesignT.TIMETABLE, Icons.BUTTON_SIZE));
+        trainReport.setTooltip(new Tooltip(Shortcuts.withKey("Show the report of the selected train.", Command.TRAIN_REPORT)));
+        trainReport.setMaxWidth(Double.MAX_VALUE);
+        trainReport.setOnAction(event -> showTrainReport.run());
+        VBox trainContent = new VBox(6, trainList, trainReport);
         VBox.setVgrow(trainList, Priority.ALWAYS);
         terrainTab = tab("Terrain", Icons.icon(MaterialDesignT.TERRAIN, Icons.TAB_SIZE), terrainInfo,
                 Command.TERRAIN_INFO);
         // The icon font has no railway station, so the tab has the station icon of our own.
-        stationTab = tab("Station", Icons.drawn("build_station", Icons.TAB_SIZE), stationInfo,
+        // The station list above the report of the station under the cursor.
+        VBox stationContent = new VBox(6, stationTable.content(), stationInfo);
+        VBox.setVgrow(stationTable.content(), Priority.ALWAYS);
+        VBox.setVgrow(stationInfo, Priority.ALWAYS);
+        stationTab = tab("Station", Icons.drawn("build_station", Icons.TAB_SIZE), stationContent,
                 Command.STATION_INFO);
         // The build tab has no shortcut of its own; the build modes show it.
         buildTab = new Tab("Build", buildPanel.content());
@@ -143,6 +160,15 @@ final class SidePanel {
     }
 
     /**
+     * Returns what draws the trains of the current game, for the train report too.
+     *
+     * @return the pictures
+     */
+    ConsistView consistView() {
+        return consistView;
+    }
+
+    /**
      * Returns the content of the selected tab.
      *
      * @return the content, or null if no tab is selected
@@ -161,12 +187,16 @@ final class SidePanel {
     void bind(GameViewModelSet newViewModels, Node overview) {
         if (viewModels != null) {
             viewModels.trains().selectedTrainProperty().removeListener(selectedTrainListener);
+            viewModels.trains().consists().removeListener(consistsListener);
         }
         viewModels = newViewModels;
+        consistView = new ConsistView(newViewModels.sideOnImages());
+        newViewModels.trains().consists().addListener(consistsListener);
         buildPanel.content().setDisable(false);
         overviewHolder.getChildren().setAll(overview);
         terrainInfo.textProperty().bind(newViewModels.tileInfo().terrainTextProperty());
         stationInfo.textProperty().bind(newViewModels.tileInfo().stationTextProperty());
+        stationTable.bind(newViewModels);
         TrainListViewModel trains = newViewModels.trains();
         trainList.setItems(trains.trains());
         trains.selectedTrainProperty().addListener(selectedTrainListener);
@@ -191,6 +221,7 @@ final class SidePanel {
     void unbind() {
         if (viewModels != null) {
             viewModels.trains().selectedTrainProperty().removeListener(selectedTrainListener);
+            viewModels.trains().consists().removeListener(consistsListener);
         }
         viewModels = null;
         overviewHolder.getChildren().clear();
@@ -198,6 +229,7 @@ final class SidePanel {
         terrainInfo.setText("");
         stationInfo.textProperty().unbind();
         stationInfo.setText("");
+        stationTable.unbind();
         trainList.setItems(FXCollections.observableArrayList());
         buildPanel.content().setDisable(true);
         brokerPanel.unbind();

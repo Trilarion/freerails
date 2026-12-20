@@ -19,6 +19,10 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.viewmodel.TestGame;
+import freerails.client.service.game.TrainConsist;
+import freerails.model.train.schedule.ScheduleState;
+import freerails.move.Move;
+import freerails.move.automation.BuildTrainMoves;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.service.game.StationChoice;
@@ -28,12 +32,13 @@ import junit.framework.TestCase;
 import java.util.List;
 
 /**
- * Tests the commands that change a train's schedule.
+ * Tests the train report: what it shows of a train, the commands that change the schedule, and
+ * stepping through the trains.
  */
-public class TrainOrdersViewModelTest extends TestCase {
+public class TrainReportViewModelTest extends TestCase {
 
     private TestGame game;
-    private TrainOrdersViewModel orders;
+    private TrainReportViewModel orders;
 
     /**
      * Reads the schedule of train 0, which goes to station 2 and then to station 0.
@@ -44,7 +49,7 @@ public class TrainOrdersViewModelTest extends TestCase {
     protected void setUp() throws Exception {
         super.setUp();
         game = new TestGame();
-        orders = new TrainOrdersViewModel(0, game.actions, game.queries, TestGame.UI, game.errors::add);
+        orders = new TrainReportViewModel(0, game.actions, game.queries, TestGame.UI, game.errors::add);
         orders.refresh();
     }
 
@@ -62,7 +67,7 @@ public class TrainOrdersViewModelTest extends TestCase {
         assertEquals(List.of(2, 0), stops());
         assertEquals(0, orders.selectedIndexProperty().get());
         String station = game.world.getStation(game.player, 2).getStationName();
-        assertEquals(station + " — KEEP_CONSIST", orders.describe(orders.orders().getFirst()));
+        assertEquals(station + " — keep consist", orders.describe(orders.orders().getFirst()));
     }
 
     /** Tests adding a stop and an urgent stop. */
@@ -130,5 +135,50 @@ public class TrainOrdersViewModelTest extends TestCase {
 
         assertEquals(List.of("The selected stop has no specified wagons."), game.errors);
         assertEquals(List.of(2, 0), stops());
+    }
+
+    /** Tests that the report shows the train's engine, wagons, cargo, and next stop. */
+    public void testShowsTheTrain() {
+        TrainConsist consist = orders.consistProperty().get();
+        assertEquals(0, consist.trainId());
+        assertEquals(game.world.getEngine(consist.engineId()).getName(), consist.engineName());
+        assertEquals(List.of(0, 0), consist.wagons());
+        assertEquals("Empty", orders.cargoSummaryProperty().get());
+        assertEquals(0, orders.nextStopIndexProperty().get());
+    }
+
+    /** Tests the texts of the stops for each way of choosing the wagons. */
+    public void testDescribesTheWagons() {
+        String station = game.world.getStation(game.player, 2).getStationName();
+        String mail = game.world.getCargo(0).getName();
+
+        assertEquals("Urgent: " + station + " — select wagons automatically",
+                orders.describe(TrainOrder.autoConsist(2).asOneShot()));
+        assertEquals(station + " — change consist to " + mail + ", " + mail + ", wait until full",
+                orders.describe(TrainOrder.specifiedConsist(2, List.of(0, 0), true)));
+        assertEquals(station + " — change consist to no wagons",
+                orders.describe(TrainOrder.specifiedConsist(2, List.of(), false)));
+    }
+
+    /** Tests that "last" and "next" step through the trains and wrap around. */
+    public void testStepsThroughTheTrains() {
+        int engineId = game.world.getEngines().iterator().next().getId();
+        Move addTrain = new BuildTrainMoves(engineId, List.of(0), new IntPoint2D(30, 10), game.player,
+                new ScheduleState().addOrder(TrainOrder.keepConsist(0))).createMove(game.world);
+        assertTrue(addTrain.applicable(game.world).isSuccess());
+        addTrain.apply(game.world);
+        List<Integer> trains = game.queries.trainIds().join();
+        assertEquals(2, trains.size());
+
+        orders.next();
+        assertEquals(trains.get(1).intValue(), orders.trainId());
+        assertEquals(List.of(0), orders.consistProperty().get().wagons());
+        assertEquals(List.of(0), stops());
+
+        orders.next();
+        assertEquals(trains.get(0).intValue(), orders.trainId());
+        orders.last();
+        assertEquals(trains.get(1).intValue(), orders.trainId());
+        assertTrue(game.errors.isEmpty());
     }
 }

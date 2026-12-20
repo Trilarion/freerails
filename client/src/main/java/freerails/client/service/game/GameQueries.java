@@ -20,6 +20,7 @@ package freerails.client.service.game;
 
 import freerails.client.concurrent.GameExecutor;
 import freerails.client.session.GameSession;
+import freerails.model.cargo.Cargo;
 import freerails.model.cargo.WagonLoad;
 import freerails.model.construction.PlacementRules;
 import freerails.model.finance.Broker;
@@ -30,12 +31,15 @@ import freerails.model.finance.reporting.Leaderboard;
 import freerails.model.finance.reporting.NetWorthHistory;
 import freerails.model.city.City;
 import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.Money;
 import freerails.model.operations.StationCargoSummary;
 import freerails.model.operations.StationLookup;
+import freerails.model.operations.StationRevenue;
 import freerails.model.player.Player;
 import freerails.model.simulation.Clock;
 import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
+import freerails.model.track.TrackPiece;
 import freerails.model.train.Train;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
@@ -49,6 +53,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -84,6 +89,30 @@ public final class GameQueries {
             return new StatusSnapshot(clock, clock.getCurrentTime(), world.getCurrentBalance(player),
                     world.getSpeed(), session.isHost());
         });
+    }
+
+    /**
+     * Returns the engines and wagons of the player's trains.
+     *
+     * @return the consists, in the world's order of the trains
+     */
+    public CompletableFuture<List<TrainConsist>> trainConsists() {
+        return executor.supply(() -> {
+            UnmodifiableWorld world = session.getWorld();
+            return world.getTrains(session.getPlayer()).stream().map(train -> consist(world, train)).toList();
+        });
+    }
+
+    /**
+     * Returns the engine and wagons of a train.
+     *
+     * @param world the world
+     * @param train the train
+     * @return the consist
+     */
+    private static TrainConsist consist(UnmodifiableWorld world, Train train) {
+        return new TrainConsist(train.getId(), train.getEngine(), world.getEngine(train.getEngine()).getName(),
+                train.getConsist());
     }
 
     /**
@@ -201,19 +230,21 @@ public final class GameQueries {
     }
 
     /**
-     * Returns a train's schedule.
+     * Returns what the train report shows of a train: its consist, the cargo on board, and its
+     * schedule.
      *
      * @param trainId the train
-     * @return the schedule, or empty if the player has no such train
+     * @return the report, or empty if the player has no such train
      */
-    public CompletableFuture<Optional<ScheduleSnapshot>> schedule(int trainId) {
+    public CompletableFuture<Optional<TrainReportSnapshot>> trainReport(int trainId) {
         return executor.supply(() -> {
             UnmodifiableWorld world = session.getWorld();
             Player player = session.getPlayer();
             if (!IdentifiableUtils.containsId(trainId, world.getTrains(player))) {
                 return Optional.empty();
             }
-            UnmodifiableSchedule schedule = world.getTrain(player, trainId).getSchedule();
+            Train train = world.getTrain(player, trainId);
+            UnmodifiableSchedule schedule = train.getSchedule();
             List<TrainOrder> orders = new ArrayList<>();
             for (int index = 0; index < schedule.getNumberOfOrders(); index++) {
                 orders.add(schedule.getOrder(index));
@@ -222,7 +253,17 @@ public final class GameQueries {
             for (Station station : world.getStations(player)) {
                 stationNames.put(station.getId(), station.getStationName());
             }
-            return Optional.of(new ScheduleSnapshot(orders, schedule.getCurrentOrderIndex(), stationNames));
+            Map<Integer, String> cargoNames = new HashMap<>();
+            Map<String, Integer> cargoOnBoard = new TreeMap<>();
+            for (Cargo cargo : world.getCargos()) {
+                cargoNames.put(cargo.getId(), cargo.getName());
+                int amount = train.getCargoBatchBundle().getAmountOfType(cargo.getId());
+                if (amount > 0) {
+                    cargoOnBoard.put(cargo.getName(), amount);
+                }
+            }
+            return Optional.of(new TrainReportSnapshot(consist(world, train), cargoOnBoard, orders,
+                    schedule.getCurrentOrderIndex(), stationNames, cargoNames));
         });
     }
 
@@ -235,6 +276,47 @@ public final class GameQueries {
         return executor.supply(() -> session.getWorld().getStations(session.getPlayer()).stream()
                 .map(GameQueries::stationChoice)
                 .toList());
+    }
+
+    /**
+     * Returns the rows of the station list: each of the player's stations with its type, the
+     * cargo waiting there, and the revenue of the cargo delivered to it this year.
+     *
+     * @return the summaries, in the world's order of the stations
+     */
+    public CompletableFuture<List<StationSummary>> stationSummaries() {
+        return executor.supply(() -> {
+            UnmodifiableWorld world = session.getWorld();
+            Player player = session.getPlayer();
+            Map<Integer, Money> revenue = StationRevenue.thisYear(world, player);
+            List<StationSummary> summaries = new ArrayList<>();
+            for (Station station : world.getStations(player)) {
+                int carLoads = 0;
+                List<String> waiting = new ArrayList<>();
+                for (StationCargoSummary.CargoLine line : StationCargoSummary.of(world, station).cargos()) {
+                    if (line.waitingCarLoads() > 0) {
+                        carLoads += line.waitingCarLoads();
+                        waiting.add(line.cargo().getName() + " " + line.waitingCarLoads());
+                    }
+                }
+                TrackPiece trackPiece = world.getTile(station.getLocation()).trackPiece();
+                String type = trackPiece == null ? "" : capitalized(trackPiece.trackType().getName());
+                summaries.add(new StationSummary(station.getId(), station.getStationName(), type,
+                        station.getLocation(), carLoads, String.join(", ", waiting),
+                        revenue.getOrDefault(station.getId(), Money.ZERO)));
+            }
+            return summaries;
+        });
+    }
+
+    /**
+     * Returns a name with its first letter in upper case.
+     *
+     * @param name the name
+     * @return the capitalized name
+     */
+    private static String capitalized(String name) {
+        return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     /**

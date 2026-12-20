@@ -18,6 +18,7 @@
 
 package freerails.client.runtime;
 
+import freerails.client.render.SideOnImages;
 import freerails.client.render.frame.MapFrameRenderer;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.game.TrackChoice;
@@ -35,7 +36,9 @@ import java.util.List;
  * @param trackTypes the track types that can be built
  * @param startTile where the map cursor starts: the player's most recently built station, or
  *     else the land tile nearest the center of the map
+ * @param sideOnImages the side-on pictures of the engines and wagons
  */
 public record StartedGame(String playerName, IntPoint2D mapSize, ConstructionService construction,
-                          MapFrameRenderer renderer, List<TrackChoice> trackTypes, IntPoint2D startTile) {
+                          MapFrameRenderer renderer, List<TrackChoice> trackTypes, IntPoint2D startTile,
+                          SideOnImages sideOnImages) {
 }

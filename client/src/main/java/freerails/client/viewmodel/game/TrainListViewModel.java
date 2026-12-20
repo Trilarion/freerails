@@ -18,22 +18,54 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.service.game.TrainConsist;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.ObservableMap;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
- * The player's trains in the train list and the selected one. Confined to the user interface
- * thread.
+ * The player's trains in the train list, their engines and wagons, and the selected train.
+ * Confined to the user interface thread.
  */
 public final class TrainListViewModel {
 
     private final ObservableList<Integer> trains = FXCollections.observableArrayList();
+    private final ObservableMap<Integer, TrainConsist> consists = FXCollections.observableHashMap();
     private final ObjectProperty<Integer> selectedTrain = new SimpleObjectProperty<>(this, "selectedTrain");
+
+    /**
+     * Returns the engine and wagons of each train, by train id.
+     *
+     * @return the consists
+     */
+    public ObservableMap<Integer, TrainConsist> consists() {
+        return consists;
+    }
+
+    /**
+     * Shows the player's trains with their engines and wagons. The selected train stays selected
+     * if it still exists.
+     *
+     * @param trainConsists the consists of the player's trains, in their order
+     */
+    public void showConsists(List<TrainConsist> trainConsists) {
+        Map<Integer, TrainConsist> byId = new LinkedHashMap<>();
+        for (TrainConsist consist : trainConsists) {
+            byId.put(consist.trainId(), consist);
+        }
+        if (!consists.equals(byId)) {
+            consists.keySet().retainAll(byId.keySet());
+            consists.putAll(byId);
+        }
+        show(List.copyOf(byId.keySet()));
+    }
 
     /** Creates an empty list. */
     public TrainListViewModel() {}

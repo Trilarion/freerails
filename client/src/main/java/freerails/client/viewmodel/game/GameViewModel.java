@@ -281,17 +281,17 @@ public final class GameViewModel {
     }
 
     /**
-     * Shows the orders of the selected train, or says that one has to be selected.
+     * Shows the report of the selected train, or says that one has to be selected.
      *
-     * @param show shows the orders and returns when they are closed
+     * @param show shows the report and returns when it is closed
      */
-    public void showTrainOrders(Consumer<TrainOrdersViewModel> show) {
+    public void showTrainReport(Consumer<TrainReportViewModel> show) {
         GameViewModelSet current = viewModels.get();
         if (current == null) {
-            showError("Select a train to view its orders.");
+            showError("Select a train to view its report.");
             return;
         }
-        current.showOrdersOfSelectedTrain(show);
+        current.showReportOfSelectedTrain(show);
     }
 
     /**
@@ -343,6 +343,7 @@ public final class GameViewModel {
         GameViewModelSet next = new GameViewModelSet(map, game.construction(), actions, queries, ui,
                 this::showError);
         next.buildPanel().load(game.trackTypes());
+        next.setSideOnImages(game.sideOnImages());
         // The map view centers on the cursor when it is first shown.
         map.cursorProperty().set(game.startTile());
         title.set(game.playerName() + " - Freerails");

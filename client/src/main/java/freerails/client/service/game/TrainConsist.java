@@ -18,28 +18,26 @@
 
 package freerails.client.service.game;
 
-import freerails.model.train.schedule.TrainOrder;
-
 import java.util.List;
-import java.util.Map;
 
 /**
- * A train's schedule.
+ * A train's engine and wagons.
  *
- * @param orders the orders
- * @param currentIndex the index of the current order, or -1
- * @param stationNames the names of the player's stations by id
+ * @param trainId the train
+ * @param engineId the engine type
+ * @param engineName the name of the engine type
+ * @param wagons the cargo type of each wagon, from the engine backwards
  */
-public record ScheduleSnapshot(List<TrainOrder> orders, int currentIndex, Map<Integer, String> stationNames) {
+public record TrainConsist(int trainId, int engineId, String engineName, List<Integer> wagons) {
     /**
-     * Copies the orders and names.
+     * Copies the wagons.
      *
-     * @param orders the orders
-     * @param currentIndex the index of the current order
-     * @param stationNames the station names
+     * @param trainId the train
+     * @param engineId the engine type
+     * @param engineName the name of the engine type
+     * @param wagons the cargo types of the wagons
      */
-    public ScheduleSnapshot {
-        orders = List.copyOf(orders);
-        stationNames = Map.copyOf(stationNames);
+    public TrainConsist {
+        wagons = List.copyOf(wagons);
     }
 }

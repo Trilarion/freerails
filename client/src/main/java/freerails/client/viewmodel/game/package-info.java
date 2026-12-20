@@ -18,7 +18,7 @@
 
 /**
  * The view models of a running game: the game view model, which presents a running client, and
- * the view models of each new game with its side panel, status bar, train orders, and dialogs.
+ * the view models of each new game with its side panel, status bar, train report, and dialogs.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

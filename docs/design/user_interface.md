@@ -190,7 +190,11 @@ The station report has three tabs:
 ## Station list
 
 The station list shows a summary of each station: name, type, cargo waiting, and revenue
-this year.
+this year. The revenue is that of the cargo delivered to the station. The list is a table at
+the top of the Station tab, above the report of the station under the cursor. Clicking a
+column header sorts it; at first it is sorted by name, and the cargo waiting and the revenue
+sort by their amounts. Moving the cursor onto a station selects it in the list; clicking a
+station, or pressing Enter on it, moves the cursor there and centers the map on it.
 
 ## Train report
 
@@ -198,8 +202,10 @@ The train report shows the train's current consist as a picture of the engine an
 followed by a summary of its cargo, for example "Mail (27); Passengers (72)". Below it is
 the schedule: each stop names the station and its consist instruction (for example
 "select wagons automatically"), and an arrow marks the next stop. Buttons add a station
-or add priority orders. "Last" and "next" buttons step through the player's trains, and
-further buttons open the train list or close the report.
+or add priority orders, and edit the selected stop: its station, its place in the schedule,
+and its consist. "Last" and "next" buttons step through the player's trains, and
+further buttons open the train list or close the report. The report follows the game while it
+is open.
 
 ## Train list
 

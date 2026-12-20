@@ -21,14 +21,21 @@ package freerails.client.viewmodel.game;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
+import freerails.client.service.game.TrainConsist;
+import freerails.client.service.game.TrainReportSnapshot;
 import freerails.client.viewmodel.UiResults;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
-import freerails.client.service.game.ScheduleSnapshot;
 import freerails.client.service.game.StationChoice;
 import freerails.client.service.game.CargoChoice;
 import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -37,35 +44,43 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
- * The schedule of a train and the commands that change it. Each command works on the selected
- * stop and reads the schedule again once the server's world shows the change. Confined to the
- * user interface thread.
+ * The train report: a train's engine and wagons, the cargo on board, its schedule, and the
+ * commands that change the schedule. Each command works on the selected stop and reads the
+ * report again once the server's world shows the change. "Last" and "next" step through the
+ * player's trains. Confined to the user interface thread.
  */
-public final class TrainOrdersViewModel {
+public final class TrainReportViewModel {
 
-    private final int trainId;
     private final GameActions actions;
     private final GameQueries queries;
     private final UiExecutor ui;
     private final Consumer<String> errors;
+    private final ReadOnlyIntegerWrapper trainId = new ReadOnlyIntegerWrapper(this, "trainId");
+    private final ObjectProperty<TrainConsist> consist = new SimpleObjectProperty<>(this, "consist");
+    private final StringProperty cargoSummary = new SimpleStringProperty(this, "cargoSummary", "");
     private final ObservableList<TrainOrder> orders = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
+    private final IntegerProperty nextStopIndex = new SimpleIntegerProperty(this, "nextStopIndex", -1);
     private Map<Integer, String> stationNames = Map.of();
+    private Map<Integer, String> cargoNames = Map.of();
+    /** The train whose report is shown; a different train replaces the stops. */
+    private int shownTrain = -1;
 
     /**
-     * Creates the view model of a train.
+     * Creates the report of a train.
      *
      * @param trainId the train
      * @param actions changes the schedule
-     * @param queries reads the schedule
+     * @param queries reads the report
      * @param ui the user interface thread
      * @param errors shows an error to the player
      */
-    public TrainOrdersViewModel(int trainId, GameActions actions, GameQueries queries, UiExecutor ui,
+    public TrainReportViewModel(int trainId, GameActions actions, GameQueries queries, UiExecutor ui,
                                 Consumer<String> errors) {
-        this.trainId = trainId;
+        this.trainId.set(trainId);
         this.actions = Objects.requireNonNull(actions, "actions");
         this.queries = Objects.requireNonNull(queries, "queries");
         this.ui = Objects.requireNonNull(ui, "ui");
@@ -78,7 +93,34 @@ public final class TrainOrdersViewModel {
      * @return the train's id
      */
     public int trainId() {
-        return trainId;
+        return trainId.get();
+    }
+
+    /**
+     * Returns the train whose report is shown.
+     *
+     * @return the property
+     */
+    public ReadOnlyIntegerProperty trainIdProperty() {
+        return trainId.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the engine and wagons of the train.
+     *
+     * @return the property, {@code null} until the report was read
+     */
+    public ObjectProperty<TrainConsist> consistProperty() {
+        return consist;
+    }
+
+    /**
+     * Returns the cargo on board, for example "Mail (27); Passengers (72)", or "Empty".
+     *
+     * @return the property
+     */
+    public StringProperty cargoSummaryProperty() {
+        return cargoSummary;
     }
 
     /**
@@ -100,35 +142,95 @@ public final class TrainOrdersViewModel {
     }
 
     /**
-     * Describes a stop.
+     * Returns the index of the stop the train heads for, or -1.
+     *
+     * @return the property
+     */
+    public IntegerProperty nextStopIndexProperty() {
+        return nextStopIndex;
+    }
+
+    /**
+     * Describes a stop: its station and what happens to the wagons there.
      *
      * @param order the stop
      * @return the text
      */
     public String describe(TrainOrder order) {
         String station = stationNames.getOrDefault(order.getStationId(), "Station " + order.getStationId());
-        return (order.isOneShot() ? "Urgent: " : "") + station + " — " + order.getLoadingPolicy()
+        String wagons = switch (order.getLoadingPolicy()) {
+            case KEEP_CONSIST -> "keep consist";
+            case AUTO_CONSIST -> "select wagons automatically";
+            case SPECIFIED_CONSIST -> order.getConsist().isEmpty() ? "change consist to no wagons"
+                    : "change consist to " + order.getConsist().stream()
+                    .map(id -> cargoNames.getOrDefault(id, "Cargo " + id)).collect(Collectors.joining(", "));
+        };
+        return (order.isOneShot() ? "Urgent: " : "") + station + " — " + wagons
                 + (order.isWaitUntilFull() ? ", wait until full" : "");
     }
 
     /**
-     * Reads the schedule again. If the stops changed, the current stop is selected.
+     * Reads the report again. If the stops changed, the stop the train heads for is selected.
      */
     public void refresh() {
-        UiResults.handle(queries.schedule(trainId), ui, schedule -> schedule.ifPresent(this::show), errors);
+        int train = trainId.get();
+        UiResults.handle(queries.trainReport(train), ui, report -> report.ifPresent(r -> show(train, r)), errors);
     }
 
     /**
-     * Shows a schedule.
-     *
-     * @param schedule the schedule
+     * Shows the report of the next of the player's trains, after the last the first.
      */
-    private void show(ScheduleSnapshot schedule) {
-        stationNames = schedule.stationNames();
-        if (!orders.equals(schedule.orders())) {
-            orders.setAll(schedule.orders());
-            if (schedule.currentIndex() >= 0) {
-                selectedIndex.set(schedule.currentIndex());
+    public void next() {
+        step(1);
+    }
+
+    /**
+     * Shows the report of the previous of the player's trains, before the first the last.
+     */
+    public void last() {
+        step(-1);
+    }
+
+    /**
+     * Shows the report of another of the player's trains.
+     *
+     * @param direction 1 for the next train, -1 for the previous one
+     */
+    private void step(int direction) {
+        UiResults.handle(queries.trainIds(), ui, ids -> {
+            if (ids.isEmpty()) {
+                return;
+            }
+            int index = ids.indexOf(trainId.get());
+            int next = index < 0 ? 0 : Math.floorMod(index + direction, ids.size());
+            trainId.set(ids.get(next));
+            refresh();
+        }, errors);
+    }
+
+    /**
+     * Shows a report, unless another train was chosen meanwhile.
+     *
+     * @param train the train the report was read for
+     * @param report the report
+     */
+    private void show(int train, TrainReportSnapshot report) {
+        if (train != trainId.get()) {
+            return;
+        }
+        stationNames = report.stationNames();
+        cargoNames = report.cargoNames();
+        consist.set(report.consist());
+        cargoSummary.set(report.cargoOnBoard().isEmpty() ? "Empty" : report.cargoOnBoard().entrySet().stream()
+                .map(entry -> entry.getKey() + " (" + entry.getValue() + ")").collect(Collectors.joining("; ")));
+        nextStopIndex.set(report.currentIndex());
+        if (train != shownTrain || !orders.equals(report.orders())) {
+            shownTrain = train;
+            orders.setAll(report.orders());
+            if (report.currentIndex() >= 0) {
+                selectedIndex.set(report.currentIndex());
+            } else if (orders.isEmpty()) {
+                selectedIndex.set(-1);
             }
         }
     }
@@ -273,7 +375,7 @@ public final class TrainOrdersViewModel {
      * @param update creates the new schedule from the current one
      */
     private void change(java.util.function.UnaryOperator<ScheduleState> update) {
-        UiResults.handle(actions.changeSchedule(trainId, update), ui, status -> {
+        UiResults.handle(actions.changeSchedule(trainId.get(), update), ui, status -> {
             if (status.isSuccess()) {
                 refresh();
             } else {

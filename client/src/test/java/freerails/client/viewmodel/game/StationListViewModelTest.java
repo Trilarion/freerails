@@ -1,0 +1,106 @@
+/*
+ * FreeRails
+ * Copyright (C) 2000-2026 The FreeRails Team
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package freerails.client.viewmodel.game;
+
+import freerails.client.service.game.StationSummary;
+import freerails.client.viewmodel.TestGame;
+import freerails.model.economy.Money;
+import freerails.util.geometry.IntPoint2D;
+import javafx.collections.ListChangeListener;
+import junit.framework.TestCase;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Tests the station list: the rows the game gives it and the selected station.
+ */
+public class StationListViewModelTest extends TestCase {
+
+    private static final StationSummary FIRST = summary(0, new IntPoint2D(10, 10));
+    private static final StationSummary SECOND = summary(1, new IntPoint2D(20, 10));
+
+    /**
+     * The test game's three terminals are listed with their type, no waiting cargo, and no
+     * revenue.
+     */
+    public void testStationSummariesOfTheGame() {
+        TestGame game = new TestGame();
+        List<StationSummary> summaries = game.queries.stationSummaries().join();
+        assertEquals(3, summaries.size());
+        assertEquals(new IntPoint2D(10, 10), summaries.get(0).location());
+        for (StationSummary station : summaries) {
+            assertEquals("Terminal", station.type());
+            assertEquals(Money.ZERO, station.revenue());
+            assertEquals(station.waitingCarLoads() == 0, station.waiting().isEmpty());
+        }
+    }
+
+    /**
+     * The selected station stays selected while it exists, and its tile is known.
+     */
+    public void testSelectionKeptWhileTheStationExists() {
+        StationListViewModel list = new StationListViewModel();
+        list.show(List.of(FIRST, SECOND));
+        list.selectedStationProperty().set(1);
+        assertEquals(Optional.of(SECOND.location()), list.selectedLocation());
+
+        list.show(List.of(SECOND, summary(2, new IntPoint2D(30, 10))));
+        assertEquals(Integer.valueOf(1), list.selectedStationProperty().get());
+
+        list.show(List.of(FIRST));
+        assertNull(list.selectedStationProperty().get());
+        assertEquals(Optional.empty(), list.selectedLocation());
+    }
+
+    /**
+     * Equal rows do not change the list, so the table is not redrawn.
+     */
+    public void testNoChangeForEqualRows() {
+        StationListViewModel list = new StationListViewModel();
+        list.show(List.of(FIRST, SECOND));
+        int[] changes = {0};
+        list.stations().addListener((ListChangeListener<StationSummary>) change -> changes[0]++);
+        list.show(List.of(FIRST, SECOND));
+        assertEquals(0, changes[0]);
+    }
+
+    /**
+     * Moving onto a station's tile selects it; other tiles keep the selection.
+     */
+    public void testSelectAt() {
+        StationListViewModel list = new StationListViewModel();
+        list.show(List.of(FIRST, SECOND));
+        list.selectAt(new IntPoint2D(20, 10));
+        assertEquals(Integer.valueOf(1), list.selectedStationProperty().get());
+        list.selectAt(new IntPoint2D(5, 5));
+        assertEquals(Integer.valueOf(1), list.selectedStationProperty().get());
+    }
+
+    /**
+     * Creates a row.
+     *
+     * @param id the station's id
+     * @param location the station's tile
+     * @return the row
+     */
+    private static StationSummary summary(int id, IntPoint2D location) {
+        return new StationSummary(id, "Station " + id, "Terminal", location, 0, "", Money.ZERO);
+    }
+}

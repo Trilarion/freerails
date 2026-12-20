@@ -28,7 +28,7 @@ import java.util.function.Function;
 /**
  * Lets the player choose one of several items in a dialog.
  */
-final class Choices {
+public final class Choices {
 
     private Choices() {
     }
@@ -45,7 +45,7 @@ final class Choices {
      * @param <T> the item type
      * @return the chosen item, or empty if the dialog was cancelled
      */
-    static <T> Optional<T> choose(Stage owner, String title, String header, String content, List<T> items,
+    public static <T> Optional<T> choose(Stage owner, String title, String header, String content, List<T> items,
                                   Function<T, String> label) {
         List<String> labels = items.stream().map(label).toList();
         ChoiceDialog<String> dialog = new ChoiceDialog<>(labels.getFirst(), labels);
