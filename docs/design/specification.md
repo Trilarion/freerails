@@ -127,6 +127,16 @@ computer-controlled railroads. Every railroad should operate within the same gam
 and competition should emerge from decisions about service, investment, and control of
 companies rather than from separate rule sets.
 
+### Difficulty
+
+A difficulty level is a named preset of the conditions a game starts with, chosen when the
+game is set up: the starting capital of a railroad, the economic climate at the start, the
+interest rate of the bond a railroad is founded with, a factor that scales the revenue of
+every delivery, and the number of computer-controlled railroads. A difficulty never gives a
+railroad rules of its own: computer-controlled railroads do not earn more or pay less than
+other railroads. The settings apply to the whole game and to every railroad alike, so a game
+with several players has one difficulty for all of them.
+
 ### Joining, seats, and the host
 
 A game belongs to a server, and a server runs one game at a time. Taking part is in two

@@ -1,9 +1,9 @@
 # Client and Server
 
 This document describes how client and server work together: moves and commands, what the
-server trusts, who may take part in a game, and how a client stays in sync. The packages are
-described in [architecture_core.md](architecture_core.md) and
-[architecture_client.md](architecture_client.md).
+server trusts, who may take part in a game, how a client stays in sync, and how train motion
+reaches the clients. The packages are described in [architecture_core.md](architecture_core.md)
+and [architecture_client.md](architecture_client.md).
 
 The server keeps the authoritative full game model. Each client keeps its own full copy of it.
 
@@ -313,6 +313,32 @@ The client replaces its world in place where it can; see
 Moves that the server sends are applied even when they are not applicable on the client;
 whether to resync instead is an
 [open question](open_questions.md#server-moves-that-are-not-applicable-on-the-client).
+
+## Train motion
+
+Only the server moves trains, and clients never simulate them. In each tick the server
+advances the clock with an `AdvanceClockMove` and then lets `TrainDispatch` advance the
+trains. When a train's current motion ends within the tick (`TrainMovement.isUpdateDue`),
+`AdvanceTrainMoves` plans the next one and appends it with an `AddTrainMotionMove`. These
+moves are not move generators, so clients cannot make them.
+
+A `TrainMotion` holds everything about one stretch of a train's journey: its path, speed
+profile, train length, duration, and state. The world stores these motions, not positions, and a
+train's position is a function of time (`Train.positionAt`). The server sends every move it
+applies, the clock moves included, to all clients, which apply them in the same order. A motion
+starts at the current time or when the train's previous motion ends, whichever is later
+(`TrainRuntimeState.addActivity`). Both worlds have the same clock and the same previous
+motion when they apply the move, so they compute the same start time. Positions are never
+sent or corrected; if a client's world differs from the server's, the client
+[resyncs](#keeping-a-client-in-sync) the whole world.
+
+The client draws trains at its clock time plus the part of a tick that has passed, at the
+game speed, since the last `AdvanceClockMove` arrived, but at most one tick
+(`MapOverlay.interpolatedTime`). The next motion is always appended by the tick in which the
+current one ends, so the client has the motion for every time it draws. The client therefore
+shows the game one network delay behind the server and never runs ahead of the ticks it has
+received. When ticks arrive in bursts (the server catching up, or a network delay), trains
+stand still for up to a tick and then jump forward.
 
 ## Threads
 

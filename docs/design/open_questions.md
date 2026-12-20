@@ -77,6 +77,24 @@ The host token and the tokens of the users (see
 On a server open to the network they protect against other users but not against someone who
 can read the traffic.
 
+## Lost connections
+
+The server keeps the seat of a user who loses the connection (it becomes *reserved*), and a
+log-on with the same token takes the seat back and replaces a stale connection (see
+[Lobby, host, and seats](client_server.md#lobby-host-and-seats)). Two parts are missing:
+
+- **Reconnecting.** The client does not try again: when the connection is lost,
+  `ClientSession` stops and the game shows an error, and the user has to join again from the
+  launcher. The client could retry the log-on with its kept token a few times before it gives
+  up, and then resynchronize from the world the server sends.
+- **Detecting a dead connection.** There is no heartbeat and no read timeout after log-on. A
+  connection counts as lost only when reading or writing fails, so a peer that disappears
+  without closing the connection (a network change, a sleeping laptop) may go unnoticed for a
+  long time, and its seat stays held. A periodic ping in both directions, or a read timeout
+  with messages sent while idle, would let both sides notice it.
+
+Neither matters much for a local game or one on a local network.
+
 ## Savegames without Java serialization
 
 An option is to replace Java serialization for savegames with an explicit,
@@ -92,6 +110,45 @@ This concerns the [savegame compatibility](architecture_core.md#savegame-compati
 The right-of-way costs of the terrains (`trackConstructionCostPerMile` in `terrain_types.json`)
 are first estimates, between 1000 on clear land and 10000 on mountains, next to 10000 for a
 tile of standard track. They still have to be balanced.
+
+## Cargo destinations and delivery earnings
+
+Cargo has no destination of its own. A `CargoBatch` records only its cargo type, the location
+and identifier of the station where it originated, and its creation time.
+`CargoHandling.prepareCargoTransfer` drops cargo off at the first stop whose station demands its
+type, unless that station is the batch's original station. Cargo that no stop demands stays on
+the train and earns nothing. The train's schedule is therefore the only routing of cargo: the
+player decides where cargo goes by choosing the stops, and demand decides at which of them it
+leaves the train. Passengers and mail, which nearly every city demands, leave at the next city
+stop.
+
+`CargoBatch.deliveryEarnings` pays `amount × ln(distance) × CARGO_DELIVERY_EARNINGS_FACTOR`,
+where `distance` is the straight-line distance in tiles from the batch's original station to the
+delivering station. The route the train actually took does not count. Open questions:
+
+- **Distance measure.** The straight-line distance between origin and destination is
+  probably right: paying for the distance travelled would reward detours and loops.
+- **Growth with distance.** The logarithm grows slowly: 10 tiles pay about 2.3 times the base
+  rate, 100 tiles about 4.6 times. A route ten times as long earns twice as much per load but
+  takes about ten times as long, so short hops earn far more per train and year than long
+  routes. A linear or slightly sublinear growth would reward long-distance service, as the
+  [specification](specification.md) asks.
+- **Time.** The specification asks that some cargo benefit more from speed and that cargo
+  may lose value over time (see *Delivery needs of cargo* in the
+  [implementation gaps](#implementation-gaps)). Earnings could fall with the time since pickup,
+  at a rate that depends on the cargo type. A batch does not record its pickup time, however:
+  `creationTime` is when the station produced it, and the production of a month is merged into
+  one batch per station and cargo type. Either batches record when they were loaded, or the time
+  waited at the station counts too, which would also reward serving stations often.
+- **Cargo type.** Earnings do not depend on the cargo type, so a load of coal pays as much as
+  a load of passengers or goods over the same distance.
+- **Desired destinations.** Cargo could be given destinations, so that passengers or mail
+  want to reach a particular city. This would change cargo batches, station demand, cargo
+  transfer and the reports, and departs from the demand-based model of the
+  [*Railroad Tycoon* inspiration](inspiration_railroad_tycoon_1.md). It is not planned unless
+  the demand-based model proves insufficient.
+
+See [issue #69](https://github.com/Trilarion/freerails/issues/69).
 
 ## Implementation gaps
 
@@ -131,6 +188,11 @@ Economy and competition:
 - **Control of rival railroads.** Shares can be traded, but holding them gives no influence, and a
   railroad cannot be acquired.
 - **Computer-controlled railroads** do not exist.
+- **Difficulty levels** do not exist. A new game sets only its scenario and its number of seats
+  (`NewGameCommandToServer`). The starting finances are constants: `Broker.startingTransactions`
+  founds every railroad with one bond at `EconomyConstants.INITIAL_BOND_INTEREST_RATE` and an
+  initial public offering of `IPO_SIZE` shares at `INITIAL_STOCK_PRICE`. The starting sentiment
+  is fixed by the scenario, and `CargoBatch.deliveryEarnings` has no revenue factor.
 - **Cities and industries.** `CityGrowth` lets a city with a station grow at random, by at most one
   tile a year and up to 16 tiles. Growth does not depend on the traffic delivered or on the
   surroundings, and nothing ever declines or moves.
