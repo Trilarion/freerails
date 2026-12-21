@@ -105,6 +105,44 @@ pursued while compatibility with older savegames is not required.
 
 This concerns the [savegame compatibility](architecture_core.md#savegame-compatibility).
 
+## Scenarios and saved games in one format
+
+The idea is that there is no difference between a scenario and a saved game: a saved game is a
+scenario whose players are already chosen, and a scenario is a saved game without players. Every
+save could then serve as a scenario, and any scenario could start a game.
+
+Today the two are separate. A scenario (`ScenarioData`, read and written as JSON by
+`ScenarioFiles`) holds only definitions, the terrain map, the clock, the sentiment, and the
+city-growth setting; `ScenarioWorldInitializer` builds a new world from it and adds the players.
+A saved game is the whole live world in Java serialization (`FileSavedGameStore`). The server
+reaches them through two contracts, `ScenarioSource` and `SavedGameStore`, and the lobby shows
+them in two lists.
+
+One format would allow:
+
+- **Starting positions.** A scenario that starts from a world already built up, with track,
+  stations, trains, or rival companies, as the scenarios of *Railroad Tycoon II* do
+  ([inspiration_railroad_tycoon_2.md](inspiration_railroad_tycoon_2.md)).
+- **A scenario editor**, which builds a scenario from a library of parts (rules, engines, cargo,
+  terrain types, maps and cities) and can export edited parts back into the library.
+
+How it could be done:
+
+1. Write the live world as JSON (see
+   [Savegames without Java serialization](#savegames-without-java-serialization)), as an archive
+   or a folder that holds the scenario files of `ScenarioFiles` plus files for the game state:
+   track, stations, trains, players and their finances, and cargo.
+2. Make the game state optional: without it the files are a scenario as today, with it they are a
+   saved game. Starting a game fills the free seats; existing players keep their seats.
+3. Merge `ScenarioSource` and `SavedGameStore` into one source of games, and decide whether the
+   lobby keeps two lists or shows one.
+
+Open is how saved players are bound to users: a file anyone can read and edit cannot hide
+anything, so ownership has to rest on the server's tokens (see
+[Lobby, host, and seats](client_server.md#lobby-host-and-seats)), not on the file.
+
+See [issue #21](https://github.com/Trilarion/freerails/issues/21).
+
 ## Balancing right-of-way costs
 
 The right-of-way costs of the terrains (`trackConstructionCostPerMile` in `terrain_types.json`)
@@ -192,6 +230,37 @@ no other client package; `SoundEffects` in `service.notification` turns game eve
   such as a train arriving, a station being built, a new train, a rejected move, and messages
   from the server, and pieces of music have to be selected. All of them need a license
   compatible with the GPL, and their sources and licenses should be recorded.
+
+## Retiring and re-equipping trains
+
+A player cannot get rid of a train or change its engine and wagons once it is built. The model
+can do both: `World.removeTrain` removes a train, and `World.updateTrainConfiguration` replaces its
+configuration. But only tests call them. No move in `move.train` wraps them, so a client cannot
+ask for either, and the client offers neither. There is no trainyard: the engine shop is the only
+station improvement (see *Station improvements* in the [implementation gaps](#implementation-gaps)).
+
+This is a real gap, not only a convenience: every train costs the same maintenance each year
+(`EconomyConstants.TRAIN_MAINTENANCE_PER_YEAR`), so a player who has built too many trains, or
+keeps one on a route that loses money, can never stop paying for it.
+
+The inspirations answer what the feature should look like. In *Railroad Tycoon* the player can
+change a train's locomotive and consist as the network and cargo mix develop
+([inspiration_railroad_tycoon_1.md](inspiration_railroad_tycoon_1.md)); in *Railroad Tycoon II*
+engines age, need maintenance, and may break down
+([inspiration_railroad_tycoon_2.md](inspiration_railroad_tycoon_2.md)), which gives a reason to
+replace them. The feature has two parts:
+
+- **Retiring a train.** A move that removes a train, which also frees the track it occupies
+  (`OccupiedTracks`), and a button in the train report or the train list. Open is whether the
+  player gets money back: nothing, a fixed fraction of the price, or a value that falls with the
+  train's age once trains have one. A refund needs a transaction of its own, as
+  `TransactionCategory.TRAIN` records only purchases and trains do not depreciate.
+- **Re-equipping a train.** A move that changes a train's engine or wagons at an engine shop,
+  charging the difference in price. A better engine changes nothing yet, as train motion ignores
+  the engine (see *Train performance* in the [implementation gaps](#implementation-gaps)), so this
+  part waits for engine-dependent performance.
+
+See [issue #35](https://github.com/Trilarion/freerails/issues/35).
 
 ## Implementation gaps
 
