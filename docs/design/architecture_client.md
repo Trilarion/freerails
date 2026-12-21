@@ -20,6 +20,10 @@ client built on the model-view-viewmodel pattern:
   changes, expressed as moves, and read immutable snapshots of the game for the
   view models; their API is asynchronous, and their work, like the session and
   its world, is confined to the game thread (see [Threads](#threads)).
+- The runtime, `GameClient`, runs the model side without a user interface: it
+  owns the session and the game thread, creates the services of each game, and
+  tells the view models what happens. The view models reach the model side only
+  through it and the services.
 - `render` draws the map frames on the game thread from a request of the map
   view model; the view shows the finished pixels.
 - The client keeps its own full copy of the game model. The model signals
@@ -29,10 +33,13 @@ client built on the model-view-viewmodel pattern:
 
 `freerails.client` is split by layer:
 
+The classes named here are the main ones of each package, not a complete list.
+
 - `client.view`: the JavaFX views, which build the controls, bind them to the view
   models, and pass the input on. `view.launcher` holds the launcher window, `view.game`
   the game window (`GameWindow` with `GameMenus`, `SidePanel`, its tabs `BuildPanel`,
-  `BrokerPanel`, and `ReportsPanel`, and the `Shortcuts`), `view.map` the `MapView` and its
+  `BrokerPanel`, and `ReportsPanel`, the `TrainReportDialog`, the `ServerConsole`, and the
+  `Shortcuts`), `view.map` the `MapView` and its
   key bindings, and `view.dialog` one class per game dialog. The root holds `FxUiExecutor`
   and `AppIcon`, which every window that is not a dialog adds.
 - `client.viewmodel`: the state and commands of the views as JavaFX bean properties,
@@ -41,8 +48,9 @@ client built on the model-view-viewmodel pattern:
   and `GameChoice`; `viewmodel.game` the `ServerViewModel` (lobby, seats, and
   server console), the
   `GameViewModel`, the game window's view of a running client, and the
-  `GameViewModelSet` of each new game with the view models of the build panel, train
-  list, tile texts, status bar, train orders, and dialogs; `viewmodel.map` the
+  `GameViewModelSet` of each new game with the view models of the build panel, status
+  bar, tile texts, train list, station list, train report, and dialogs (building trains,
+  engine shops, and industries, and saving and loading games); `viewmodel.map` the
   `MapViewModel` (the cursor, the map input, the frames, and the map names), the
   `GameOptions`, and the scrolling arithmetic (`MapViewport` and `MapGeometry`);
   `viewmodel.report` the broker and report view models, which lay out the
@@ -113,7 +121,9 @@ Each layer may use only the layers listed for it, with their subpackages:
 - `client.viewmodel`: `runtime`, `service`, `render`, `session`, `concurrent`,
   `settings`, `audio`, `format`, and its own packages. The view models reach the game
   through the `GameClient` and the services and use `render` for types, such as the
-  `MapFrameRequest`.
+  `MapFrameRequest`. From `session` they use only the `SessionListener` interface and
+  its types, to follow the server; they subscribe through the `GameClient`, which calls
+  them on the JavaFX application thread, and never call the session.
 - `client.view`: `viewmodel`, the types of `service` and `render` (such as `BuildMode`
   and `RenderedFrame`), `concurrent`, `settings`, `audio`, and its own packages; not
   `session`.
@@ -121,6 +131,49 @@ Each layer may use only the layers listed for it, with their subpackages:
 - the `client` root (`ClientApplication`): every layer.
 
 Inside `viewmodel` and `view` the packages may use each other.
+
+## Writing a view model
+
+A view model is a plain Java class that tests can create without the JavaFX toolkit (see
+[Code and tests](overview.md#code-and-tests)). It follows these rules:
+
+- **State.** It keeps its state in private `ReadOnly…Wrapper`s and exposes them as
+  `ReadOnly…Property`s or unmodifiable observable lists, which the views bind to. Only
+  the user's input is exposed as writable properties, such as the fields of the launch
+  form, the game options, or the broker's target; the views bind them bidirectionally.
+- **Display text.** It turns the data of the services into what the views show:
+  formatted money and dates (`client.format`), labels, and tables. The services return
+  data without display text, and the views add no text of their own beyond fixed
+  captions.
+- **Commands.** The input arrives as plain public methods, such as `join()`,
+  `buildIndustry(choice)`, or `setSpeed(speed)`. A method checks the input, calls a
+  service, and hands the result to the user interface thread with `UiResults.handle`. A
+  failure becomes a message for the player: in a game it is passed to the
+  `Consumer<String>` of errors the view model was given, which shows it in the status
+  bar, and the launcher shows it in its `statusProperty`. A command does not throw an
+  exception at the view for a rejected input.
+- **Choices and dialogs.** A command that needs the player to choose first takes a
+  callback that shows the choices, such as `chooseIndustry(Consumer<List<IndustryChoice>>)`;
+  `UiResults.offer` calls it, or reports the error if there is nothing to choose. The view
+  passes a callback that opens the dialog, and the dialog calls the next command with the
+  choice. A dialog that stays open, such as the train report, gets its own view model,
+  created when it opens and dropped when it closes.
+- **Updates.** View models start no timers or threads of their own. The game loop has
+  `GameClient` report a refresh about every 250 ms, and `GameViewModel` passes it to the
+  `GameViewModelSet`, which
+  reads new snapshots from `GameQueries` and gives them to the view models through
+  methods such as `show(snapshot)`. Expensive figures are read only while they are shown
+  (`setShown`). Events, such as messages and a lost connection, arrive through the
+  `GameClientListener` and the `SessionListener` in the same way.
+- **Lifetime.** The view models of a game live in one `GameViewModelSet`, which
+  `GameViewModel.viewModelsProperty` replaces for each new or loaded game. The views
+  unbind from the old set and remove their listeners before they bind to the new one, as
+  `GameWindow.showGame` does. View models only listen to each other within one set, so
+  the old set is dropped as a whole and needs no closing. A view model that listens to
+  something that outlives its set must remove that listener itself.
+- **The views.** A view keeps no state that a decision depends on. It may keep only what
+  belongs to the display: the controls and their layout, the focus order, the scroll
+  position, and its bindings to the current view models.
 
 ## Terrain images
 
