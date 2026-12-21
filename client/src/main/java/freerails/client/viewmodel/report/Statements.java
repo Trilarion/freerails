@@ -78,8 +78,7 @@ final class Statements {
         lines.figure("Fast freight", IncomeStatement.Figures::fastFreight);
         lines.figure("Slow freight", IncomeStatement.Figures::slowFreight);
         lines.figure("Bulk freight", IncomeStatement.Figures::bulkFreight);
-        // The game has no other sources of income yet.
-        lines.figure("Other income", figures -> Money.ZERO);
+        lines.figure("Gains on shares sold", IncomeStatement.Figures::shareGains);
         lines.heading("Expenses");
         lines.figure("Interest and fees", IncomeStatement.Figures::interest);
         lines.figure("Train maintenance", IncomeStatement.Figures::trainMaintenance);

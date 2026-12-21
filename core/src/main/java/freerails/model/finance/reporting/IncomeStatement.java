@@ -21,13 +21,23 @@ package freerails.model.finance.reporting;
 import freerails.model.cargo.CargoCategory;
 import freerails.model.economy.Money;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
+import freerails.model.economy.transaction.ItemTransaction;
 import freerails.model.economy.transaction.Transaction;
+import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
- * A player's income statement: revenue by cargo category, interest, and maintenance, over the
- * whole game and over the current year.
+ * A player's income statement: revenue by cargo category, gains on shares sold, interest, and
+ * maintenance, over the whole game and over the current year.
+ * <p>
+ * A gain on shares is realized when the player sells shares of another railroad: the proceeds
+ * minus the average price the player paid for the shares of that railroad it held. Trades of the
+ * player's own shares are changes in equity, not income, and are left out. The gains are shown
+ * only; the stock price does not count them.
  *
  * @param year the current game year
  * @param total the figures of all transactions
@@ -46,11 +56,21 @@ public record IncomeStatement(int year, Figures total, Figures yearToDate) {
         int year = world.getClock().getCurrentYear();
         Accumulator total = new Accumulator();
         Accumulator yearToDate = new Accumulator();
+        Map<Integer, Holding> holdings = new HashMap<>();
         for (Transaction transaction : world.getTransactions(player)) {
             boolean thisYear = world.getClock().getYear(transaction.getTime()) >= year;
             total.add(world, transaction);
             if (thisYear) {
                 yearToDate.add(world, transaction);
+            }
+            if (transaction instanceof ItemTransaction trade
+                    && trade.getCategory() == TransactionCategory.TRANSFER_STOCK
+                    && trade.getId() != player.getId()) {
+                long gain = holdings.computeIfAbsent(trade.getId(), id -> new Holding()).trade(trade);
+                total.shareGains = Math.addExact(total.shareGains, gain);
+                if (thisYear) {
+                    yearToDate.shareGains = Math.addExact(yearToDate.shareGains, gain);
+                }
             }
         }
         return new IncomeStatement(year, total.figures(), yearToDate.figures());
@@ -65,13 +85,14 @@ public record IncomeStatement(int year, Figures total, Figures yearToDate) {
      * @param fastFreight revenue from fast freight
      * @param slowFreight revenue from slow freight
      * @param bulkFreight revenue from bulk freight
+     * @param shareGains gains on shares of other railroads sold, negative for a loss
      * @param interest interest charges
      * @param trainMaintenance train maintenance
      * @param trackMaintenance track maintenance
      * @param stationMaintenance station maintenance
      */
     public record Figures(Money mail, Money passengers, Money fastFreight, Money slowFreight, Money bulkFreight,
-                          Money interest, Money trainMaintenance, Money trackMaintenance,
+                          Money shareGains, Money interest, Money trainMaintenance, Money trackMaintenance,
                           Money stationMaintenance) {
 
         /**
@@ -81,11 +102,42 @@ public record IncomeStatement(int year, Figures total, Figures yearToDate) {
          */
         public Money profit() {
             long sum = 0;
-            for (Money money : new Money[]{mail, passengers, fastFreight, slowFreight, bulkFreight, interest,
-                    trainMaintenance, trackMaintenance, stationMaintenance}) {
+            for (Money money : new Money[]{mail, passengers, fastFreight, slowFreight, bulkFreight, shareGains,
+                    interest, trainMaintenance, trackMaintenance, stationMaintenance}) {
                 sum = Math.addExact(sum, money.amount());
             }
             return new Money(sum);
+        }
+    }
+
+    /**
+     * The shares of one other railroad that the player holds, and what it paid for them.
+     */
+    private static final class Holding {
+
+        private long shares;
+        private long cost;
+
+        /**
+         * Records a purchase or sale of these shares.
+         *
+         * @param trade the trade: a positive quantity buys at a negative amount, a negative
+         *              quantity sells at a positive amount
+         * @return the gain realized by a sale, or zero for a purchase
+         */
+        long trade(ItemTransaction trade) {
+            long quantity = trade.getQuantity();
+            long amount = trade.getAmount().amount();
+            if (quantity >= 0) {
+                shares = Math.addExact(shares, quantity);
+                cost = Math.subtractExact(cost, amount);
+                return 0;
+            }
+            long sold = Math.min(-quantity, shares);
+            long soldCost = shares == 0 ? 0 : Math.multiplyExact(cost, sold) / shares;
+            shares -= sold;
+            cost -= soldCost;
+            return Math.subtractExact(amount, soldCost);
         }
     }
 
@@ -99,6 +151,7 @@ public record IncomeStatement(int year, Figures total, Figures yearToDate) {
         private long fastFreight;
         private long slowFreight;
         private long bulkFreight;
+        private long shareGains;
         private long interest;
         private long trainMaintenance;
         private long trackMaintenance;
@@ -139,7 +192,7 @@ public record IncomeStatement(int year, Figures total, Figures yearToDate) {
          */
         Figures figures() {
             return new Figures(new Money(mail), new Money(passengers), new Money(fastFreight),
-                    new Money(slowFreight), new Money(bulkFreight), new Money(interest),
+                    new Money(slowFreight), new Money(bulkFreight), new Money(shareGains), new Money(interest),
                     new Money(trainMaintenance), new Money(trackMaintenance), new Money(stationMaintenance));
         }
     }

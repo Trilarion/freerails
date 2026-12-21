@@ -233,6 +233,11 @@ weighted shares, so its treasury prices move twice as much as the prices of shar
 other railroads. A bundle at any price in cents is worth whole units of `Money`, so the
 transactions keep recording `Money`.
 
+The income statement shows the gains on shares of other railroads sold (`IncomeStatement`), but
+they count in neither the profit nor the net worth of the price: the trades are item transactions.
+Counting them would make each railroad's price depend on the prices of the railroads it holds
+shares of, and with shares held in each other, on its own.
+
 `StockPrice` is the reference for the formula in the code; change it and this section together.
 
 ## Persistence and game-state contracts

@@ -280,6 +280,5 @@ Broker and reports:
   holdings.
 - The **balance sheet** also lists "Treasury stock" and "Other railroads' stock", which the design
   does not mention.
-- The **income statement** always shows zero as "Other income".
 - The **net worth graph** always spans 100 years from the start year, so a longer game is not shown
   completely.

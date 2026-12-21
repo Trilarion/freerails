@@ -248,8 +248,10 @@ industries), the liabilities (outstanding loans and stockholders' equity), and p
 
 The income statement for the current year has a year-to-date column and a total column.
 It lists revenues by category (mail, passengers, fast freight, slow freight, bulk freight,
-and other income), expenses (interest and fees, train maintenance, track maintenance, and
-station maintenance), and profit.
+and gains on shares sold), expenses (interest and fees, train maintenance, track maintenance, and
+station maintenance), and profit. The gains on shares sold are those on shares of other railroads:
+what a sale brought in minus the average price paid for the shares of that railroad held, negative
+for a loss. Trading the railroad's own shares is not income.
 
 ## Net worth graph
 

@@ -18,6 +18,10 @@
 
 package freerails.model.finance.reporting;
 
+import freerails.model.economy.EconomyConstants;
+import freerails.model.economy.SharePrice;
+import freerails.model.economy.transaction.ItemTransaction;
+import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.cargo.CargoCategory;
 import freerails.model.cargo.Cargo;
@@ -37,6 +41,8 @@ public class IncomeStatementTest extends TestCase {
     private static final int QUANTITY = 10;
     private static final int STATION_ID = 0;
     private static final int TRAIN_ID = 1;
+    private static final int OTHER_RAILROAD = 77;
+    private static final int BUNDLE = EconomyConstants.STOCK_BUNDLE_SIZE;
 
     private World world;
 
@@ -60,6 +66,80 @@ public class IncomeStatementTest extends TestCase {
         assertEquals(amount, statement.total().passengers());
         assertEquals(new Money(200), statement.total().profit());
         assertEquals(Money.ZERO, statement.total().bulkFreight());
+    }
+
+    /**
+     * Tests that selling shares of another railroad above their price shows a gain in both columns.
+     */
+    public void testGainOnSharesSold() {
+        trade(OTHER_RAILROAD, BUNDLE, 500);
+        trade(OTHER_RAILROAD, -BUNDLE, 700);
+
+        IncomeStatement statement = IncomeStatement.of(world, WorldGenerator.TEST_PLAYER);
+        assertEquals(new Money(20_000), statement.total().shareGains());
+        assertEquals(new Money(20_000), statement.yearToDate().shareGains());
+        assertEquals(new Money(20_000), statement.total().profit());
+    }
+
+    /**
+     * Tests that a sale is measured against the average price of the shares held.
+     */
+    public void testGainUsesTheAveragePrice() {
+        trade(OTHER_RAILROAD, BUNDLE, 400);
+        trade(OTHER_RAILROAD, BUNDLE, 600);
+        trade(OTHER_RAILROAD, -BUNDLE, 700);
+
+        // The shares held cost $5 on average, so a sale at $7 gains $2 a share.
+        assertEquals(new Money(20_000), IncomeStatement.of(world, WorldGenerator.TEST_PLAYER).total().shareGains());
+
+        trade(OTHER_RAILROAD, -BUNDLE, 300);
+        assertEquals(new Money(0), IncomeStatement.of(world, WorldGenerator.TEST_PLAYER).total().shareGains());
+    }
+
+    /**
+     * Tests that a sale below the price paid shows a loss.
+     */
+    public void testLossOnSharesSold() {
+        trade(OTHER_RAILROAD, BUNDLE, 500);
+        trade(OTHER_RAILROAD, -BUNDLE, 200);
+
+        assertEquals(new Money(-30_000), IncomeStatement.of(world, WorldGenerator.TEST_PLAYER).total().shareGains());
+    }
+
+    /**
+     * Tests that trading the railroad's own shares is not income.
+     */
+    public void testTreasurySharesAreNotIncome() {
+        int own = WorldGenerator.TEST_PLAYER.getId();
+        trade(own, BUNDLE, 500);
+        trade(own, -BUNDLE, 900);
+
+        assertEquals(Money.ZERO, IncomeStatement.of(world, WorldGenerator.TEST_PLAYER).total().shareGains());
+    }
+
+    /**
+     * Tests that a gain of an earlier year counts in the total only.
+     */
+    public void testGainOfAnEarlierYear() {
+        trade(OTHER_RAILROAD, BUNDLE, 500);
+        trade(OTHER_RAILROAD, -BUNDLE, 700);
+        Clock clock = world.getClock();
+        clock.advanceTimeTo(new Time(clock.getCurrentTime(), clock.getTicksPerYear()));
+
+        IncomeStatement statement = IncomeStatement.of(world, WorldGenerator.TEST_PLAYER);
+        assertEquals(new Money(20_000), statement.total().shareGains());
+        assertEquals(Money.ZERO, statement.yearToDate().shareGains());
+    }
+
+    /**
+     * Adds a trade of shares for the test player.
+     * @param railroad the railroad whose shares are traded.
+     * @param quantity the number of shares, negative to sell.
+     * @param cents the price per share in cents.
+     */
+    private void trade(int railroad, int quantity, long cents) {
+        world.addTransaction(WorldGenerator.TEST_PLAYER, ItemTransaction.buyOrSellStock(
+                railroad, quantity, new SharePrice(cents), world.getClock().getCurrentTime()));
     }
 
     /**
