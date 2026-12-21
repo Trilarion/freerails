@@ -109,6 +109,11 @@ rival railroads. Gaining control can provide influence over a rival; complete ac
 can combine its assets with the player's railroad. Financing and competition provide
 alternatives to growth through construction alone, but they also create financial risk.
 
+A railroad's share price follows its book value and its profit in the last year. Losses lower
+the price, but it never falls below a small minimum. Shares change hands in bundles, and
+buying a bundle raises the price while selling one lowers it, the more so for a railroad that
+buys back or sells its own shares.
+
 ## A changing economy and landscape
 
 Cities, industries, and resource-producing places respond over time to their economic

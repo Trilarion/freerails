@@ -180,8 +180,7 @@ financial reports in its `reporting` subpackage. Reports are typed values, such 
 `BalanceSheet` and `IncomeStatement` records, the `Leaderboard`, and the `NetWorthHistory`;
 they hold model values such as `Money`, not display text. Turning them into text
 is the client's job (`client.viewmodel`).
-The stock valuation formula and its share-count weighting are documented in the
-`StockPrice` class Javadoc; keep that as the reference when changing stock-pricing behavior.
+How share prices are calculated is described in [Share prices](#share-prices).
 
 Simulation-wide time primitives (`Clock`, `Time`, and `Speed`) belong to
 `freerails.model.simulation`, rather than the gameplay-specific
@@ -199,6 +198,42 @@ do not read the world. Logic that does, such as a train stopping at a station an
 cargo handling, is in `freerails.model.operations`. Moves that change this state
 are in `freerails.move.station` and `freerails.move.train`; cargo delivery transactions remain in
 `freerails.model.economy.transaction` as accounting records.
+
+### Share prices
+
+`StockPriceCalculator` (in `freerails.model.finance`) gathers the inputs of each company,
+and `StockPrice` (in `freerails.model.economy`) calculates its prices from them:
+
+- **Net worth** at the start of the current year: the stock issued plus all transactions that
+  are not purchases of items. Bonds and traded shares do not count. Items bought, such as track
+  pieces, trains, and industries, keep their cost in the net worth, while the other construction
+  costs, such as stations, bridges, engine shops, and the right of way, lower it.
+- **Profit last year**: the transactions of the last year that do not involve items, without
+  the stock issued, so those construction costs
+  lower the profit of the year they were spent in. In the year of the company's
+  first transaction it is `EconomyConstants.FIRST_YEAR_PROFIT`.
+- **Weighted shares**: the shares held by the public count fully, those held by other
+  railroads half, and the company's own treasury shares not at all.
+
+The price per share is the book value per share plus five times the earnings per share:
+
+```
+price = (max(net worth, 0) + 5 × max(profit last year, 0)) / weighted shares
+```
+
+Losses lower the price only through the net worth, so the price never becomes negative. It is
+calculated in cents, as a `SharePrice`, because `Money` counts whole units, and it is never less
+than `EconomyConstants.MIN_STOCK_PRICE`, 5 cents, a hundredth of the issue price of $5. If
+there are no weighted shares left, which the trade of the last bundle can cause, the price is
+calculated as if one bundle were public.
+
+Shares are traded in bundles of 10,000 at the price after the trade: buying raises the price
+and selling lowers it. A company that buys back its own shares removes them from the
+weighted shares, so its treasury prices move twice as much as the prices of shares traded with
+other railroads. A bundle at any price in cents is worth whole units of `Money`, so the
+transactions keep recording `Money`.
+
+`StockPrice` is the reference for the formula in the code; change it and this section together.
 
 ## Persistence and game-state contracts
 

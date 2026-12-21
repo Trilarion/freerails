@@ -42,6 +42,29 @@ public class StockPriceTest extends TestCase {
     }
 
     /**
+     * Tests that a loss counts as no profit, so it lowers the price only through the net worth.
+     */
+    public void testLossCountsAsNoProfit() {
+        SharePrice withoutProfit = StockPrice.calculateStockPrice(new Money(500_000), Money.ZERO, 10 * BUNDLE, 0);
+        assertEquals(new SharePrice(500), withoutProfit);
+        assertEquals(withoutProfit,
+                StockPrice.calculateStockPrice(new Money(500_000), new Money(-100_000), 10 * BUNDLE, 0));
+        assertEquals(EconomyConstants.MIN_STOCK_PRICE,
+                StockPrice.calculateStockPrice(new Money(-500_000), new Money(-100_000), 10 * BUNDLE, 0));
+    }
+
+    /**
+     * Tests that buying raises the price and selling lowers it.
+     */
+    public void testTradesMoveThePrice() {
+        StockPrice price = new StockPrice(new Money(500_000), new Money(100_000), 5 * BUNDLE, 2 * BUNDLE);
+        assertTrue(price.buyPrice.compareTo(price.currentPrice) > 0);
+        assertTrue(price.sellPrice.compareTo(price.currentPrice) < 0);
+        assertTrue(price.treasuryBuyPrice.compareTo(price.buyPrice) > 0);
+        assertTrue(price.treasurySellPrice.compareTo(price.sellPrice) < 0);
+    }
+
+    /**
      * Tests that large losses give the lowest price for buying and selling, also for the treasury.
      */
     public void testLossesGiveTheLowestPrice() {

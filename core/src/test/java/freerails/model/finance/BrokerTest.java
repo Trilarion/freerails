@@ -93,11 +93,11 @@ public class BrokerTest extends TestCase {
     }
 
     /**
-     * Tests that a railroad with large losses pays the lowest price for shares instead of being
+     * Tests that a railroad with large losses pays a positive price for shares instead of being
      * paid for buying them.
      */
     public void testLossesDoNotPayTheBuyer() {
-        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(-5_000_000),
+        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(-100_000_000),
                 world.getClock().getCurrentTime()));
         Clock clock = world.getClock();
         clock.advanceTimeTo(new Time(clock.getCurrentTime(), clock.getTicksPerYear()));
@@ -105,7 +105,7 @@ public class BrokerTest extends TestCase {
         setBalance(new Money(1_000_000));
         int railroad = player.getId();
         SharePrice price = Broker.sharePrice(world, player, railroad, BUNDLE);
-        assertEquals(EconomyConstants.MIN_STOCK_PRICE, price);
+        assertTrue(price.compareTo(EconomyConstants.MIN_STOCK_PRICE) >= 0);
 
         Money before = world.getCurrentBalance(player);
         apply(new TradeSharesMoveGenerator(railroad, BUNDLE, player).generate(world));

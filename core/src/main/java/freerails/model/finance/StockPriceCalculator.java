@@ -34,11 +34,15 @@ import freerails.model.economy.Money;
 import freerails.model.economy.StockPrice;
 
 /**
- * Calculates the stock price for each of the players.
- * <p>
- * Stock price = [Net worth + 5 * profit last year] / [ shares owned by public + 0.5 shares owned by other players]
- * <p>
- * Let profit last year = 100,000 in the first year.
+ * Calculates the stock price for each of the players from the inputs that {@link StockPrice}
+ * describes:
+ * <ul>
+ * <li>the net worth at the start of the current year: the stock issued plus all transactions that
+ * are not purchases of items, so the bonds and the shares traded do not count;</li>
+ * <li>the profit of the last year, or {@link EconomyConstants#FIRST_YEAR_PROFIT}
+ * in the year of the company's first transaction;</li>
+ * <li>the company's shares held by the public and those held by other players.</li>
+ * </ul>
  */
 public class StockPriceCalculator {
 
