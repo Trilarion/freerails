@@ -13,6 +13,10 @@ allprojects {
 def junit = libs.junit
 
 subprojects {
+    // All build output goes to the root build folder, one folder for each subproject, for example
+    // build/client/distributions.
+    layout.buildDirectory = rootProject.layout.buildDirectory.dir(project.name)
+
     apply plugin: 'java'
 
     java {

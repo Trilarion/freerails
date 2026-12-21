@@ -1,8 +1,9 @@
 # Overview of Development
 
 This guide is the entry point for developing FreeRails. It describes the repository, the
-architecture in brief, the code style, and the build. The implementation and tests are the
-source of truth when older design notes differ from the current behavior.
+architecture in brief, the code style, the development environment, and the build. The
+implementation and tests are the source of truth when older design notes differ from the current
+behavior.
 
 ## Design documents
 
@@ -10,7 +11,8 @@ Together, these documents are the authoritative source for the design of FreeRai
 `AGENTS.md` points here rather than duplicating their guidance.
 
 - `overview.md` (this document) — repository layout, the top-level packages and their
-  dependencies, library rules, development and code style, and build guidance.
+  dependencies, library rules, development and code style, setting up the development
+  environment, and build guidance.
 - [architecture_core.md](architecture_core.md) — the packages of the `core` project, the
   persistence and game-state contracts, moves, and the track model.
 - [architecture_client.md](architecture_client.md) — the layers of the desktop client, their
@@ -188,10 +190,40 @@ together, and fix new violations rather than extending the lists.
 - Keep changes focused and preserve existing behavior unless a change is
   intentional.
 
+## Development environment
+
+Gradle, JavaFX, and the other libraries come with the build: the Gradle wrapper downloads the
+Gradle version it names, and Gradle downloads the libraries, including JavaFX with the natives of
+the operating system, from Maven Central. What needs to be installed:
+
+- **Git**, to clone the repository.
+- **JDK 21 or newer**, for example Eclipse Temurin, which the GitHub workflow uses. The project
+  targets Java 21, so a newer JDK also works for compiling, testing, and running. Gradle uses the
+  JDK in `JAVA_HOME`, or the `java` on the `PATH` when `JAVA_HOME` is not set.
+- **An IDE** (optional), such as IntelliJ IDEA or Eclipse: open the repository as a Gradle
+  project, so the IDE takes the projects, modules, and dependencies from the build.
+
+Only for some tasks:
+
+- **WiX Toolset 3** (Windows), for the `msi` and `exe` installers of
+  `:client:jpackageInstaller`. jpackage, which comes with the JDK that runs Gradle, hands the
+  installer to WiX. Install WiX 3.14 (for example with `choco install wixtoolset`, as the
+  workflow does) and put its `bin` folder, the one with `candle.exe` and `light.exe`, on the
+  `PATH`. jpackage of JDK 21 to 23 does not recognize WiX 4 or newer, which has only `wix.exe`.
+  Without WiX, jpackage fails with "WiX tools (light.exe, candle.exe) not found", and Gradle
+  reports only that `jpackage.exe` finished with exit value 1. After changing the `PATH`, open a
+  new terminal and stop the Gradle daemon (`.\gradlew.bat --stop`), which keeps the old `PATH`.
+  `:client:jpackageImage` does not need WiX.
+- **fakeroot** (Linux), for the `deb` package of `:client:jpackageInstaller`, and `rpm-build`
+  for `-PinstallerType=rpm`. macOS needs nothing more for the `dmg` or `pkg`.
+- **Xvfb** (Linux without a display), to run the tests and builds under `xvfb-run -a`, as the
+  workflow does.
+- **Python 3** with the packages in `docs/user/requirements.txt`, to build the player manual
+  with Sphinx; see `docs/README.md`.
+
 ## Build and run
 
-The project targets JDK 21. Install a JDK 21 or newer and use the included Gradle wrapper
-from the repository root:
+Use the included Gradle wrapper from the repository root:
 
 ```shell
 .\gradlew.bat test
@@ -204,6 +236,9 @@ from the repository root:
 On Unix-like systems, use `./gradlew` instead of `.\gradlew.bat`. `:client:run` starts the
 desktop application and `:core:run` the headless server; a plain `run` starts only the desktop
 application.
+
+All build output is in the `build` folder of the repository root, in a folder for each project,
+`build/core` and `build/client`: the class files, test reports, distributions, and packages.
 
 `.\gradlew.bat :client:generateTrackTiles` draws the track tiles and writes them
 over the game's track graphics in
@@ -223,7 +258,7 @@ colors or transforms, in the style of the Material Design Icons (`Icons.drawn` s
 
 ### Distributions
 
-- **Headless server:** `.\gradlew.bat :core:distZip` builds `core/build/distributions/
+- **Headless server:** `.\gradlew.bat :core:distZip` builds `build/core/distributions/
   freerails-server-<version>.zip`. It holds the module jars and the start script
   `bin/freerails-server [--port <port>] [--local-only]`, needs a Java 21 runtime but no
   JavaFX, and runs on any operating system. The server is open to the network unless
@@ -234,7 +269,7 @@ colors or transforms, in the style of the Material Design Icons (`Icons.drawn` s
   host, and sends `ShutdownCommandToServer`. All of these run the shutdown hook, which stops the
   server, removes that file, and releases the lock.
 - **Desktop application:** `.\gradlew.bat :client:distZip` builds
-  `client/build/distributions/freerails-<version>-<os>.zip` with the start script
+  `build/client/distributions/freerails-<version>-<os>.zip` with the start script
   `bin/freerails [--both|--client|--server]`. The zip contains the JavaFX natives of the
   operating system that built it, so build it on each operating system. It needs a Java 21
   runtime.

@@ -35,6 +35,6 @@ jobs:
         with:
           name: freerails-${{ runner.os }}
           path: |
-            core/build/distributions/*.zip
-            client/build/distributions/*.zip
-            client/build/jpackage/installer/*
+            build/core/distributions/*.zip
+            build/client/distributions/*.zip
+            build/client/jpackage/installer/*

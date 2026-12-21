@@ -6,6 +6,6 @@ package freerails.app;
  */
 public final class Version {
     public static final String VERSION = "0.4.1";
-    public static final String GIT_REVISION = "da84f648";
-    public static final String CREATION_DATE = "2026-12-20 16:00:41";
+    public static final String GIT_REVISION = "1c5ed72c-M";
+    public static final String CREATION_DATE = "2026-12-21 18:19:35";
 }

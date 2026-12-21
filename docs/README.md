@@ -5,7 +5,8 @@ FreeRails documentation
   and player experience.
 - `design/user_interface.md` — the intended design of the screens and controls.
 - `design/overview.md` — the development guide and entry point to the design documents;
-  authoritative for repository layout, package dependencies, code style, and build.
+  authoritative for repository layout, package dependencies, code style, the development
+  environment, and build.
 - `design/architecture_core.md`, `design/architecture_client.md`, and
   `design/client_server.md` — the architecture of the core, the client, and how they work
   together.
