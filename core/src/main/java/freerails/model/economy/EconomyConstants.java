@@ -20,8 +20,8 @@ package freerails.model.economy;
 
 /**
  * Fixed values of the game economy: share bundles, bonds, a new company's starting finances, the
- * first-year profit used by stock pricing, train maintenance, the cargo delivery earnings factor,
- * and construction costs that do not depend on definitions.
+ * first-year profit and the lowest price used by stock pricing, train maintenance, the cargo
+ * delivery earnings factor, and construction costs that do not depend on definitions.
  */
 public final class EconomyConstants {
 
@@ -44,7 +44,9 @@ public final class EconomyConstants {
     /** Interest rate, in percent, of the bond a company issues when it is founded. */
     public static final double INITIAL_BOND_INTEREST_RATE = 5;
     /** Price per share of the stock a company issues when it is founded. */
-    public static final Money INITIAL_STOCK_PRICE = new Money(5);
+    public static final SharePrice INITIAL_STOCK_PRICE = new SharePrice(500);
+    /** Lowest price per share, a hundredth of {@link #INITIAL_STOCK_PRICE}. */
+    public static final SharePrice MIN_STOCK_PRICE = new SharePrice(INITIAL_STOCK_PRICE.cents() / 100);
 
     /** Prevents instantiation of this constants class. */
     private EconomyConstants() {

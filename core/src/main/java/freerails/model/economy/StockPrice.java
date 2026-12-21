@@ -18,7 +18,6 @@
 
 package freerails.model.economy;
 
-
 /**
  * Holds the calculated market and treasury prices for a company's shares.
  * <p>
@@ -29,17 +28,18 @@ package freerails.model.economy;
  * 2 * public shares + shares held by other railroads
  * </pre>
  * This gives public shares full weight and shares held by other railroads half
- * weight in the denominator. The calculation uses integer arithmetic, so any
- * fractional result is truncated. If the denominator is zero, the price is
- * {@link Long#MAX_VALUE}.
+ * weight in the denominator. The price is calculated in cents and any smaller
+ * fraction is truncated. It is never less than {@link EconomyConstants#MIN_STOCK_PRICE}.
+ * If the denominator is zero or negative, which a trade of the last shares can
+ * cause, it is calculated as if one bundle were held by the public.
  */
 public class StockPrice {
 
-    public final Money currentPrice;
-    public final Money sellPrice;
-    public final Money buyPrice;
-    public final Money treasuryBuyPrice;
-    public final Money treasurySellPrice;
+    public final SharePrice currentPrice;
+    public final SharePrice sellPrice;
+    public final SharePrice buyPrice;
+    public final SharePrice treasuryBuyPrice;
+    public final SharePrice treasurySellPrice;
 
     /**
      * Calculates current, public-trade, and treasury-trade prices for a share
@@ -60,18 +60,22 @@ public class StockPrice {
 
     /**
      * Calculates a share price from company net worth, prior-year profit, and
-     * the supplied share counts. A zero denominator yields the maximum
-     * representable amount.
+     * the supplied share counts.
      *
      * @param netWorth company net worth
-     * @param profitLastyear company profit in the previous year
+     * @param profitLastYear company profit in the previous year
      * @param publicShares shares held by the public
      * @param otherRRShares shares held by other railroads
-     * @return calculated price per share unit
+     * @return price per share, at least {@link EconomyConstants#MIN_STOCK_PRICE}
      */
-    public static Money calculateStockPrice(Money netWorth, Money profitLastyear, int publicShares, int otherRRShares) {
-        if (publicShares + otherRRShares == 0) return new Money(Long.MAX_VALUE);
-        long price = 2 * (5 * profitLastyear.amount() + netWorth.amount()) / (2L * publicShares + otherRRShares);
-        return new Money(price);
+    public static SharePrice calculateStockPrice(Money netWorth, Money profitLastYear, int publicShares,
+                                                 int otherRRShares) {
+        long weightedShares = 2L * publicShares + otherRRShares;
+        if (weightedShares <= 0) {
+            weightedShares = 2L * EconomyConstants.STOCK_BUNDLE_SIZE;
+        }
+        long value = Math.addExact(netWorth.amount(), Math.multiplyExact(5, profitLastYear.amount()));
+        long cents = Math.multiplyExact(200, value) / weightedShares;
+        return new SharePrice(Math.max(cents, EconomyConstants.MIN_STOCK_PRICE.cents()));
     }
 }

@@ -73,7 +73,7 @@ public class Statistics {
             Player company = world.getPlayer(i);
             stockAggregator.setType(company.getId());
             int quantity = stockAggregator.calculateQuantity();
-            Money stockValue = Money.multiply(stockPrices[i].currentPrice, quantity);
+            Money stockValue = stockPrices[i].currentPrice.times(quantity);
             if (company.getId() == player.getId()) {
                 treasuryValue = stockValue;
             } else {

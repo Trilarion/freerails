@@ -108,7 +108,7 @@ public class FinancialDataAggregatorTest extends TestCase {
         int treasuryStock = 10000;
         int totalStock = EconomyConstants.IPO_SIZE;
         int publicStock = totalStock - treasuryStock;
-        Transaction transaction = ItemTransaction.buyOrSellStock(0, treasuryStock, new Money(5), world.getClock().getCurrentTime());
+        Transaction transaction = ItemTransaction.buyOrSellStock(0, treasuryStock, new SharePrice(500), world.getClock().getCurrentTime());
         world.addTransaction(player, transaction);
         aggregator.aggregate();
         assertEquals(treasuryStock, aggregator.treasuryStock());
@@ -133,7 +133,7 @@ public class FinancialDataAggregatorTest extends TestCase {
 
         // Make player #0 buy stock in player #1
         int quantity = 10000;
-        Transaction transaction = ItemTransaction.buyOrSellStock(1, quantity, new Money(5), world.getClock().getCurrentTime());
+        Transaction transaction = ItemTransaction.buyOrSellStock(1, quantity, new SharePrice(500), world.getClock().getCurrentTime());
         world.addTransaction(players[0], transaction);
         FinancialDataAggregator aggregator = new FinancialDataAggregator(world, players[0]);
         aggregator.aggregate();
@@ -157,9 +157,9 @@ public class FinancialDataAggregatorTest extends TestCase {
      */
     public void testAggregateResetsShareAndBondState() {
         Time currentTime = world.getClock().getCurrentTime();
-        world.addTransaction(player, ItemTransaction.issueStock(-1, 25, Money.ZERO, currentTime));
+        world.addTransaction(player, ItemTransaction.issueStock(-1, 25, SharePrice.ZERO, currentTime));
         world.addTransaction(player, ItemTransaction.buyOrSellStock(
-                player.getId(), 300, Money.ZERO, currentTime));
+                player.getId(), 300, SharePrice.ZERO, currentTime));
         world.addTransaction(player, BondItemTransaction.issueBond(5, currentTime));
 
         FinancialDataAggregator aggregator = new FinancialDataAggregator(world, player);
@@ -173,9 +173,9 @@ public class FinancialDataAggregatorTest extends TestCase {
         assertEquals(2, aggregator.getBonds());
         assertEquals(300, aggregator.getStockInRRs()[world.getPlayerIndex(player.getId())]);
 
-        world.addTransaction(player, ItemTransaction.issueStock(-1, 5, Money.ZERO, currentTime));
+        world.addTransaction(player, ItemTransaction.issueStock(-1, 5, SharePrice.ZERO, currentTime));
         world.addTransaction(player, ItemTransaction.buyOrSellStock(
-                player.getId(), 50, Money.ZERO, currentTime));
+                player.getId(), 50, SharePrice.ZERO, currentTime));
         world.addTransaction(player, BondItemTransaction.issueBond(5, currentTime));
         aggregator.aggregate();
         assertEquals(EconomyConstants.IPO_SIZE + 30, aggregator.totalShares());
@@ -200,26 +200,26 @@ public class FinancialDataAggregatorTest extends TestCase {
 
         world.getClock().advanceTimeTo(end);
         world.addTransaction(player, ItemTransaction.issueStock(
-                -1, 10, Money.ZERO, Time.ZERO));
+                -1, 10, SharePrice.ZERO, Time.ZERO));
         world.addTransaction(player, ItemTransaction.issueStock(
-                -1, 20, Money.ZERO, start));
+                -1, 20, SharePrice.ZERO, start));
         world.addTransaction(player, ItemTransaction.issueStock(
-                -1, 30, Money.ZERO, end));
+                -1, 30, SharePrice.ZERO, end));
         world.addTransaction(player, ItemTransaction.buyOrSellStock(
-                player.getId(), 1, Money.ZERO, Time.ZERO));
+                player.getId(), 1, SharePrice.ZERO, Time.ZERO));
         world.addTransaction(player, ItemTransaction.buyOrSellStock(
-                player.getId(), 2, Money.ZERO, start));
+                player.getId(), 2, SharePrice.ZERO, start));
         world.addTransaction(player, ItemTransaction.buyOrSellStock(
-                player.getId(), 3, Money.ZERO, end));
+                player.getId(), 3, SharePrice.ZERO, end));
         world.addTransaction(player, BondItemTransaction.issueBond(5, Time.ZERO));
         world.addTransaction(player, BondItemTransaction.issueBond(5, start));
         world.addTransaction(player, BondItemTransaction.issueBond(5, end));
         world.addTransaction(holder, ItemTransaction.buyOrSellStock(
-                player.getId(), 10, Money.ZERO, Time.ZERO));
+                player.getId(), 10, SharePrice.ZERO, Time.ZERO));
         world.addTransaction(holder, ItemTransaction.buyOrSellStock(
-                player.getId(), 20, Money.ZERO, start));
+                player.getId(), 20, SharePrice.ZERO, start));
         world.addTransaction(holder, ItemTransaction.buyOrSellStock(
-                player.getId(), 30, Money.ZERO, end));
+                player.getId(), 30, SharePrice.ZERO, end));
 
         aggregator.aggregate();
         assertEquals(EconomyConstants.IPO_SIZE + 20, aggregator.totalShares());
@@ -231,7 +231,7 @@ public class FinancialDataAggregatorTest extends TestCase {
         assertEquals(EconomyConstants.IPO_SIZE - 2, aggregator.sharesHeldByPublic());
 
         world.addTransaction(holder, ItemTransaction.buyOrSellStock(
-                player.getId(), 5, Money.ZERO, start));
+                player.getId(), 5, SharePrice.ZERO, start));
         assertEquals(25, aggregator.getStockInThisRRs()[holderIndex]);
     }
 }

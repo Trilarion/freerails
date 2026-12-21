@@ -35,6 +35,7 @@ import freerails.model.world.World;
 import freerails.model.cargo.CargoBatch;
 import freerails.model.player.Player;
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 import junit.framework.TestCase;
 
 /**
@@ -150,17 +151,17 @@ public class StockPriceCalculatorTest extends TestCase {
      * Tests calculate behavior.
      */
     public void testCalculate() {
-        Money stockPrice = calculator.calculate()[0].currentPrice;
-        assertEquals(new Money(10), stockPrice);
+        SharePrice stockPrice = calculator.calculate()[0].currentPrice;
+        assertEquals(new SharePrice(1000), stockPrice);
         advanceTimeOneTick();
         addIncome(new Money(100000));
         calculator.calculate();
         stockPrice = calculator.calculate()[0].currentPrice;
-        assertEquals(new Money(10), stockPrice);
+        assertEquals(new SharePrice(1000), stockPrice);
         advanceTimeOneYear();
         calculator.calculate();
         stockPrice = calculator.calculate()[0].currentPrice;
-        assertEquals(new Money(11), stockPrice);
+        assertEquals(new SharePrice(1100), stockPrice);
     }
 
     /**

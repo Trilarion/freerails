@@ -19,14 +19,16 @@
 package freerails.client.format;
 
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Currency;
 import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Formats game money for display using locale-specific conventions and USD.
+ * Formats game money and share prices for display using locale-specific conventions and USD.
  */
 public final class MoneyFormatter {
 
@@ -64,5 +66,33 @@ public final class MoneyFormatter {
         formatter.setMinimumFractionDigits(0);
         formatter.setMaximumFractionDigits(0);
         return formatter.format(money.amount());
+    }
+
+    /**
+     * Formats a share price using the process default locale.
+     *
+     * @param price price to format
+     * @return localized USD amount with two fractional digits
+     */
+    public static String format(SharePrice price) {
+        return format(price, Locale.getDefault());
+    }
+
+    /**
+     * Formats a share price using the given locale.
+     *
+     * @param price price to format
+     * @param locale locale to use for grouping and currency placement
+     * @return localized USD amount with two fractional digits
+     */
+    public static String format(SharePrice price, Locale locale) {
+        Objects.requireNonNull(price, "price");
+        Objects.requireNonNull(locale, "locale");
+
+        NumberFormat formatter = NumberFormat.getCurrencyInstance(locale);
+        formatter.setCurrency(GAME_CURRENCY);
+        formatter.setMinimumFractionDigits(2);
+        formatter.setMaximumFractionDigits(2);
+        return formatter.format(BigDecimal.valueOf(price.cents(), 2));
     }
 }

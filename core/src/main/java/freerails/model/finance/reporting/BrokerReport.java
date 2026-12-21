@@ -19,6 +19,7 @@
 package freerails.model.finance.reporting;
 
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 import freerails.model.finance.StockPriceCalculator;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.finance.aggregator.FinancialDataAggregator;
@@ -46,7 +47,7 @@ import java.util.List;
  * @param stockHeldInRailroads number of shares of each railroad that this railroad holds, by
  *                             player index
  */
-public record BrokerReport(Money cash, int bonds, Money loansTotal, Money netWorth, Money pricePerShare,
+public record BrokerReport(Money cash, int bonds, Money loansTotal, Money netWorth, SharePrice pricePerShare,
                            int publicShares, int treasuryStock, List<Integer> stockHeldInThisRailroad,
                            List<Integer> stockHeldInRailroads) {
 
@@ -76,7 +77,7 @@ public record BrokerReport(Money cash, int bonds, Money loansTotal, Money netWor
         FinancialDataAggregator data = new FinancialDataAggregator(world, player, times);
         data.aggregate();
         int playerIndex = world.getPlayerIndex(player.getId());
-        Money pricePerShare = new StockPriceCalculator(world).calculate()[playerIndex].currentPrice;
+        SharePrice pricePerShare = new StockPriceCalculator(world).calculate()[playerIndex].currentPrice;
 
         return new BrokerReport(world.getCurrentBalance(player), data.getBonds(), loansTotal, data.netWorth(),
                 pricePerShare, data.sharesHeldByPublic(), data.treasuryStock(),

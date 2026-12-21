@@ -22,6 +22,7 @@ import freerails.model.MapFixtureFactory2;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
+import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.move.Move;
@@ -31,6 +32,7 @@ import freerails.move.generator.RepayBondMoveGenerator;
 import freerails.move.generator.TradeSharesMoveGenerator;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 import freerails.model.economy.transaction.BondItemTransaction;
 import freerails.model.economy.transaction.ItemTransaction;
 import junit.framework.TestCase;
@@ -82,12 +84,34 @@ public class BrokerTest extends TestCase {
         assertEquals("You can't afford that!", Broker.checkShareTrade(world, player, railroad, BUNDLE).orElseThrow());
 
         setBalance(new Money(1_000_000_000L));
-        Money price = Broker.sharePrice(world, player, railroad, BUNDLE);
+        SharePrice price = Broker.sharePrice(world, player, railroad, BUNDLE);
         Money before = world.getCurrentBalance(player);
         apply(new TradeSharesMoveGenerator(railroad, BUNDLE, player).generate(world));
-        assertEquals(Money.subtract(before, Money.multiply(price, BUNDLE)), world.getCurrentBalance(player));
+        assertEquals(Money.subtract(before, price.times(BUNDLE)), world.getCurrentBalance(player));
 
         assertTrue(Broker.checkShareTrade(world, player, railroad, -BUNDLE).isEmpty());
+    }
+
+    /**
+     * Tests that a railroad with large losses pays the lowest price for shares instead of being
+     * paid for buying them.
+     */
+    public void testLossesDoNotPayTheBuyer() {
+        world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(-5_000_000),
+                world.getClock().getCurrentTime()));
+        Clock clock = world.getClock();
+        clock.advanceTimeTo(new Time(clock.getCurrentTime(), clock.getTicksPerYear()));
+
+        setBalance(new Money(1_000_000));
+        int railroad = player.getId();
+        SharePrice price = Broker.sharePrice(world, player, railroad, BUNDLE);
+        assertEquals(EconomyConstants.MIN_STOCK_PRICE, price);
+
+        Money before = world.getCurrentBalance(player);
+        apply(new TradeSharesMoveGenerator(railroad, BUNDLE, player).generate(world));
+        Money after = world.getCurrentBalance(player);
+        assertEquals(Money.subtract(before, price.times(BUNDLE)), after);
+        assertTrue(after.compareTo(before) < 0);
     }
 
     /**
@@ -154,7 +178,7 @@ public class BrokerTest extends TestCase {
         assertEquals(TransactionCategory.ISSUE_STOCK, stock.getCategory());
         assertEquals(3, stock.getId());
         assertEquals(EconomyConstants.IPO_SIZE, stock.getQuantity());
-        assertEquals(Money.multiply(EconomyConstants.INITIAL_STOCK_PRICE, EconomyConstants.IPO_SIZE), stock.getAmount());
+        assertEquals(EconomyConstants.INITIAL_STOCK_PRICE.times(EconomyConstants.IPO_SIZE), stock.getAmount());
         assertEquals(time, stock.getTime());
     }
 

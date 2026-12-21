@@ -27,6 +27,7 @@ import freerails.model.simulation.Time;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 import freerails.model.economy.StockPrice;
 
 import java.util.ArrayList;
@@ -97,8 +98,8 @@ public final class Broker {
                 && EconomyConstants.STOCK_BUNDLE_SIZE + railroadData.treasuryStock() >= railroadData.totalShares()) {
             return Optional.of("Not enough shares are available.");
         }
-        if (sharePrice(world, player, railroadId, quantity).amount()
-                > world.getCurrentBalance(player).amount() / EconomyConstants.STOCK_BUNDLE_SIZE) {
+        if (sharePrice(world, player, railroadId, quantity).times(quantity)
+                .compareTo(world.getCurrentBalance(player)) > 0) {
             return Optional.of("You can't afford that!");
         }
         return Optional.empty();
@@ -114,7 +115,7 @@ public final class Broker {
      * @param quantity the number of shares, positive to buy and negative to sell
      * @return the price per share
      */
-    public static Money sharePrice(UnmodifiableWorld world, Player player, int railroadId, int quantity) {
+    public static SharePrice sharePrice(UnmodifiableWorld world, Player player, int railroadId, int quantity) {
         StockPrice stockPrice = new StockPriceCalculator(world).calculate()[world.getPlayerIndex(railroadId)];
         if (railroadId == player.getId()) {
             return quantity > 0 ? stockPrice.treasuryBuyPrice : stockPrice.treasurySellPrice;

@@ -19,6 +19,7 @@
 package freerails.model.economy.transaction;
 
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 import freerails.model.simulation.Time;
 
 import java.io.Serial;
@@ -109,9 +110,9 @@ public class ItemTransaction extends Transaction {
      * @param time time of the transaction
      * @return stock issuance transaction
      */
-    public static ItemTransaction issueStock(int playerId, int quantity, Money pricePerShare, Time time) {
+    public static ItemTransaction issueStock(int playerId, int quantity, SharePrice pricePerShare, Time time) {
         // Issue Stock of the Player
-        Money amount = Money.multiply(pricePerShare, quantity);
+        Money amount = pricePerShare.times(quantity);
         return new ItemTransaction(TransactionCategory.ISSUE_STOCK, amount, time, quantity, playerId);
     }
 
@@ -124,9 +125,9 @@ public class ItemTransaction extends Transaction {
      * @param time time of the transaction
      * @return stock transfer transaction
      */
-    public static ItemTransaction buyOrSellStock(int playerId, int quantity, Money stockPrice, Time time) {
+    public static ItemTransaction buyOrSellStock(int playerId, int quantity, SharePrice stockPrice, Time time) {
         // Buys another Players Stock, Uses another Category
-        Money value = Money.multiply(stockPrice, -quantity);
+        Money value = stockPrice.times(-quantity);
         return new ItemTransaction(TransactionCategory.TRANSFER_STOCK, value, time, quantity, playerId);
     }
 }

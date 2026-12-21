@@ -19,6 +19,7 @@
 package freerails.client.format;
 
 import freerails.model.economy.Money;
+import freerails.model.economy.SharePrice;
 import junit.framework.TestCase;
 
 import java.util.Locale;
@@ -47,5 +48,16 @@ public class MoneyFormatterTest extends TestCase {
         assertEquals("-$1,234", MoneyFormatter.format(new Money(-1_234), Locale.US));
         assertEquals("$9,223,372,036,854,775,807",
                 MoneyFormatter.format(new Money(Long.MAX_VALUE), Locale.US));
+    }
+
+    /**
+     * Tests that share prices show their cents.
+     */
+    public void testFormatsSharePricesWithCents() {
+        assertEquals("$0.05", MoneyFormatter.format(new SharePrice(5), Locale.US));
+        assertEquals("$1,234.50", MoneyFormatter.format(new SharePrice(123_450), Locale.US));
+
+        String german = MoneyFormatter.format(new SharePrice(123_450), Locale.GERMANY);
+        assertTrue(german, german.contains("1.234,50"));
     }
 }
