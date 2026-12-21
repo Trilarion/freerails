@@ -150,6 +150,49 @@ delivering station. The route the train actually took does not count. Open quest
 
 See [issue #69](https://github.com/Trilarion/freerails/issues/69).
 
+## Visual identity of players
+
+Players need a visual identity, so that everyone can see who owns what. Today nothing on the map
+depends on the owner: the stations, track, and trains of all players look alike, and so does the
+mini map. Which parts show the owner is open:
+
+- **Means.** A color per player is the obvious cue, but not the only one: badges or emblems,
+  flags on stations, liveries or markings on trains, and the company name in reports and lists.
+  Colors alone are hard to tell apart for players with color vision deficiencies and when many
+  players take part, so a second cue such as a badge helps.
+- **Where it shows.** Stations and their borders, trains, track, the mini map, and the lists and
+  reports that name other railroads, such as the broker.
+- **Choice.** Players may choose their identity, for example when they take a seat, within limits
+  that keep the identities of the players of a game distinct. A chosen identity belongs to the
+  player in the model, so that every client shows the same and it is saved with the game; how it
+  is drawn stays in the client. Without a choice, the client assigns an identity by a stable key
+  of the player, such as the player's ID, never by position in a list.
+
+## Sound and music
+
+The client plays sounds through the `SoundService` interface in `client.audio`, which depends on
+no other client package; `SoundEffects` in `service.notification` turns game events into sounds.
+
+- **Decoupling the player from the sounds of the game.** `ClipSoundService` still knows which
+  sounds the game has: its constructor preloads every value of the `Sound` enum, and `Sound`
+  hard-codes the resource folder. The player could instead receive the sounds to load from the
+  outside, which would make it a generic player and let tests use their own sounds. This is
+  worth doing when the sounds no longer fit a fixed enum, for example when music is added.
+- **Background music next to sound effects.** We want two kinds of sound. Sound effects are
+  short and must start without delay, so they are loaded into memory in advance; this is what
+  `ClipSoundService` does for all sounds today. Background music is long, so it is streamed from
+  its file, for example through a `SourceDataLine` fed by a thread of its own, and may start with
+  some delay. Music needs a playlist or a choice of pieces, fading between them, and its own
+  switch and volume in the settings: `ClientSettings` has only `playSounds` for everything. Open is
+  the format of the music: Java Sound reads WAV and AIFF without further libraries, while
+  compressed formats such as Ogg Vorbis need one.
+- **More sounds and music.** The client has four sound effects (`cash.wav`, `buildtrack.wav`,
+  `removetrack.wav`, `whistle.wav`) plus the unused `traincrash.wav` (see
+  [Train crashes](#train-crashes)), and no music. Sounds have to be selected for more events,
+  such as a train arriving, a station being built, a new train, a rejected move, and messages
+  from the server, and pieces of music have to be selected. All of them need a license
+  compatible with the GPL, and their sources and licenses should be recorded.
+
 ## Implementation gaps
 
 A comparison of all binding design documents with the code (December 2026) found the parts of the
