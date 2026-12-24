@@ -19,7 +19,7 @@
 package freerails.server;
 
 import freerails.model.player.Player;
-import freerails.model.scenario.ScenarioData;
+import freerails.model.scenario.PlayerSetup;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
@@ -36,9 +36,9 @@ import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.message.*;
 import freerails.server.simulation.GameSimulation;
-import freerails.server.storage.SavedGame;
-import freerails.server.storage.SavedGameStore;
-import freerails.server.storage.ScenarioSource;
+import freerails.server.storage.GameData;
+import freerails.server.storage.GameEntry;
+import freerails.server.storage.GameStore;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -78,8 +78,7 @@ public class GameServer {
     private final Lobby lobby = new Lobby();
     private final ConnectedClients clients = new ConnectedClients();
     private final List<Consumer<List<String>>> connectedPlayersListeners = new CopyOnWriteArrayList<>();
-    private final ScenarioSource scenarioSource;
-    private final SavedGameStore savedGameStore;
+    private final GameStore gameStore;
     private final GameSimulation simulation;
     private final MoveReceiver serverMoveReceiver = this::processServerMove;
     private final long startedAtMillis = System.currentTimeMillis();
@@ -94,12 +93,11 @@ public class GameServer {
     /**
      * Creates a server without a host, which only the methods of this class can start games on.
      *
-     * @param scenarioSource the source used to list and load scenarios
-     * @param savedGameStore the store used to list, load, and save games
+     * @param gameStore the store used to list, load, and save scenarios and games
      * @param simulation the simulation that advances a running game
      */
-    public GameServer(ScenarioSource scenarioSource, SavedGameStore savedGameStore, GameSimulation simulation) {
-        this(scenarioSource, savedGameStore, simulation, null);
+    public GameServer(GameStore gameStore, GameSimulation simulation) {
+        this(gameStore, simulation, null);
     }
 
     /**
@@ -107,15 +105,13 @@ public class GameServer {
      * on this machine and one elsewhere: the user who logs on with its host token may start, load,
      * and save games through the protocol, and holds the first seat.
      *
-     * @param scenarioSource the source used to list and load scenarios
-     * @param savedGameStore the store used to list, load, and save games
+     * @param gameStore the store used to list, load, and save scenarios and games
      * @param simulation the simulation that advances a running game
      * @param hostToken the secret that makes a user the host, or {@code null} for no host
      */
-    public GameServer(ScenarioSource scenarioSource, SavedGameStore savedGameStore, GameSimulation simulation,
+    public GameServer(GameStore gameStore, GameSimulation simulation,
                       String hostToken) {
-        this.scenarioSource = Objects.requireNonNull(scenarioSource, "scenarioSource");
-        this.savedGameStore = Objects.requireNonNull(savedGameStore, "savedGameStore");
+        this.gameStore = Objects.requireNonNull(gameStore, "gameStore");
         this.simulation = Objects.requireNonNull(simulation, "simulation");
         lobby.setHostToken(hostToken);
     }
@@ -325,27 +321,67 @@ public class GameServer {
 
     /**
      * Creates a new game from the specified scenario, with a player for each user who joined the
-     * game, in the order they joined, and some open seats that latecomers can take. Each seated
-     * user gets the world; the other users are told that they have no seat.
+     * game, in the order they joined, and some open seats that latecomers can take. A new game can
+     * also start from the position of a saved game: then the users take over its players, whoever
+     * owned them, and players are added only if there are not enough. Each seated user gets the
+     * world; the other users are told that they have no seat.
      *
-     * @param scenarioName the name of the scenario to load
-     * @param extraSeats the number of open seats besides those of the users who joined
+     * @param name the name of the scenario or saved game to start from
+     * @param extraSeats the number of open seats besides those of the users who joined, and of the
+     * players of a saved game
      */
-    public synchronized void newGame(String scenarioName, int extraSeats) {
-        ScenarioData scenario;
+    public synchronized void newGame(String name, int extraSeats) {
+        GameData game;
         try {
-            scenario = scenarioSource.load(scenarioName);
+            game = loadOrPrepared(name);
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not load scenario: " + scenarioName, e);
+            throw new UncheckedIOException(e.getMessage(), e);
         }
-        List<String> players = lobby.newGameNames(extraSeats);
-        World newWorld = ScenarioWorldInitializer.createWorld(scenario, players);
-        lobby.seatNewGame(players);
+        World newWorld;
+        if (game.hasState()) {
+            newWorld = game.world();
+            SeatTable seats = lobby.positionSeats(name, game.accounts(), extraSeats);
+            List<String> names = seats.names();
+            for (int id = game.accounts().size(); id < names.size(); id++) {
+                PlayerSetup.addPlayer(newWorld, new Player(id, names.get(id)));
+            }
+            lobby.seatPosition(seats);
+        } else {
+            List<String> players = lobby.newGameNames(extraSeats);
+            newWorld = ScenarioWorldInitializer.createWorld(game.scenario(), players);
+            lobby.seatNewGame(players);
+        }
         prepared = null;
         installWorld(newWorld);
         sendToAll(lobby.seats());
         sendWorldToEveryone();
-        logger.info("Started scenario: " + scenarioName);
+        logger.info("Started a new game from " + name);
+    }
+
+    /**
+     * Returns the prepared saved game, if it has the specified name, or else loads the game.
+     *
+     * @param name the name of the scenario or saved game
+     * @return the game, whose world the caller may change
+     * @throws IOException if the game cannot be read
+     */
+    private GameData loadOrPrepared(String name) throws IOException {
+        return prepared != null && prepared.name().equals(name) ? prepared.game() : gameStore.load(name);
+    }
+
+    /**
+     * Loads a game that can be continued.
+     *
+     * @param name the name of the saved game
+     * @return the saved game
+     * @throws IOException if the game cannot be read or is only a scenario
+     */
+    private GameData loadSavedGame(String name) throws IOException {
+        GameData game = loadOrPrepared(name);
+        if (!game.hasState()) {
+            throw new IOException("It is a scenario, not a saved game");
+        }
+        return game;
     }
 
     /**
@@ -356,7 +392,10 @@ public class GameServer {
      * @throws IOException if the saved game cannot be read
      */
     synchronized void prepareLoadGame(String name) throws IOException {
-        SavedGame savedGame = savedGameStore.load(name);
+        GameData savedGame = gameStore.load(name);
+        if (!savedGame.hasState()) {
+            throw new IOException("It is a scenario, not a saved game");
+        }
         prepared = new PreparedGame(name, savedGame);
         lobby.prepare(name, savedGame.accounts());
         sendToAll(lobby.seats());
@@ -446,7 +485,7 @@ public class GameServer {
     public synchronized void loadGame(String name) throws IOException {
         logger.info("load game " + name);
         boolean usePrepared = prepared != null && prepared.name().equals(name);
-        SavedGame game = usePrepared ? prepared.game() : savedGameStore.load(name);
+        GameData game = loadSavedGame(name);
         lobby.seatLoaded(game.accounts(), usePrepared);
         prepared = null;
         installWorld(game.world());
@@ -467,7 +506,7 @@ public class GameServer {
             throw new IllegalStateException("There is no game in progress.");
         }
 
-        savedGameStore.save(name, new SavedGame(world, lobby.seatAccounts()));
+        gameStore.save(name, GameData.ofGame(world, lobby.seatAccounts()));
         sendToAll(gameListsCommand());
     }
 
@@ -684,9 +723,9 @@ public class GameServer {
                     requireHost(userId);
                     saveGame(name);
                 }
-                case NewGameCommandToServer(String scenarioName, int extraSeats) -> {
+                case NewGameCommandToServer(String name, int extraSeats) -> {
                     requireHost(userId);
-                    newGame(scenarioName, extraSeats);
+                    newGame(name, extraSeats);
                 }
                 case PrepareLoadGameCommandToServer(String name) -> {
                     requireHost(userId);
@@ -759,7 +798,7 @@ public class GameServer {
             case LoadGameCommandToServer load -> "Could not load the game " + load.name();
             case PrepareLoadGameCommandToServer load -> "Could not read the game " + load.name();
             case SaveGameCommandToServer save -> "Could not save the game as " + save.name();
-            case NewGameCommandToServer newGame -> "Could not start the scenario " + newGame.scenarioName();
+            case NewGameCommandToServer newGame -> "Could not start a new game from " + newGame.name();
             case JoinGameCommandToServer join -> join.playerName() == null ? "Could not join the game"
                     : "Could not take the seat of " + join.playerName();
             case ReleaseSeatCommandToServer release -> "Could not free the seat of " + release.playerName();
@@ -796,7 +835,10 @@ public class GameServer {
      * @return the command
      */
     private SetGameListsCommandToClient gameListsCommand() {
-        return new SetGameListsCommandToClient(scenarioSource.names(), savedGameStore.names());
+        List<GameEntry> games = gameStore.list();
+        return new SetGameListsCommandToClient(
+                games.stream().filter(game -> !game.savedGame()).map(GameEntry::name).toList(),
+                games.stream().filter(GameEntry::savedGame).map(GameEntry::name).toList());
     }
 
     /**
@@ -878,6 +920,6 @@ public class GameServer {
      * @param name the name of the saved game
      * @param game the saved game
      */
-    private record PreparedGame(String name, SavedGame game) {
+    private record PreparedGame(String name, GameData game) {
     }
 }

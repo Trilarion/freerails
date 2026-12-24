@@ -51,13 +51,16 @@ server works together with its clients.
   `server.simulation` advances a running game: its
   `GameSimulation` decides which of the server's own moves are due and hands them
   to the server, which applies them; it never changes the world itself. What the
-  server needs from storage is defined in `server.storage`: `ScenarioSource`,
-  `SavedGameStore`, `SavedGame`, and the `PlayerAccount`s it contains.
+  server needs from storage is defined in `server.storage`: the `GameStore` with its
+  `GameEntry` list, the `GameData` of a scenario or saved game, and the `PlayerAccount`s it
+  contains.
 - `freerails.io` contains the file formats of persisted game data and implements
   `server.storage` with them: `io.scenario` holds the scenario JSON format
-  (`ScenarioFiles`, `ScenarioJson`) and `ClasspathScenarioSource`, `io.savegame` the
-  save-game format (`FileSavedGameStore`). The root package is empty. Neither the server
-  nor the client knows these formats: the server sees only `server.storage`, and the
+  (`ScenarioFiles`, `ScenarioJson`, `DefinitionFiles`) and the bundled scenarios (`ClasspathScenarioSource`);
+  `io.game` holds the game files, which add the game state to that format (`GameArchive`,
+  `StateFiles`, `WorldState`), and the `FileGameStore`, which offers both to the server.
+  `io.game` uses `io.scenario`, not the other way round. The root package is empty. Neither the
+  server nor the client knows these formats: the server sees only `server.storage`, and the
   client has no dependency on `io`.
 - `freerails.app` holds the composition root of the headless server, `ServerMain`,
   the `ServerRunner` that runs a server for both applications, the `UserDataFolder` (the
@@ -158,12 +161,10 @@ data, with a player for each name it is given; `PlayerSetup` adds a player with 
 starting finances of a new player, and `AddPlayerMove` uses it too. Player names, like
 usernames on the server, must differ in more than case. Scenario JSON layout and
 classpath resource access belong to
-`freerails.io.scenario`; the server requests scenarios through its `ScenarioSource`
-interface, implemented by the I/O layer and wired by `freerails.desktop.Start`. Save-game
-persistence implementations belong to `freerails.io.savegame`, while the server-facing
-`SavedGameStore` contract remains in `freerails.server.storage`. Player-specific live
-state remains outside
-scenario configuration and is handled by game setup or save-game persistence.
+`freerails.io.scenario`, and the files of the game state to `freerails.io.game`. The server
+requests both through its `GameStore` interface in `freerails.server.storage`, implemented by
+the I/O layer and wired by the composition roots. The live state of a game is not part of
+`ScenarioData`: a saved game has it in addition, as the `World` in its `GameData`.
 
 A terrain type can have variants, which only look different: `variants` in
 `terrain_types.json` is their number, 1 if missing. Each `TerrainTile` states its variant.
@@ -242,11 +243,39 @@ shares of, and with shares held in each other, on its own.
 
 ## Persistence and game-state contracts
 
-The default on-disk saved-game store (`FileSavedGameStore`) lists, loads, and writes `.sav`
-files in the user's `FreeRails User Data` folder. The `.sav` suffix is its own concern: the
-names it lists and accepts are plain game names, and the client never adds or strips a
-suffix. A save-game file contains a `SavedGame`: the world and the players' accounts
-(`PlayerAccount`). The game simulation holds no state that needs saving.
+A scenario and a saved game have the same format; a saved game is a scenario with game state.
+`GameData` holds the `ScenarioData` and, for a saved game, the world and the players' accounts
+(`PlayerAccount`). A saved game can be continued, and a new game can start from either. The game
+simulation holds no state that needs saving.
+
+`FileGameStore` offers the bundled scenarios, which cannot be replaced, and the files ending in
+`.freerails.zip` in the user's `FreeRails User Data` folder. The suffix is its own concern: the
+names it lists and accepts are plain game names, unique among scenarios and saved games, and the
+client never adds or strips a suffix. A game file is a zip file with these JSON files:
+
+- `game.json`: the `FORMAT_VERSION`, the build that wrote the file (informational only), and the
+  game speed.
+- The scenario files of `ScenarioFiles`: `engines.json`, `cargo_types.json`,
+  `terrain_types.json`, `track_types.json`, `rules.json`, `sentiments.json`, `cities.json`,
+  `map.json` (the terrain types of the tiles), and `scenario_settings.json` (clock, current
+  sentiment, city growth). The bundled scenarios share these files, except for the map and the
+  cities, whose resources have the name of the map in front.
+- `tiles.json`: the terrain variants and the track. This file makes a game file a saved game.
+- `players.json`: the players in the order of their ids, with the token hashes of the seat
+  owners.
+- `player_<id>.json` for each player: stations, engine shops, trains, and transactions. The
+  balance is the sum of the transactions.
+
+Without `tiles.json`, a new game randomizes the terrain and sets up the cities
+(`ScenarioWorldInitializer`), as for the bundled scenarios. With it, the map stays exactly as it
+is.
+
+All files are defined by records that mirror the JSON, not by the model classes: the scenario
+files by those in `DefinitionFiles`, which also convert the definitions, and the state files by
+those in `StateFiles`, which `WorldState` converts from and to the world. Gson sees only these
+records, so model values are always created and checked by their constructors. A definition that
+lacks a property is refused, except for the `variants` and the `industryBuildCost` of a terrain
+type.
 
 ### Savegame compatibility
 
@@ -254,31 +283,25 @@ FreeRails is currently in active development. Changes to persisted game state do
 to support pre-existing savegames; development should always assume that no pre-existing
 savegames need to be loaded.
 
-Instead, incompatible savegames must be rejected cleanly. `FileSavedGameStore` writes a
-gzipped Java object stream containing a magic number, the `FORMAT_VERSION`, the build
-version that wrote the file (informational only), and the `SavedGame`. Loading rejects
-files with a different format version with an `IOException` that names both builds. A file
-with a different magic number is not a FreeRails savegame, so the build that wrote it cannot
-be read: its `IOException` says so and names only the loading build. Saves are written to a
-temporary file and then moved into place, so a failed save never damages an existing savegame.
+Instead, incompatible savegames must be rejected cleanly. `GameArchive` rejects files with a
+different format version with an `IOException` that names both builds, and files with missing or
+invalid content with one that names the problem. It also refuses to unpack more than 4 GB. Saves
+are written to a temporary file and then moved into place, so a failed save never damages an
+existing savegame.
 
-`SaveGameFormatTest` describes the serialized structure of every FreeRails class that can
-be stored in a savegame and compares it with
-`core/src/test/resources/freerails/io/savegame/savegame-format.txt`. When it fails, the
-savegame structure changed: bump `FileSavedGameStore.FORMAT_VERSION` and regenerate the
-golden file with
-`./gradlew :core:test --tests freerails.io.savegame.SaveGameFormatTest -Dfreerails.updateSaveGameFormat=true`.
-Do not edit the golden file by hand or regenerate it without bumping the version. A class
-that is only reachable through a field of type `Object` or `Serializable` is not found
-automatically; add it to `SaveGameFormatTest.EXTRA_ROOTS`.
+`GameFormatTest` describes the files of a savegame and the structure of every FreeRails type
+written to them and compares it with
+`core/src/test/resources/freerails/io/game/game-format.txt`. When it fails, the format changed:
+bump `GameArchive.FORMAT_VERSION` and regenerate the golden file with
+`./gradlew :core:test --tests freerails.io.game.GameFormatTest -Dfreerails.updateSaveGameFormat=true`.
+Do not edit the golden file by hand or regenerate it without bumping the version. State that is
+added to the world must also be added to `StateFiles` and `WorldState`; `WorldStateTest` checks
+that a restored world equals the original and continues identically, so extend its world, too.
 
-Because this test decides compatibility, all `serialVersionUID`s are `1L`; do not use
-generated values. Savegames and network connections are deserialized through the shared
+Java serialization is used only between client and server. All `serialVersionUID`s are `1L`; do
+not use generated values. Network connections are deserialized through the shared
 `SerializationFilter` allowlist (FreeRails classes plus standard value and container
 classes). A new serializable type outside `freerails.*` must be added there.
-
-Replacing Java serialization for savegames is an
-[open question](open_questions.md#savegames-without-java-serialization).
 
 ### Moves and world state
 

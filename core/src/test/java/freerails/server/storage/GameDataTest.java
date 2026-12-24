@@ -27,16 +27,16 @@ import junit.framework.TestCase;
 import java.util.List;
 
 /**
- * Tests the validation of {@link SavedGame}.
+ * Tests the validation of {@link GameData}.
  */
-public class SavedGameTest extends TestCase {
+public class GameDataTest extends TestCase {
 
     /** Tests that matching accounts are accepted. */
     public void testAcceptsOneAccountPerPlayer() {
         World world = worldWithTestPlayer();
         PlayerAccount account = new PlayerAccount(WorldGenerator.TEST_PLAYER.getName(), "secret");
 
-        SavedGame savedGame = new SavedGame(world, List.of(account));
+        GameData savedGame = GameData.ofGame(world, List.of(account));
 
         assertEquals(List.of(account), savedGame.accounts());
     }
@@ -45,7 +45,7 @@ public class SavedGameTest extends TestCase {
     public void testRejectsAccountCountMismatch() {
         World world = worldWithTestPlayer();
 
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> new SavedGame(world, List.of()));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> GameData.ofGame(world, List.of()));
     }
 
     /** Tests that each username must match the name of the player with the same id. */
@@ -53,7 +53,7 @@ public class SavedGameTest extends TestCase {
         World world = worldWithTestPlayer();
         List<PlayerAccount> accounts = List.of(new PlayerAccount("someone else", "secret"));
 
-        TestUtils.assertThrows(IllegalArgumentException.class, () -> new SavedGame(world, accounts));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> GameData.ofGame(world, accounts));
     }
 
     private static World worldWithTestPlayer() {

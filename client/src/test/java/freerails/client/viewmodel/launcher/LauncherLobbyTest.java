@@ -218,6 +218,28 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         assertEquals(List.of("Alice"), host.lobby().seats().stream().map(seat -> seat.playerName()).limit(1).toList());
     }
 
+    /** Tests that the host starts a new game from the position of a saved game, with more seats. */
+    public void testStartsASavedGameAsANewGame() throws InterruptedException {
+        LauncherViewModel host = host(false);
+        assertFalse("A scenario is selected.", host.startAsNewEnabledProperty().get());
+        host.extraSeatsProperty().set(0);
+        host.startGame();
+        pumpUntil(() -> host.lobby().phaseProperty().get() == Phase.RUNNING);
+        host.gameProperty().get().files().save("position");
+        pumpUntil(() -> host.choice().savedGames().contains("position"));
+
+        host.choice().selectedSavedGameProperty().set("position");
+        pumpUntil(() -> "position".equals(host.lobby().preparedGameProperty().get()));
+        assertTrue(host.startAsNewEnabledProperty().get());
+        host.extraSeatsProperty().set(2);
+        host.startAsNewGame();
+        pumpUntil(() -> host.lobby().phaseProperty().get() == Phase.RUNNING);
+
+        assertEquals(List.of("Alice", "Open seat 1", "Open seat 2"),
+                host.lobby().seats().stream().map(seat -> seat.playerName()).toList());
+        assertTrue(host.playingProperty().get());
+    }
+
     /** Tests that a user can disconnect, which stops their server, and connect again. */
     public void testDisconnectsAndConnectsAgain() throws InterruptedException {
         LauncherViewModel host = host(false);

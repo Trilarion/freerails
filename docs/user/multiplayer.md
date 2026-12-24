@@ -12,7 +12,9 @@ time.
 3. Choose a new game or a saved game. For a new game, choose with **Open seats for latecomers**
    how many extra seats it starts with (0 to 9). Players who arrive after the start can take
    these seats.
-4. Wait until everybody is on the list of players, and press **Start game**.
+4. Wait until everybody is on the list of players, and press **Start game**. A saved game is continued:
+   everybody gets their own railroad back. To let those who play now take over the railroads of a
+   saved game, whoever owned them, press **Start as new game** instead.
 
 To run the server without playing, clear **I'm playing** before you start the game. The lobby then
 stays open, and you control the server from there. Tick the box again to take an open seat.

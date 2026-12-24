@@ -1,0 +1,275 @@
+formatVersion=2
+
+files
+  cargo_types.json
+  cities.json
+  engines.json
+  game.json
+  map.json
+  player_0.json
+  players.json
+  rules.json
+  scenario_settings.json
+  sentiments.json
+  terrain_types.json
+  tiles.json
+  track_types.json
+
+record freerails.io.game.StateFiles$CargoEntry
+  amount: int
+  station: int
+  time: int
+  type: int
+  x: int
+  y: int
+
+record freerails.io.game.StateFiles$Consist
+  engine: int
+  wagons: java.util.List<java.lang.Integer>
+
+record freerails.io.game.StateFiles$ConstantAcceleration
+  acceleration: double
+  distance: double
+  speed: double
+  time: double
+
+record freerails.io.game.StateFiles$EngineShopEntry
+  id: int
+  production: java.util.List<freerails.io.game.StateFiles$Consist>
+  x: int
+  y: int
+
+record freerails.io.game.StateFiles$Header
+  build: java.lang.String
+  formatVersion: int
+  speed: freerails.model.simulation.Speed
+
+record freerails.io.game.StateFiles$MotionEntry
+  constant: freerails.io.game.StateFiles$ConstantAcceleration
+  sequence: java.util.List<freerails.io.game.StateFiles$MotionEntry>
+
+record freerails.io.game.StateFiles$OrderEntry
+  oneShot: boolean
+  policy: freerails.model.train.schedule.TrainOrder$LoadingPolicy
+  station: int
+  wagons: java.util.List<java.lang.Integer>
+  waitUntilFull: boolean
+
+record freerails.io.game.StateFiles$PlayerEntry
+  id: int
+  name: java.lang.String
+  tokenHash: java.lang.String
+
+record freerails.io.game.StateFiles$PlayerState
+  engineShops: java.util.List<freerails.io.game.StateFiles$EngineShopEntry>
+  stations: java.util.List<freerails.io.game.StateFiles$StationEntry>
+  trains: java.util.List<freerails.io.game.StateFiles$TrainEntry>
+  transactions: java.util.List<freerails.io.game.StateFiles$TransactionEntry>
+
+record freerails.io.game.StateFiles$StationEntry
+  cargo: java.util.List<freerails.io.game.StateFiles$CargoEntry>
+  demand: java.util.List<java.lang.Integer>
+  id: int
+  name: java.lang.String
+  supply: java.util.Map<java.lang.Integer, java.lang.Integer>
+  x: int
+  y: int
+
+record freerails.io.game.StateFiles$Tiles
+  track: java.util.List<freerails.io.game.StateFiles$Track>
+  variants: int[][]
+
+record freerails.io.game.StateFiles$Track
+  configuration: java.lang.String
+  owner: int
+  type: int
+  x: int
+  y: int
+
+record freerails.io.game.StateFiles$TrainEntry
+  cargo: java.util.List<freerails.io.game.StateFiles$CargoEntry>
+  consist: freerails.io.game.StateFiles$Consist
+  currentOrder: int
+  id: int
+  motions: java.util.List<freerails.io.game.StateFiles$TrainMotionEntry>
+  orders: java.util.List<freerails.io.game.StateFiles$OrderEntry>
+
+record freerails.io.game.StateFiles$TrainMotionEntry
+  duration: double
+  initialPosition: double
+  path: java.lang.String
+  speeds: freerails.io.game.StateFiles$MotionEntry
+  startTime: double
+  state: freerails.model.train.motion.TrainState
+  trainLength: int
+  x: int
+  y: int
+
+record freerails.io.game.StateFiles$TransactionEntry
+  amount: long
+  cargo: freerails.io.game.StateFiles$CargoEntry
+  category: freerails.model.economy.transaction.TransactionCategory
+  item: java.lang.Integer
+  kind: freerails.io.game.StateFiles$TransactionKind
+  quantity: java.lang.Integer
+  rate: java.lang.Double
+  station: java.lang.Integer
+  time: int
+  train: java.lang.Integer
+
+enum freerails.io.game.StateFiles$TransactionKind
+  PLAIN
+  ITEM
+  BOND
+  DELIVERY
+
+record freerails.io.scenario.DefinitionFiles$CargoTypeEntry
+  category: freerails.model.cargo.CargoCategory
+  id: java.lang.Integer
+  name: java.lang.String
+  unitWeight: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$CityEntry
+  id: java.lang.Integer
+  location: freerails.io.scenario.DefinitionFiles$LocationEntry
+  name: java.lang.String
+
+record freerails.io.scenario.DefinitionFiles$ClockEntry
+  currentTime: freerails.io.scenario.DefinitionFiles$TimeEntry
+  startYear: java.lang.Integer
+  ticksPerYear: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$ConsumptionEntry
+  cargoId: java.lang.Integer
+  prerequisite: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$ConversionEntry
+  conversionRate: java.lang.Double
+  productCargoId: java.lang.Integer
+  sourceCargoId: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$EngineEntry
+  id: java.lang.Integer
+  maximumSpeed: java.lang.Integer
+  maximumThrust: java.lang.Integer
+  name: java.lang.String
+  price: java.lang.Long
+  upkeep: java.lang.Long
+
+record freerails.io.scenario.DefinitionFiles$LocationEntry
+  x: java.lang.Integer
+  y: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$MapEntry
+  height: java.lang.Integer
+  values: int[]
+  width: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$ProductionEntry
+  cargoId: java.lang.Integer
+  rate: java.lang.Double
+
+record freerails.io.scenario.DefinitionFiles$RulesEntry
+  canConnectToOtherPlayersTracks: java.lang.Boolean
+  canRemoveOtherPlayersTracks: java.lang.Boolean
+  mustStayConnectedToExistingTrack: java.lang.Boolean
+
+record freerails.io.scenario.DefinitionFiles$SentimentEntry
+  id: java.lang.Integer
+  name: java.lang.String
+  rate: java.lang.Double
+
+record freerails.io.scenario.DefinitionFiles$TerrainEntry
+  category: freerails.model.terrain.TerrainCategory
+  consumptions: java.util.List<freerails.io.scenario.DefinitionFiles$ConsumptionEntry>
+  conversions: java.util.List<freerails.io.scenario.DefinitionFiles$ConversionEntry>
+  id: java.lang.Integer
+  industryBuildCost: java.lang.Long
+  name: java.lang.String
+  productions: java.util.List<freerails.io.scenario.DefinitionFiles$ProductionEntry>
+  trackConstructionCostPerMile: java.lang.Long
+  variants: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$TimeEntry
+  ticks: java.lang.Integer
+
+record freerails.io.scenario.DefinitionFiles$TrackTypeEntry
+  category: freerails.model.track.TrackCategory
+  fixedCost: java.lang.Long
+  id: java.lang.Integer
+  name: java.lang.String
+  properties: java.util.Set<freerails.model.track.TrackProperty>
+  purchasingPrice: java.lang.Long
+  validTerrainCategories: java.util.Set<freerails.model.terrain.TerrainCategory>
+  validTrackConfigurations: java.util.Set<java.lang.String>
+  yearlyMaintenance: java.lang.Long
+
+record freerails.io.scenario.ScenarioFiles$ScenarioSettings
+  cityGrowthEnabled: java.lang.Boolean
+  clock: freerails.model.simulation.Clock
+  currentSentimentId: java.lang.Integer
+
+enum freerails.model.cargo.CargoCategory
+  MAIL
+  PASSENGER
+  FAST_FREIGHT
+  SLOW_FREIGHT
+  BULK_FREIGHT
+
+enum freerails.model.economy.transaction.TransactionCategory
+  BOND
+  BRIDGES
+  CARGO_DELIVERY
+  INDUSTRIES
+  INTEREST_CHARGE
+  ISSUE_STOCK
+  MISC_INCOME
+  STATION_MAINTENANCE
+  STATIONS
+  TRACK
+  TRACK_MAINTENANCE
+  TRAIN
+  TRAIN_MAINTENANCE
+  TRANSFER_STOCK
+
+enum freerails.model.simulation.Speed
+  PAUSE
+  SLOW
+  MODERATE
+  FAST
+
+enum freerails.model.terrain.TerrainCategory
+  URBAN
+  RIVER
+  OCEAN
+  HILL
+  COUNTRY
+  SPECIAL
+  INDUSTRY
+  RESOURCE
+
+enum freerails.model.track.TrackCategory
+  TRACK
+  BRIDGE
+  TUNNEL
+  STATION
+
+enum freerails.model.track.TrackProperty
+  SINGLE
+  DOUBLE
+  TUNNEL
+  BRIDGE
+  STATION
+
+enum freerails.model.train.motion.TrainState
+  STOPPED_AT_STATION
+  READY
+  WAITING_FOR_FULL_LOAD
+  STOPPED_AT_SIGNAL
+  CRASHED
+  NEEDS_UPDATING
+
+enum freerails.model.train.schedule.TrainOrder$LoadingPolicy
+  KEEP_CONSIST
+  SPECIFIED_CONSIST
+  AUTO_CONSIST

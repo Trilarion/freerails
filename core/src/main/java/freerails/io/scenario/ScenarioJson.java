@@ -22,14 +22,30 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
-import freerails.model.economy.Money;
+import freerails.io.scenario.DefinitionFiles.CargoTypeEntry;
+import freerails.io.scenario.DefinitionFiles.CityEntry;
+import freerails.io.scenario.DefinitionFiles.ClockEntry;
+import freerails.io.scenario.DefinitionFiles.EngineEntry;
+import freerails.io.scenario.DefinitionFiles.MapEntry;
+import freerails.io.scenario.DefinitionFiles.RulesEntry;
+import freerails.io.scenario.DefinitionFiles.SentimentEntry;
+import freerails.io.scenario.DefinitionFiles.TerrainEntry;
+import freerails.io.scenario.DefinitionFiles.TrackTypeEntry;
+import freerails.model.cargo.Cargo;
+import freerails.model.city.City;
+import freerails.model.economy.Sentiment;
+import freerails.model.game.Rules;
+import freerails.model.simulation.Clock;
+import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackType;
+import freerails.model.train.Engine;
 import freerails.util.Identifiable;
+import freerails.util.geometry.IntArray2D;
 import freerails.util.json.JsonFiles;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.SortedSet;
@@ -57,8 +73,36 @@ public final class ScenarioJson {
     private static GsonBuilder builder() {
         return new GsonBuilder()
                 .serializeNulls()
-                .registerTypeAdapter(Money.class, new MoneyAdapter().nullSafe())
-                .registerTypeAdapter(TrackType.class, new TrackTypeAdapter());
+                .disableJdkUnsafe()
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(Engine.class, EngineEntry.class,
+                        EngineEntry::of, EngineEntry::toModel, entry -> label("engine", entry.id())))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(City.class, CityEntry.class,
+                        CityEntry::of, CityEntry::toModel, entry -> label("city", entry.id())))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(Cargo.class, CargoTypeEntry.class,
+                        CargoTypeEntry::of, CargoTypeEntry::toModel, entry -> label("cargo type", entry.id())))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(Terrain.class, TerrainEntry.class,
+                        TerrainEntry::of, TerrainEntry::toModel, entry -> label("terrain type", entry.id())))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(TrackType.class, TrackTypeEntry.class,
+                        TrackTypeEntry::of, TrackTypeEntry::toModel, entry -> label("track type", entry.id())))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(Sentiment.class, SentimentEntry.class,
+                        SentimentEntry::of, SentimentEntry::toModel, entry -> label("sentiment", entry.id())))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(Rules.class, RulesEntry.class,
+                        RulesEntry::of, RulesEntry::toModel, entry -> "rules"))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(IntArray2D.class, MapEntry.class,
+                        MapEntry::of, MapEntry::toModel, entry -> "map"))
+                .registerTypeAdapterFactory(new DefinitionAdapter<>(Clock.class, ClockEntry.class,
+                        ClockEntry::of, ClockEntry::toModel, entry -> "clock"));
+    }
+
+    /**
+     * Names a definition in an error message.
+     *
+     * @param kind the kind of definition
+     * @param id the id, or null if it is missing
+     * @return the name, such as {@code engine 5}
+     */
+    private static String label(String kind, Integer id) {
+        return id == null ? kind + " without id" : kind + ' ' + id;
     }
 
     /**
@@ -110,26 +154,25 @@ public final class ScenarioJson {
     }
 
     /**
-     * Serializes a value as formatted JSON and writes it to a file, creating missing parent
-     * directories.
+     * Serializes a value as formatted JSON and writes it to a stream, which is not closed.
      *
-     * @param file destination file
+     * @param out destination stream
      * @param object value to serialize
-     * @throws IOException if the file cannot be written
+     * @throws IOException if the stream cannot be written
      */
-    static void save(File file, Object object) throws IOException {
-        JsonFiles.save(PRETTY_GSON, file, object);
+    static void save(OutputStream out, Object object) throws IOException {
+        JsonFiles.write(PRETTY_GSON, out, object);
     }
 
     /**
-     * Serializes a value as compact JSON and writes it to a file, creating missing parent
-     * directories. Used for large values such as the terrain map.
+     * Serializes a value as compact JSON and writes it to a stream, which is not closed. Used for
+     * large values such as the terrain map.
      *
-     * @param file destination file
+     * @param out destination stream
      * @param object value to serialize
-     * @throws IOException if the file cannot be written
+     * @throws IOException if the stream cannot be written
      */
-    static void saveCompact(File file, Object object) throws IOException {
-        JsonFiles.save(COMPACT_GSON, file, object);
+    static void saveCompact(OutputStream out, Object object) throws IOException {
+        JsonFiles.write(COMPACT_GSON, out, object);
     }
 }

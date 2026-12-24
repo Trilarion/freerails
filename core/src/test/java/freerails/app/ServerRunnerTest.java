@@ -18,8 +18,7 @@
 
 package freerails.app;
 
-import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.server.InMemorySavedGameStore;
+import freerails.server.InMemoryGameStore;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -49,7 +48,7 @@ public class ServerRunnerTest extends TestCase {
      */
     public void testStartWritesAndStopRemovesTheFile() throws IOException {
         Path folder = Files.createTempDirectory("runner");
-        ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(), new InMemorySavedGameStore(), folder, true);
+        ServerRunner runner = new ServerRunner(new InMemoryGameStore(), folder, true);
         try {
             ServerRunner.Started started = runner.start(0, false);
             assertTrue(started.port() > 0);
@@ -75,7 +74,7 @@ public class ServerRunnerTest extends TestCase {
      */
     public void testNoServerStartsAfterClose() throws IOException {
         Path folder = Files.createTempDirectory("runner");
-        ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(), new InMemorySavedGameStore(), folder, true);
+        ServerRunner runner = new ServerRunner(new InMemoryGameStore(), folder, true);
         try {
             runner.start(0, false);
             runner.stop();

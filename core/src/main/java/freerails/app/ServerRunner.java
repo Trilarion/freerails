@@ -21,8 +21,7 @@ package freerails.app;
 import freerails.server.GameServer;
 import freerails.server.ServerHost;
 import freerails.server.simulation.StandardSimulation;
-import freerails.server.storage.SavedGameStore;
-import freerails.server.storage.ScenarioSource;
+import freerails.server.storage.GameStore;
 import org.tinylog.Logger;
 
 import java.io.IOException;
@@ -59,8 +58,7 @@ public final class ServerRunner implements AutoCloseable {
         }
     }
 
-    private final ScenarioSource scenarios;
-    private final SavedGameStore saveGames;
+    private final GameStore games;
     private final Path folder;
     private final boolean insideApplication;
     private volatile Runnable shutdownHandler;
@@ -71,16 +69,13 @@ public final class ServerRunner implements AutoCloseable {
     /**
      * Creates the runner, which does nothing until it is started.
      *
-     * @param scenarios the scenario source used by the server
-     * @param saveGames the saved-game store used by the server
+     * @param games the store of the scenarios and saved games of the server
      * @param folder the folder the file about the running server goes to
      * @param insideApplication whether the desktop application embeds the server, and not the
      *                          headless one
      */
-    public ServerRunner(ScenarioSource scenarios, SavedGameStore saveGames, Path folder,
-                        boolean insideApplication) {
-        this.scenarios = Objects.requireNonNull(scenarios, "scenarios");
-        this.saveGames = Objects.requireNonNull(saveGames, "saveGames");
+    public ServerRunner(GameStore games, Path folder, boolean insideApplication) {
+        this.games = Objects.requireNonNull(games, "games");
         this.folder = Objects.requireNonNull(folder, "folder");
         this.insideApplication = insideApplication;
     }
@@ -173,7 +168,7 @@ public final class ServerRunner implements AutoCloseable {
         }
         stop();
         String token = RunningServerFile.generateToken();
-        GameServer server = new GameServer(scenarios, saveGames, new StandardSimulation(), token);
+        GameServer server = new GameServer(games, new StandardSimulation(), token);
         server.setShutdownHandler(shutdownHandler);
         ServerHost newHost = new ServerHost(server);
         newHost.startUpdates();

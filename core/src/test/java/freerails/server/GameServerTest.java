@@ -23,7 +23,6 @@ import freerails.model.economy.Money;
 import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
-import freerails.model.scenario.ScenarioData;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.automation.MonthEndMoves;
@@ -51,8 +50,7 @@ import freerails.network.message.ShowMessageCommandToClient;
 import freerails.network.message.ShutdownCommandToServer;
 import freerails.model.simulation.Speed;
 import freerails.util.geometry.IntPoint2D;
-import freerails.server.storage.SavedGame;
-import freerails.server.storage.ScenarioSource;
+import freerails.server.storage.GameData;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.simulation.PlayerMessageReceiver;
 import freerails.util.net.Connection;
@@ -87,7 +85,7 @@ public class GameServerTest extends TestCase {
     private static final String HOST_TOKEN = "host-token";
 
     private GameServer server;
-    private InMemorySavedGameStore savedGameStore;
+    private InMemoryGameStore gameStore;
     private TrackingSimulation simulation;
 
     /**
@@ -97,9 +95,9 @@ public class GameServerTest extends TestCase {
     @Override
     protected void setUp() throws Exception {
         super.setUp();
-        savedGameStore = new InMemorySavedGameStore();
+        gameStore = new InMemoryGameStore();
         simulation = new TrackingSimulation();
-        server = new GameServer(new ClasspathScenarioSource(), savedGameStore, simulation, HOST_TOKEN);
+        server = new GameServer(gameStore, simulation, HOST_TOKEN);
     }
 
     /**
@@ -257,9 +255,9 @@ public class GameServerTest extends TestCase {
         assertEquals(Speed.PAUSE, server.getWorld().getSpeed());
 
         server.saveGame("game");
-        SavedGame saved = savedGameStore.load("game");
+        GameData saved = gameStore.load("game");
         saved.world().setSpeed(Speed.FAST);
-        savedGameStore.save("game", saved);
+        gameStore.save("game", saved);
         server.loadGame("game");
         assertEquals(Speed.PAUSE, server.getWorld().getSpeed());
     }
@@ -272,7 +270,7 @@ public class GameServerTest extends TestCase {
             server.saveGame("game");
             fail("There is no game to save.");
         } catch (IllegalStateException | IOException expected) {
-            assertTrue(savedGameStore.names().isEmpty());
+            assertTrue(gameStore.savedNames().isEmpty());
         }
     }
 
@@ -306,7 +304,7 @@ public class GameServerTest extends TestCase {
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         server.saveGame("game");
 
-        GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
+        GameServer otherServer = new GameServer(gameStore, new TrackingSimulation());
         int other = otherServer.logOn(new LogOnRequest("Other")).userId();
         otherServer.loadGame("game");
 
@@ -332,7 +330,7 @@ public class GameServerTest extends TestCase {
         server.releaseSeat("Host", false);
         server.saveGame("game");
 
-        GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation());
+        GameServer otherServer = new GameServer(gameStore, new TrackingSimulation());
         int guest = otherServer.logOn(new LogOnRequest("Guest")).userId();
         otherServer.loadGame("game");
         assertEquals(List.of("Host", "Open seat 1"), otherServer.getPlayerNames());
@@ -356,7 +354,7 @@ public class GameServerTest extends TestCase {
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         server.saveGame("game");
 
-        GameServer otherServer = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation(), HOST_TOKEN);
+        GameServer otherServer = new GameServer(gameStore, new TrackingSimulation(), HOST_TOKEN);
         int host = otherServer.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
         int dave = otherServer.logOn(new LogOnRequest("Dave")).userId();
         otherServer.prepareLoadGame("game");
@@ -389,7 +387,7 @@ public class GameServerTest extends TestCase {
         server.newGame(new ClasspathScenarioSource().names().getFirst(), 0);
         server.saveGame("game");
 
-        GameServer restarted = new GameServer(new ClasspathScenarioSource(), savedGameStore, new TrackingSimulation(),
+        GameServer restarted = new GameServer(gameStore, new TrackingSimulation(),
                 HOST_TOKEN);
         Lobby.LogOnResult again = restarted.logOn(new LogOnRequest("Alice", alice.token(), HOST_TOKEN));
         assertEquals(alice.token(), again.token());
@@ -398,9 +396,83 @@ public class GameServerTest extends TestCase {
         assertEquals(OptionalInt.of(0), restarted.seatOf(again.userId()));
     }
 
+    /**
+     * Tests that a new game can start from the position of a saved game: a user who took a seat of
+     * the prepared game keeps it, the others take over the players of owners who are not there, and
+     * a player is added for each user who finds no seat and for each extra seat.
+     * @throws Exception if the game cannot be saved or loaded.
+     */
+    public void testNewGameStartsFromASavedGame() throws Exception {
+        Lobby.LogOnResult alice = server.logOn(new LogOnRequest("Alice"));
+        Lobby.LogOnResult bob = server.logOn(new LogOnRequest("Bob"));
+        server.joinGame(alice.userId(), null);
+        server.joinGame(bob.userId(), null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+        server.saveGame("game");
+        UnmodifiableWorld saved = gameStore.load("game").world();
+
+        GameServer other = new GameServer(gameStore, new TrackingSimulation(), HOST_TOKEN);
+        int host = other.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        int bobAgain = other.logOn(new LogOnRequest("Bob", bob.token())).userId();
+        int carol = other.logOn(new LogOnRequest("Carol")).userId();
+        other.joinGame(host, null);
+        other.joinGame(carol, null);
+        other.prepareLoadGame("game");
+        other.newGame("game", 1);
+
+        assertEquals("The players keep their names.", List.of("Alice", "Bob", "Carol", "Open seat 1"),
+                other.getPlayerNames());
+        assertEquals("Alice is not there, so her seat is open.", OptionalInt.of(0), other.seatOf(host));
+        assertEquals(OptionalInt.of(1), other.seatOf(bobAgain));
+        assertEquals(OptionalInt.of(2), other.seatOf(carol));
+        UnmodifiableWorld world = other.getWorld();
+        for (int x = 0; x < saved.getMapSize().x(); x++) {
+            for (int y = 0; y < saved.getMapSize().y(); y++) {
+                IntPoint2D location = new IntPoint2D(x, y);
+                assertEquals("The map is that of the saved game.", saved.getTile(location), world.getTile(location));
+            }
+        }
+        assertEquals(List.copyOf(saved.getTransactions(saved.getPlayer(0))),
+                List.copyOf(world.getTransactions(world.getPlayer(0))));
+        assertTrue("Added players have the starting money.",
+                world.getCurrentBalance(world.getPlayer(3)).amount() > 0);
+    }
+
+    /**
+     * Tests that a new game from a saved game that was not prepared ignores who owned its seats, but
+     * prefers the seat of the user's own name.
+     * @throws Exception if the game cannot be saved or loaded.
+     */
+    public void testNewGameFromAnUnpreparedSavedGame() throws Exception {
+        int alice = server.logOn(new LogOnRequest("Alice")).userId();
+        int bob = server.logOn(new LogOnRequest("Bob")).userId();
+        server.joinGame(alice, null);
+        server.joinGame(bob, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst());
+        server.saveGame("game");
+
+        GameServer other = new GameServer(gameStore, new TrackingSimulation(), HOST_TOKEN);
+        int newBob = other.logOn(new LogOnRequest("Bob")).userId();
+        other.joinGame(newBob, null);
+        other.newGame("game", 0);
+
+        assertEquals(List.of("Alice", "Bob"), other.getPlayerNames());
+        assertEquals(OptionalInt.of(1), other.seatOf(newBob));
+        int late = other.logOn(new LogOnRequest("Late")).userId();
+        other.joinGame(late, null);
+        assertEquals("Alice's seat is open.", OptionalInt.of(0), other.seatOf(late));
+    }
+
+    /** Tests that a scenario cannot be continued like a saved game. */
+    public void testScenarioIsNoSavedGame() {
+        String scenario = new ClasspathScenarioSource().names().getFirst();
+        TestUtils.assertThrows(IOException.class, () -> server.loadGame(scenario));
+        TestUtils.assertThrows(IOException.class, () -> server.prepareLoadGame(scenario));
+    }
+
     /** Tests that a game without players and open seats starts and runs through a year. */
     public void testGameWithoutPlayersRuns() {
-        GameServer empty = new GameServer(new ClasspathScenarioSource(), savedGameStore, new YearSimulation(),
+        GameServer empty = new GameServer(gameStore, new YearSimulation(),
                 HOST_TOKEN);
         empty.logOn(new LogOnRequest("Host", null, HOST_TOKEN));
         empty.newGame(new ClasspathScenarioSource().names().getFirst(), 0);
@@ -834,7 +906,7 @@ public class GameServerTest extends TestCase {
 
                 client.sendObject(new NewGameCommandToServer("No such scenario"));
                 ShowMessageCommandToClient shown = awaitMessage(client, ShowMessageCommandToClient.class);
-                assertTrue(shown.message(), shown.message().startsWith("Could not start the scenario No such scenario"));
+                assertTrue(shown.message(), shown.message().startsWith("Could not start a new game from No such scenario"));
 
                 client.sendObject(new RefreshGameListsCommandToServer());
                 assertNotNull(awaitMessage(client, SetGameListsCommandToClient.class));
@@ -917,16 +989,10 @@ public class GameServerTest extends TestCase {
         CountDownLatch allowScenarioLoad = new CountDownLatch(1);
         CountDownLatch updateAttempted = new CountDownLatch(1);
         ClasspathScenarioSource scenarioSource = new ClasspathScenarioSource();
-        ScenarioSource blockingScenarioSource = new ScenarioSource() {
-            /** Returns the scenarios available from the classpath source. */
-            @Override
-            public List<String> names() {
-                return scenarioSource.names();
-            }
-
+        InMemoryGameStore blockingStore = new InMemoryGameStore() {
             /** Waits until the test permits scenario loading to complete. */
             @Override
-            public ScenarioData load(String name) throws IOException {
+            public GameData load(String name) throws IOException {
                 scenarioLoadStarted.countDown();
                 try {
                     if (!allowScenarioLoad.await(2, TimeUnit.SECONDS)) {
@@ -936,12 +1002,12 @@ public class GameServerTest extends TestCase {
                     Thread.currentThread().interrupt();
                     throw new IOException("Interrupted while waiting to load the scenario.", e);
                 }
-                return scenarioSource.load(name);
+                return super.load(name);
             }
         };
         TrackingSimulation concurrentSimulation = new TrackingSimulation();
         GameServer concurrentServer =
-                new GameServer(blockingScenarioSource, new InMemorySavedGameStore(), concurrentSimulation);
+                new GameServer(blockingStore, concurrentSimulation);
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
             Future<?> newGame = executor.submit(() -> concurrentServer.newGame(

@@ -140,7 +140,7 @@ public final class Terrain extends Identifiable {
      * different; each tile states its own, counted from 0.
      */
     public int getVariants() {
-        return Math.max(1, variants);
+        return variants;
     }
 
     /**

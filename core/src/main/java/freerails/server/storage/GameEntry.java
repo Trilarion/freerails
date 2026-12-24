@@ -16,11 +16,23 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+package freerails.server.storage;
+
+import java.util.Objects;
+
 /**
- * Stores saved games in files ({@link freerails.io.savegame.FileSavedGameStore}). The save-game
- * file format, its file names, its versioning and the {@code SaveGameFormatTest} workflow are
- * described in {@code docs/design/architecture_core.md} under "Savegame compatibility".
+ * An entry in the list of the games a {@link GameStore} holds.
  *
- * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
+ * @param name the name, which is unique in the store
+ * @param savedGame true for a saved game, which has game state and can be continued; false for a
+ * scenario, from which only new games start
  */
-package freerails.io.savegame;
+public record GameEntry(String name, boolean savedGame) {
+
+    /**
+     * Checks that there is a name.
+     */
+    public GameEntry {
+        Objects.requireNonNull(name, "name");
+    }
+}

@@ -24,6 +24,7 @@ Together, these documents are the authoritative source for the design of FreeRai
 - [specification.md](specification.md) — the game design: the game's rules and the player
   experience.
 - [user_interface.md](user_interface.md) — the intended design of the screens and controls.
+- [artwork.md](artwork.md) — the graphics and sounds, their origins, and their licenses.
 - [inspiration_railroad_tycoon_1.md](inspiration_railroad_tycoon_1.md) and
   [inspiration_railroad_tycoon_2.md](inspiration_railroad_tycoon_2.md) — descriptions of
   *Railroad Tycoon* and *Railroad Tycoon II*, which are not binding.
@@ -60,7 +61,7 @@ and each is a Java module (`module-info.java`):
 A package belongs to exactly one module, so the `freerails.app` package, which the headless
 server uses, is in `core` and the desktop application has its own package, `freerails.desktop`.
 Each module exports its packages explicitly and opens to Gson only those packages whose
-classes it reads reflectively (the scenario types, the settings in `client.settings`, the
+classes it reads reflectively (the records of the scenario and game files, the settings in `client.settings`, the
 track tile index in `client.render.asset`); add an `opens` when a new class is read that way.
 `ModulePathServerTest` and `ModulePathClientTest` run the server and the client as modules,
 because the other tests run on the class path, where the encapsulation of modules, such as of

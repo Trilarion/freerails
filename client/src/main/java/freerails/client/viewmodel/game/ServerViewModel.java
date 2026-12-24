@@ -356,4 +356,16 @@ public final class ServerViewModel implements SessionListener {
             errors.accept("Select a scenario or saved game.");
         }
     }
+
+    /**
+     * Starts a new game from the position of a saved game, whose players the users take over, whoever
+     * owned them. Only the host may.
+     *
+     * @param savedGame the saved game
+     * @param extraSeats the number of open seats that are added
+     */
+    public void startAsNewGame(String savedGame, int extraSeats) {
+        UiResults.handle(commands.newGame(Objects.requireNonNull(savedGame, "savedGame"), extraSeats), ui,
+                ignored -> {}, errors);
+    }
 }

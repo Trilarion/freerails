@@ -52,6 +52,7 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
@@ -418,7 +419,17 @@ public final class LauncherApplication extends Application {
                 viewModel.startGame();
             }
         });
-        HBox buttons = new HBox(8, disconnect, console, gap(), start);
+        Button startAsNew = new Button("Start as new game");
+        startAsNew.setTooltip(new Tooltip("Starts a new game from the position of the saved game. "
+                + "Those who play now take over its railroads, whoever owned them."));
+        startAsNew.disableProperty().bind(viewModel.startAsNewEnabledProperty().not());
+        showToHostOnly(startAsNew);
+        startAsNew.setOnAction(event -> {
+            if (confirm(viewModel.startWarning())) {
+                viewModel.startAsNewGame();
+            }
+        });
+        HBox buttons = new HBox(8, disconnect, console, gap(), startAsNew, start);
         VBox page = new VBox(12, columns, buttons);
         page.setPadding(new Insets(8));
         return page;
@@ -453,8 +464,9 @@ public final class LauncherApplication extends Application {
         });
         HBox extraSeatsRow = new HBox(8, new Label("Open seats for latecomers:"), extraSeats);
         extraSeatsRow.setAlignment(Pos.CENTER_LEFT);
-        // A saved game has the seats it was saved with.
-        extraSeatsRow.disableProperty().bind(viewModel.choice().selectedScenarioProperty().isNull());
+        // A saved game that is continued has the seats it was saved with; only a new game gets more.
+        extraSeatsRow.disableProperty().bind(viewModel.choice().selectedScenarioProperty().isNull()
+                .and(viewModel.choice().selectedSavedGameProperty().isNull()));
         showToHostOnly(extraSeatsRow);
         return new VBox(8, heading("Game"), text, games, extraSeatsRow);
     }

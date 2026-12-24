@@ -25,10 +25,8 @@ import freerails.app.UserDataFolder;
 import freerails.app.Version;
 import freerails.client.ClientApplication;
 import freerails.client.service.host.RunningServer;
-import freerails.io.savegame.FileSavedGameStore;
-import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.server.storage.SavedGameStore;
-import freerails.server.storage.ScenarioSource;
+import freerails.io.game.FileGameStore;
+import freerails.server.storage.GameStore;
 import org.tinylog.Logger;
 
 import java.io.IOException;
@@ -78,13 +76,11 @@ public final class Start {
             Logger.tag("Start").info("Another server of this user is running; starting as a client.");
             runningServer = Start::findRunningServer;
         }
-        ScenarioSource scenarios = new ClasspathScenarioSource();
-        SavedGameStore saveGames = new FileSavedGameStore(
+        GameStore games = new FileGameStore(
                 UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
         EmbeddedLocalServer localServer = null;
         if (role != Role.CLIENT) {
-            localServer = new EmbeddedLocalServer(new ServerRunner(
-                    scenarios, saveGames, UserDataFolder.FOLDER, true));
+            localServer = new EmbeddedLocalServer(new ServerRunner(games, UserDataFolder.FOLDER, true));
         }
         EmbeddedLocalServer embedded = localServer;
         Supplier<Optional<RunningServer>> lookup = runningServer;

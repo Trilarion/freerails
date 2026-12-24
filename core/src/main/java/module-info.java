@@ -25,14 +25,12 @@
 module freerails.core {
     requires transitive org.tinylog.api;
     requires com.google.gson;
-    // Gson creates the scenario objects, which have no no-argument constructor, through Unsafe.
-    requires jdk.unsupported;
     // The tinylog provider is found as a service, so it must be part of the module graph.
     requires org.tinylog.impl;
     requires static org.jetbrains.annotations;
 
     exports freerails.app;
-    exports freerails.io.savegame;
+    exports freerails.io.game;
     exports freerails.io.scenario;
     exports freerails.model.cargo;
     exports freerails.model.city;
@@ -82,15 +80,7 @@ module freerails.core {
     exports freerails.util.serialization;
     exports freerails.util.text;
 
-    // Gson reads the scenario files into the private fields of these model types.
+    // Gson reads and writes the records that mirror the files of scenarios and saved games.
+    opens freerails.io.game to com.google.gson;
     opens freerails.io.scenario to com.google.gson;
-    opens freerails.model.cargo to com.google.gson;
-    opens freerails.model.city to com.google.gson;
-    opens freerails.model.economy to com.google.gson;
-    opens freerails.model.game to com.google.gson;
-    opens freerails.model.terrain to com.google.gson;
-    opens freerails.model.track to com.google.gson;
-    opens freerails.model.train to com.google.gson;
-    opens freerails.util to com.google.gson;
-    opens freerails.util.geometry to com.google.gson;
 }

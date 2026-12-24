@@ -20,8 +20,6 @@ package freerails.server.storage;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.io.Serial;
-import java.io.Serializable;
 import java.util.Objects;
 
 /**
@@ -33,10 +31,7 @@ import java.util.Objects;
  * @param username the player's name, as in the world
  * @param tokenHash the hash of the token of the user who holds the seat, or {@code null} if it is open
  */
-public record PlayerAccount(String username, String tokenHash) implements Serializable {
-
-    @Serial
-    private static final long serialVersionUID = 1L;
+public record PlayerAccount(String username, String tokenHash) {
 
     /**
      * Creates the seat of a player.

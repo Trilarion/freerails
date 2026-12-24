@@ -11,6 +11,7 @@ FreeRails documentation
   `design/client_server.md` — the architecture of the core, the client, and how they work
   together.
 - `design/open_questions.md` — planned features, known gaps, and undecided options.
+- `design/artwork.md` — the graphics and sounds, their origins, and their licenses.
 - `design/inspiration_railroad_tycoon_1.md` and `design/inspiration_railroad_tycoon_2.md` —
   descriptions of *Railroad Tycoon* (1990) and *Railroad Tycoon II* (1998) used as
   inspiration; not binding for FreeRails.

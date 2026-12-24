@@ -126,7 +126,7 @@ on a remote one.
   every connection. Being local, or connecting over loopback, is never a role.
 - **Same server behavior.** A server does not know whether it is embedded.
   Its game, lobby, seat, and security rules, its limits (`NetworkLimits`), and
-  its use of its scenario source and saved-game store are the same. What differs
+  its use of its game store are the same. What differs
   is only what the application passes in when it composes the server (the stores,
   the port, and whether it listens on loopback only or on all interfaces; the launcher's
   option "Let other computers join" decides that for every role, and
@@ -252,8 +252,13 @@ host sends `PrepareLoadGameCommandToServer`, the server reads the game and sends
 seats (`Phase.PREPARED`). Users whose token owns a seat hold it; the others take open seats
 or change seats, and the host releases reserved ones. When the host loads the game, each
 seat goes to the user who holds it. A game loaded without being prepared seats only the users
-whose token owns a seat. Games saved before tokens remembered passwords instead, which are
-ignored: they load with open seats.
+whose token owns a seat.
+
+A new game can also start from the position of a saved game (`NewGameCommandToServer` with its
+name). Its players keep their names and possessions but not their owners: if the game is
+prepared, the users who are logged on keep the seats they hold, and all other seats are open.
+The users who play on or joined take the open seats, preferably the one of their own name. Players
+are added for those who find no seat and for the extra seats (`Lobby.positionSeats`).
 
 **The server console** (`client.view.game.ServerConsole`, from the Game menu and the
 launcher's lobby page) shows the seats and users of the server, lets everyone join, leave, take
@@ -268,7 +273,7 @@ The launcher follows the same path for every server: the player enters a name an
 server of this computer (which the launcher starts first, unless it runs already) or another one,
 the client logs on, and the lobby page shows the seats and who is logged on. "I'm playing" joins
 and leaves the game; for a player who started the server it is on at once. The host chooses a
-scenario or saved game from the server's lists and starts it with the number of extra seats;
+scenario or saved game from the server's lists and starts it, a new game with the number of extra seats;
 selecting a saved game prepares it. A client whose user wants to play joins a prepared game once
 if they own no seat in it, so it does not take a seat back that the host releases. Taking a seat
 of a prepared game also keeps the user on the roster, in case the host starts a new game after
@@ -280,8 +285,8 @@ the first open seat), `LeaveGameCommandToServer`, `RenameCommandToServer`,
 `ReleaseSeatCommandToServer` (seat name and whether to kick; host only),
 `RequestServerStatsCommandToServer` (host only), `ShutdownCommandToServer` (host only; the
 server stops only if its owner allows it: the headless `ServerMain` does, the server inside the
-desktop application refuses, through `GameServer.setShutdownHandler`), and `NewGameCommandToServer` (scenario and
-extra seats). To the client: `SetSeatsCommandToClient` (phase, saved game name, and the
+desktop application refuses, through `GameServer.setShutdownHandler`), and `NewGameCommandToServer`
+(scenario or saved game, and extra seats). To the client: `SetSeatsCommandToClient` (phase, saved game name, and the
 seats with their holders and states), `SetNameCommandToClient` (confirms the user's name),
 `SetServerStatsCommandToClient` (uptime, users, connections, seat counts, ticks, memory),
 `SetConnectedPlayersCommandToClient`, and `NoSeatCommandToClient`. A command that fails

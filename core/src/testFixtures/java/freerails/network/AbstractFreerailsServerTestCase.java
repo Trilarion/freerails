@@ -19,8 +19,7 @@
 package freerails.network;
 
 import freerails.server.GameServer;
-import freerails.io.scenario.ClasspathScenarioSource;
-import freerails.server.InMemorySavedGameStore;
+import freerails.server.InMemoryGameStore;
 import freerails.server.ServerHost;
 import freerails.server.simulation.StandardSimulation;
 import junit.framework.TestCase;
@@ -47,7 +46,7 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
     protected synchronized void setUp() throws Exception {
         super.setUp();
 
-        server = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(), new StandardSimulation(),
+        server = new GameServer(new InMemoryGameStore(), new StandardSimulation(),
                 hostToken());
         host = new ServerHost(server);
         host.listen(new InetSocketAddress(InetAddress.getLoopbackAddress(), PORT));

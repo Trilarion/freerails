@@ -231,4 +231,36 @@ public class ConstantAccelerationMotion implements Serializable, Motion {
         return "ConstantAccelerationMotion [a=" + acceleration + ", u=" + initialSpeed + ", dt=" + totalTime + ']';
     }
 
+    /**
+     * Restores a motion from its stored values, exactly as they were, without calculating one from
+     * the others.
+     *
+     * @param initialSpeed the speed at the start
+     * @param acceleration the acceleration
+     * @param totalDistance the whole distance
+     * @param totalTime the whole time
+     * @return the motion
+     */
+    public static ConstantAccelerationMotion restore(double initialSpeed, double acceleration, double totalDistance,
+                                                     double totalTime) {
+        return new ConstantAccelerationMotion(initialSpeed, acceleration, totalDistance, totalTime);
+    }
+
+    /**
+     * Returns the speed at the start of the motion.
+     *
+     * @return the initial speed
+     */
+    public double getInitialSpeed() {
+        return initialSpeed;
+    }
+
+    /**
+     * Returns the acceleration, which is the same during the whole motion.
+     *
+     * @return the acceleration
+     */
+    public double getAcceleration() {
+        return acceleration;
+    }
 }

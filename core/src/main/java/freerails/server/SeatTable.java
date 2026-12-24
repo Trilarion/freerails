@@ -103,6 +103,20 @@ final class SeatTable {
     }
 
     /**
+     * Copies a table, so that the copy can be changed without changing this one.
+     *
+     * @return the copy
+     */
+    SeatTable copy() {
+        SeatTable copy = new SeatTable();
+        for (Seat seat : seats) {
+            copy.add(seat.playerName, seat.ownerHash, seat.ownerName);
+            copy.seats.getLast().barred.addAll(seat.barred);
+        }
+        return copy;
+    }
+
+    /**
      * Adds a seat at the end.
      *
      * @param playerName the name of the seat's player

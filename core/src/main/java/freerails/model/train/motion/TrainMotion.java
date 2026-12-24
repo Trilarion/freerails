@@ -401,6 +401,34 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
         return path;
     }
 
+    /**
+     * Returns the motion profile of the engine along the path.
+     *
+     * @return the motion profile
+     */
+    public Motion getSpeeds() {
+        return speeds;
+    }
+
+    /**
+     * Restores a train motion from its stored values, exactly as they were, without calculating
+     * the duration again.
+     *
+     * @param path the path of the train
+     * @param initialPosition the distance of the engine from the start of the path at the start
+     * @param trainLength the train length in map-distance units
+     * @param speeds the motion profile of the engine
+     * @param duration the duration of the motion
+     * @param trainState the state of the train during the motion
+     * @param startTime the time the motion starts
+     * @return the train motion
+     */
+    public static TrainMotion restore(PathOnTiles path, double initialPosition, int trainLength, Motion speeds,
+                                      double duration, TrainState trainState, double startTime) {
+        return new TrainMotion(duration, path.getTotalDistance() - initialPosition, initialPosition, path, speeds,
+                trainLength, trainState, startTime);
+    }
+
     /** Returns the train state during this activity. */
     public TrainState getTrainState() {
         return trainState;

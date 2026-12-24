@@ -86,6 +86,7 @@ public final class LauncherViewModel {
     private final ReadOnlyStringWrapper thisComputerText = new ReadOnlyStringWrapper(this, "thisComputerText", "");
     private final ReadOnlyBooleanWrapper connectEnabled = new ReadOnlyBooleanWrapper(this, "connectEnabled");
     private final ReadOnlyBooleanWrapper startEnabled = new ReadOnlyBooleanWrapper(this, "startEnabled");
+    private final ReadOnlyBooleanWrapper startAsNewEnabled = new ReadOnlyBooleanWrapper(this, "startAsNewEnabled");
     private final ReadOnlyBooleanWrapper playing = new ReadOnlyBooleanWrapper(this, "playing");
     private final ReadOnlyBooleanWrapper lobbyHost = new ReadOnlyBooleanWrapper(this, "lobbyHost");
     private final ReadOnlyStringWrapper lobbyText = new ReadOnlyStringWrapper(this, "lobbyText", "");
@@ -287,6 +288,15 @@ public final class LauncherViewModel {
      */
     public ReadOnlyBooleanProperty startEnabledProperty() {
         return startEnabled.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the host can start a new game from the position of the selected saved game.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty startAsNewEnabledProperty() {
+        return startAsNewEnabled.getReadOnlyProperty();
     }
 
     /**
@@ -662,6 +672,18 @@ public final class LauncherViewModel {
     }
 
     /**
+     * Starts a new game from the position of the selected saved game: the users who play take over its
+     * players, whoever owned them.
+     */
+    public void startAsNewGame() {
+        if (!startAsNewEnabled.get()) {
+            return;
+        }
+        clearStatus();
+        lobby.startAsNewGame(choice.selectedSavedGameProperty().get(), Math.max(0, extraSeatsProperty().get()));
+    }
+
+    /**
      * Returns what is lost when the host starts a game now.
      *
      * @return the warning, or an empty string if nothing is lost
@@ -745,6 +767,7 @@ public final class LauncherViewModel {
                 || localServer != null || runningServer != null;
         connectEnabled.set(connecting && !busy.get() && invalid.isEmpty() && serverThere);
         startEnabled.set(!connecting && !busy.get() && isLobbyHost() && choice.isMade());
+        startAsNewEnabled.set(startEnabled.get() && choice.selectedSavedGameProperty().get() != null);
         playing.set(lobby != null && lobby.joinedProperty().get());
         lobbyHost.set(isLobbyHost());
         lobbyText.set(describeLobby());

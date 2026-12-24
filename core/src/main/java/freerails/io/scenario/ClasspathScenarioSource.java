@@ -19,7 +19,6 @@
 package freerails.io.scenario;
 
 import freerails.model.scenario.ScenarioData;
-import freerails.server.storage.ScenarioSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,7 +32,7 @@ import java.util.function.Function;
  * resources are read as streams, so this works both from a directory and from
  * inside a JAR.
  */
-public final class ClasspathScenarioSource implements ScenarioSource {
+public final class ClasspathScenarioSource {
 
     private static final List<String> SCENARIO_NAMES = List.of("South America", "Small South America");
     private static final String SCENARIO_RESOURCE_PATH = "freerails/data/scenario/";
@@ -64,9 +63,21 @@ public final class ClasspathScenarioSource implements ScenarioSource {
      *
      * @return the available scenario names
      */
-    @Override
     public List<String> names() {
         return SCENARIO_NAMES;
+    }
+
+    /**
+     * Returns the resource of a scenario file. The scenarios share their definitions, but each has
+     * a map and cities of its own.
+     *
+     * @param mapName normalized map name, for example {@code south_america}
+     * @param file the name of the scenario file
+     * @return the name of the resource
+     */
+    private static String resourceName(String mapName, String file) {
+        return file.equals(ScenarioFiles.MAP_FILE) || file.equals(ScenarioFiles.CITIES_FILE)
+                ? mapName + '_' + file : file;
     }
 
     /**
@@ -76,13 +87,11 @@ public final class ClasspathScenarioSource implements ScenarioSource {
      * @return the loaded scenario configuration
      * @throws IOException if the scenario is unknown or its resources cannot be located or loaded
      */
-    @Override
     public ScenarioData load(String name) throws IOException {
         if (!SCENARIO_NAMES.contains(name)) {
             throw new IOException("Unknown scenario: " + name);
         }
         String mapName = name.toLowerCase(Locale.ROOT).replace(' ', '_');
-        return ScenarioFiles.load(
-                resource -> opener.apply(SCENARIO_RESOURCE_PATH + resource), mapName);
+        return ScenarioFiles.load(file -> opener.apply(SCENARIO_RESOURCE_PATH + resourceName(mapName, file)));
     }
 }

@@ -222,6 +222,15 @@ public class CompositeMotion extends Activity<MotionState> implements Motion {
     }
 
     /**
+     * Returns the motions this motion is made of, in their order.
+     *
+     * @return an unmodifiable list of the motions
+     */
+    public List<Motion> getMotions() {
+        return List.copyOf(motions);
+    }
+
+    /**
      * Locates the component motion and local time corresponding to the given time.
      *
      * @param time elapsed time within the composite motion

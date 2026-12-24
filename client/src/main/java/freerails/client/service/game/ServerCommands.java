@@ -79,12 +79,12 @@ public final class ServerCommands {
      * Asks the server to start a new game; only the host may. The users who joined play it, and
      * open seats are left for latecomers.
      *
-     * @param scenario the scenario of the new game
+     * @param name the scenario, or the saved game whose position the new game starts from
      * @param extraSeats the number of open seats besides those of the users who joined
      * @return completes when the command is sent
      */
-    public CompletableFuture<Void> newGame(String scenario, int extraSeats) {
-        return executor.run(() -> session.sendCommand(new NewGameCommandToServer(scenario, extraSeats)));
+    public CompletableFuture<Void> newGame(String name, int extraSeats) {
+        return executor.run(() -> session.sendCommand(new NewGameCommandToServer(name, extraSeats)));
     }
 
     /**

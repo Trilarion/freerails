@@ -28,12 +28,16 @@ import com.google.gson.JsonParser;
 import freerails.util.Identifiable;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.io.Reader;
+import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -208,6 +212,24 @@ public final class JsonFiles {
             Files.createDirectories(parent);
         }
         Files.writeString(path, gson.toJson(object), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Serializes an object as JSON and writes it to a stream, which is not closed.
+     *
+     * @param gson Gson instance to use
+     * @param out destination stream
+     * @param object object to serialize
+     * @throws IOException if the stream cannot be written
+     */
+    public static void write(Gson gson, OutputStream out, Object object) throws IOException {
+        Writer writer = new BufferedWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));
+        try {
+            gson.toJson(object, writer);
+        } catch (JsonIOException e) {
+            throw new IOException(e);
+        }
+        writer.flush();
     }
 
     /**

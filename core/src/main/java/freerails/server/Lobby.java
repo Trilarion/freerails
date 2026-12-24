@@ -368,11 +368,7 @@ final class Lobby {
         }
         int seat = -1;
         if (playerName == null) {
-            for (int i = 0; i < table.size() && seat < 0; i++) {
-                if (table.get(i).isOpen() && !table.isBarred(i, user.hash())) {
-                    seat = i;
-                }
-            }
+            seat = firstFreeSeat(table, user);
             if (seat < 0) {
                 throw new IllegalArgumentException("There is no open seat.");
             }
@@ -586,13 +582,8 @@ final class Lobby {
         for (int userId : participants()) {
             names.add(users.get(userId).name());
         }
-        int number = 1;
         for (int i = 0; i < extraSeats; i++) {
-            String candidate = "Open seat " + number++;
-            while (containsIgnoreCase(names, candidate)) {
-                candidate = "Open seat " + number++;
-            }
-            names.add(candidate);
+            names.add(openSeatName(names));
         }
         return names;
     }
@@ -614,6 +605,101 @@ final class Lobby {
             table.add(names.get(index++), null, null);
         }
         startGame(table);
+    }
+
+    /**
+     * Returns the seats of a new game that starts from the position of a saved game. It changes
+     * nothing; {@link #seatPosition} starts the game with them. The players of the saved game keep
+     * their ids and names, but not their owners: the seats are open, unless the game was prepared
+     * and a user who is logged on holds one. The users who play on or joined take the open seats,
+     * preferably that of their own name; for those who find none and for the extra seats, players
+     * are added at the end.
+     *
+     * @param name the name of the saved game
+     * @param accounts the seats of the saved game, ordered by player id
+     * @param extraSeats the number of open seats to add
+     * @return the seats, those of the saved game first
+     */
+    SeatTable positionSeats(String name, List<PlayerAccount> accounts, int extraSeats) {
+        boolean usePrepared = isPrepared(name);
+        SeatTable table = usePrepared ? prepared.copy() : new SeatTable(accounts);
+        for (int seat = 0; seat < table.size(); seat++) {
+            String owner = table.get(seat).ownerHash();
+            if (owner != null && (!usePrepared || userWithHash(owner).isEmpty())) {
+                table.free(seat, false);
+            }
+        }
+        List<User> standing = new ArrayList<>();
+        for (int userId : participants()) {
+            User user = users.get(userId);
+            if (table.indexOfOwner(user.hash()) < 0) {
+                int seat = table.indexOfName(user.name());
+                if (seat >= 0 && isFree(table, seat, user)) {
+                    table.take(seat, user.hash(), user.name());
+                } else {
+                    standing.add(user);
+                }
+            }
+        }
+        for (User user : standing) {
+            int seat = firstFreeSeat(table, user);
+            if (seat >= 0) {
+                table.take(seat, user.hash(), user.name());
+            } else {
+                String playerName = user.name();
+                for (int number = 2; containsIgnoreCase(table.names(), playerName); number++) {
+                    playerName = user.name() + ' ' + number;
+                }
+                table.add(playerName, user.hash(), user.name());
+            }
+        }
+        for (int i = 0; i < extraSeats; i++) {
+            table.add(openSeatName(table.names()), null, null);
+        }
+        return table;
+    }
+
+    /**
+     * Seats a new game that starts from the position of a saved game.
+     *
+     * @param table the seats that {@link #positionSeats} returned
+     */
+    void seatPosition(SeatTable table) {
+        startGame(table);
+    }
+
+    /**
+     * Returns a name for an open seat that no other seat has.
+     *
+     * @param names the names of the other seats
+     * @return the name
+     */
+    private static String openSeatName(List<String> names) {
+        int number = 1;
+        while (containsIgnoreCase(names, "Open seat " + number)) {
+            number++;
+        }
+        return "Open seat " + number;
+    }
+
+    private static boolean isFree(SeatTable table, int seat, User user) {
+        return table.get(seat).isOpen() && !table.isBarred(seat, user.hash());
+    }
+
+    /**
+     * Returns the first seat a user can take.
+     *
+     * @param table the seats
+     * @param user the user
+     * @return the index of the seat, or -1 if there is none
+     */
+    private static int firstFreeSeat(SeatTable table, User user) {
+        for (int seat = 0; seat < table.size(); seat++) {
+            if (isFree(table, seat, user)) {
+                return seat;
+            }
+        }
+        return -1;
     }
 
     /**

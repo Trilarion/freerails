@@ -23,7 +23,9 @@ import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.NetworkLimits;
 import freerails.network.message.JoinGameCommandToServer;
+import freerails.network.message.LoadGameCommandToServer;
 import freerails.network.message.NewGameCommandToServer;
+import freerails.network.message.SaveGameCommandToServer;
 import freerails.network.message.SetWorldCommandToClient;
 import freerails.util.net.Connection;
 import junit.framework.TestCase;
@@ -91,6 +93,11 @@ public class ModulePathServerTest extends TestCase {
                 String received = awaitWorld(connection);
                 assertNull("The host receives the world of " + scenario + ", but got: " + received, received);
             }
+            // Gson has to be allowed to read the records of the game files.
+            connection.sendObject(new SaveGameCommandToServer("saved"));
+            connection.sendObject(new LoadGameCommandToServer("saved"));
+            String received = awaitWorld(connection);
+            assertNull("The host receives the world of the saved game, but got: " + received, received);
             connection.close();
             connection = null;
 

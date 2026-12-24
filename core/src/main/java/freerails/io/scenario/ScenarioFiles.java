@@ -30,18 +30,20 @@ import freerails.model.train.Engine;
 import freerails.util.geometry.IntArray2D;
 import freerails.util.json.JsonFiles;
 
-import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.SortedSet;
 
 /**
  * Reads and writes a scenario as its established collection of JSON files: one file per kind
  * of definition, the cities and terrain map of a named map, and optional settings.
  */
-final class ScenarioFiles {
+public final class ScenarioFiles {
 
+    static final String CITIES_FILE = "cities.json";
+    static final String MAP_FILE = "map.json";
     static final String ENGINES_FILE = "engines.json";
     static final String CARGO_TYPES_FILE = "cargo_types.json";
     static final String TERRAIN_TYPES_FILE = "terrain_types.json";
@@ -54,37 +56,16 @@ final class ScenarioFiles {
     private ScenarioFiles() {}
 
     /**
-     * Returns the name of the file holding the cities of a map.
-     *
-     * @param mapName normalized map name
-     * @return the file name
-     */
-    static String citiesFile(String mapName) {
-        return mapName + "_cities.json";
-    }
-
-    /**
-     * Returns the name of the file holding the terrain map of a map.
-     *
-     * @param mapName normalized map name
-     * @return the file name
-     */
-    static String mapFile(String mapName) {
-        return mapName + "_map.json";
-    }
-
-    /**
      * Loads a scenario from files opened by name. This also works for resources inside a JAR,
      * which cannot be read as files.
      *
      * @param opener opens a scenario file by name
-     * @param mapName normalized map name, for example {@code south_america}
      * @return the loaded scenario
      * @throws IOException if a required file is missing, or a file cannot be read or is invalid
      */
-    static ScenarioData load(ScenarioFileOpener opener, String mapName) throws IOException {
+    public static ScenarioData load(ScenarioFileOpener opener) throws IOException {
         SortedSet<Engine> engines = loadRequired(opener, ENGINES_FILE, in -> ScenarioJson.loadSet(in, Engine.class));
-        SortedSet<City> cities = loadRequired(opener, citiesFile(mapName), in -> ScenarioJson.loadSet(in, City.class));
+        SortedSet<City> cities = loadRequired(opener, CITIES_FILE, in -> ScenarioJson.loadSet(in, City.class));
         SortedSet<Cargo> cargos = loadRequired(opener, CARGO_TYPES_FILE, in -> ScenarioJson.loadSet(in, Cargo.class));
         SortedSet<Terrain> terrainTypes = loadRequired(opener, TERRAIN_TYPES_FILE,
                 in -> ScenarioJson.loadSet(in, Terrain.class));
@@ -93,7 +74,7 @@ final class ScenarioFiles {
         Rules rules = loadRequired(opener, RULES_FILE, in -> ScenarioJson.load(in, Rules.class));
         SortedSet<Sentiment> sentiments = loadRequired(opener, SENTIMENTS_FILE,
                 in -> ScenarioJson.loadSet(in, Sentiment.class));
-        IntArray2D map = loadRequired(opener, mapFile(mapName), in -> ScenarioJson.load(in, IntArray2D.class));
+        IntArray2D map = loadRequired(opener, MAP_FILE, in -> ScenarioJson.load(in, IntArray2D.class));
         ScenarioSettings settings = loadSettings(opener);
 
         return new ScenarioData(engines, cities, cargos, terrainTypes, trackTypes, sentiments, rules, map,
@@ -101,29 +82,40 @@ final class ScenarioFiles {
     }
 
     /**
-     * Writes a scenario as files in a directory. The settings file preserves the clock,
+     * Writes a scenario as files created by name. The settings file preserves the clock,
      * sentiment, and city-growth selections across a write/load cycle.
      *
-     * @param directory scenario data directory, created if missing
-     * @param mapName normalized map name, for example {@code south_america}
+     * @param creator creates a scenario file by name
      * @param scenario the scenario to write
      * @throws IOException if a file cannot be written
      */
-    static void save(File directory, String mapName, ScenarioData scenario) throws IOException {
-        if (!directory.isDirectory() && !directory.mkdirs()) {
-            throw new IOException("Could not create scenario directory: " + directory);
+    public static void save(ScenarioFileCreator creator, ScenarioData scenario) throws IOException {
+        save(creator, ENGINES_FILE, scenario.engines());
+        save(creator, CITIES_FILE, scenario.cities());
+        save(creator, CARGO_TYPES_FILE, scenario.cargos());
+        save(creator, TERRAIN_TYPES_FILE, scenario.terrainTypes());
+        save(creator, TRACK_TYPES_FILE, scenario.trackTypes());
+        save(creator, RULES_FILE, scenario.rules());
+        save(creator, SENTIMENTS_FILE, scenario.sentiments());
+        save(creator, SETTINGS_FILE, new ScenarioSettings(scenario.clock(), scenario.currentSentimentId(),
+                scenario.cityGrowthEnabled()));
+        try (OutputStream out = creator.create(MAP_FILE)) {
+            ScenarioJson.saveCompact(out, scenario.terrainMap());
         }
-        ScenarioJson.save(new File(directory, ENGINES_FILE), scenario.engines());
-        ScenarioJson.save(new File(directory, citiesFile(mapName)), scenario.cities());
-        ScenarioJson.save(new File(directory, CARGO_TYPES_FILE), scenario.cargos());
-        ScenarioJson.save(new File(directory, TERRAIN_TYPES_FILE), scenario.terrainTypes());
-        ScenarioJson.save(new File(directory, TRACK_TYPES_FILE), scenario.trackTypes());
-        ScenarioJson.save(new File(directory, RULES_FILE), scenario.rules());
-        ScenarioJson.save(new File(directory, SENTIMENTS_FILE), scenario.sentiments());
-        ScenarioJson.saveCompact(new File(directory, mapFile(mapName)), scenario.terrainMap());
-        ScenarioJson.save(new File(directory, SETTINGS_FILE),
-                new ScenarioSettings(scenario.clock(), scenario.currentSentimentId(),
-                        scenario.cityGrowthEnabled()));
+    }
+
+    /**
+     * Writes a value to a new scenario file.
+     *
+     * @param creator creates a scenario file by name
+     * @param name the file name
+     * @param value the value to write
+     * @throws IOException if the file cannot be written
+     */
+    private static void save(ScenarioFileCreator creator, String name, Object value) throws IOException {
+        try (OutputStream out = creator.create(name)) {
+            ScenarioJson.save(out, value);
+        }
     }
 
     /**
@@ -184,7 +176,7 @@ final class ScenarioFiles {
      * Opens a scenario file by name.
      */
     @FunctionalInterface
-    interface ScenarioFileOpener {
+    public interface ScenarioFileOpener {
 
         /**
          * Opens the named scenario file.
@@ -194,6 +186,21 @@ final class ScenarioFiles {
          * @throws IOException if the file exists but cannot be opened
          */
         InputStream open(String name) throws IOException;
+    }
+
+    /**
+     * Creates a scenario file by name.
+     */
+    @FunctionalInterface
+    public interface ScenarioFileCreator {
+        /**
+         * Creates the named scenario file.
+         *
+         * @param name the file name, for example {@code engines.json}
+         * @return a stream that writes the file; closing it completes the file
+         * @throws IOException if the file cannot be created
+         */
+        OutputStream create(String name) throws IOException;
     }
 
     /**

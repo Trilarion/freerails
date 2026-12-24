@@ -34,7 +34,6 @@ import junit.framework.TestCase;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -58,7 +57,7 @@ public class ScenarioFilesTest extends TestCase {
      * @throws Exception if the test scenario data round trips and builds equivalent world configuration operation fails.
      */
     public void testScenarioDataRoundTripsAndBuildsEquivalentWorldConfiguration() throws Exception {
-        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         ScenarioData configured = new ScenarioData(
                 original.engines(),
                 original.cities(),
@@ -74,8 +73,8 @@ public class ScenarioFilesTest extends TestCase {
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-test");
 
         try {
-            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", configured);
-            ScenarioData loaded = loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
+            ScenarioFiles.save(creator(temporaryDirectory), configured);
+            ScenarioData loaded = loadFromDirectory(temporaryDirectory);
 
             assertEquals(configured, loaded);
             assertEquals(configured.rules(), loaded.rules());
@@ -97,7 +96,7 @@ public class ScenarioFilesTest extends TestCase {
             legacySettings.remove("cityGrowthEnabled");
             Files.writeString(settingsPath, legacySettings.toString());
             ScenarioData loadedLegacySettings =
-                    loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
+                    loadFromDirectory(temporaryDirectory);
             assertTrue(loadedLegacySettings.cityGrowthEnabled());
         } finally {
             TestUtils.deleteDirectory(temporaryDirectory);
@@ -109,7 +108,7 @@ public class ScenarioFilesTest extends TestCase {
      * @throws Exception if the test missing scenario settings default city growth to enabled operation fails.
      */
     public void testMissingScenarioSettingsDefaultCityGrowthToEnabled() throws Exception {
-        ScenarioData scenario = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        ScenarioData scenario = new ClasspathScenarioSource().load("Small South America");
 
         assertTrue(scenario.cityGrowthEnabled());
         assertTrue(scenario.toWorldBuilder().build().isCityGrowthEnabled());
@@ -176,7 +175,7 @@ public class ScenarioFilesTest extends TestCase {
                 }
             }
 
-            ScenarioData expected = loadFromDirectory(scenarioDirectory(), "small_south_america");
+            ScenarioData expected = new ClasspathScenarioSource().load("Small South America");
             try (URLClassLoader jarOnly = new URLClassLoader(new URL[]{jar.toUri().toURL()}, null)) {
                 ScenarioData loaded = new ClasspathScenarioSource(jarOnly).load("Small South America");
                 assertEquals(expected, loaded);
@@ -193,7 +192,7 @@ public class ScenarioFilesTest extends TestCase {
     public void testMissingScenarioFileIsReported() throws Exception {
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-missing-test");
         try {
-            loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
+            loadFromDirectory(temporaryDirectory);
             fail("Expected FileNotFoundException");
         } catch (FileNotFoundException expected) {
             assertEquals("Missing scenario file: engines.json", expected.getMessage());
@@ -207,13 +206,13 @@ public class ScenarioFilesTest extends TestCase {
      * @throws Exception if the scenario cannot be written or loaded.
      */
     public void testPartialSettingsUseTheDefaults() throws Exception {
-        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-settings-test");
         try {
-            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", original);
+            ScenarioFiles.save(creator(temporaryDirectory), original);
             Files.writeString(temporaryDirectory.resolve(ScenarioFiles.SETTINGS_FILE), "{\"cityGrowthEnabled\": false}");
 
-            ScenarioData loaded = loadFromDirectory(temporaryDirectory.toFile(), "small_south_america");
+            ScenarioData loaded = loadFromDirectory(temporaryDirectory);
 
             assertFalse(loaded.cityGrowthEnabled());
             assertEquals(ScenarioData.DEFAULT_SENTIMENT_ID, loaded.currentSentimentId());
@@ -229,10 +228,10 @@ public class ScenarioFilesTest extends TestCase {
      * @throws Exception if the scenario cannot be written.
      */
     public void testWrittenDefinitionsUseTheCurrentFormat() throws Exception {
-        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-format-test");
         try {
-            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", original);
+            ScenarioFiles.save(creator(temporaryDirectory), original);
 
             String terrainJson = Files.readString(temporaryDirectory.resolve(ScenarioFiles.TERRAIN_TYPES_FILE));
             assertTrue(terrainJson.contains("\"trackConstructionCostPerMile\""));
@@ -275,14 +274,14 @@ public class ScenarioFilesTest extends TestCase {
      * @throws Exception if the scenario cannot be written.
      */
     public void testInvalidScenarioFileIsReportedWithItsName() throws Exception {
-        ScenarioData original = loadFromDirectory(scenarioDirectory(), "small_south_america");
+        ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-invalid-test");
         try {
-            ScenarioFiles.save(temporaryDirectory.toFile(), "small_south_america", original);
+            ScenarioFiles.save(creator(temporaryDirectory), original);
             Files.writeString(temporaryDirectory.resolve(ScenarioFiles.RULES_FILE), "{ not json");
 
             IOException e = TestUtils.assertThrows(IOException.class,
-                    () -> loadFromDirectory(temporaryDirectory.toFile(), "small_south_america"));
+                    () -> loadFromDirectory(temporaryDirectory));
             assertTrue(e.getMessage(), e.getMessage().contains(ScenarioFiles.RULES_FILE));
         } finally {
             TestUtils.deleteDirectory(temporaryDirectory);
@@ -302,15 +301,24 @@ public class ScenarioFilesTest extends TestCase {
      * Loads a scenario from the files in a directory.
      *
      * @param directory scenario data directory
-     * @param mapName normalized map name
      * @return the loaded scenario
      * @throws IOException if a file is missing, cannot be read or is invalid
      */
-    private static ScenarioData loadFromDirectory(File directory, String mapName) throws IOException {
+    private static ScenarioData loadFromDirectory(Path directory) throws IOException {
         return ScenarioFiles.load(name -> {
-            File file = new File(directory, name);
-            return file.isFile() ? new FileInputStream(file) : null;
-        }, mapName);
+            Path file = directory.resolve(name);
+            return Files.isRegularFile(file) ? Files.newInputStream(file) : null;
+        });
+    }
+
+    /**
+     * Creates scenario files in a directory.
+     *
+     * @param directory scenario data directory
+     * @return creates the files
+     */
+    private static ScenarioFiles.ScenarioFileCreator creator(Path directory) {
+        return name -> Files.newOutputStream(directory.resolve(name));
     }
 
     /**

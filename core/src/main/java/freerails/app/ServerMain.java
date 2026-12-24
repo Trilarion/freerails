@@ -18,8 +18,7 @@
 
 package freerails.app;
 
-import freerails.io.savegame.FileSavedGameStore;
-import freerails.io.scenario.ClasspathScenarioSource;
+import freerails.io.game.FileGameStore;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
 import freerails.network.NetworkLimits;
@@ -80,8 +79,8 @@ public final class ServerMain {
         UserDataFolder.create();
         System.setProperty("tinylog.writerFile.file", UserDataFolder.LOG_FILE.toAbsolutePath().toString());
         InstanceLock lock = ServerRunner.acquireServerLock("Stop it first, or use another user account.");
-        ServerRunner runner = new ServerRunner(new ClasspathScenarioSource(),
-                new FileSavedGameStore(UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")"),
+        ServerRunner runner = new ServerRunner(
+                new FileGameStore(UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")"),
                 UserDataFolder.FOLDER, false);
         CountDownLatch shutdownRequested = new CountDownLatch(1);
         runner.setShutdownHandler(shutdownRequested::countDown);

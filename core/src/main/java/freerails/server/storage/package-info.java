@@ -17,9 +17,9 @@
  */
 
 /**
- * Defines what the server needs from storage: loading scenarios ({@link ScenarioSource}) and
- * loading and saving games ({@link SavedGameStore}, {@link SavedGame}). The I/O layer
- * implements these types; it may depend on this package but on nothing else in the server.
+ * Defines what the server needs from storage: listing, loading and saving scenarios and saved games
+ * ({@link GameStore}, {@link GameEntry}, {@link GameData}). The I/O layer implements the store; it
+ * may depend on this package but on nothing else in the server.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_core.md">Package responsibilities and contracts</a>
  */

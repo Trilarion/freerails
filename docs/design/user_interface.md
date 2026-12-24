@@ -340,7 +340,10 @@ The left half is about the game, the right half about the players.
 **Game.** A line says what the lobby waits for, such as "Waiting for Anna to start the game."
 Below it, the host chooses from one list with the headings "New game", for the scenarios, and
 "Saved games". The first scenario is selected. For a new game, the host sets the number of open
-seats for latecomers (0 to 9). Only the host sees the list and "Start game", the default button.
+seats for latecomers (0 to 9). "Start game", the default button, starts the selected scenario or
+continues the selected saved game. "Start as new game" starts a new game from the position of the
+selected saved game: those who play now take over its railroads, whoever owned them. Only the host
+sees the list and these buttons.
 
 **Players.** The list shows the seats, with the host marked: the players of the next new game, the
 seats of the saved game the host selected, or the seats of the running game. A line below it names

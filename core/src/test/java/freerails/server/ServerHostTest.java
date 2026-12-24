@@ -27,7 +27,7 @@ import freerails.network.NetworkLimits;
 import freerails.network.message.SaveGameCommandToServer;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.simulation.PlayerMessageReceiver;
-import freerails.server.storage.SavedGame;
+import freerails.server.storage.GameData;
 import freerails.util.net.Connection;
 import junit.framework.TestCase;
 
@@ -58,7 +58,7 @@ public class ServerHostTest extends TestCase {
     @Override
     protected void setUp() throws Exception {
         super.setUp();
-        server = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(), new IdleSimulation());
+        server = new GameServer(new InMemoryGameStore(), new IdleSimulation());
         host = new ServerHost(server);
     }
 
@@ -113,7 +113,7 @@ public class ServerHostTest extends TestCase {
      */
     public void testStartUpdatesUpdatesTheServer() throws Exception {
         CountDownLatch updated = new CountDownLatch(1);
-        GameServer updatingServer = new GameServer(new ClasspathScenarioSource(), new InMemorySavedGameStore(),
+        GameServer updatingServer = new GameServer(new InMemoryGameStore(),
                 new IdleSimulation() {
                     @Override
                     public void update(UnmodifiableWorld world, MoveReceiver moveReceiver,
@@ -163,9 +163,9 @@ public class ServerHostTest extends TestCase {
     public void testCloseWaitsForASave() throws Exception {
         CountDownLatch saving = new CountDownLatch(1);
         AtomicBoolean saved = new AtomicBoolean();
-        InMemorySavedGameStore slowStore = new InMemorySavedGameStore() {
+        InMemoryGameStore slowStore = new InMemoryGameStore() {
             @Override
-            public void save(String name, SavedGame savedGame) {
+            public void save(String name, GameData savedGame) {
                 saving.countDown();
                 try {
                     Thread.sleep(500);
@@ -176,7 +176,7 @@ public class ServerHostTest extends TestCase {
                 saved.set(true);
             }
         };
-        GameServer savingServer = new GameServer(new ClasspathScenarioSource(), slowStore, new IdleSimulation(),
+        GameServer savingServer = new GameServer(slowStore, new IdleSimulation(),
                 "host token");
         savingServer.newGame(new ClasspathScenarioSource().names().getFirst());
         ServerHost savingHost = new ServerHost(savingServer);
