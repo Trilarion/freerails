@@ -131,7 +131,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
      * Tests move behavior.
      */
     public void testMove() {
-        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         Move move = generator.createMove(world);
         assertNotNull(move);
         assertSurvivesSerialisation(move);
@@ -159,7 +159,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         assertEquals(6, y);
         assertEquals(TileTransition.SOUTH_WEST, tilePosition.getFacingTo());
 
-        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player,  new OccupiedTracks(player, world));
+        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player,  new OccupiedTracks(world));
 
         assertEquals(TileTransition.NORTH_EAST, TrainMovement.nextStep(world, player, 0));
 
@@ -249,7 +249,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     public void testMovingRoundLoop() {
         setupLoopOfTrack();
 
-        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         Move move = moveTrain.createMove(world);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);
@@ -281,7 +281,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
                 TrainMovement.nextSegmentMotion(world, player, 0, step, !detailedAcceleration));
         assertFalse("the two speed profiles must differ for this test", expected.equals(other));
 
-        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world),
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world),
                 fidelity);
         Move move = generator.createMove(world);
         assertTrue(move.applicable(world).isSuccess());
@@ -296,7 +296,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     public void testGetTiles() {
         setupLoopOfTrack();
 
-        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         Move move = moveTrain.createMove(world);
         assertTrue(move.applicable(world).isSuccess());
         move.apply(world);

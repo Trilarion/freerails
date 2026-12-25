@@ -23,6 +23,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBoxBase;
+import javafx.scene.control.TabPane;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -148,7 +149,8 @@ final class FocusCycle {
 
     /**
      * Returns the controls below a node that can take the focus, in the order of the scene graph.
-     * The parts of such a control, such as the scroll bars of a text area, are not counted.
+     * The parts of such a control, such as the scroll bars of a text area, are not counted, but
+     * those of a tab pane are: they are the controls of its selected tab.
      *
      * @param root the node
      * @return the controls
@@ -165,7 +167,8 @@ final class FocusCycle {
         }
         if (node.isFocusTraversable()) {
             controls.add(node);
-        } else if (node instanceof Parent parent) {
+        }
+        if ((!node.isFocusTraversable() || node instanceof TabPane) && node instanceof Parent parent) {
             for (Node child : parent.getChildrenUnmodifiable()) {
                 collect(child, controls);
             }
@@ -173,14 +176,15 @@ final class FocusCycle {
     }
 
     /**
-     * Returns the index of the control that is or contains a node.
+     * Returns the index of the innermost control that is or contains a node.
      *
      * @param controls the controls
      * @param node the node
      * @return the index, or -1 if no control contains the node
      */
     private static int indexOf(List<Node> controls, Node node) {
-        for (int i = 0; i < controls.size(); i++) {
+        // A tab pane comes before the controls in it.
+        for (int i = controls.size() - 1; i >= 0; i--) {
             if (isInside(node, controls.get(i))) {
                 return i;
             }

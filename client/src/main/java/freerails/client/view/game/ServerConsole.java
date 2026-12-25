@@ -192,8 +192,10 @@ public final class ServerConsole {
         Button kick = new Button("Kick from seat");
         kick.setOnAction(event -> server.kick(seats.getSelectionModel().getSelectedItem()));
         for (Button hostOnly : List.of(release, kick)) {
-            hostOnly.disableProperty().bind(server.hostProperty().not()
-                    .or(seats.getSelectionModel().selectedItemProperty().isNull()));
+            hostOnly.disableProperty().bind(Bindings.createBooleanBinding(
+                    () -> !server.hostProperty().get()
+                            || !ServerViewModel.canRelease(seats.getSelectionModel().getSelectedItem()),
+                    server.hostProperty(), seats.getSelectionModel().selectedItemProperty()));
         }
         HBox hostButtons = new HBox(8, new Label("Host:"), release, kick);
         hostButtons.setAlignment(Pos.CENTER_LEFT);
@@ -326,6 +328,7 @@ public final class ServerConsole {
     private static String describe(Seat seat) {
         return switch (seat.state()) {
             case OPEN -> seat.playerName() + " — open";
+            case COMPUTER -> seat.playerName() + " — computer";
             case HELD -> seat.holder() == null || seat.holder().equalsIgnoreCase(seat.playerName())
                     ? seat.playerName() : seat.playerName() + " — held by " + seat.holder();
             case RESERVED -> seat.playerName() + " — reserved for "

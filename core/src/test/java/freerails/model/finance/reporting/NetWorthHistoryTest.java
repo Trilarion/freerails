@@ -60,21 +60,32 @@ public class NetWorthHistoryTest extends TestCase {
     public void testYearsUpToCurrentYear() {
         List<NetWorthHistory.Series> history = NetWorthHistory.of(world, 100);
 
-        assertEquals(List.of(new NetWorthHistory.Series(player, List.of(
+        assertEquals(List.of(new NetWorthHistory.Series(player, player.getName(), List.of(
                 new NetWorthHistory.YearValue(1840, new Money(50)),
                 new NetWorthHistory.YearValue(1841, new Money(140)),
                 new NetWorthHistory.YearValue(1842, new Money(140))))), history);
     }
 
     /**
-     * Tests that no more than the requested number of years is returned.
+     * Tests that only the last years are returned if the game is longer, and that their net worth
+     * includes the income of the years before.
      */
     public void testLimitsYears() {
         List<NetWorthHistory.YearValue> values = NetWorthHistory.of(world, 2).getFirst().values();
 
         assertEquals(List.of(
-                new NetWorthHistory.YearValue(1840, new Money(50)),
-                new NetWorthHistory.YearValue(1841, new Money(140))), values);
+                new NetWorthHistory.YearValue(1841, new Money(140)),
+                new NetWorthHistory.YearValue(1842, new Money(140))), values);
+    }
+
+    /**
+     * Tests that the history starts with the game until the game is longer than the history.
+     */
+    public void testFirstYear() {
+        assertEquals(1840, NetWorthHistory.firstYear(world.getClock(), 100));
+        assertEquals(1840, NetWorthHistory.firstYear(world.getClock(), 3));
+        assertEquals(1841, NetWorthHistory.firstYear(world.getClock(), 2));
+        assertEquals(1842, NetWorthHistory.firstYear(world.getClock(), 1));
     }
 
     /**

@@ -24,6 +24,7 @@ import freerails.client.view.dialog.BuildTrainDialog;
 import freerails.client.view.dialog.ConstructionDialogs;
 import freerails.client.view.dialog.GameFileDialogs;
 import freerails.client.view.dialog.LoadGameDialog;
+import freerails.client.view.dialog.RenameRailroadDialog;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.view.map.MapView;
 import freerails.client.viewmodel.game.GameViewModel;
@@ -85,7 +86,7 @@ public final class GameWindow {
         Map<Command, Runnable> actions = commandActions();
 
         BorderPane root = new BorderPane();
-        root.setTop(GameMenus.create(game, actions, this::showServerConsole));
+        root.setTop(GameMenus.create(game, actions, this::showRenameRailroad, this::showServerConsole));
         root.setCenter(gameplayLayout());
 
         statusLabel.setMaxWidth(Double.MAX_VALUE);
@@ -185,6 +186,7 @@ public final class GameWindow {
             cashLabel.setText("");
             return;
         }
+        viewModels.setTrainReportHandler(this::showTrainReport);
         mapView = new MapView(viewModels.map(), game.gameOptions());
         mapHolder.getChildren().setAll(mapView.getMainView());
         sidePanel.bind(viewModels, mapView.getOverviewView());
@@ -255,6 +257,7 @@ public final class GameWindow {
         Map<Command, Runnable> actions = new EnumMap<>(Command.class);
         actions.put(Command.CONTROLS, this::showControls);
         actions.put(Command.TERRAIN_INFO, () -> sidePanel.show(Command.TERRAIN_INFO));
+        actions.put(Command.CARGO_CHART, this::showCargoChart);
         actions.put(Command.STATION_INFO, () -> sidePanel.show(Command.STATION_INFO));
         actions.put(Command.TRAIN_LIST, () -> sidePanel.show(Command.TRAIN_LIST));
         actions.put(Command.TRAIN_REPORT, this::showTrainReport);
@@ -295,6 +298,20 @@ public final class GameWindow {
      */
     private void showBuildTrain() {
         withViewModels(viewModels -> BuildTrainDialog.show(stage, viewModels.buildTrain()));
+    }
+
+    /**
+     * Opens the dialog that renames the player's railroad.
+     */
+    private void showRenameRailroad() {
+        withViewModels(viewModels -> RenameRailroadDialog.show(stage, viewModels.railroadName()));
+    }
+
+    /**
+     * Opens the cargo chart.
+     */
+    private void showCargoChart() {
+        withViewModels(viewModels -> CargoChartDialog.show(stage, viewModels.cargoChart(), sidePanel.consistView()));
     }
 
     /**

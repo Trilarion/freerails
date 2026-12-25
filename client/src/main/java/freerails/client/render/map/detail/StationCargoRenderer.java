@@ -18,7 +18,7 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.MapOverlay;
 import freerails.model.cargo.*;
 import freerails.model.world.*;
@@ -85,15 +85,17 @@ public class StationCargoRenderer implements Painter {
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle the new visible rectangle parameter
      * @param overlay tells whether the cargo is shown
+     * @param zoom the zoom level
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay, ZoomLevel zoom) {
 
-        if (overlay.showCargoAtStations()) {
+        // From far away the boxes would cover the map.
+        if (overlay.showCargoAtStations() && zoom != ZoomLevel.FAR) {
             // We only show the station boxes for the current player.
             for (Station station: world.getStations(player)) {
                 // position of station box (below station)
-                int tileSize = TileGeometry.TILE_PIXEL_SIZE;
+                int tileSize = zoom.tileSize();
                 int positionX = station.getLocation().x() * tileSize + tileSize / 2;
                 int positionY = station.getLocation().y() * tileSize + tileSize * 2;
                 Rectangle r = new Rectangle(positionX, positionY, MAX_WIDTH, MAX_HEIGHT);

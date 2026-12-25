@@ -18,6 +18,7 @@
 
 package freerails.client.render.track;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.IntPoint2D;
 
 import java.awt.*;
@@ -33,7 +34,7 @@ public interface TrackPieceRenderer {
      * @param g the graphics context used for drawing
      * @param trackTemplate the track template parameter
      * @param tileLocation the map coordinate
-     * @param tileSize the map coordinate
+     * @param zoom the zoom level
      */
-    void drawTrackPieceIcon(Graphics g, int trackTemplate, IntPoint2D tileLocation, IntPoint2D tileSize);
+    void drawTrackPieceIcon(Graphics g, int trackTemplate, IntPoint2D tileLocation, ZoomLevel zoom);
 }

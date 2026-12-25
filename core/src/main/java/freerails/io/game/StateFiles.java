@@ -71,8 +71,11 @@ final class StateFiles {
      * @param id the player id
      * @param name the player name
      * @param tokenHash the hash of the token of the user who holds the seat, or null if it is open
+     *                  or the computer's
+     * @param computer whether the computer controls the player
+     * @param railroadName the name of the player's railroad
      */
-    record PlayerEntry(int id, String name, String tokenHash) {}
+    record PlayerEntry(int id, String name, String tokenHash, boolean computer, String railroadName) {}
 
     /**
      * What a player owns.
@@ -137,10 +140,11 @@ final class StateFiles {
      * @param cargo the cargo on the train
      * @param currentOrder the index of the current order in the schedule, -1 without orders
      * @param orders the orders of the schedule
+     * @param priority whether the train goes first on contested track; a missing value means no
      * @param motions the motions, from the first to the last
      */
     record TrainEntry(int id, Consist consist, List<CargoEntry> cargo, int currentOrder, List<OrderEntry> orders,
-                      List<TrainMotionEntry> motions) {}
+                      boolean priority, List<TrainMotionEntry> motions) {}
 
     /**
      * An order of a schedule.

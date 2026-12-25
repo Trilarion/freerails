@@ -24,12 +24,14 @@ import freerails.model.simulation.Speed;
 import freerails.model.simulation.Time;
 
 /**
- * The date, the player's cash, the game speed, and whether the player is the host.
+ * The name of the player's railroad, the date, the player's cash, the game speed, and whether the player is the host.
  *
+ * @param railroadName the name of the player's railroad
  * @param clock the game's clock, whose start year and year length are used
  * @param time the time of the snapshot
  * @param cash the player's cash
  * @param speed the game speed
  * @param host whether the player is the host
  */
-public record StatusSnapshot(Clock clock, Time time, Money cash, Speed speed, boolean host) {}
+public record StatusSnapshot(String railroadName, Clock clock, Time time, Money cash, Speed speed,
+                             boolean host) {}

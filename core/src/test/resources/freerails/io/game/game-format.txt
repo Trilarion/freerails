@@ -1,4 +1,4 @@
-formatVersion=2
+formatVersion=3
 
 files
   cargo_types.json
@@ -8,6 +8,7 @@ files
   map.json
   player_0.json
   players.json
+  railroad_names.json
   rules.json
   scenario_settings.json
   sentiments.json
@@ -56,8 +57,10 @@ record freerails.io.game.StateFiles$OrderEntry
   waitUntilFull: boolean
 
 record freerails.io.game.StateFiles$PlayerEntry
+  computer: boolean
   id: int
   name: java.lang.String
+  railroadName: java.lang.String
   tokenHash: java.lang.String
 
 record freerails.io.game.StateFiles$PlayerState
@@ -93,6 +96,7 @@ record freerails.io.game.StateFiles$TrainEntry
   id: int
   motions: java.util.List<freerails.io.game.StateFiles$TrainMotionEntry>
   orders: java.util.List<freerails.io.game.StateFiles$OrderEntry>
+  priority: boolean
 
 record freerails.io.game.StateFiles$TrainMotionEntry
   duration: double

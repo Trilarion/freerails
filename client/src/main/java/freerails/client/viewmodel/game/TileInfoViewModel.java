@@ -18,7 +18,6 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.model.operations.StationCargoSummary;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.service.game.TileInfo;
 import freerails.client.format.MoneyFormatter;
@@ -28,20 +27,17 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import java.util.Optional;
 
 /**
- * The texts of the terrain and station tabs, describing the tile under the map cursor.
+ * The text of the terrain tab, describing the tile under the map cursor.
  * Confined to the user interface thread.
  */
 public final class TileInfoViewModel {
 
     /** The terrain text without a tile. */
     static final String NO_TERRAIN = "Move the map cursor over a tile to see terrain details.";
-    /** The station text without a tile. */
-    static final String NO_STATION = "Move the map cursor over a station to see its cargo details.";
 
     private final ReadOnlyStringWrapper terrainText = new ReadOnlyStringWrapper(this, "terrainText", NO_TERRAIN);
-    private final ReadOnlyStringWrapper stationText = new ReadOnlyStringWrapper(this, "stationText", NO_STATION);
 
-    /** Creates the texts for no tile. */
+    /** Creates the text for no tile. */
     public TileInfoViewModel() {}
 
     /**
@@ -54,15 +50,6 @@ public final class TileInfoViewModel {
     }
 
     /**
-     * Returns the description of the player's station on the tile.
-     *
-     * @return the property
-     */
-    public ReadOnlyStringProperty stationTextProperty() {
-        return stationText.getReadOnlyProperty();
-    }
-
-    /**
      * Shows a tile.
      *
      * @param info the tile, or empty if the cursor is not on the map
@@ -70,7 +57,6 @@ public final class TileInfoViewModel {
     public void show(Optional<TileInfo> info) {
         if (info.isEmpty()) {
             terrainText.set(NO_TERRAIN);
-            stationText.set(NO_STATION);
             return;
         }
         TileInfo tile = info.get();
@@ -89,20 +75,5 @@ public final class TileInfoViewModel {
         tile.conversions().forEach(conversion -> terrain.append("Converts ").append(conversion.from())
                 .append(" to ").append(conversion.to()).append('\n'));
         terrainText.set(terrain.toString());
-
-        if (tile.station().isEmpty()) {
-            stationText.set("No station at " + position + '.');
-            return;
-        }
-        TileInfo.StationInfo station = tile.station().get();
-        StringBuilder text = new StringBuilder().append(station.name()).append(" at ").append(position).append('\n');
-        for (StationCargoSummary.CargoLine line : station.cargos()) {
-            text.append(line.cargo().getName())
-                    .append(" — demand: ").append(line.demanded() ? "yes" : "no")
-                    .append(", supply: ").append(line.supplyCarLoadsPerYear())
-                    .append(" cars/year, waiting: ").append(line.waitingCarLoads())
-                    .append(" loads\n");
-        }
-        stationText.set(text.toString());
     }
 }

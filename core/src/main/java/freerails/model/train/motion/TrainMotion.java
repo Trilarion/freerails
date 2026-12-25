@@ -82,7 +82,7 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
      */
     public static Motion calculateMotionForNextSegment(double segmentLength, double currentSpeed, int wagonCount,
             boolean detailedAcceleration) {
-        double topSpeed = MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagonCount + 1);
+        double topSpeed = topSpeed(wagonCount);
 
         if (!detailedAcceleration) {
             return ConstantAccelerationMotion.fromSpeedAccelerationDistance(topSpeed, 0, segmentLength);
@@ -432,6 +432,16 @@ public class TrainMotion extends Activity<TrainPositionOnMap> {
     /** Returns the train state during this activity. */
     public TrainState getTrainState() {
         return trainState;
+    }
+
+    /**
+     * Returns the speed a train reaches on a free route.
+     *
+     * @param wagonCount number of wagons in the consist
+     * @return the top speed in model units per tick
+     */
+    public static double topSpeed(int wagonCount) {
+        return MapConstants.MODEL_UNITS_PER_TILE / 3.0d / (wagonCount + 1);
     }
 
     /**

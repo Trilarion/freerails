@@ -18,9 +18,12 @@
 
 package freerails.client.render.frame;
 
+import freerails.client.render.asset.ZoomLevel;
+
 /**
  * The pixels of a rendered map frame, ready to be shown by the user interface.
  *
+ * @param zoom the zoom level of the visible part and the background
  * @param x the left edge of the visible part, in map pixels
  * @param y the top edge of the visible part, in map pixels
  * @param width the width of the visible part
@@ -41,6 +44,7 @@ package freerails.client.render.frame;
  * @param viewportHeight the height of the visible part on the overview map
  */
 public record RenderedFrame(
+        ZoomLevel zoom,
         int x,
         int y,
         int width,

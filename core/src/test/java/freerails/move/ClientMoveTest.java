@@ -43,6 +43,7 @@ import freerails.move.station.AddEngineShopMove;
 import freerails.move.game.AddPlayerMove;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.game.RenameRailroadMove;
 import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.train.ChangeTrainScheduleMove;
 import freerails.move.finance.RequireFundsMove;
@@ -77,6 +78,7 @@ public class ClientMoveTest extends TestCase {
             ChangeEngineShopProductionMove.class,
             ChangeTrainScheduleMove.class,
             ChangeGameSpeedMove.class,
+            RenameRailroadMove.class,
             BuildStationMoveGenerator.class,
             BuildEngineShopMoveGenerator.class,
             BuildTrackMoveGenerator.class,
@@ -102,7 +104,8 @@ public class ClientMoveTest extends TestCase {
         List<Function<Player, ClientMove>> moves = List.of(
                 player -> new ChangeEngineShopProductionMove(player, 1, List.of(new TrainTemplate(0, List.of(0)))),
                 player -> new ChangeTrainScheduleMove(player, 3, new ScheduleState()),
-                player -> new ChangeGameSpeedMove(player, Speed.FAST));
+                player -> new ChangeGameSpeedMove(player, Speed.FAST),
+                player -> new RenameRailroadMove(player, "Erie Railroad"));
 
         for (Function<Player, ClientMove> move : moves) {
             assertEquals(move.apply(SENDER), move.apply(CLAIMED).withPlayer(SENDER));

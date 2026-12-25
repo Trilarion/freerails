@@ -185,9 +185,9 @@ with `SetNameCommandToClient`). Tokens travel unencrypted, like the host token.
 
 **Seats.** The seats are the players of the running game, and a seat's index is the player id.
 Each seat has a state, shown to everyone in `SetSeatsCommandToClient`: *open* (no owner),
-*held* (its owner is logged on) or *reserved* (its owner has lost the connection). A seat is
-owned by the token hash of its owner, kept in the seat's `PlayerAccount` and saved with the
-game. A user holds at most one seat.
+*held* (its owner is logged on), *reserved* (its owner has lost the connection) or *computer*
+(the computer controls the player). A seat is owned by the token hash of its owner, kept in the
+seat's `PlayerAccount` and saved with the game. A user holds at most one seat.
 
 - A user who joins takes an open seat by name, or the first open one. Nobody creates a
   player by joining; a latecomer can only take a seat that is open, so the host starts a
@@ -199,6 +199,13 @@ game. A user holds at most one seat.
   (the server's `RenamePlayerMove`, which clients may not send).
 - The host releases a seat with `ReleaseSeatCommandToServer`; with *kick* the user is also
   barred from taking that seat again.
+- A seat of the computer has no owner, and `Lobby` refuses to give it to a user, release it, or
+  kick from it. It is marked in the `PlayerAccount`, so a saved game keeps it. The host starts a
+  game with some of them (`NewGameCommandToServer.computerRailroads`, 0 to 9), named after the
+  `Moguls`. The world does not know which players these are, and nothing acts for them yet.
+
+**Railroad names** belong to the world, not to the seat: `World.getRailroadName`. A player
+renames their railroad with a `RenameRailroadMove`, which clients may send.
 
 **The host** is the user who logs on with the host token of the server (the `hostToken` of
 `GameServer`'s constructor, a secret that `LocalServer.start` makes new at every start).
@@ -244,13 +251,13 @@ without any token, as a new user, and does not keep the token it gets. Two windo
 same headless server still share one identity, so the second replaces the first. The host
 token from the file only ever goes to the server on this computer.
 
-**Games and their seats.** Before a game, the lobby shows a roster: the users who joined the
-next new game (`SetSeatsCommandToClient.Phase.ROSTER`). A new game gives a player to each
-holder of a seat of the running game who is logged on, in seat order, then to the roster in
-the order they joined, then one open seat per extra seat. A saved game is first prepared: the
-host sends `PrepareLoadGameCommandToServer`, the server reads the game and sends everyone its
-seats (`Phase.PREPARED`). Users whose token owns a seat hold it; the others take open seats
-or change seats, and the host releases reserved ones. When the host loads the game, each
+**Games and their seats.** Before a game, the lobby shows a roster: the users who joined the next
+new game (`SetSeatsCommandToClient.Phase.ROSTER`). A new game gives a player to each holder of a
+seat of the running game who is logged on, in seat order, then to the roster in the order they
+joined, then one open seat per extra seat, then the computer's seats. A saved game is first
+prepared: the host sends `PrepareLoadGameCommandToServer`, the server reads the game and sends
+everyone its seats (`Phase.PREPARED`). Users whose token owns a seat hold it; the others take open
+seats or change seats, and the host releases reserved ones. When the host loads the game, each
 seat goes to the user who holds it. A game loaded without being prepared seats only the users
 whose token owns a seat.
 
@@ -258,7 +265,8 @@ A new game can also start from the position of a saved game (`NewGameCommandToSe
 name). Its players keep their names and possessions but not their owners: if the game is
 prepared, the users who are logged on keep the seats they hold, and all other seats are open.
 The users who play on or joined take the open seats, preferably the one of their own name. Players
-are added for those who find no seat and for the extra seats (`Lobby.positionSeats`).
+are added for those who find no seat, for the extra seats, and for the chosen number of
+computer-controlled railroads (`Lobby.positionSeats`). The computer keeps the players it had.
 
 **The server console** (`client.view.game.ServerConsole`, from the Game menu and the
 launcher's lobby page) shows the seats and users of the server, lets everyone join, leave, take
@@ -273,26 +281,27 @@ The launcher follows the same path for every server: the player enters a name an
 server of this computer (which the launcher starts first, unless it runs already) or another one,
 the client logs on, and the lobby page shows the seats and who is logged on. "I'm playing" joins
 and leaves the game; for a player who started the server it is on at once. The host chooses a
-scenario or saved game from the server's lists and starts it, a new game with the number of extra seats;
-selecting a saved game prepares it. A client whose user wants to play joins a prepared game once
-if they own no seat in it, so it does not take a seat back that the host releases. Taking a seat
-of a prepared game also keeps the user on the roster, in case the host starts a new game after
-all. The launcher closes when the client's world arrives, so for a host who does not play it
-stays open. Disconnecting logs the client off and stops a server this launcher started.
+scenario or saved game from the server's lists and starts it, a new game with the number of extra
+seats and of computer-controlled railroads; selecting a saved game prepares it. A client whose
+user wants to play joins a prepared game once if they own no seat in it, so it does not take a
+seat back that the host releases. Taking a seat of a prepared game also keeps the user on the
+roster, in case the host starts a new game after all. The launcher closes when the client's world
+arrives, so for a host who does not play it stays open. Disconnecting logs the client off and
+stops a server this launcher started.
 
-The lobby messages are, to the server: `JoinGameCommandToServer` (a seat name, or none for
-the first open seat), `LeaveGameCommandToServer`, `RenameCommandToServer`,
+The lobby messages are, to the server: `JoinGameCommandToServer` (a seat name, or none for the
+first open seat), `LeaveGameCommandToServer`, `RenameCommandToServer`,
 `ReleaseSeatCommandToServer` (seat name and whether to kick; host only),
-`RequestServerStatsCommandToServer` (host only), `ShutdownCommandToServer` (host only; the
-server stops only if its owner allows it: the headless `ServerMain` does, the server inside the
-desktop application refuses, through `GameServer.setShutdownHandler`), and `NewGameCommandToServer`
-(scenario or saved game, and extra seats). To the client: `SetSeatsCommandToClient` (phase, saved game name, and the
-seats with their holders and states), `SetNameCommandToClient` (confirms the user's name),
-`SetServerStatsCommandToClient` (uptime, users, connections, seat counts, ticks, memory),
-`SetConnectedPlayersCommandToClient`, and `NoSeatCommandToClient`. A command that fails
-comes back as a `ShowMessageCommandToClient` to its sender only. The server handles all
-commands one at a time on its update path, so of two simultaneous claims of one seat the
-first processed wins and the other gets that message.
+`RequestServerStatsCommandToServer` (host only), `ShutdownCommandToServer` (host only; the server
+stops only if its owner allows it: the headless `ServerMain` does, the server inside the desktop
+application refuses, through `GameServer.setShutdownHandler`), and `NewGameCommandToServer`
+(scenario or saved game, extra seats, and computer-controlled railroads). To the client:
+`SetSeatsCommandToClient` (phase, saved game name, and the seats with their holders and states),
+`SetNameCommandToClient` (confirms the user's name), `SetServerStatsCommandToClient` (uptime,
+users, connections, seat counts, ticks, memory), `SetConnectedPlayersCommandToClient`, and
+`NoSeatCommandToClient`. A command that fails comes back as a `ShowMessageCommandToClient` to its
+sender only. The server handles all commands one at a time on its update path, so of two
+simultaneous claims of one seat the first processed wins and the other gets that message.
 
 ## Keeping a client in sync
 
@@ -326,6 +335,13 @@ advances the clock with an `AdvanceClockMove` and then lets `TrainDispatch` adva
 trains. When a train's current motion ends within the tick (`TrainMovement.isUpdateDue`),
 `AdvanceTrainMoves` plans the next one and appends it with an `AddTrainMotionMove`. These
 moves are not move generators, so clients cannot make them.
+
+`OccupiedTracks` counts the moving trains of all players on each track section. It is built
+once per tick and follows every train that moves on or has to wait, so that a section never
+takes in more trains than fit, not even within a tick. `TrainDispatch` advances the trains of
+all players in this order: trains with priority (`UnmodifiableSchedule.isPriority`) before the
+others, and in both groups moving trains before stopped ones. It changes the order of the players from tick
+to tick, so that nobody always wins a contested section.
 
 A `TrainMotion` holds everything about one stretch of a train's journey: its path, speed
 profile, train length, duration, and state. The world stores these motions, not positions, and a

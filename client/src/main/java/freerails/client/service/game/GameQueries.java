@@ -31,16 +31,22 @@ import freerails.model.finance.reporting.Leaderboard;
 import freerails.model.finance.reporting.NetWorthHistory;
 import freerails.model.city.City;
 import freerails.model.economy.EconomyConstants;
-import freerails.model.economy.Money;
+import freerails.model.operations.CargoChart;
 import freerails.model.operations.StationCargoSummary;
 import freerails.model.operations.StationLookup;
 import freerails.model.operations.StationRevenue;
+import freerails.model.operations.StationStops;
 import freerails.model.player.Player;
 import freerails.model.simulation.Clock;
 import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackPiece;
+import freerails.model.map.TileTransition;
 import freerails.model.train.Train;
+import freerails.model.train.motion.TrainMotion;
+import freerails.model.train.motion.TrainState;
+import freerails.model.operations.TrainLoading;
+import freerails.model.operations.TrainLookup;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.world.UnmodifiableWorld;
@@ -53,6 +59,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 
@@ -86,21 +93,61 @@ public final class GameQueries {
             UnmodifiableWorld world = session.getWorld();
             Player player = session.getPlayer();
             Clock clock = world.getClock();
-            return new StatusSnapshot(clock, clock.getCurrentTime(), world.getCurrentBalance(player),
-                    world.getSpeed(), session.isHost());
+            return new StatusSnapshot(world.getRailroadName(player), clock, clock.getCurrentTime(),
+                    world.getCurrentBalance(player), world.getSpeed(), session.isHost());
         });
     }
 
     /**
-     * Returns the engines and wagons of the player's trains.
+     * Returns what the train list shows of the player's trains.
      *
-     * @return the consists, in the world's order of the trains
+     * @return the trains, in the world's order
      */
-    public CompletableFuture<List<TrainConsist>> trainConsists() {
+    public CompletableFuture<List<TrainSummary>> trainSummaries() {
         return executor.supply(() -> {
             UnmodifiableWorld world = session.getWorld();
-            return world.getTrains(session.getPlayer()).stream().map(train -> consist(world, train)).toList();
+            Player player = session.getPlayer();
+            return world.getTrains(player).stream().map(train -> summary(world, player, train)).toList();
         });
+    }
+
+    /**
+     * Describes a train for the train list.
+     *
+     * @param world the world
+     * @param player the train's owner
+     * @param train the train
+     * @return the summary
+     */
+    private static TrainSummary summary(UnmodifiableWorld world, Player player, Train train) {
+        List<Integer> loads = TrainLoading.wagonLoads(train.getCargoBatchBundle(), train.getConsist());
+        List<TrainSummary.Wagon> wagons = new ArrayList<>();
+        for (int i = 0; i < loads.size(); i++) {
+            wagons.add(new TrainSummary.Wagon(world.getCargo(train.getWagonType(i)).getName(), loads.get(i)));
+        }
+        int stationId = train.getSchedule().getNextStationId();
+        String destination = stationId < 0 ? null : world.getStation(player, stationId).getStationName();
+        int time = world.getClock().getCurrentTime().ticks();
+        double speed = train.speedAt(time);
+        TrainSummary.Status status = TrainSummary.Status.STOPPED;
+        if (speed > 0) {
+            status = TrainSummary.Status.MOVING;
+        } else if (train.findCurrentMotion(time).getTrainState() == TrainState.WAITING_FOR_FULL_LOAD) {
+            status = TrainSummary.Status.WAITING_FOR_FULL_LOAD;
+        }
+        return new TrainSummary(consist(world, train), wagons, destination, status,
+                train.getSchedule().isPriority(),
+                Math.clamp(speed / TrainMotion.topSpeed(train.getNumberOfWagons()), 0.0, 1.0));
+    }
+
+    /**
+     * Returns the player's train on or next to a tile now.
+     *
+     * @param location the tile
+     * @return the id of the nearest such train, or empty if there is none
+     */
+    public CompletableFuture<OptionalInt> trainAt(IntPoint2D location) {
+        return executor.supply(() -> TrainLookup.nearestTrain(session.getWorld(), session.getPlayer(), location));
     }
 
     /**
@@ -144,7 +191,7 @@ public final class GameQueries {
     }
 
     /**
-     * Returns the terrain of a tile and the player's station on it.
+     * Returns the terrain of a tile.
      *
      * @param position the tile
      * @return the tile information, or empty if the tile is not on the map
@@ -168,17 +215,51 @@ public final class GameQueries {
                     .map(conversion -> new TileInfo.Conversion(world.getCargo(conversion.sourceCargoId()).getName(),
                             world.getCargo(conversion.productCargoId()).getName()))
                     .toList();
+            return Optional.of(new TileInfo(position, terrain.getName(), terrain.getTrackConstructionCostPerMile(),
+                    terrain.getIndustryBuildCost(), supplies, demands, conversions));
+        });
+    }
+
+    /**
+     * Returns the report of the player's station on a tile.
+     *
+     * @param position the tile
+     * @return the report, or empty if the player has no station there
+     */
+    public CompletableFuture<Optional<StationReport>> stationReport(IntPoint2D position) {
+        return executor.supply(() -> {
+            UnmodifiableWorld world = session.getWorld();
+            if (position == null || !world.boundsContain(position)) {
+                return Optional.empty();
+            }
             Player player = session.getPlayer();
             int stationId = StationLookup.getStationIdAtLocation(world, player, position);
-            Optional<TileInfo.StationInfo> station = Optional.empty();
-            if (stationId >= 0) {
-                Station found = world.getStation(player, stationId);
-                station = Optional.of(new TileInfo.StationInfo(found.getStationName(),
-                        StationCargoSummary.of(world, found).cargos()));
+            if (stationId < 0) {
+                return Optional.empty();
             }
-            return Optional.of(new TileInfo(position, terrain.getName(), terrain.getTrackConstructionCostPerMile(),
-                    terrain.getIndustryBuildCost(), supplies, demands, conversions, station));
+            Station station = world.getStation(player, stationId);
+            Map<Integer, String> stationNames = new HashMap<>();
+            world.getStations(player).forEach(other -> stationNames.put(other.getId(), other.getStationName()));
+            Map<Integer, String> cargoNames = new HashMap<>();
+            world.getCargos().forEach(cargo -> cargoNames.put(cargo.getId(), cargo.getName()));
+            boolean engineShop = world.getEngineShops(player).stream()
+                    .anyMatch(shop -> shop.getLocation().equals(position));
+            return Optional.of(new StationReport(station.getStationName(), stationType(world, station), position,
+                    StationCargoSummary.of(world, station).cargos(), StationStops.of(world, player, stationId),
+                    engineShop, stationNames, cargoNames));
         });
+    }
+
+    /**
+     * Returns the type of a station.
+     *
+     * @param world the world
+     * @param station the station
+     * @return the name of its track type, such as "Depot", or an empty text
+     */
+    private static String stationType(UnmodifiableWorld world, Station station) {
+        TrackPiece trackPiece = world.getTile(station.getLocation()).trackPiece();
+        return trackPiece == null ? "" : capitalized(trackPiece.trackType().getName());
     }
 
     /**
@@ -263,24 +344,60 @@ public final class GameQueries {
                 }
             }
             return Optional.of(new TrainReportSnapshot(consist(world, train), cargoOnBoard, orders,
-                    schedule.getCurrentOrderIndex(), stationNames, cargoNames));
+                    schedule.getCurrentOrderIndex(), schedule.isPriority(), stationNames, cargoNames));
         });
     }
 
     /**
-     * Returns the player's stations.
+     * Returns the simplified map on which the player selects a station.
      *
-     * @return the stations
+     * @return the player's stations and track
      */
-    public CompletableFuture<List<StationChoice>> stations() {
-        return executor.supply(() -> session.getWorld().getStations(session.getPlayer()).stream()
-                .map(GameQueries::stationChoice)
-                .toList());
+    public CompletableFuture<StationMap> stationMap() {
+        return executor.supply(() -> {
+            UnmodifiableWorld world = session.getWorld();
+            Player player = session.getPlayer();
+            List<StationMap.Station> stations = world.getStations(player).stream()
+                    .map(station -> new StationMap.Station(stationChoice(station),
+                            StationCargoSummary.of(world, station).cargos()))
+                    .toList();
+            return new StationMap(stations, track(world, player));
+        });
+    }
+
+    /**
+     * Returns the track of a player. Each connection has track on both of its tiles, so only half
+     * of the directions are looked at.
+     *
+     * @param world the world
+     * @param player the owner of the track
+     * @return the lines between the tiles
+     */
+    private static List<StationMap.Line> track(UnmodifiableWorld world, Player player) {
+        List<TileTransition> directions = List.of(TileTransition.EAST, TileTransition.SOUTH_EAST, TileTransition.SOUTH,
+                TileTransition.SOUTH_WEST);
+        List<StationMap.Line> lines = new ArrayList<>();
+        IntPoint2D size = world.getMapSize();
+        for (int y = 0; y < size.y(); y++) {
+            for (int x = 0; x < size.x(); x++) {
+                IntPoint2D tile = new IntPoint2D(x, y);
+                TrackPiece piece = world.getTile(tile).trackPiece();
+                if (piece == null || piece.playerId() != player.getId()) {
+                    continue;
+                }
+                for (TileTransition direction : directions) {
+                    if (piece.trackConfiguration().contains(direction.get8bitTemplate())) {
+                        lines.add(new StationMap.Line(tile, IntPoint2D.add(tile, direction.getD())));
+                    }
+                }
+            }
+        }
+        return lines;
     }
 
     /**
      * Returns the rows of the station list: each of the player's stations with its type, the
-     * cargo waiting there, and the revenue of the cargo delivered to it this year.
+     * cargo waiting there, and its revenue this year.
      *
      * @return the summaries, in the world's order of the stations
      */
@@ -288,7 +405,7 @@ public final class GameQueries {
         return executor.supply(() -> {
             UnmodifiableWorld world = session.getWorld();
             Player player = session.getPlayer();
-            Map<Integer, Money> revenue = StationRevenue.thisYear(world, player);
+            Map<Integer, StationRevenue> revenue = StationRevenue.thisYear(world, player);
             List<StationSummary> summaries = new ArrayList<>();
             for (Station station : world.getStations(player)) {
                 int carLoads = 0;
@@ -299,11 +416,9 @@ public final class GameQueries {
                         waiting.add(line.cargo().getName() + " " + line.waitingCarLoads());
                     }
                 }
-                TrackPiece trackPiece = world.getTile(station.getLocation()).trackPiece();
-                String type = trackPiece == null ? "" : capitalized(trackPiece.trackType().getName());
-                summaries.add(new StationSummary(station.getId(), station.getStationName(), type,
+                summaries.add(new StationSummary(station.getId(), station.getStationName(), stationType(world, station),
                         station.getLocation(), carLoads, String.join(", ", waiting),
-                        revenue.getOrDefault(station.getId(), Money.ZERO)));
+                        revenue.getOrDefault(station.getId(), StationRevenue.NONE)));
             }
             return summaries;
         });
@@ -374,16 +489,39 @@ public final class GameQueries {
             for (Player each : players) {
                 reports.add(BrokerReport.create(world, each));
             }
-            Optional<BrokerSnapshot.Target> target = Optional.empty();
+            Optional<BrokerSnapshot.Shares> target = Optional.empty();
             if (targetPlayerId != null && IdentifiableUtils.containsId(targetPlayerId, world.getPlayers())) {
-                target = Optional.of(new BrokerSnapshot.Target(players.get(world.getPlayerIndex(targetPlayerId)),
-                        Broker.checkShareTrade(world, player, targetPlayerId, EconomyConstants.STOCK_BUNDLE_SIZE).isEmpty(),
-                        Broker.checkShareTrade(world, player, targetPlayerId, -EconomyConstants.STOCK_BUNDLE_SIZE).isEmpty()));
+                target = Optional.of(shares(world, player, players.get(world.getPlayerIndex(targetPlayerId))));
             }
-            return new BrokerSnapshot(players, reports, player,
+            return new BrokerSnapshot(players, players.stream().map(world::getRailroadName).toList(), reports,
+                    shares(world, player, player),
                     Broker.checkIssueBond(world, player).isEmpty(), Broker.checkRepayBond(world, player).isEmpty(),
                     target);
         });
+    }
+
+    /**
+     * Returns which shares of a railroad a player may trade.
+     *
+     * @param world the world
+     * @param player the player who trades
+     * @param railroad the player of the railroad
+     * @return the railroad with what the player may do
+     */
+    private static BrokerSnapshot.Shares shares(UnmodifiableWorld world, Player player, Player railroad) {
+        int bundle = EconomyConstants.STOCK_BUNDLE_SIZE;
+        return new BrokerSnapshot.Shares(railroad,
+                Broker.checkShareTrade(world, player, railroad.getId(), bundle).isEmpty(),
+                Broker.checkShareTrade(world, player, railroad.getId(), -bundle).isEmpty());
+    }
+
+    /**
+     * Returns the name of the player's railroad.
+     *
+     * @return the name
+     */
+    public CompletableFuture<String> railroadName() {
+        return executor.supply(() -> session.getWorld().getRailroadName(session.getPlayer()));
     }
 
     /**
@@ -414,7 +552,7 @@ public final class GameQueries {
     }
 
     /**
-     * Returns each player's yearly net worth and the year the game started.
+     * Returns each player's yearly net worth in the last years, but not before the game started.
      *
      * @param maximumYears the most years to return
      * @return the history
@@ -422,8 +560,18 @@ public final class GameQueries {
     public CompletableFuture<NetWorthGraph> netWorthHistory(int maximumYears) {
         return executor.supply(() -> {
             UnmodifiableWorld world = session.getWorld();
-            return new NetWorthGraph(world.getClock().getStartYear(), NetWorthHistory.of(world, maximumYears));
+            return new NetWorthGraph(NetWorthHistory.firstYear(world.getClock(), maximumYears),
+                    NetWorthHistory.of(world, maximumYears));
         });
+    }
+
+    /**
+     * Returns where each cargo type is supplied and demanded.
+     *
+     * @return the chart
+     */
+    public CompletableFuture<CargoChart> cargoChart() {
+        return executor.supply(() -> CargoChart.of(session.getWorld()));
     }
 
     /**

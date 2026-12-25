@@ -18,7 +18,7 @@
 
 package freerails.client.render.map;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.tile.TileRenderer;
 import freerails.client.render.tile.TileRendererList;
 import freerails.model.world.TerrainTile;
@@ -39,14 +39,17 @@ public final class TerrainLayerRenderer {
     private final TileRendererList tiles;
     private final UnmodifiableWorld world;
     private final IntPoint2D mapSize;
+    private final ZoomLevel zoom;
 
     /**
      * Creates a terrain layer renderer instance.
      *
      * @param world the game world being queried
      * @param tiles the tiles parameter
+     * @param zoom the zoom level
      */
-    TerrainLayerRenderer(UnmodifiableWorld world, TileRendererList tiles) {
+    TerrainLayerRenderer(UnmodifiableWorld world, TileRendererList tiles, ZoomLevel zoom) {
+        this.zoom = zoom;
         this.world = world;
         this.tiles = tiles;
         mapSize = world.getMapSize();
@@ -59,7 +62,7 @@ public final class TerrainLayerRenderer {
      * @param tileLocation the map coordinate
      */
     public void paintTile(Graphics g, IntPoint2D tileLocation) {
-        IntPoint2D screenLocation = IntPoint2D.multiply(TileGeometry.TILE_SIZE, tileLocation);
+        IntPoint2D screenLocation = zoom.geometry().tileOrigin(tileLocation);
 
         if (tileLocation.x() >= 0 && tileLocation.x() < mapSize.x() && tileLocation.y() >= 0 && tileLocation.y() < mapSize.y()) {
             TerrainTile terrainTile = world.getTile(tileLocation);
@@ -70,7 +73,7 @@ public final class TerrainLayerRenderer {
             if (null == tileRenderer) {
                 logger.warn("No tile renderer for " + typeNumber);
             } else {
-                tileRenderer.render(g, screenLocation, tileLocation, world);
+                tileRenderer.render(g, zoom, screenLocation, tileLocation, world);
             }
         }
     }

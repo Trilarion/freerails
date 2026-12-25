@@ -20,7 +20,6 @@ package freerails.model.train;
 
 import freerails.util.Identifiable;
 import freerails.model.simulation.Time;
-import freerails.model.map.TileTransition;
 import freerails.model.track.TrackSection;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.train.motion.TrainMotion;
@@ -29,7 +28,6 @@ import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.util.collections.BidirectionalIterator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TilePosition;
-import freerails.model.map.PathOnTiles;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
@@ -209,6 +207,22 @@ public class Train extends Identifiable {
     }
 
     /**
+     * Returns how fast the train runs at a time.
+     *
+     * @param time game time in ticks
+     * @return the speed in model units per tick, 0 if the train stands or its last movement is over
+     * @throws IllegalStateException if the train has no activities
+     */
+    public double speedAt(double time) {
+        TrainMotion motion = findCurrentMotion(time);
+        double elapsed = time - motion.getStartTime();
+        if (!motion.isMovement() || elapsed < 0 || elapsed > motion.getDuration()) {
+            return 0;
+        }
+        return motion.getSpeeds().calculateSpeedAtTime(Math.min(elapsed, motion.getSpeeds().getTotalTime()));
+    }
+
+    /**
      * Returns whether the train's latest movement is a departure: it starts from a stop at a
      * station or it is the train's first movement.
      *
@@ -249,19 +263,7 @@ public class Train extends Identifiable {
      */
     public HashSet<TrackSection> occupiedTrackSection(@NotNull Time time) {
         TrainMotion trainMotion = findCurrentMotion(time.ticks());
-        PathOnTiles path = trainMotion.getPath();
-        HashSet<TrackSection> sections = new HashSet<>();
-        IntPoint2D start = path.getStart();
-        int x = start.x();
-        int y = start.y();
-        for (int i = 0; i < path.steps(); i++) {
-            TileTransition transition = path.getStep(i);
-            IntPoint2D tile = new IntPoint2D(x, y);
-            x += transition.deltaX;
-            y += transition.deltaY;
-            sections.add(new TrackSection(transition, tile));
-        }
-        return sections;
+        return TrackSection.along(trainMotion.getPath());
     }
 
     /**

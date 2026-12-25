@@ -18,7 +18,7 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.model.train.Train;
 import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.model.world.TestTrainMotion;
@@ -40,11 +40,11 @@ public class TrainLayerRendererTest extends TestCase {
         train.addActivity(TestTrainMotion.of(10, 5));
         TrainPositionOnMap position = train.positionAt(12);
 
-        Rectangle bounds = TrainLayerRenderer.pixelBounds(position);
+        Rectangle bounds = TrainLayerRenderer.pixelBounds(position, ZoomLevel.CLOSE);
 
-        int margin = TileGeometry.TILE_PIXEL_SIZE / 2;
+        int margin = ZoomLevel.CLOSE.tileSize() / 2;
         for (int i = 0; i < position.getLength(); i++) {
-            IntPoint2D pixel = TileGeometry.modelToPixel(position.getP(i));
+            IntPoint2D pixel = ZoomLevel.CLOSE.geometry().modelToPixel(position.getP(i));
             Rectangle image = new Rectangle(pixel.x() - margin, pixel.y() - margin, 2 * margin, 2 * margin);
             assertTrue(bounds.contains(image));
         }

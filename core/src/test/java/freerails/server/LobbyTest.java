@@ -162,9 +162,9 @@ public class LobbyTest extends TestCase {
         lobby.join(host, null);
         lobby.join(anna, null);
 
-        List<String> names = lobby.newGameNames(2);
-        assertEquals(List.of("Host", "Anna", "Open seat 1", "Open seat 2"), names);
-        lobby.seatNewGame(names);
+        SeatTable seats = lobby.newGameSeats(2, 0);
+        assertEquals(List.of("Host", "Anna", "Open seat 1", "Open seat 2"), seats.names());
+        lobby.seatNewGame(seats);
 
         assertEquals(OptionalInt.of(0), lobby.seatOf(host));
         assertEquals(OptionalInt.of(1), lobby.seatOf(anna));
@@ -172,7 +172,39 @@ public class LobbyTest extends TestCase {
         assertEquals(OptionalInt.of(anna), lobby.holderOf(1));
         assertEquals(OptionalInt.empty(), lobby.holderOf(2));
         assertEquals(List.of(host, anna), lobby.seatedUserIds());
-        assertEquals(new Lobby.Counts(2, 0, 2, 1), lobby.counts());
+        assertEquals(new Lobby.Counts(2, 0, 2, 0, 1), lobby.counts());
+    }
+
+    /** Tests that nobody can take, release, or be kicked from the seat of a computer player. */
+    public void testComputerSeatsBelongToTheComputer() {
+        int anna = logOn("Anna").userId();
+        int ben = logOn("Ben").userId();
+        lobby.join(anna, null);
+        lobby.seatNewGame(lobby.newGameSeats(0, 2));
+
+        List<Seat> seats = lobby.seats().seats();
+        assertEquals(List.of(State.HELD, State.COMPUTER, State.COMPUTER), seats.stream().map(Seat::state).toList());
+        String mogul = seats.get(1).playerName();
+        assertTrue(Moguls.NAMES.contains(mogul));
+        assertEquals(new Lobby.Counts(1, 0, 0, 2, 1), lobby.counts());
+        assertEquals(OptionalInt.empty(), lobby.holderOf(1));
+        assertEquals(List.of(false, true, true), lobby.seatAccounts().stream().map(PlayerAccount::computer).toList());
+
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(ben, null));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(ben, mogul));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.release(mogul, false));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.release(mogul, true));
+    }
+
+    /** Tests that computer players avoid the names of users, also of those who do not play. */
+    public void testComputerPlayersAvoidUserNames() {
+        logOn(Moguls.NAMES.getFirst().toUpperCase());
+
+        List<String> names = lobby.newGameSeats(0, Moguls.NAMES.size()).names();
+
+        assertEquals(Moguls.NAMES.size(), names.size());
+        assertFalse(names.contains(Moguls.NAMES.getFirst()));
+        assertEquals("Computer 1", names.getLast());
     }
 
     /** Tests that a name of an open seat does not clash with a user's name. */
@@ -180,7 +212,7 @@ public class LobbyTest extends TestCase {
         int user = logOn("open SEAT 1").userId();
         lobby.join(user, null);
 
-        assertEquals(List.of("open SEAT 1", "Open seat 2"), lobby.newGameNames(1));
+        assertEquals(List.of("open SEAT 1", "Open seat 2"), lobby.newGameSeats(1, 0).names());
     }
 
     /** Tests that the players of the running game play the next new game, too. */
@@ -188,11 +220,11 @@ public class LobbyTest extends TestCase {
         int anna = logOn("Anna").userId();
         int ben = logOn("Ben").userId();
         lobby.join(anna, null);
-        lobby.seatNewGame(lobby.newGameNames(1));
+        lobby.seatNewGame(lobby.newGameSeats(1, 0));
         lobby.join(ben, null);
 
         assertEquals(OptionalInt.of(1), lobby.seatOf(ben));
-        assertEquals(List.of("Anna", "Ben"), lobby.newGameNames(0));
+        assertEquals(List.of("Anna", "Ben"), lobby.newGameSeats(0, 0).names());
         TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(logOn("Cleo").userId(), null));
     }
 
@@ -204,7 +236,7 @@ public class LobbyTest extends TestCase {
         Lobby.LogOnResult anna = logOn("Anna");
         int ben = logOn("Ben").userId();
         lobby.join(anna.userId(), null);
-        lobby.seatNewGame(lobby.newGameNames(0));
+        lobby.seatNewGame(lobby.newGameSeats(0, 0));
         lobby.logOff(anna.userId());
 
         assertEquals(OptionalInt.empty(), lobby.holderOf(0));
@@ -231,7 +263,7 @@ public class LobbyTest extends TestCase {
     public void testKickOutlastsTheLogOn() {
         Lobby.LogOnResult anna = logOn("Anna");
         lobby.join(anna.userId(), null);
-        lobby.seatNewGame(lobby.newGameNames(0));
+        lobby.seatNewGame(lobby.newGameSeats(0, 0));
         lobby.release("Anna", true);
         lobby.logOff(anna.userId());
 
@@ -243,7 +275,7 @@ public class LobbyTest extends TestCase {
     public void testKickBarsTheUser() {
         int anna = logOn("Anna").userId();
         lobby.join(anna, null);
-        lobby.seatNewGame(lobby.newGameNames(1));
+        lobby.seatNewGame(lobby.newGameSeats(1, 0));
 
         Lobby.Removal removal = lobby.release("Anna", true);
         assertEquals(OptionalInt.of(anna), removal.user());
@@ -262,7 +294,7 @@ public class LobbyTest extends TestCase {
     public void testOneSeatPerUser() {
         int anna = logOn("Anna").userId();
         lobby.join(anna, null);
-        lobby.seatNewGame(lobby.newGameNames(1));
+        lobby.seatNewGame(lobby.newGameSeats(1, 0));
 
         TestUtils.assertThrows(IllegalArgumentException.class, () -> lobby.join(anna, "Open seat 1"));
         lobby.join(anna, "Anna");
@@ -280,7 +312,7 @@ public class LobbyTest extends TestCase {
         int anna = logOn("Anna").userId();
         int ben = logOn("Ben").userId();
         lobby.join(anna, null);
-        lobby.seatNewGame(lobby.newGameNames(1));
+        lobby.seatNewGame(lobby.newGameSeats(1, 0));
 
         Lobby.Renamed renamed = lobby.rename(anna, "Annabel");
         assertEquals("Annabel", renamed.name());
@@ -334,7 +366,7 @@ public class LobbyTest extends TestCase {
         assertEquals(OptionalInt.empty(), lobby.seatOf(ben));
         assertEquals(List.of(new PlayerAccount("Xena", Lobby.hash(anna.token())), new PlayerAccount("Yuri")),
                 lobby.seatAccounts());
-        assertEquals(new Lobby.Counts(1, 0, 1, 1), lobby.counts());
+        assertEquals(new Lobby.Counts(1, 0, 1, 0, 1), lobby.counts());
     }
 
     /** Tests the seats shown before any game: the users who joined. */

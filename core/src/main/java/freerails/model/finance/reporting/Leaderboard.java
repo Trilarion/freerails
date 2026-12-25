@@ -49,7 +49,7 @@ public final class Leaderboard {
         for (Player player : world.getPlayers()) {
             NetWorthAggregator netWorth = new NetWorthAggregator(world, player, times);
             netWorth.aggregate();
-            entries.add(new Entry(player, netWorth.getValues()[0], world.getStations(player).size()));
+            entries.add(new Entry(player, world.getRailroadName(player), netWorth.getValues()[0], world.getStations(player).size()));
         }
         entries.sort(Comparator.comparingLong((Entry entry) -> entry.netWorth().amount()).reversed());
         return List.copyOf(entries);
@@ -59,9 +59,10 @@ public final class Leaderboard {
      * One railroad on the leaderboard.
      *
      * @param player the railroad's player
+     * @param railroadName the railroad's name
      * @param netWorth the railroad's net worth
      * @param stationCount the number of the railroad's stations
      */
-    public record Entry(Player player, Money netWorth, int stationCount) {
+    public record Entry(Player player, String railroadName, Money netWorth, int stationCount) {
     }
 }

@@ -40,6 +40,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.Serial;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -239,6 +240,16 @@ public final class ReplaceableWorld implements UnmodifiableWorld {
     @Override
     public Collection<Player> getPlayers() {
         return world.getPlayers();
+    }
+
+    @Override
+    public String getRailroadName(Player player) {
+        return world.getRailroadName(player);
+    }
+
+    @Override
+    public List<String> getRailroadNames() {
+        return world.getRailroadNames();
     }
 
     @Override

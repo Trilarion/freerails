@@ -18,32 +18,60 @@
 
 package freerails.client.viewmodel.map;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.Objects;
 
 /**
- * The sizes of a map.
+ * The sizes of a map at a zoom level.
  *
  * @param tiles the size of the map in tiles
- * @param pixels the size of the detailed map in pixels
- * @param scale the size of a tile on the detailed map in pixels
+ * @param zoom the zoom level of the detailed map
  * @param overviewScale the size of a tile on the overview map in pixels
  */
-public record MapGeometry(IntPoint2D tiles, IntPoint2D pixels, double scale, double overviewScale) {
+public record MapGeometry(IntPoint2D tiles, ZoomLevel zoom, double overviewScale) {
 
     /**
      * Checks the values.
      *
-     * @throws NullPointerException if a size is null
-     * @throws IllegalArgumentException if a scale is not positive and finite
+     * @throws NullPointerException if the size or the zoom level is null
+     * @throws IllegalArgumentException if the scale is not positive and finite
      */
     public MapGeometry {
         Objects.requireNonNull(tiles, "tiles");
-        Objects.requireNonNull(pixels, "pixels");
-        if (!(scale > 0) || !Double.isFinite(scale) || !(overviewScale > 0) || !Double.isFinite(overviewScale)) {
-            throw new IllegalArgumentException("The scales must be positive and finite.");
+        Objects.requireNonNull(zoom, "zoom");
+        if (!(overviewScale > 0) || !Double.isFinite(overviewScale)) {
+            throw new IllegalArgumentException("The scale must be positive and finite.");
         }
+    }
+
+    /**
+     * Returns the sizes of the same map at another zoom level.
+     *
+     * @param newZoom the zoom level
+     * @return the sizes
+     */
+    public MapGeometry at(ZoomLevel newZoom) {
+        return new MapGeometry(tiles, newZoom, overviewScale);
+    }
+
+    /**
+     * Returns the size of a tile on the detailed map.
+     *
+     * @return the size in pixels
+     */
+    public int scale() {
+        return zoom.tileSize();
+    }
+
+    /**
+     * Returns the size of the detailed map.
+     *
+     * @return the size in pixels
+     */
+    public IntPoint2D pixels() {
+        return zoom.geometry().tileOrigin(tiles);
     }
 
     /**
@@ -54,7 +82,7 @@ public record MapGeometry(IntPoint2D tiles, IntPoint2D pixels, double scale, dou
      * @return the tile
      */
     public IntPoint2D tileAt(double x, double y) {
-        return new IntPoint2D((int) (x / scale), (int) (y / scale));
+        return new IntPoint2D((int) (x / scale()), (int) (y / scale()));
     }
 
     /**

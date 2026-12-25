@@ -19,6 +19,7 @@
 package freerails.client.view.map;
 
 import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.viewmodel.map.MapGeometry;
 import freerails.client.viewmodel.map.MapViewModel;
 import freerails.util.geometry.IntPoint2D;
@@ -31,6 +32,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -42,7 +44,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
@@ -55,15 +59,16 @@ import java.util.Objects;
 /**
  * The detailed map in a scroll pane and the overview map. It shows the frames of the
  * {@link MapViewModel}, asks it for a new frame every 40 ms and whenever the map scrolls, pans
- * the map with the secondary mouse button, and passes the mouse and the keys to the view model.
+ * the map with the secondary mouse button, zooms it with the mouse wheel and the keys, and passes the mouse and the keys to the view model.
  */
 public final class MapView implements AutoCloseable {
 
     /** How far the mouse moves, in pixels, before a right drag counts as panning. */
     private static final double PAN_THRESHOLD = 3;
+    /** How far the mouse wheel turns, in pixels of scrolling, before the map zooms: one notch. */
+    private static final double ZOOM_THRESHOLD = 40;
 
     private final MapViewModel viewModel;
-    private final MapGeometry geometry;
     private final GameOptions gameOptions;
     private final ScrollPane scrollPane = new ScrollPane();
     private final Pane mapContent = new Pane();
@@ -78,10 +83,8 @@ public final class MapView implements AutoCloseable {
     private final javafx.scene.shape.Rectangle overviewBorder = new javafx.scene.shape.Rectangle();
     private final Timeline animation;
     private final ChangeListener<Boolean> stationNamesListener;
-    private final int mapWidth;
-    private final int mapHeight;
-    private int visibleX;
-    private int visibleY;
+    /** The visible pixels of the map. */
+    private IntRectangle visibleArea = new IntRectangle(0, 0, 1, 1);
     private double retainedViewportX;
     private double retainedViewportY;
     private double panStartScreenX;
@@ -90,6 +93,10 @@ public final class MapView implements AutoCloseable {
     private boolean panning;
     /** Whether the map was panned since the secondary button was pressed. */
     private boolean panned;
+    /** How far the mouse wheel turned with control since the last zoom. */
+    private double wheelDelta;
+    /** Whether the zoom level is changing, while the scroll pane reports positions that do not count. */
+    private boolean zooming;
     /** Whether the map was centered on the cursor once the view had a size. */
     private boolean centeredOnStart;
     private MapViewport viewport = new MapViewport(1, 1, 0, 0);
@@ -103,12 +110,7 @@ public final class MapView implements AutoCloseable {
     public MapView(MapViewModel viewModel, GameOptions gameOptions) {
         this.viewModel = Objects.requireNonNull(viewModel, "viewModel");
         this.gameOptions = Objects.requireNonNull(gameOptions, "gameOptions");
-        geometry = viewModel.geometry();
-        mapWidth = geometry.pixels().x();
-        mapHeight = geometry.pixels().y();
-        mapContent.setMinSize(mapWidth, mapHeight);
-        mapContent.setPrefSize(mapWidth, mapHeight);
-        mapContent.setMaxSize(mapWidth, mapHeight);
+        sizeMapContent();
         mapContent.setStyle("-fx-background-color: #303030;");
         backgroundImage.setMouseTransparent(true);
         mapImage.setMouseTransparent(false);
@@ -116,10 +118,11 @@ public final class MapView implements AutoCloseable {
         cityLabels.setMouseTransparent(true);
         stationLabels.setMouseTransparent(true);
         mapContent.getChildren().setAll(backgroundImage, mapImage, cityLabels, stationLabels);
-        scrollPane.setContent(mapContent);
+        // The holder fills the view, so that it centers a map that is smaller.
+        scrollPane.setContent(new StackPane(mapContent));
         scrollPane.setPannable(false);
-        scrollPane.setFitToWidth(false);
-        scrollPane.setFitToHeight(false);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
         scrollPane.setFocusTraversable(true);
         scrollPane.setStyle("-fx-background: #202020; -fx-background-color: #202020;");
 
@@ -157,11 +160,18 @@ public final class MapView implements AutoCloseable {
             captureViewport();
         });
         scrollPane.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyPressed);
+        scrollPane.addEventFilter(ScrollEvent.SCROLL, this::handleScroll);
         mapImage.setOnMousePressed(this::handleMousePressed);
         mapImage.setOnMouseDragged(this::handleMouseDragged);
         mapImage.setOnMouseReleased(this::handleMouseReleased);
+        // The click follows the release, so that the second click is over when a dialog opens.
+        mapImage.setOnMouseClicked(event -> {
+            if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && event.isStillSincePress()) {
+                viewModel.doubleClick(mapPoint(event.getX(), event.getY()));
+            }
+        });
         mapImage.setOnMouseMoved(event -> viewModel.hover(mapPoint(event.getX(), event.getY())));
-        overviewPane.setOnMouseClicked(event -> centerOnTile(geometry.tileOnOverview(event.getX(), event.getY())));
+        overviewPane.setOnMouseClicked(event -> centerOnTile(viewModel.geometry().tileOnOverview(event.getX(), event.getY())));
 
         viewModel.setCenterHandler(this::centerOnTile);
         viewModel.currentFrameProperty().addListener((observable, oldValue, newValue) -> publish(newValue));
@@ -214,6 +224,7 @@ public final class MapView implements AutoCloseable {
      * @param tile the tile
      */
     private void centerOnTile(IntPoint2D tile) {
+        MapGeometry geometry = viewModel.geometry();
         Bounds bounds = scrollPane.getViewportBounds();
         scrollTo(new MapViewport(bounds.getWidth(), bounds.getHeight(), 0, 0)
                 .centeredOn(tile.x() * geometry.scale(), tile.y() * geometry.scale(), geometry.pixels()));
@@ -230,6 +241,90 @@ public final class MapView implements AutoCloseable {
     }
 
     /**
+     * Gives the map content the size of the map at the current zoom level.
+     */
+    private void sizeMapContent() {
+        IntPoint2D pixels = viewModel.geometry().pixels();
+        mapContent.setMinSize(pixels.x(), pixels.y());
+        mapContent.setPrefSize(pixels.x(), pixels.y());
+        mapContent.setMaxSize(pixels.x(), pixels.y());
+    }
+
+    /**
+     * Zooms by one level around the middle of the cursor tile, or centers the view on it if it is
+     * not visible.
+     *
+     * @param step 1 to zoom in, -1 to zoom out
+     */
+    private void zoomAtCursor(int step) {
+        MapGeometry geometry = viewModel.geometry();
+        IntPoint2D cursor = viewModel.cursorProperty().get();
+        double x = (cursor.x() + 0.5) * geometry.scale();
+        double y = (cursor.y() + 0.5) * geometry.scale();
+        boolean visible = x >= visibleArea.x() && x < visibleArea.x() + visibleArea.width()
+                && y >= visibleArea.y() && y < visibleArea.y() + visibleArea.height();
+        if (zoomAround(step, x, y) && !visible) {
+            centerOnTile(cursor);
+        }
+    }
+
+    /**
+     * Zooms by one level and keeps a point of the map where it is in the view. The shown images are
+     * scaled until the first frame at the new level arrives.
+     *
+     * @param step 1 to zoom in, -1 to zoom out
+     * @param x the horizontal position of the point in pixels of the map
+     * @param y the vertical position of the point in pixels of the map
+     * @return whether the zoom level changed
+     */
+    private boolean zoomAround(int step, double x, double y) {
+        MapGeometry old = viewModel.geometry();
+        if (panning || !viewModel.zoomTo(step > 0 ? old.zoom().in() : old.zoom().out())) {
+            return false;
+        }
+        MapGeometry geometry = viewModel.geometry();
+        MapViewport target = viewport.zoomedAround(x, y, old.pixels(), geometry.pixels());
+        zooming = true;
+        try {
+            sizeMapContent();
+            // The scroll pane moves the content when its size changes, so scroll after the layout.
+            scrollPane.layout();
+            scrollTo(target);
+        } finally {
+            zooming = false;
+        }
+        double ratio = geometry.scale() / (double) old.scale();
+        for (ImageView view : new ImageView[]{backgroundImage, mapImage}) {
+            Bounds bounds = view.getBoundsInParent();
+            fitTo(view, bounds.getWidth() * ratio, bounds.getHeight() * ratio);
+            view.relocate(bounds.getMinX() * ratio, bounds.getMinY() * ratio);
+            view.setTranslateX(0);
+            view.setTranslateY(0);
+        }
+        resetTranslation();
+        showLabels(viewModel.labelsProperty().get());
+        Bounds bounds = scrollPane.getViewportBounds();
+        visibleArea = new MapViewport(bounds.getWidth(), bounds.getHeight(), target.horizontalValue(),
+                target.verticalValue()).visibleArea(geometry.pixels());
+        retainedViewportX = visibleArea.x();
+        retainedViewportY = visibleArea.y();
+        captureViewport();
+        return true;
+    }
+
+    /**
+     * Scales the image of a view to a size.
+     *
+     * @param view the view
+     * @param width the width in pixels, or 0 for the width of the image
+     * @param height the height in pixels, or 0 for the height of the image
+     */
+    private static void fitTo(ImageView view, double width, double height) {
+        view.setFitWidth(width);
+        view.setFitHeight(height);
+    }
+
+    /**
      * Stops asking for frames.
      */
     @Override
@@ -242,14 +337,15 @@ public final class MapView implements AutoCloseable {
      * Takes the scroll position and moves the shown images along until the next frame arrives.
      */
     private void captureViewport() {
+        if (zooming) {
+            return;
+        }
         Bounds bounds = scrollPane.getViewportBounds();
         double width = Math.max(1, bounds.getWidth());
         double height = Math.max(1, bounds.getHeight());
         viewport = new MapViewport(width, height, scrollPane.getHvalue(), scrollPane.getVvalue());
-        IntRectangle area = viewport.visibleArea(geometry.pixels());
-        visibleX = area.x();
-        visibleY = area.y();
-        retainDisplayedFrame(visibleX, visibleY);
+        visibleArea = viewport.visibleArea(viewModel.geometry().pixels());
+        retainDisplayedFrame(visibleArea.x(), visibleArea.y());
         viewModel.requestFrame(viewport);
     }
 
@@ -279,11 +375,14 @@ public final class MapView implements AutoCloseable {
         if (labels == null) {
             return;
         }
+        ZoomLevel zoom = viewModel.geometry().zoom();
+        TileGeometry tiles = zoom.geometry();
+        int cityFontSize = zoom == ZoomLevel.FAR ? 12 : 20;
         List<Node> cities = new ArrayList<>();
         for (MapLabels.Label city : labels.cities()) {
-            IntPoint2D tileOrigin = TileGeometry.tileOrigin(city.location());
+            IntPoint2D tileOrigin = tiles.tileOrigin(city.location());
             Text label = new Text(city.name());
-            label.setFont(Font.font("Arial", 20));
+            label.setFont(Font.font("Arial", cityFontSize));
             label.setFill(Color.WHITE);
             label.setX(tileOrigin.x());
             label.setY(tileOrigin.y() + 10);
@@ -291,13 +390,13 @@ public final class MapView implements AutoCloseable {
         }
         List<Node> stations = new ArrayList<>();
         for (MapLabels.Label station : labels.stations()) {
-            IntPoint2D tileOrigin = TileGeometry.tileOrigin(station.location());
+            IntPoint2D tileOrigin = tiles.tileOrigin(station.location());
             int fontSize = 12;
             Text measurement = new Text(station.name());
             measurement.setFont(Font.font("Arial", fontSize));
             double textWidth = measurement.getLayoutBounds().getWidth();
-            double positionX = tileOrigin.x() + TileGeometry.TILE_PIXEL_SIZE / 2.0;
-            double positionY = tileOrigin.y() + TileGeometry.TILE_PIXEL_SIZE;
+            double positionX = tileOrigin.x() + tiles.tileSize() / 2.0;
+            double positionY = tileOrigin.y() + tiles.tileSize();
             javafx.scene.shape.Rectangle background = new javafx.scene.shape.Rectangle(
                     positionX - textWidth * 0.6, positionY, textWidth * 1.2, fontSize * 1.5);
             background.setFill(Color.BLACK);
@@ -325,23 +424,29 @@ public final class MapView implements AutoCloseable {
         if (frame == null) {
             return;
         }
-        boolean currentViewport = frame.x() == visibleX && frame.y() == visibleY;
-        boolean backgroundCoversViewport = frame.backgroundPixels() != null
-                && new Rectangle2D(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
-                frame.backgroundHeight()).contains(visibleX, visibleY,
-                (int) Math.ceil(viewport.width()), (int) Math.ceil(viewport.height()));
-        if (backgroundCoversViewport) {
-            backgroundImage.setImage(image(frame.backgroundWidth(), frame.backgroundHeight(), frame.backgroundPixels()));
-            backgroundImage.relocate(frame.backgroundX(), frame.backgroundY());
-            resetTranslation();
-        }
+        // The overview map is sent only when it changed, so it counts even if the zoom level changed since.
         if (frame.overviewPixels() != null) {
             overviewImage.setImage(image(frame.overviewWidth(), frame.overviewHeight(), frame.overviewPixels()));
             overviewImage.relocate(0, 0);
             sizeOverview(frame.overviewWidth(), frame.overviewHeight());
         }
+        if (frame.zoom() != viewModel.geometry().zoom()) {
+            return;
+        }
+        boolean currentViewport = frame.x() == visibleArea.x() && frame.y() == visibleArea.y();
+        boolean backgroundCoversViewport = frame.backgroundPixels() != null
+                && new Rectangle2D(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
+                frame.backgroundHeight()).contains(visibleArea.x(), visibleArea.y(),
+                visibleArea.width(), visibleArea.height());
+        if (backgroundCoversViewport) {
+            fitTo(backgroundImage, 0, 0);
+            backgroundImage.setImage(image(frame.backgroundWidth(), frame.backgroundHeight(), frame.backgroundPixels()));
+            backgroundImage.relocate(frame.backgroundX(), frame.backgroundY());
+            resetTranslation();
+        }
         if (currentViewport) {
             resetTranslation();
+            fitTo(mapImage, 0, 0);
             mapImage.setImage(image(frame.width(), frame.height(), frame.dynamicPixels()));
             mapImage.relocate(frame.x(), frame.y());
             mapImage.setTranslateX(0);
@@ -380,16 +485,47 @@ public final class MapView implements AutoCloseable {
     }
 
     /**
+     * Zooms around the mouse pointer when the wheel turns with control. Small steps, as of a
+     * touchpad, are added up, and one event zooms by at most one level.
+     *
+     * @param event the scroll event
+     */
+    private void handleScroll(ScrollEvent event) {
+        if (!event.isControlDown()) {
+            wheelDelta = 0;
+            return;
+        }
+        event.consume();
+        // What a touchpad scrolls on after it is released does not zoom.
+        if (event.isInertia()) {
+            return;
+        }
+        if (wheelDelta * event.getDeltaY() < 0) {
+            wheelDelta = 0;
+        }
+        wheelDelta += event.getDeltaY();
+        if (Math.abs(wheelDelta) >= ZOOM_THRESHOLD) {
+            Point2D point = mapContent.sceneToLocal(event.getSceneX(), event.getSceneY());
+            zoomAround(wheelDelta > 0 ? 1 : -1, point.getX(), point.getY());
+            wheelDelta = 0;
+        }
+    }
+
+    /**
      * Passes the map keys on: cursor moves go to the view model (see {@link MapKeyBindings} for
-     * the keys that move the cursor and those that may build track); C centers the map on the
-     * cursor and Esc drops the planned track.
+     * the keys that move the cursor and those that may build track); plus and minus
+     * zoom the map, C centers it on the cursor, and Esc drops the planned track.
      *
      * @param event the key event
      */
     private void handleKeyPressed(KeyEvent event) {
         var move = MapKeyBindings.cursorMove(event.getCode(), event.isControlDown());
+        int zoomStep = event.isAltDown() ? 0 : MapKeyBindings.zoomStep(event.getCode());
         if (move.isPresent()) {
             viewModel.keyMove(move.get().direction(), move.get().mayBuildTrack());
+            event.consume();
+        } else if (zoomStep != 0) {
+            zoomAtCursor(zoomStep);
             event.consume();
         } else if (event.getCode() == KeyCode.C) {
             viewModel.centerOnCursor();
@@ -429,7 +565,7 @@ public final class MapView implements AutoCloseable {
             double dx = event.getScreenX() - panStartScreenX;
             double dy = event.getScreenY() - panStartScreenY;
             panned |= Math.abs(dx) > PAN_THRESHOLD || Math.abs(dy) > PAN_THRESHOLD;
-            scrollTo(panStart.draggedBy(dx, dy, geometry.pixels()));
+            scrollTo(panStart.draggedBy(dx, dy, viewModel.geometry().pixels()));
             event.consume();
         } else if (event.isPrimaryButtonDown()) {
             viewModel.drag(mapPoint(event.getX(), event.getY()));
@@ -461,6 +597,7 @@ public final class MapView implements AutoCloseable {
      * @return the tile
      */
     private IntPoint2D mapPoint(double x, double y) {
-        return geometry.tileAt(visibleX + x, visibleY + y);
+        Point2D onMap = mapImage.localToParent(x, y);
+        return viewModel.geometry().tileAt(onMap.getX(), onMap.getY());
     }
 }

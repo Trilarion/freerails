@@ -29,7 +29,9 @@ import freerails.model.world.UnmodifiableWorld;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Loading rules for trains: free cargo space, whether a train is full, and waiting for a full load. */
 public final class TrainLoading {
@@ -61,6 +63,26 @@ public final class TrainLoading {
             spaceAvailable[cargoIndex] -= cargoBatchBundle.getAmountOfType(cargoId);
         }
         return new ArrayList<>(Arrays.asList(spaceAvailable));
+    }
+
+    /**
+     * Returns how much cargo each wagon carries. A train knows its cargo only by type, so the
+     * wagons of a type are filled one after the other, from the engine backwards.
+     *
+     * @param cargoBatchBundle cargo carried
+     * @param consist wagon type identifiers, from the engine backwards
+     * @return the cargo units in each wagon, in the order of the consist
+     */
+    public static List<Integer> wagonLoads(UnmodifiableCargoBatchBundle cargoBatchBundle, List<Integer> consist) {
+        Map<Integer, Integer> remaining = new HashMap<>();
+        List<Integer> loads = new ArrayList<>();
+        for (int cargoId : consist) {
+            int left = remaining.computeIfAbsent(cargoId, cargoBatchBundle::getAmountOfType);
+            int load = Math.min(left, WagonLoad.UNITS_OF_CARGO_PER_WAGON);
+            loads.add(load);
+            remaining.put(cargoId, left - load);
+        }
+        return loads;
     }
 
     /**

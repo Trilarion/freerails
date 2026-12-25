@@ -11,7 +11,8 @@ time.
    your server and takes you to its lobby. You are the **host**.
 3. Choose a new game or a saved game. For a new game, choose with **Open seats for latecomers**
    how many extra seats it starts with (0 to 9). Players who arrive after the start can take
-   these seats.
+   these seats. With **Computer-controlled railroads** you add up to 9 rivals. For now they
+   only exist and do nothing.
 4. Wait until everybody is on the list of players, and press **Start game**. A saved game is continued:
    everybody gets their own railroad back. To let those who play now take over the railroads of a
    saved game, whoever owned them, press **Start as new game** instead.
@@ -43,7 +44,8 @@ Every player in a game has a seat. A seat is
 - **open**: nobody owns it, and anyone who is logged on may take it;
 - **held**: its owner is logged on;
 - **reserved**: its owner lost the connection. The seat waits for them, and nobody else
-  can take it until the host releases it.
+  can take it until the host releases it;
+- **computer**: the computer controls the railroad, and nobody can take or release the seat.
 
 When a game is running you can only take an open seat; joining never adds a new player.
 If there is no open seat, wait until a player leaves or the host releases one.
@@ -60,8 +62,11 @@ your old seat stays reserved until the host releases it.
 ## Changing your name
 
 Open **Server console...** in the lobby or in the game, enter a new name, and press **Change
-name**. You do not log on again, and the name of your railroad changes too. Names must be unique,
-ignoring case, and at most 32 characters long.
+name**. You do not log on again. Names must be unique, ignoring case, and at most 32 characters
+long.
+
+Your railroad has a name of its own, which it gets from the scenario at the start. To change it,
+choose **Game > Rename railroad...** at any time during the game. The same rules apply to it.
 
 ## The server console
 

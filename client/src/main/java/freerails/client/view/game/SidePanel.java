@@ -19,22 +19,28 @@
 package freerails.client.view.game;
 
 import freerails.client.render.map.overview.OverviewMapRenderer;
-import freerails.client.service.game.TrainConsist;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.TrainListViewModel;
+import freerails.client.viewmodel.game.TrainRow;
 import freerails.client.viewmodel.game.GameViewModelSet;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.MapChangeListener;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -56,7 +62,7 @@ final class SidePanel {
     private final StackPane overviewHolder = new StackPane();
     private final TabPane tabs = new TabPane();
     private final TextArea terrainInfo = readOnlyTextArea();
-    private final TextArea stationInfo = readOnlyTextArea();
+    private final StationReportPanel stationReport = new StationReportPanel();
     private final StationTable stationTable = new StationTable();
     private final ListView<Integer> trainList = new ListView<>();
     private final BuildPanel buildPanel;
@@ -79,8 +85,8 @@ final class SidePanel {
     private GameViewModelSet viewModels;
     /** Draws the trains of the current game in the list. */
     private ConsistView consistView = new ConsistView(null);
-    /** Draws the list again when a train's engine or wagons change. */
-    private final MapChangeListener<Integer, TrainConsist> consistsListener = change -> trainList.refresh();
+    /** Draws the list again when what it shows of a train changes. */
+    private final MapChangeListener<Integer, TrainRow> rowsListener = change -> trainList.refresh();
 
     /**
      * Creates the side panel.
@@ -98,10 +104,9 @@ final class SidePanel {
             @Override
             protected void updateItem(Integer trainId, boolean empty) {
                 super.updateItem(trainId, empty);
-                setText(empty || trainId == null ? null : "Train " + trainId);
-                TrainConsist consist = empty || trainId == null || viewModels == null ? null
-                        : viewModels.trains().consists().get(trainId);
-                setGraphic(consist == null ? null : consistView.picture(consist, TRAIN_PICTURE_HEIGHT));
+                TrainRow train = empty || trainId == null || viewModels == null ? null
+                        : viewModels.trains().rows().get(trainId);
+                setGraphic(train == null ? null : trainCell(train));
             }
         });
         trainList.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -110,8 +115,19 @@ final class SidePanel {
             }
         });
         trainList.setOnMouseClicked(event -> {
-            if (viewModels != null) {
-                viewModels.centerOnSelectedTrain();
+            if (viewModels == null || event.getButton() != MouseButton.PRIMARY
+                    || !isOnTrain(event.getPickResult().getIntersectedNode())) {
+                return;
+            }
+            viewModels.centerOnSelectedTrain();
+            if (event.getClickCount() == 2) {
+                showTrainReport.run();
+            }
+        });
+        trainList.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                showTrainReport.run();
+                event.consume();
             }
         });
         Button trainReport = new Button("Train report");
@@ -125,9 +141,9 @@ final class SidePanel {
                 Command.TERRAIN_INFO);
         // The icon font has no railway station, so the tab has the station icon of our own.
         // The station list above the report of the station under the cursor.
-        VBox stationContent = new VBox(6, stationTable.content(), stationInfo);
+        VBox stationContent = new VBox(6, stationTable.content(), stationReport.content());
         VBox.setVgrow(stationTable.content(), Priority.ALWAYS);
-        VBox.setVgrow(stationInfo, Priority.ALWAYS);
+        VBox.setVgrow(stationReport.content(), Priority.ALWAYS);
         stationTab = tab("Station", Icons.drawn("build_station", Icons.TAB_SIZE), stationContent,
                 Command.STATION_INFO);
         // The build tab has no shortcut of its own; the build modes show it.
@@ -187,15 +203,15 @@ final class SidePanel {
     void bind(GameViewModelSet newViewModels, Node overview) {
         if (viewModels != null) {
             viewModels.trains().selectedTrainProperty().removeListener(selectedTrainListener);
-            viewModels.trains().consists().removeListener(consistsListener);
+            viewModels.trains().rows().removeListener(rowsListener);
         }
         viewModels = newViewModels;
         consistView = new ConsistView(newViewModels.sideOnImages());
-        newViewModels.trains().consists().addListener(consistsListener);
+        newViewModels.trains().rows().addListener(rowsListener);
         buildPanel.content().setDisable(false);
         overviewHolder.getChildren().setAll(overview);
         terrainInfo.textProperty().bind(newViewModels.tileInfo().terrainTextProperty());
-        stationInfo.textProperty().bind(newViewModels.tileInfo().stationTextProperty());
+        stationReport.bind(newViewModels, consistView);
         stationTable.bind(newViewModels);
         TrainListViewModel trains = newViewModels.trains();
         trainList.setItems(trains.trains());
@@ -204,6 +220,47 @@ final class SidePanel {
         brokerPanel.bind(newViewModels.broker());
         reportsPanel.bind(newViewModels.reports());
         updateShown();
+    }
+
+    /**
+     * Lays out a train of the train list: its picture, and below it the destination and the speed.
+     *
+     * @param train the train
+     * @return the content of the cell
+     */
+    private Node trainCell(TrainRow train) {
+        HBox texts = new HBox(8, new Label(train.title()));
+        texts.setAlignment(Pos.CENTER_LEFT);
+        if (train.priority()) {
+            Label priority = new Label("Priority");
+            priority.setStyle("-fx-font-weight: bold;");
+            texts.getChildren().add(priority);
+        }
+        if (train.standing().isEmpty()) {
+            ProgressBar speed = new ProgressBar(train.speed());
+            speed.setPrefSize(60, 12);
+            speed.setMinWidth(60);
+            Tooltip.install(speed, new Tooltip("Speed: " + Math.round(train.speed() * 100) + "% of the top speed"));
+            texts.getChildren().add(speed);
+        } else {
+            texts.getChildren().add(new Label("– " + train.standing()));
+        }
+        return new VBox(2, consistView.pictureWithLoads(train, TRAIN_PICTURE_HEIGHT), texts);
+    }
+
+    /**
+     * Returns whether a node belongs to a train of the train list, not to its empty part.
+     *
+     * @param node the node under the mouse, or {@code null}
+     * @return true if there is a train
+     */
+    private static boolean isOnTrain(Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current instanceof ListCell<?> cell) {
+                return !cell.isEmpty();
+            }
+        }
+        return false;
     }
 
     /** Tells the broker and the reports whether their tab is shown: they are only read while it is. */
@@ -221,14 +278,13 @@ final class SidePanel {
     void unbind() {
         if (viewModels != null) {
             viewModels.trains().selectedTrainProperty().removeListener(selectedTrainListener);
-            viewModels.trains().consists().removeListener(consistsListener);
+            viewModels.trains().rows().removeListener(rowsListener);
         }
         viewModels = null;
         overviewHolder.getChildren().clear();
         terrainInfo.textProperty().unbind();
         terrainInfo.setText("");
-        stationInfo.textProperty().unbind();
-        stationInfo.setText("");
+        stationReport.unbind();
         stationTable.unbind();
         trainList.setItems(FXCollections.observableArrayList());
         buildPanel.content().setDisable(true);

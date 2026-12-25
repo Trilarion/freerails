@@ -18,7 +18,8 @@
 
 package freerails.client.render.track;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
+import freerails.client.render.asset.ZoomedImage;
 import freerails.model.track.TrackType;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.render.asset.ImageLoader;
@@ -32,7 +33,7 @@ import java.io.IOException;
  */
 public class TrackPieceRendererImpl implements TrackPieceRenderer {
 
-    private final Image[] trackPieceIcons = new Image[256];
+    private final ZoomedImage[] trackPieceIcons = new ZoomedImage[256];
 
     /**
      * Creates the renderer of a track type and cuts the tiles of its valid configurations out of
@@ -46,8 +47,8 @@ public class TrackPieceRendererImpl implements TrackPieceRenderer {
     TrackPieceRendererImpl(TrackType trackType, TrackTiles tiles, ImageLoader imageLoader) throws IOException {
         for (int i = 0; i < 256; i++) {
             if (trackType.testTrackPieceLegality(i)) {
-                trackPieceIcons[i] = tiles.getTile(
-                        imageLoader, trackType.getName(), i, TileGeometry.TILE_PIXEL_SIZE * 2);
+                trackPieceIcons[i] = new ZoomedImage(tiles.getTile(
+                        imageLoader, trackType.getName(), i, ZoomLevel.CLOSE.tileSize() * 2));
             }
         }
     }
@@ -58,17 +59,19 @@ public class TrackPieceRendererImpl implements TrackPieceRenderer {
      * @param g the graphics context used for drawing
      * @param trackTemplate the track template parameter
      * @param tileLocation the map coordinate
-     * @param tileSize the map coordinate
+     * @param zoom the zoom level
      */
     @Override
-    public void drawTrackPieceIcon(Graphics g, int trackTemplate, IntPoint2D tileLocation, IntPoint2D tileSize) {
+    public void drawTrackPieceIcon(Graphics g, int trackTemplate, IntPoint2D tileLocation, ZoomLevel zoom) {
         if (trackTemplate > 255 || trackTemplate < 0) {
             throw new IllegalArgumentException("trackTemplate = " + trackTemplate + ", it should be in the range 0-255");
         }
 
         if (trackPieceIcons[trackTemplate] != null) {
-            IntPoint2D drawLocation = IntPoint2D.subtract(IntPoint2D.multiply(tileLocation, tileSize), IntPoint2D.divide(tileSize, 2));
-            g.drawImage(trackPieceIcons[trackTemplate], drawLocation.x(), drawLocation.y(), null);
+            int tileSize = zoom.tileSize();
+            int x = tileLocation.x() * tileSize - tileSize / 2;
+            int y = tileLocation.y() * tileSize - tileSize / 2;
+            g.drawImage(trackPieceIcons[trackTemplate].at(zoom), x, y, null);
         }
     }
 }

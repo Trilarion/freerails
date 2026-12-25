@@ -21,6 +21,8 @@ package freerails.client.render.asset;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
+import java.awt.image.BufferedImage;
+
 /**
  * Tests map coordinate adapter behavior.
  */
@@ -31,15 +33,53 @@ public class TileGeometryTest extends TestCase {
      */
     public void testBundledTileSetMetadata() {
         assertEquals(48, TileSetMetadata.loadDefault().tilePixelSize());
-        assertEquals(TileSetMetadata.loadDefault().tilePixelSize(), TileGeometry.TILE_PIXEL_SIZE);
+        assertEquals(TileSetMetadata.loadDefault().tilePixelSize(), ZoomLevel.CLOSE.tileSize());
     }
 
     /**
      * Tests converts tile and fixed point model coordinates to pixels behavior.
      */
     public void testConvertsTileAndFixedPointModelCoordinatesToPixels() {
-        assertEquals(new IntPoint2D(48, 96), TileGeometry.tileOrigin(new IntPoint2D(1, 2)));
-        assertEquals(new IntPoint2D(24, 48), TileGeometry.modelToPixel(new IntPoint2D(50, 100)));
-        assertEquals(38, TileGeometry.modelDistanceToPixel(80));
+        assertEquals(new IntPoint2D(48, 96), ZoomLevel.CLOSE.geometry().tileOrigin(new IntPoint2D(1, 2)));
+        assertEquals(new IntPoint2D(24, 48), ZoomLevel.CLOSE.geometry().modelToPixel(new IntPoint2D(50, 100)));
+        assertEquals(38, ZoomLevel.CLOSE.geometry().modelDistanceToPixel(80));
+    }
+
+    /** Tests the tile sizes of the zoom levels, which fit the images scaled by halves. */
+    public void testZoomLevels() {
+        assertEquals(48, ZoomLevel.CLOSE.tileSize());
+        assertEquals(24, ZoomLevel.MEDIUM.tileSize());
+        assertEquals(12, ZoomLevel.FAR.tileSize());
+        assertEquals(new IntPoint2D(12, 24), ZoomLevel.FAR.geometry().tileOrigin(new IntPoint2D(1, 2)));
+        assertEquals(new IntPoint2D(12, 24), ZoomLevel.MEDIUM.geometry().modelToPixel(new IntPoint2D(50, 100)));
+    }
+
+    /** Tests that zooming stops at the closest and the farthest level. */
+    public void testNextZoomLevels() {
+        assertEquals(ZoomLevel.CLOSE, ZoomLevel.CLOSE.in());
+        assertEquals(ZoomLevel.MEDIUM, ZoomLevel.CLOSE.out());
+        assertEquals(ZoomLevel.MEDIUM, ZoomLevel.FAR.in());
+        assertEquals(ZoomLevel.FAR, ZoomLevel.FAR.out());
+    }
+
+    /** Tests that a scaled image has the right size, stays opaque up to its edges, and averages colors. */
+    public void testZoomedImage() {
+        BufferedImage image = new BufferedImage(48, 48, BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < 48; x++) {
+            for (int y = 0; y < 48; y++) {
+                image.setRGB(x, y, x % 2 == 0 ? 0xff000000 : 0xff808080);
+            }
+        }
+
+        BufferedImage far = (BufferedImage) new ZoomedImage(image).at(ZoomLevel.FAR);
+
+        assertEquals(12, far.getWidth());
+        assertEquals(12, far.getHeight());
+        for (int x = 0; x < 12; x++) {
+            for (int y = 0; y < 12; y++) {
+                assertEquals(0xff, far.getRGB(x, y) >>> 24);
+                assertEquals(0x40, far.getRGB(x, y) & 0xff, 2);
+            }
+        }
     }
 }

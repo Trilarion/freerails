@@ -18,7 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
-import freerails.client.service.game.TrainConsist;
+import freerails.client.service.game.TrainSummary;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -31,38 +31,38 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The player's trains in the train list, their engines and wagons, and the selected train.
+ * The player's trains in the train list, one row for each, and the selected train.
  * Confined to the user interface thread.
  */
 public final class TrainListViewModel {
 
     private final ObservableList<Integer> trains = FXCollections.observableArrayList();
-    private final ObservableMap<Integer, TrainConsist> consists = FXCollections.observableHashMap();
+    private final ObservableMap<Integer, TrainRow> rows = FXCollections.observableHashMap();
     private final ObjectProperty<Integer> selectedTrain = new SimpleObjectProperty<>(this, "selectedTrain");
 
     /**
-     * Returns the engine and wagons of each train, by train id.
+     * Returns the row of each train, by train id.
      *
-     * @return the consists
+     * @return the rows
      */
-    public ObservableMap<Integer, TrainConsist> consists() {
-        return consists;
+    public ObservableMap<Integer, TrainRow> rows() {
+        return rows;
     }
 
     /**
-     * Shows the player's trains with their engines and wagons. The selected train stays selected
-     * if it still exists.
+     * Shows the player's trains with their loads, speeds, and destinations. The selected train
+     * stays selected if it still exists.
      *
-     * @param trainConsists the consists of the player's trains, in their order
+     * @param summaries the player's trains, in their order
      */
-    public void showConsists(List<TrainConsist> trainConsists) {
-        Map<Integer, TrainConsist> byId = new LinkedHashMap<>();
-        for (TrainConsist consist : trainConsists) {
-            byId.put(consist.trainId(), consist);
+    public void showTrains(List<TrainSummary> summaries) {
+        Map<Integer, TrainRow> byId = new LinkedHashMap<>();
+        for (TrainSummary train : summaries) {
+            byId.put(train.consist().trainId(), TrainRow.of(train));
         }
-        if (!consists.equals(byId)) {
-            consists.keySet().retainAll(byId.keySet());
-            consists.putAll(byId);
+        if (!rows.equals(byId)) {
+            rows.keySet().retainAll(byId.keySet());
+            rows.putAll(byId);
         }
         show(List.copyOf(byId.keySet()));
     }

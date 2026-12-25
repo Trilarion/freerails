@@ -34,17 +34,20 @@ public final class ScheduleState implements UnmodifiableSchedule {
     public static final int MAXIMUM_STOPS_OF_NEW_TRAIN = 5;
 
     /**
-     * Stores the immutable stop orders and current order index for a train schedule.
+     * Stores the immutable stop orders and current order index for a train schedule, and
+     * whether the train has priority.
      *
      * @param orders the ordered train stops in the schedule
      * @param currentOrderIndex the index of the stop currently being processed
+     * @param priority whether the train goes first on contested track
      */
-    private record State(List<TrainOrder> orders, int currentOrderIndex) implements java.io.Serializable {
+    private record State(List<TrainOrder> orders, int currentOrderIndex, boolean priority) implements java.io.Serializable {
         /**
          * Creates a state from the supplied values.
          *
          * @param orders the orders
          * @param currentOrderIndex the index to use
+         * @param priority whether the train has priority
          */
         private State {
             orders = List.copyOf(orders);
@@ -57,7 +60,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
      * Creates a schedule state from the supplied values.
      */
     public ScheduleState() {
-        this(List.of(), -1);
+        this(List.of(), -1, false);
     }
 
     /**
@@ -88,17 +91,17 @@ public final class ScheduleState implements UnmodifiableSchedule {
      * @param schedule the schedule
      */
     public ScheduleState(UnmodifiableSchedule schedule) {
-        this(copyOrders(schedule), schedule.getCurrentOrderIndex());
+        this(copyOrders(schedule), schedule.getCurrentOrderIndex(), schedule.isPriority());
     }
 
     /**
-     * Creates a schedule state from the supplied values.
+     * Creates a schedule state without priority from the supplied values.
      *
      * @param orders the orders
      * @param currentOrderIndex the index to use
      */
     public ScheduleState(TrainOrder[] orders, int currentOrderIndex) {
-        this(Arrays.asList(orders.clone()), currentOrderIndex);
+        this(Arrays.asList(orders.clone()), currentOrderIndex, false);
     }
 
     /**
@@ -106,10 +109,11 @@ public final class ScheduleState implements UnmodifiableSchedule {
      *
      * @param orders the orders
      * @param currentOrderIndex the index to use
+     * @param priority whether the train has priority
      */
-    private ScheduleState(List<TrainOrder> orders, int currentOrderIndex) {
+    private ScheduleState(List<TrainOrder> orders, int currentOrderIndex, boolean priority) {
         validate(orders, currentOrderIndex);
-        state = new State(orders, currentOrderIndex);
+        state = new State(orders, currentOrderIndex, priority);
     }
 
     /**
@@ -170,7 +174,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
         List<TrainOrder> updatedOrders = new ArrayList<>(orders());
         int insertionIndex = state.currentOrderIndex() == -1 ? updatedOrders.size() : state.currentOrderIndex();
         updatedOrders.add(insertionIndex, order.asOneShot());
-        return new ScheduleState(updatedOrders, insertionIndex);
+        return new ScheduleState(updatedOrders, insertionIndex, state.priority());
     }
 
     /**
@@ -204,7 +208,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
         } else if (currentIndex == orderNumber && currentIndex >= updatedOrders.size()) {
             currentIndex = 0;
         }
-        return new ScheduleState(updatedOrders, currentIndex);
+        return new ScheduleState(updatedOrders, currentIndex, state.priority());
     }
 
     /** Returns a schedule with an ordinary stop inserted at the specified position. */
@@ -226,7 +230,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
         } else if (currentIndex >= orderNumber) {
             currentIndex++;
         }
-        return new ScheduleState(updatedOrders, currentIndex);
+        return new ScheduleState(updatedOrders, currentIndex, state.priority());
     }
 
     /**
@@ -253,7 +257,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
             order = order.asOneShot();
         }
         updatedOrders.set(orderNumber, order);
-        return new ScheduleState(updatedOrders, state.currentOrderIndex());
+        return new ScheduleState(updatedOrders, state.currentOrderIndex(), state.priority());
     }
 
     /**
@@ -288,12 +292,32 @@ public final class ScheduleState implements UnmodifiableSchedule {
         return index == -1 ? -1 : orders().get(index).getStationId();
     }
 
+    /**
+     * Returns whether the train goes before others on contested track.
+     *
+     * @return whether the train has priority
+     */
+    @Override
+    public boolean isPriority() {
+        return state.priority();
+    }
+
+    /**
+     * Returns the schedule with or without priority.
+     *
+     * @param priority whether the train goes before others on contested track
+     * @return the schedule with the same stops
+     */
+    public ScheduleState withPriority(boolean priority) {
+        return new ScheduleState(orders(), state.currentOrderIndex(), priority);
+    }
+
     /** Selects the specified stop as the next stop to visit. */
     public ScheduleState setOrderToGoto(int orderNumber) {
         if (orderNumber < 0 || orderNumber >= orders().size()) {
             throw new IllegalArgumentException(String.valueOf(orderNumber));
         }
-        return new ScheduleState(orders(), orderNumber);
+        return new ScheduleState(orders(), orderNumber, state.priority());
     }
 
     /**
@@ -312,7 +336,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
         if (nextIndex == orders().size()) {
             nextIndex = 0;
         }
-        return new ScheduleState(orders(), nextIndex);
+        return new ScheduleState(orders(), nextIndex, state.priority());
     }
 
     /**
@@ -390,7 +414,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
         } else if (from > currentIndex && to <= currentIndex) {
             currentIndex++;
         }
-        return new ScheduleState(updatedOrders, currentIndex);
+        return new ScheduleState(updatedOrders, currentIndex, state.priority());
     }
 
     /**
@@ -449,7 +473,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
      */
     @Serial
     private Object readResolve() {
-        return new ScheduleState(orders(), state.currentOrderIndex());
+        return new ScheduleState(orders(), state.currentOrderIndex(), state.priority());
     }
 
     /**
@@ -463,6 +487,7 @@ public final class ScheduleState implements UnmodifiableSchedule {
         if (this == obj) return true;
         if (!(obj instanceof ScheduleState schedule)) return false;
         return state.currentOrderIndex() == schedule.state.currentOrderIndex()
+                && state.priority() == schedule.state.priority()
                 && orders().equals(schedule.orders());
     }
 
@@ -473,6 +498,6 @@ public final class ScheduleState implements UnmodifiableSchedule {
      */
     @Override
     public int hashCode() {
-        return Objects.hash(orders(), state.currentOrderIndex());
+        return Objects.hash(orders(), state.currentOrderIndex(), state.priority());
     }
 }

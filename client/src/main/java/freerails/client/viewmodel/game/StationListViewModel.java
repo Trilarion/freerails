@@ -77,13 +77,23 @@ public final class StationListViewModel {
     }
 
     /**
-     * Returns how the station list shows the revenue of a station.
+     * Returns how the station list shows the revenue of the cargo delivered to a station.
      *
      * @param station the station
      * @return the revenue this year, as money
      */
-    public static String revenueText(StationSummary station) {
-        return MoneyFormatter.format(station.revenue());
+    public static String deliveredText(StationSummary station) {
+        return MoneyFormatter.format(station.revenue().delivered());
+    }
+
+    /**
+     * Returns how the station list shows the revenue of the cargo picked up at a station.
+     *
+     * @param station the station
+     * @return the revenue this year, as money
+     */
+    public static String pickedUpText(StationSummary station) {
+        return MoneyFormatter.format(station.revenue().pickedUp());
     }
 
     /**

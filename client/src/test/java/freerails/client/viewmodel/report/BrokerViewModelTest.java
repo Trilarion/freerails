@@ -19,13 +19,23 @@
 package freerails.client.viewmodel.report;
 
 import freerails.client.format.MoneyFormatter;
+import freerails.client.service.game.GameActions;
+import freerails.client.service.game.GameQueries;
+import freerails.client.session.TestGameSessions;
+import freerails.client.session.TestGameSessions.LocalGameSession;
 import freerails.client.viewmodel.TestGame;
+import freerails.model.WorldGenerator;
+import freerails.model.economy.EconomyConstants;
 import freerails.model.finance.reporting.BrokerReport;
 import freerails.model.player.Player;
+import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
+import freerails.client.format.RailroadLabel;
 import freerails.move.game.RenamePlayerMove;
+import freerails.move.game.RenameRailroadMove;
 import junit.framework.TestCase;
 
+import java.text.NumberFormat;
 import java.util.List;
 
 /**
@@ -49,25 +59,30 @@ public class BrokerViewModelTest extends TestCase {
         broker = new BrokerViewModel(game.actions, game.queries, TestGame.UI, game.errors::add);
     }
 
-    /** Tests that the figures are read once the broker is shown, and the own railroad is the target. */
+    /** Tests that the figures are read once the broker is shown, and another railroad is the target. */
     public void testReadsTheFiguresWhenShown() {
         broker.refresh();
         assertNull(broker.ownProperty().get());
 
         broker.setShown(true);
 
-        assertEquals(List.copyOf(game.world.getPlayers()), broker.players());
-        assertEquals(game.player, broker.targetProperty().get());
+        List<Player> others = game.world.getPlayers().stream().filter(each -> !each.equals(game.player)).toList();
+        assertEquals(others,
+                broker.railroads().stream().map(RailroadChoice::player).toList());
+        assertEquals(others.getFirst(), broker.targetProperty().get().player());
         BrokerReport report = BrokerReport.create(game.world, game.player);
         RailroadFigures own = broker.ownProperty().get();
-        assertEquals(game.player.getName(), own.name());
+        assertEquals(label(game.player), own.name());
         assertEquals(MoneyFormatter.format(report.cash()), own.cash());
         assertEquals(MoneyFormatter.format(report.netWorth()), own.netWorth());
         assertEquals(MoneyFormatter.format(report.pricePerShare()), own.sharePrice());
         assertEquals(report.bonds(), own.bonds());
         assertEquals(List.of("Public", "Treasury"),
                 own.holdings().stream().map(RailroadFigures.Holding::owner).toList());
-        assertEquals(own, broker.targetFiguresProperty().get());
+        // Trading the own shares changes the treasury.
+        assertEquals(List.of(false, true), own.holdings().stream().map(RailroadFigures.Holding::tradable).toList());
+        assertEquals(label(others.getFirst()), broker.targetFiguresProperty().get().name());
+        assertFalse(broker.noOthersProperty().get());
         assertTrue(game.errors.toString(), game.errors.isEmpty());
     }
 
@@ -75,11 +90,12 @@ public class BrokerViewModelTest extends TestCase {
     public void testBuysSharesOfAnotherRailroad() {
         broker.setShown(true);
 
-        broker.targetProperty().set(broker.players().getLast());
+        broker.targetProperty().set(broker.railroads().getLast());
 
         RailroadFigures before = broker.targetFiguresProperty().get();
-        assertEquals("Rival", before.name());
-        assertEquals(new RailroadFigures.Holding(game.player.getName(), "0"), before.holdings().getLast());
+        assertEquals(label(game.world.getPlayer(game.world.getPlayers().size() - 1)), before.name());
+        assertEquals(new RailroadFigures.Holding(label(game.player), "0", true), before.holdings().getLast());
+        assertEquals(1, before.holdings().stream().filter(RailroadFigures.Holding::tradable).count());
         assertTrue(broker.canBuyProperty().get());
         assertFalse(broker.canSellProperty().get());
 
@@ -87,24 +103,87 @@ public class BrokerViewModelTest extends TestCase {
 
         assertTrue(game.errors.toString(), game.errors.isEmpty());
         RailroadFigures.Holding holding = broker.targetFiguresProperty().get().holdings().getLast();
-        assertEquals(game.player.getName(), holding.owner());
+        assertEquals(label(game.player), holding.owner());
         assertFalse("0".equals(holding.shares()));
         assertTrue(broker.canSellProperty().get());
-        assertEquals(game.player.getName(), broker.ownProperty().get().name());
+        assertEquals(label(game.player), broker.ownProperty().get().name());
     }
 
-    /** Tests that a railroad whose player changed their name stays the target under the new name. */
-    public void testFollowsARenamedPlayer() {
+    /** Tests that buying and selling the own shares changes the treasury and not the target. */
+    public void testTradesOwnShares() {
         broker.setShown(true);
-        Player rival = broker.players().getLast();
+        RailroadFigures target = broker.targetFiguresProperty().get();
+        assertTrue(broker.canBuyOwnProperty().get());
+        assertFalse(broker.canSellOwnProperty().get());
+
+        broker.buyOwn();
+
+        assertTrue(game.errors.toString(), game.errors.isEmpty());
+        assertEquals(EconomyConstants.STOCK_BUNDLE_SIZE, BrokerReport.create(game.world, game.player).treasuryStock());
+        assertEquals(NumberFormat.getIntegerInstance().format(EconomyConstants.STOCK_BUNDLE_SIZE),
+                broker.ownProperty().get().holdings().get(1).shares());
+        assertTrue(broker.canSellOwnProperty().get());
+        assertEquals(target, broker.targetFiguresProperty().get());
+
+        broker.sellOwn();
+
+        assertEquals("0", broker.ownProperty().get().holdings().get(1).shares());
+        assertFalse(broker.canSellOwnProperty().get());
+    }
+
+    /** Tests a game in which the player has the only railroad. */
+    public void testNoOtherRailroads() {
+        World world = WorldGenerator.defaultWorld();
+        Player player = new Player(0, "Alone");
+        new AddPlayerMove(player).apply(world);
+        LocalGameSession session = TestGameSessions.create(world, player);
+        broker = new BrokerViewModel(new GameActions(session, TestGame.GAME), new GameQueries(session, TestGame.GAME),
+                TestGame.UI, game.errors::add);
+        assertFalse(broker.noOthersProperty().get());
+
+        broker.setShown(true);
+
+        assertTrue(broker.noOthersProperty().get());
+        assertTrue(broker.railroads().isEmpty());
+        assertNull(broker.targetFiguresProperty().get());
+        assertEquals("A", broker.ownProperty().get().president().initials());
+        assertTrue(broker.canBuyOwnProperty().get());
+        assertFalse(broker.canBuyProperty().get());
+
+        // Another railroad is shown as soon as it exists.
+        new AddPlayerMove(new Player(1, "Rival")).apply(world);
+        broker.refresh();
+        assertFalse(broker.noOthersProperty().get());
+        assertEquals("Rival", broker.targetFiguresProperty().get().president().name());
+        assertTrue(game.errors.toString(), game.errors.isEmpty());
+    }
+
+    /** Tests the initials in the portraits. */
+    public void testInitials() {
+        assertEquals("R", RailroadFigures.President.initialsOf("rival"));
+        assertEquals("JG", RailroadFigures.President.initialsOf("Jay Gould"));
+        assertEquals("JH", RailroadFigures.President.initialsOf("James J. Hill"));
+        assertEquals("C1", RailroadFigures.President.initialsOf(" Computer  1 "));
+        assertEquals("", RailroadFigures.President.initialsOf(""));
+    }
+
+    /** Tests that a railroad stays the target when its player or the railroad gets a new name. */
+    public void testFollowsNewNames() {
+        broker.setShown(true);
+        RailroadChoice rival = broker.railroads().getLast();
         broker.targetProperty().set(rival);
 
-        new RenamePlayerMove(rival.getId(), "Renamed").apply(game.world);
+        new RenamePlayerMove(rival.player().getId(), "Renamed").apply(game.world);
+        new RenameRailroadMove(rival.player(), "Condor Line").apply(game.world);
         broker.refresh();
 
-        assertEquals("Renamed", broker.players().getLast().getName());
-        assertEquals("Renamed", broker.targetProperty().get().getName());
-        assertEquals("Renamed", broker.targetFiguresProperty().get().name());
+        assertEquals("Condor Line (Renamed)", broker.railroads().getLast().label());
+        assertEquals("Condor Line (Renamed)", broker.targetProperty().get().label());
+        assertEquals("Condor Line (Renamed)", broker.targetFiguresProperty().get().name());
+    }
+
+    private String label(Player player) {
+        return RailroadLabel.of(game.world.getRailroadName(player), player.getName());
     }
 
     /** Tests that issuing a bond reads the figures again. */

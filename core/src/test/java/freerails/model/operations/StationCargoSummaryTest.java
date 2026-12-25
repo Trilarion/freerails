@@ -40,15 +40,16 @@ import java.util.Set;
 public class StationCargoSummaryTest extends TestCase {
 
     /**
-     * Tests that only demanded or supplied cargo types are listed, in the world's cargo order,
-     * with supply and waiting cargo in full car loads.
+     * Tests that only demanded, supplied, or waiting cargo types are listed, in the world's
+     * cargo order, and that amounts are converted to full car loads.
      */
-    public void testListsDemandedAndSuppliedCargo() {
+    public void testListsDemandedSuppliedAndWaitingCargo() {
         World world = WorldGenerator.testWorld(true);
         int units = WagonLoad.UNITS_OF_CARGO_PER_WAGON;
         IntPoint2D location = new IntPoint2D(4, 5);
         CargoBatchBundle waiting = new CargoBatchBundle();
         waiting.addCargo(new CargoBatch(3, location, Time.ZERO, 0), 2 * units + 1);
+        waiting.addCargo(new CargoBatch(2, location, Time.ZERO, 0), units - 1);
         Station station = new Station(0, location, "Central", waiting);
         station.setDemandForCargo(new StationDemand(Set.of(1)));
         station.setSupply(new StationSupply(Map.of(3, 5 * units, 4, 0)));
@@ -57,6 +58,11 @@ public class StationCargoSummaryTest extends TestCase {
 
         assertEquals(List.of(
                 new StationCargoSummary.CargoLine(world.getCargo(1), true, 0, 0),
-                new StationCargoSummary.CargoLine(world.getCargo(3), false, 5, 2)), summary.cargos());
+                new StationCargoSummary.CargoLine(world.getCargo(2), false, 0, units - 1),
+                new StationCargoSummary.CargoLine(world.getCargo(3), false, 5 * units, 2 * units + 1)),
+                summary.cargos());
+        assertEquals(0, summary.cargos().get(1).waitingCarLoads());
+        assertEquals(5, summary.cargos().get(2).supplyCarLoadsPerYear());
+        assertEquals(2, summary.cargos().get(2).waitingCarLoads());
     }
 }

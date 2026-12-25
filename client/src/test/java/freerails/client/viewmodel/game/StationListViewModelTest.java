@@ -20,7 +20,12 @@ package freerails.client.viewmodel.game;
 
 import freerails.client.service.game.StationSummary;
 import freerails.client.viewmodel.TestGame;
+import freerails.client.format.MoneyFormatter;
+import freerails.model.cargo.CargoBatch;
 import freerails.model.economy.Money;
+import freerails.model.economy.transaction.CargoDeliveryTransaction;
+import freerails.model.operations.StationRevenue;
+import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
 import javafx.collections.ListChangeListener;
 import junit.framework.TestCase;
@@ -47,9 +52,26 @@ public class StationListViewModelTest extends TestCase {
         assertEquals(new IntPoint2D(10, 10), summaries.get(0).location());
         for (StationSummary station : summaries) {
             assertEquals("Terminal", station.type());
-            assertEquals(Money.ZERO, station.revenue());
+            assertEquals(StationRevenue.NONE, station.revenue());
             assertEquals(station.waitingCarLoads() == 0, station.waiting().isEmpty());
         }
+    }
+
+    /**
+     * A delivery shows as money at the station it reached and at the one it came from.
+     */
+    public void testRevenueTexts() {
+        TestGame game = new TestGame();
+        game.world.addTransaction(game.player, new CargoDeliveryTransaction(new Money(1500),
+                game.world.getClock().getCurrentTime(), 40, 2, 0, new CargoBatch(0, IntPoint2D.ZERO, Time.ZERO, 0)));
+        List<StationSummary> summaries = game.queries.stationSummaries().join();
+        String nothing = MoneyFormatter.format(Money.ZERO);
+        String revenue = MoneyFormatter.format(new Money(1500));
+
+        assertEquals(List.of(nothing, nothing, revenue),
+                summaries.stream().map(StationListViewModel::deliveredText).toList());
+        assertEquals(List.of(revenue, nothing, nothing),
+                summaries.stream().map(StationListViewModel::pickedUpText).toList());
     }
 
     /**
@@ -101,6 +123,6 @@ public class StationListViewModelTest extends TestCase {
      * @return the row
      */
     private static StationSummary summary(int id, IntPoint2D location) {
-        return new StationSummary(id, "Station " + id, "Terminal", location, 0, "", Money.ZERO);
+        return new StationSummary(id, "Station " + id, "Terminal", location, 0, "", StationRevenue.NONE);
     }
 }

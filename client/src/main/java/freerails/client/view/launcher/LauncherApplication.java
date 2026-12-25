@@ -28,6 +28,7 @@ import freerails.client.viewmodel.launcher.LauncherViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.client.viewmodel.launcher.ServerChoice;
+import freerails.network.message.NewGameCommandToServer;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
 import javafx.application.Application;
@@ -90,6 +91,8 @@ public final class LauncherApplication extends Application {
     private final Label withoutSeat = new Label();
     private final Button takeSeat = new Button("Take seat");
     private final Spinner<Integer> extraSeats = new Spinner<>(0, 9, 0);
+    private final Spinner<Integer> computerRailroads =
+            new Spinner<>(0, NewGameCommandToServer.MAX_COMPUTER_RAILROADS, 0);
     private ServerConsole serverConsole;
     private boolean selectingGame;
     private Stage stage;
@@ -468,7 +471,18 @@ public final class LauncherApplication extends Application {
         extraSeatsRow.disableProperty().bind(viewModel.choice().selectedScenarioProperty().isNull()
                 .and(viewModel.choice().selectedSavedGameProperty().isNull()));
         showToHostOnly(extraSeatsRow);
-        return new VBox(8, heading("Game"), text, games, extraSeatsRow);
+
+        computerRailroads.setPrefWidth(70);
+        computerRailroads.valueProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue != null && viewModel.computerRailroadsProperty() != null) {
+                viewModel.computerRailroadsProperty().set(newValue);
+            }
+        });
+        HBox computerRow = new HBox(8, new Label("Computer-controlled railroads:"), computerRailroads);
+        computerRow.setAlignment(Pos.CENTER_LEFT);
+        computerRow.disableProperty().bind(extraSeatsRow.disableProperty());
+        showToHostOnly(computerRow);
+        return new VBox(8, heading("Game"), text, games, extraSeatsRow, computerRow);
     }
 
     /**
@@ -560,6 +574,7 @@ public final class LauncherApplication extends Application {
      */
     private void bindLobby(ServerViewModel lobby) {
         extraSeats.getValueFactory().setValue(0);
+        computerRailroads.getValueFactory().setValue(0);
         seats.setItems(lobby.seats());
         seats.setCellFactory(list -> new ListCell<>() {
             @Override
@@ -594,6 +609,7 @@ public final class LauncherApplication extends Application {
     private static String describe(Seat seat, String hostName) {
         String text = switch (seat.state()) {
             case OPEN -> seat.playerName() + " — open";
+            case COMPUTER -> seat.playerName() + " — computer";
             case HELD -> seat.holder() == null || seat.holder().equalsIgnoreCase(seat.playerName())
                     ? seat.playerName() : seat.playerName() + " — held by " + seat.holder();
             case RESERVED -> seat.playerName() + " — reserved for "

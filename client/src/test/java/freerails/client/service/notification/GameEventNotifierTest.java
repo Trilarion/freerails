@@ -268,7 +268,7 @@ public class GameEventNotifierTest extends TestCase {
             world.getClock().advanceTime();
         }
 
-        Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world)).createMove(world);
+        Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(world)).createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);

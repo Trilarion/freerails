@@ -32,20 +32,20 @@ public class ServerStatisticTest extends TestCase {
 
     /** Tests the statistics of a dedicated server with a running game. */
     public void testRunningGame() {
-        Stats stats = new Stats(3_723_000, 4, 5, true, 6, 3, 1, 2, 1, 1234, 123 * MEGABYTE, 4096 * MEGABYTE);
+        Stats stats = new Stats(3_723_000, 4, 5, true, 9, 3, 1, 2, 3, 1, 1234, 123 * MEGABYTE, 4096 * MEGABYTE);
 
         assertEquals(List.of(new ServerStatistic("Uptime", "1:02:03"),
                 new ServerStatistic("Users logged on", "4"),
                 new ServerStatistic("Users not in the game", "1"),
                 new ServerStatistic("Connections", "5"),
                 new ServerStatistic("Game", "in progress, 1234 ticks"),
-                new ServerStatistic("Seats", "6 (3 held, 1 reserved, 2 open)"),
+                new ServerStatistic("Seats", "9 (3 held, 1 reserved, 2 open, 3 computer)"),
                 new ServerStatistic("Java memory", "123 of 4096 MB")), ServerStatistic.of(stats, false));
     }
 
     /** Tests that the statistics keep their number and labels without a game and before they arrive. */
     public void testWithoutGame() {
-        Stats stats = new Stats(0, 1, 1, false, 0, 0, 0, 0, 1, -1, MEGABYTE, 2 * MEGABYTE);
+        Stats stats = new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, MEGABYTE, 2 * MEGABYTE);
         List<ServerStatistic> shown = ServerStatistic.of(stats, false);
 
         assertEquals("none", shown.get(4).value());

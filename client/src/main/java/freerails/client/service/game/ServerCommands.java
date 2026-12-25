@@ -81,10 +81,12 @@ public final class ServerCommands {
      *
      * @param name the scenario, or the saved game whose position the new game starts from
      * @param extraSeats the number of open seats besides those of the users who joined
+     * @param computerRailroads the number of computer-controlled railroads that are added
      * @return completes when the command is sent
      */
-    public CompletableFuture<Void> newGame(String name, int extraSeats) {
-        return executor.run(() -> session.sendCommand(new NewGameCommandToServer(name, extraSeats)));
+    public CompletableFuture<Void> newGame(String name, int extraSeats, int computerRailroads) {
+        return executor.run(() -> session.sendCommand(
+                new NewGameCommandToServer(name, extraSeats, computerRailroads)));
     }
 
     /**

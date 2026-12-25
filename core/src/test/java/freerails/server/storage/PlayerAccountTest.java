@@ -44,5 +44,6 @@ public class PlayerAccountTest extends TestCase {
     public void testRejectsMissingValues() {
         TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null, "hash"));
         TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null));
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> new PlayerAccount("player", "hash", true));
     }
 }

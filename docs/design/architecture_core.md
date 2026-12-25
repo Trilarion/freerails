@@ -129,7 +129,7 @@ depend only on the packages listed for it:
   (`MoveReceiver`); nothing.
 - Simple moves, each of which may use the `move` root:
   - `move.finance` (transactions and the funds check): nothing else.
-  - `move.game` (players, clock, and game speed): nothing else.
+  - `move.game` (players, railroad names, clock, and game speed): nothing else.
   - `move.train` (one train: its existence, motion, consist, cargo, and schedule):
     nothing else.
   - `move.station` (stations and engine shops): nothing else.
@@ -158,7 +158,8 @@ aggregates the definition data and terrain map, and converts explicitly to and f
 `World.Builder` and a world's terrain-only configuration.
 `freerails.model.scenario.ScenarioWorldInitializer` builds the initial world from that
 data, with a player for each name it is given; `PlayerSetup` adds a player with the
-starting finances of a new player, and `AddPlayerMove` uses it too. Player names, like
+starting finances of a new player and an unused railroad name of the scenario
+(`RailroadNames`), and `AddPlayerMove` uses it too. Player names, like
 usernames on the server, must differ in more than case. Scenario JSON layout and
 classpath resource access belong to
 `freerails.io.scenario`, and the files of the game state to `freerails.io.game`. The server
@@ -257,12 +258,13 @@ client never adds or strips a suffix. A game file is a zip file with these JSON 
   game speed.
 - The scenario files of `ScenarioFiles`: `engines.json`, `cargo_types.json`,
   `terrain_types.json`, `track_types.json`, `rules.json`, `sentiments.json`, `cities.json`,
-  `map.json` (the terrain types of the tiles), and `scenario_settings.json` (clock, current
+  `railroad_names.json` (the names railroads can get at the start), `map.json` (the terrain types
+  of the tiles), and `scenario_settings.json` (clock, current
   sentiment, city growth). The bundled scenarios share these files, except for the map and the
   cities, whose resources have the name of the map in front.
 - `tiles.json`: the terrain variants and the track. This file makes a game file a saved game.
 - `players.json`: the players in the order of their ids, with the token hashes of the seat
-  owners.
+  owners, whether the computer controls the player, and the name of the railroad.
 - `player_<id>.json` for each player: stations, engine shops, trains, and transactions. The
   balance is the sum of the transactions.
 

@@ -56,31 +56,35 @@ public class StationRevenueTest extends TestCase {
     }
 
     /**
-     * Deliveries of this year are added up by the receiving station; those of earlier years are
-     * left out.
+     * Deliveries of this year are added up at both ends; those of earlier years are left out.
      */
-    public void testAddsUpThisYearsDeliveriesByStation() {
-        deliver(new Money(100), 0, world.getClock().getCurrentTime());
+    public void testAddsUpThisYearsDeliveriesAtBothEnds() {
+        deliver(new Money(100), 1, 0, world.getClock().getCurrentTime());
         int ticksPerYear = world.getClock().getTicksPerYear();
         world.getClock().advanceTimeTo(new Time(world.getClock().getCurrentTime().ticks() + ticksPerYear));
         Time now = world.getClock().getCurrentTime();
-        deliver(new Money(30), 0, now);
-        deliver(new Money(20), 0, now);
-        deliver(new Money(7), 2, now);
+        deliver(new Money(30), 1, 0, now);
+        deliver(new Money(20), 1, 0, now);
+        deliver(new Money(7), 0, 2, now);
 
-        Map<Integer, Money> revenue = StationRevenue.thisYear(world, WorldGenerator.TEST_PLAYER);
-        assertEquals(Map.of(0, new Money(50), 2, new Money(7)), revenue);
+        // Station 1 only sends, station 2 only receives, and station 0 does both.
+        assertEquals(Map.of(
+                0, new StationRevenue(new Money(50), new Money(7)),
+                1, new StationRevenue(Money.ZERO, new Money(50)),
+                2, new StationRevenue(new Money(7), Money.ZERO)),
+                StationRevenue.thisYear(world, WorldGenerator.TEST_PLAYER));
     }
 
     /**
-     * Adds a delivery of the first cargo to a station.
+     * Adds a delivery of the first cargo.
      *
      * @param amount the revenue
+     * @param origin the station the cargo comes from
      * @param stationId the receiving station
      * @param time the time of the delivery
      */
-    private void deliver(Money amount, int stationId, Time time) {
-        CargoBatch batch = new CargoBatch(world.getCargo(0).getId(), IntPoint2D.ZERO, new Time(0), 0);
+    private void deliver(Money amount, int origin, int stationId, Time time) {
+        CargoBatch batch = new CargoBatch(world.getCargo(0).getId(), IntPoint2D.ZERO, new Time(0), origin);
         world.addTransaction(WorldGenerator.TEST_PLAYER,
                 new CargoDeliveryTransaction(amount, time, 10, stationId, 1, batch));
     }

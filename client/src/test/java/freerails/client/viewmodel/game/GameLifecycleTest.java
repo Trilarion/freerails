@@ -75,7 +75,8 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
         server.newGame(new ClasspathScenarioSource().names().getFirst());
         pumpUntil(() -> game.viewModelsProperty().get() != null);
 
-        assertEquals(game.playerName() + " - Freerails", game.titleProperty().get());
+        String railroad = session.getWorld().getRailroadName(session.getPlayer());
+        pumpUntil(() -> (railroad + " - Freerails").equals(game.titleProperty().get()));
     }
 
     /** Tests that a resynchronization keeps the view models and a new world replaces them. */

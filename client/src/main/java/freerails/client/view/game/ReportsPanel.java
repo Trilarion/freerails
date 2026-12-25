@@ -18,7 +18,6 @@
 
 package freerails.client.view.game;
 
-import freerails.client.service.game.NetWorthGraph;
 import freerails.client.viewmodel.report.Report;
 import freerails.client.viewmodel.report.ReportContent;
 import freerails.client.viewmodel.report.ReportViewModel;
@@ -130,7 +129,7 @@ final class ReportsPanel {
         Node node = switch (value) {
             case ReportContent.Statement statement -> statement(statement);
             case ReportContent.Ranking ranking -> ranking(ranking);
-            case ReportContent.NetWorth netWorth -> chart(netWorth.graph());
+            case ReportContent.NetWorth netWorth -> chart(netWorth);
         };
         VBox.setVgrow(node, Priority.ALWAYS);
         report.getChildren().setAll(node);
@@ -159,10 +158,10 @@ final class ReportsPanel {
      */
     private static Node ranking(ReportContent.Ranking ranking) {
         GridPane table = FigureTable.create(2);
-        FigureTable.addRow(table, true, "Player", "Net worth", "Stations");
+        FigureTable.addRow(table, true, "Railroad", "Net worth", "Stations");
         int rank = 1;
         for (ReportContent.Place place : ranking.places()) {
-            FigureTable.addRow(table, false, rank++ + ". " + place.player(), place.netWorth(), place.stations());
+            FigureTable.addRow(table, false, rank++ + ". " + place.railroad(), place.netWorth(), place.stations());
         }
         return table;
     }
@@ -170,12 +169,12 @@ final class ReportsPanel {
     /**
      * Draws the net worth graph.
      *
-     * @param graph the data
+     * @param netWorth the data
      * @return the chart
      */
-    private static Node chart(NetWorthGraph graph) {
-        int startYear = graph.startYear();
-        NumberAxis xAxis = new NumberAxis(startYear, startYear + ReportViewModel.NET_WORTH_GRAPH_YEARS, 10);
+    private static Node chart(ReportContent.NetWorth netWorth) {
+        int firstYear = netWorth.graph().firstYear();
+        NumberAxis xAxis = new NumberAxis(firstYear, firstYear + ReportViewModel.NET_WORTH_GRAPH_YEARS, 10);
         // The default format groups the digits of the years.
         xAxis.setTickLabelFormatter(new StringConverter<>() {
             @Override
@@ -195,11 +194,11 @@ final class ReportsPanel {
         // The graph is drawn again whenever it changes, and must not start over each time.
         chart.setAnimated(false);
         // In the first year there is no line yet, only a point.
-        chart.setCreateSymbols(graph.series().stream().allMatch(series -> series.values().size() < 2));
+        chart.setCreateSymbols(netWorth.graph().series().stream().allMatch(series -> series.values().size() < 2));
         chart.setMinHeight(MIN_CHART_HEIGHT);
-        for (NetWorthHistory.Series playerHistory : graph.series()) {
+        for (NetWorthHistory.Series playerHistory : netWorth.graph().series()) {
             XYChart.Series<Number, Number> series = new XYChart.Series<>();
-            series.setName(playerHistory.player().getName());
+            series.setName(netWorth.label(playerHistory));
             for (NetWorthHistory.YearValue value : playerHistory.values()) {
                 series.getData().add(new XYChart.Data<>(value.year(), value.value().amount()));
             }

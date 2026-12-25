@@ -19,14 +19,12 @@
 package freerails.client.service.game;
 
 import freerails.model.economy.Money;
-import freerails.model.operations.StationCargoSummary;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.List;
-import java.util.Optional;
 
 /**
- * The terrain of a tile and the player's station on it.
+ * The terrain of a tile.
  *
  * @param position the tile
  * @param terrainName the terrain's name
@@ -35,11 +33,9 @@ import java.util.Optional;
  * @param supplies the cargo the terrain supplies
  * @param demands the cargo the terrain demands
  * @param conversions the cargo the terrain converts
- * @param station the player's station on the tile, if any
  */
 public record TileInfo(IntPoint2D position, String terrainName, Money trackCostPerMile, Money industryCost,
-                       List<Supply> supplies, List<Demand> demands, List<Conversion> conversions,
-                       Optional<StationInfo> station) {
+                       List<Supply> supplies, List<Demand> demands, List<Conversion> conversions) {
 
     /**
      * Cargo the terrain supplies.
@@ -64,12 +60,4 @@ public record TileInfo(IntPoint2D position, String terrainName, Money trackCostP
      * @param to the cargo it makes
      */
     public record Conversion(String from, String to) {}
-
-    /**
-     * The player's station on the tile.
-     *
-     * @param name the station's name
-     * @param cargos the station's cargo lines
-     */
-    public record StationInfo(String name, List<StationCargoSummary.CargoLine> cargos) {}
 }

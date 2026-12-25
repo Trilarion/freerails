@@ -19,10 +19,12 @@
 package freerails.model.track;
 
 import freerails.util.geometry.IntPoint2D;
+import freerails.model.map.PathOnTiles;
 import freerails.model.map.TileTransition;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.HashSet;
 
 /**
  * Represents the undirected track connection between two adjacent tiles.
@@ -59,6 +61,23 @@ public class TrackSection implements Serializable {
             this.tileTransition = tileTransition;
             this.tile = tile;
         }
+    }
+
+    /**
+     * Returns the track sections of a path.
+     *
+     * @param path the path
+     * @return the sections between its tiles
+     */
+    public static HashSet<TrackSection> along(PathOnTiles path) {
+        HashSet<TrackSection> sections = new HashSet<>();
+        IntPoint2D tile = path.getStart();
+        for (int i = 0; i < path.steps(); i++) {
+            TileTransition step = path.getStep(i);
+            sections.add(new TrackSection(step, tile));
+            tile = TileTransition.move(tile, step);
+        }
+        return sections;
     }
 
     /**

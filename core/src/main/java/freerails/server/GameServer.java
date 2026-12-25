@@ -48,6 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -320,17 +321,30 @@ public class GameServer {
     }
 
     /**
+     * Creates a new game like {@link #newGame(String, int, int)}, without adding
+     * computer-controlled railroads.
+     *
+     * @param name the name of the scenario or saved game to start from
+     * @param extraSeats the number of open seats that are added
+     */
+    public void newGame(String name, int extraSeats) {
+        newGame(name, extraSeats, 0);
+    }
+
+    /**
      * Creates a new game from the specified scenario, with a player for each user who joined the
      * game, in the order they joined, and some open seats that latecomers can take. A new game can
      * also start from the position of a saved game: then the users take over its players, whoever
-     * owned them, and players are added only if there are not enough. Each seated user gets the
-     * world; the other users are told that they have no seat.
+     * owned them except those of the computer, and players are added only if there are not enough,
+     * for the extra seats, and for the computer. Each seated user gets
+     * the world; the other users are told that they have no seat.
      *
      * @param name the name of the scenario or saved game to start from
      * @param extraSeats the number of open seats besides those of the users who joined, and of the
      * players of a saved game
+     * @param computerRailroads the number of computer-controlled railroads that are added
      */
-    public synchronized void newGame(String name, int extraSeats) {
+    public synchronized void newGame(String name, int extraSeats, int computerRailroads) {
         GameData game;
         try {
             game = loadOrPrepared(name);
@@ -338,19 +352,20 @@ public class GameServer {
             throw new UncheckedIOException(e.getMessage(), e);
         }
         World newWorld;
+        SeatTable seats;
         if (game.hasState()) {
             newWorld = game.world();
-            SeatTable seats = lobby.positionSeats(name, game.accounts(), extraSeats);
+            seats = lobby.positionSeats(name, game.accounts(), extraSeats, computerRailroads);
+            Random random = new Random();
             List<String> names = seats.names();
             for (int id = game.accounts().size(); id < names.size(); id++) {
-                PlayerSetup.addPlayer(newWorld, new Player(id, names.get(id)));
+                PlayerSetup.addPlayer(newWorld, new Player(id, names.get(id)), random);
             }
-            lobby.seatPosition(seats);
         } else {
-            List<String> players = lobby.newGameNames(extraSeats);
-            newWorld = ScenarioWorldInitializer.createWorld(game.scenario(), players);
-            lobby.seatNewGame(players);
+            seats = lobby.newGameSeats(extraSeats, computerRailroads);
+            newWorld = ScenarioWorldInitializer.createWorld(game.scenario(), seats.names());
         }
+        lobby.seatNewGame(seats);
         prepared = null;
         installWorld(newWorld);
         sendToAll(lobby.seats());
@@ -723,9 +738,9 @@ public class GameServer {
                     requireHost(userId);
                     saveGame(name);
                 }
-                case NewGameCommandToServer(String name, int extraSeats) -> {
+                case NewGameCommandToServer(String name, int extraSeats, int computerRailroads) -> {
                     requireHost(userId);
-                    newGame(name, extraSeats);
+                    newGame(name, extraSeats, computerRailroads);
                 }
                 case PrepareLoadGameCommandToServer(String name) -> {
                     requireHost(userId);
@@ -851,7 +866,7 @@ public class GameServer {
         Runtime runtime = Runtime.getRuntime();
         return new SetServerStatsCommandToClient.Stats(System.currentTimeMillis() - startedAtMillis,
                 lobby.userIds().size(), clients.countOpen(), isGameStarted(), lobby.seatNames().size(),
-                counts.held(), counts.reserved(), counts.open(), counts.waiting(),
+                counts.held(), counts.reserved(), counts.open(), counts.computer(), counts.waiting(),
                 isGameStarted() ? world.getClock().getCurrentTime().ticks() : -1,
                 runtime.totalMemory() - runtime.freeMemory(), runtime.maxMemory());
     }

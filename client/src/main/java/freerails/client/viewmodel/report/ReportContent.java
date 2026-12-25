@@ -18,6 +18,8 @@
 
 package freerails.client.viewmodel.report;
 
+import freerails.client.format.RailroadLabel;
+import freerails.model.finance.reporting.NetWorthHistory;
 import freerails.client.service.game.NetWorthGraph;
 
 import java.util.List;
@@ -61,11 +63,11 @@ public sealed interface ReportContent {
     /**
      * A railroad of the ranking.
      *
-     * @param player the player's name
+     * @param railroad the name of the railroad with that of its player
      * @param netWorth the net worth
      * @param stations the number of stations
      */
-    record Place(String player, String netWorth, String stations) {
+    record Place(String railroad, String netWorth, String stations) {
     }
 
     /**
@@ -74,5 +76,15 @@ public sealed interface ReportContent {
      * @param graph the data
      */
     record NetWorth(NetWorthGraph graph) implements ReportContent {
+
+        /**
+         * Returns the label of a railroad's line in the graph.
+         *
+         * @param series the railroad's figures
+         * @return the name of the railroad with that of its player
+         */
+        public String label(NetWorthHistory.Series series) {
+            return RailroadLabel.of(series.railroadName(), series.player().getName());
+        }
     }
 }

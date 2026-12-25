@@ -22,6 +22,7 @@
  */
 package freerails.client.render.tile;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.model.terrain.Terrain;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
@@ -56,19 +57,20 @@ public class SpecialTileRenderer extends AbstractTileRenderer {
      * Performs the render operation.
      *
      * @param g the graphics context used for drawing
-     * @param renderLocation the map coordinate
+     * @param zoom the zoom level
+     * @param renderLocation the pixel position of the tile
      * @param mapLocation the map coordinate
      * @param world the game world being queried
      */
     @Override
-    public void render(Graphics g, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world) {
+    public void render(Graphics g, ZoomLevel zoom, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world) {
         if (parentRenderer != null) {
-            parentRenderer.render(g, renderLocation, mapLocation, world);
+            parentRenderer.render(g, zoom, renderLocation, mapLocation, world);
         } else {
             logger.warn("No parent renderer");
         }
 
-        super.render(g, renderLocation, mapLocation, world);
+        super.render(g, zoom, renderLocation, mapLocation, world);
     }
 
     /**

@@ -68,7 +68,9 @@ public record SetSeatsCommandToClient(Phase phase, String savedGame, List<Seat> 
         HELD,
         /** A user who is not connected has reserved the seat, which only that user or the host
          * can free. */
-        RESERVED
+        RESERVED,
+        /** The computer controls the player; no user can take the seat. */
+        COMPUTER
     }
 
     /**
@@ -76,7 +78,7 @@ public record SetSeatsCommandToClient(Phase phase, String savedGame, List<Seat> 
      *
      * @param playerName the name of the player in the game
      * @param holder the name of the user who holds or has reserved the seat, or {@code null} if it
-     *               is open or the server does not know the name
+     *               is open or the computer's, or the server does not know the name
      * @param state who has the seat
      */
     public record Seat(String playerName, String holder, State state) implements Serializable {

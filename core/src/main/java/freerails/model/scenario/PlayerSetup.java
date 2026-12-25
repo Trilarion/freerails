@@ -24,8 +24,11 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 
+import java.util.Random;
+
 /**
- * Adds players to a world, each with the money and bonds a new player starts with.
+ * Adds players to a world, each with a name for the railroad and the money and bonds a new player
+ * starts with.
  */
 public final class PlayerSetup {
 
@@ -50,14 +53,33 @@ public final class PlayerSetup {
     }
 
     /**
-     * Adds a player to the world with the starting transactions of a new player (see
-     * {@link Broker#startingTransactions}). The caller checks that the player may be added.
+     * Adds a player to the world with the first unused railroad name of the scenario and the
+     * starting transactions of a new player (see {@link Broker#startingTransactions}). The result
+     * depends only on the world, so that client and server get the same. The caller checks that
+     * the player may be added.
      *
      * @param world the world to add the player to
      * @param player the new player
      */
     public static void addPlayer(World world, Player player) {
+        addPlayer(world, player, RailroadNames.firstUnused(world));
+    }
+
+    /**
+     * Adds a player like {@link #addPlayer(World, Player)}, but with a random unused railroad name
+     * of the scenario.
+     *
+     * @param world the world to add the player to
+     * @param player the new player
+     * @param random the source of the random choice
+     */
+    public static void addPlayer(World world, Player player, Random random) {
+        addPlayer(world, player, RailroadNames.randomUnused(world, random));
+    }
+
+    private static void addPlayer(World world, Player player, String railroadName) {
         int playerId = world.addPlayer(player);
+        world.setRailroadName(player, railroadName);
         for (Transaction transaction : Broker.startingTransactions(playerId, world.getClock().getCurrentTime())) {
             world.addTransaction(player, transaction);
         }

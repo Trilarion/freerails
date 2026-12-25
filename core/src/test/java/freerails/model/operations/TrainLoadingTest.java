@@ -38,6 +38,18 @@ import java.util.TreeSet;
  */
 public class TrainLoadingTest extends TestCase {
 
+    /** Tests that the wagons of a type are filled from the engine backwards. */
+    public void testWagonLoads() {
+        CargoBatchBundle cargo = new CargoBatchBundle();
+        assertEquals(List.of(0, 0), TrainLoading.wagonLoads(cargo, List.of(7, 90)));
+
+        cargo.addCargo(new CargoBatch(90, IntPoint2D.ZERO, new Time(0), 0), WagonLoad.UNITS_OF_CARGO_PER_WAGON + 10);
+        cargo.addCargo(new CargoBatch(7, IntPoint2D.ZERO, new Time(0), 0), 5);
+
+        assertEquals(List.of(WagonLoad.UNITS_OF_CARGO_PER_WAGON, 5, 10, 0),
+                TrainLoading.wagonLoads(cargo, List.of(90, 7, 90, 90)));
+    }
+
     /**
      * Tests space available uses cargo indices not stable ids behavior.
      */

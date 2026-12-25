@@ -49,10 +49,11 @@ The classes named here are the main ones of each package, not a complete list.
   server console), the
   `GameViewModel`, the game window's view of a running client, and the
   `GameViewModelSet` of each new game with the view models of the build panel, status
-  bar, tile texts, train list, station list, train report, and dialogs (building trains,
+  bar, tile texts, train list, station list, station report, train report, and dialogs (building trains,
   engine shops, and industries, and saving and loading games); `viewmodel.map` the
   `MapViewModel` (the cursor, the map input, the frames, and the map names), the
-  `GameOptions`, and the scrolling arithmetic (`MapViewport` and `MapGeometry`);
+  `GameOptions`, and the scrolling arithmetic (`MapViewport` and `MapGeometry`, which
+  holds the zoom level);
   `viewmodel.report` the broker and report view models, which lay out the
   figures for display. The root holds `UiResults`, which hands service results to the user
   interface thread.
@@ -69,7 +70,7 @@ The classes named here are the main ones of each package, not a complete list.
   moves, the sounds and messages they cause, and the `MapMessages` the map shows; and
   `service.host` the `LocalServer`, which only starts a local server.
 - `client.render`: Java2D drawing of the maps. The root holds the `GraphicsAssets` of a
-  game; `render.asset` loads images and tile geometry; `render.tile` and `render.track`
+  game; `render.asset` loads images and holds the tile geometry of each `ZoomLevel`; `render.tile` and `render.track`
   draw single tiles and track pieces; `render.map` the layers and overlays of a map.
   The detail map draws everything that is not part of the world, such as the cursor,
   the planned track, and the messages, from one immutable `MapOverlay` per frame, so the
@@ -116,7 +117,7 @@ Each layer may use only the layers listed for it, with their subpackages:
   - `render.map.detail`: `render.map`, the `render` root, `render.asset`, `render.track`,
     `service.construction`.
   - `render.map.overview`: `render.map`.
-  - `render.frame`: `render.map`, `render.map.detail`.
+  - `render.frame`: `render.asset`, `render.map`, `render.map.detail`.
 - `client.runtime`: `render`, `service`, `session`, `concurrent`, `audio`.
 - `client.viewmodel`: `runtime`, `service`, `render`, `session`, `concurrent`,
   `settings`, `audio`, `format`, and its own packages. The view models reach the game
@@ -252,8 +253,8 @@ world is guarded by the server's lock (see the
   the service keeps its own synchronization.
 
 The `GameLoop` ticks on the game thread. Each tick updates the session and then runs the tick
-participants: the track search, the refresh of the status bar, train list, and tile texts, and
-the rendering of the newest map frame that `MapViewModel` requested from the
+participants: the track search, the refresh of the status bar, train list, tile texts, and
+station report, and the rendering of the newest map frame that `MapViewModel` requested from the
 `MapFrameRenderer`. An exception in a tick stops the loop and is shown in the status bar.
 
 The broker and the reports are calculated from all transactions, so they are only read while

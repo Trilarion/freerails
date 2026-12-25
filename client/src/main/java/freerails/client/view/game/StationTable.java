@@ -19,6 +19,8 @@
 package freerails.client.view.game;
 
 import freerails.client.service.game.StationSummary;
+import freerails.model.economy.Money;
+import freerails.model.operations.StationRevenue;
 import freerails.client.viewmodel.game.GameViewModelSet;
 import freerails.client.viewmodel.game.StationListViewModel;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -32,6 +34,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 
 import java.util.Comparator;
@@ -40,7 +43,7 @@ import java.util.function.Function;
 
 /**
  * The station list on the station tab: a table of the player's stations with their type, the
- * cargo waiting there, and the revenue this year. Clicking a column header sorts the table; at
+ * cargo waiting there, and the revenue this year of the cargo delivered to and picked up at it. Clicking a column header sorts the table; at
  * first it is sorted by name. Clicking a station, or Enter, moves the cursor to it.
  */
 final class StationTable {
@@ -59,10 +62,16 @@ final class StationTable {
         TableColumn<StationSummary, String> typeColumn = textColumn("Type", StationSummary::type);
         TableColumn<StationSummary, StationSummary> waitingColumn = column("Waiting", StationSummary::waiting,
                 Comparator.comparingInt(StationSummary::waitingCarLoads));
-        TableColumn<StationSummary, StationSummary> revenueColumn = column("Revenue",
-                StationListViewModel::revenueText, Comparator.comparing(StationSummary::revenue));
-        revenueColumn.setStyle("-fx-alignment: CENTER-RIGHT;");
-        table.getColumns().setAll(List.of(nameColumn, typeColumn, waitingColumn, revenueColumn));
+        TableColumn<StationSummary, StationSummary> deliveredColumn = revenueColumn("Delivered",
+                "Revenue this year of the cargo delivered to the station",
+                StationListViewModel::deliveredText, StationRevenue::delivered);
+        TableColumn<StationSummary, StationSummary> pickedUpColumn = revenueColumn("Picked up",
+                "Revenue this year of the delivered cargo that came from the station",
+                StationListViewModel::pickedUpText, StationRevenue::pickedUp);
+        nameColumn.setPrefWidth(130);
+        typeColumn.setPrefWidth(65);
+        waitingColumn.setPrefWidth(115);
+        table.getColumns().setAll(List.of(nameColumn, typeColumn, waitingColumn, deliveredColumn, pickedUpColumn));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         table.setPlaceholder(new Label("No stations yet."));
         table.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
@@ -166,6 +175,28 @@ final class StationTable {
         TableColumn<StationSummary, String> column = new TableColumn<>(title);
         column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(text.apply(cell.getValue())));
         column.setComparator(String.CASE_INSENSITIVE_ORDER);
+        return column;
+    }
+
+    /**
+     * Creates a column of revenue, sorted by the amount. Its header explains itself in a tooltip.
+     *
+     * @param title the column header
+     * @param explanation the tooltip of the header
+     * @param text the text of a station
+     * @param amount the amount to sort by
+     * @return the column
+     */
+    private static TableColumn<StationSummary, StationSummary> revenueColumn(String title, String explanation,
+            Function<StationSummary, String> text, Function<StationRevenue, Money> amount) {
+        TableColumn<StationSummary, StationSummary> column = column("", text,
+                Comparator.comparing(station -> amount.apply(station.revenue())));
+        // Only a node can have a tooltip, not the text of a column header.
+        Label header = new Label(title);
+        header.setTooltip(new Tooltip(explanation));
+        column.setGraphic(header);
+        column.setStyle("-fx-alignment: CENTER-RIGHT;");
+        column.setPrefWidth(85);
         return column;
     }
 

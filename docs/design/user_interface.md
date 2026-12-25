@@ -35,7 +35,7 @@ The menu bar contains:
   can start, save, and load games. Options switches the cargo, names, and influence of the
   stations on the map, the sounds, and full screen on and off. Sounds and full screen are
   remembered; Esc does not leave full screen, because it cancels the track preview.
-- **Help**: Controls
+- **Help**: Controls, Cargo Chart
 
 The tab pane has the tabs Terrain, Station, Build, Trains, Broker, and Reports.
 They are opened there or with their shortcuts, not from the menu bar. Each tab header shows an
@@ -62,6 +62,7 @@ The shortcuts are:
 
 - **F1**: controls (keyboard reference)
 - **F2**: terrain info tab
+- **Shift+F2**: cargo chart
 - **F3**: station info tab
 - **F4**: train list tab
 - **Shift+F4**: orders of the selected train
@@ -83,13 +84,16 @@ The shortcuts are:
 
 ## World view
 
-The world view can show the map at four zoom levels:
+The world view can show the map at three zoom levels:
 
-- Local detailed: 30 × 30 pixels per tile.
-- Local: 15 × 15 pixels per tile.
-- Network: scaled so that all of the player's stations are visible. It shows trains,
-  stations, and track, but not geography.
-- Regional: scaled so that the whole map is visible. The mini map is hidden.
+- Close: 48 × 48 pixels per tile.
+- Medium: 24 × 24 pixels per tile.
+- Far: 12 × 12 pixels per tile. Cargo at stations is hidden and city names are smaller, so
+  that they do not cover the map.
+
+Apart from that, all levels show the same content, and the player can build at each of them.
+Control and the mouse wheel zoom around the mouse pointer; **+** and **-** zoom around the
+cursor. The mouse wheel alone scrolls the map. The mini map is visible at every zoom level.
 
 Dragging with the right mouse button scrolls the map, and **C** centers the view on the cursor.
 A click on the mini map centers the view on that point.
@@ -103,7 +107,8 @@ view starts centered on it. The game records no build order, so the station with
 number counts as the most recent; after a station was removed, a later station may reuse its
 lower number.
 
-Brackets mark the corners of the tile, and a badge shows the mode: a white plus for building
+Brackets mark the corners of the tile (at the farthest zoom level they are drawn larger than the tile, so that
+the cursor stays easy to find), and a badge shows the mode: a white plus for building
 track or a station, a yellow arrow for upgrading, a red cross for removing, and a blue "i" for
 inspecting. The cursor pulses gently but never disappears.
 
@@ -127,11 +132,17 @@ inspecting. The cursor pulses gently but never disappears.
 - **Inspect mode** shows information about the tile under the cursor. The cursor moves
   without building, upgrading, or removing anything.
 
-## Train roster tab
+## Train list tab
 
-The train roster shows each train's wagons and whether they are full or empty, together
-with the train's relative speed and destination. Double-clicking a train in the roster
-or on the map, or pressing Enter while the roster has focus, opens its train report.
+The train list shows each of the player's trains as a picture of its engine and wagons, with a
+bar under each wagon that shows how full it is. Below the picture are the train's destination
+and its speed, as a share of the top speed of a train of that length, or why the train stands:
+"stopped" or "waiting for full load". A priority service is marked "Priority". Clicking a train centers the map on it.
+
+Double-clicking a train in the list, pressing Enter while the list has focus, or the button
+"Train report" opens its train report. So does double-clicking one of the player's own trains on
+the map; a click on a tile next to the train counts too, because trains move. In the build
+station mode, where a click builds, a double-click opens no report.
 
 ## Build tab
 
@@ -164,33 +175,46 @@ tunnels selected.
 
 ## Broker tab
 
-The broker tab has a bonds part for the player's own company and below it a stocks part for a
-selected railroad. The figures follow the game while the tab is shown. For the player's company it shows
-the company name, a portrait of its president, net worth, cash, and outstanding bonds,
+The broker tab shows the player's own company and below it another railroad, which the player
+selects. The figures follow the game while the tab is shown. For the player's company it shows
+the company name, a portrait of its president, net worth, cash, loans, and outstanding bonds,
 with actions to issue or repay a bond. It also shows the stock price per share and how
 the shares are held: by the public, in the company's treasury, and by each other player.
-Actions next to the holdings buy or sell shares. The same overview (net worth, cash,
-loans, share price, and holdings) is shown for every other railroad when it is selected.
+The same overview without the number of bonds is shown for the other railroad. If there is
+none, the tab says so.
+
+"Buy" and "Sell" stand next to the holding that they change: the treasury of the player's own
+company, and the player's holding in the other railroad, which is listed even without shares.
+Shares are traded in bundles, whose size is given above the holdings.
+
+The portrait is an oval frame with a silhouette and the president's initials, on a background
+that depends on the player. It stands in for real portraits (see
+[open questions](open_questions.md#portraits-to-choose-from)).
 
 ## Station report
 
-The station report has three tabs:
+The station report shows the player's station under the cursor: its name and type, and three
+tabs. Elsewhere it shows a hint instead.
 
 - **Supply and demand** lists each cargo type with whether the station will pay for it
   (that is, whether it is demanded), how much the station supplies in cars per year,
   and how many car loads are waiting for pickup. Supply and waiting cargo are shown as
-  rows of wagon icons.
+  rows of wagon icons, one for each car load and at most ten, with the exact number beside
+  them. Waiting cargo that the station neither demands nor supplies is listed, too.
 - **Trains** lists every train scheduled to stop at the station, with one row per
   scheduled stop, so a train that stops several times has several rows. The columns
   are the train, the station it comes from, the wagons it delivers, the wagons it picks
-  up (or "automatic" or "no change"), and the station it goes to next.
+  up (or "automatic" or "no change"), and the station it goes to next. Double-clicking a
+  row, or pressing Enter on it, opens the train report.
 - **Improvements** shows the improvements built at the station and lets the player buy
-  more.
+  more. The price is on the button, which builds without a further question.
 
 ## Station list
 
 The station list shows a summary of each station: name, type, cargo waiting, and revenue
-this year. The revenue is that of the cargo delivered to the station. The list is a table at
+this year. The revenue has two columns: "Delivered" for the cargo that reached the station, and
+"Picked up" for the cargo that came from it, once it is delivered and paid. Each payment
+appears at both of its stations, so the columns are not added up. The list is a table at
 the top of the Station tab, above the report of the station under the cursor. Clicking a
 column header sorts it; at first it is sorted by name, and the cargo waiting and the revenue
 sort by their amounts. Moving the cursor onto a station selects it in the list; clicking a
@@ -202,25 +226,26 @@ The train report shows the train's current consist as a picture of the engine an
 followed by a summary of its cargo, for example "Mail (27); Passengers (72)". Below it is
 the schedule: each stop names the station and its consist instruction (for example
 "select wagons automatically"), and an arrow marks the next stop. Buttons add a station
-or add priority orders, and edit the selected stop: its station, its place in the schedule,
+or an urgent stop, and edit the selected stop: its station, its place in the schedule,
 and its consist. "Last" and "next" buttons step through the player's trains, and
-further buttons open the train list or close the report. The report follows the game while it
+further buttons open the train list or close the report. The check box "Priority service" lets the
+train go before others on contested track. The report follows the game while it
 is open.
-
-## Train list
-
-The train list shows each of the player's trains as a picture of its engine and wagons.
-Selecting a train and choosing "show details" opens its train report.
 
 ## Select station
 
-When choosing a station for a schedule stop, the screen shows the player's stations on
-a simplified map as small squares labeled with their stop numbers; a station used by
+When choosing a station for a schedule stop, the screen shows the player's stations and
+track on a simplified map without terrain, the stations as small squares labeled with their stop numbers; a station used by
 several stops lists all of them, such as "2, 3". The stop being edited is named in the
 title (for example "Stop 3"), and the route between stops is drawn as a dotted line. A
 side panel shows the station under the cursor or selection: its name, the cargo waiting
-there with quantities, and the cargo it demands. The station can be changed with the
-mouse or number pad and accepted with a click or Enter.
+there with quantities, and the cargo it demands, as they were when the screen opened.
+The numbers and the route show the schedule with the selected station.
+
+Moving the mouse selects the nearest station; the number pad and the arrow keys select the
+next one in their direction. A click or Enter accepts the station, and Esc cancels. The
+game runs on meanwhile: if the schedule changed, no station of an existing stop is changed,
+and a message says so.
 
 ## Newspaper
 
@@ -235,14 +260,26 @@ while the tab is shown.
 
 ## Leaderboard
 
-The leaderboard lists every player, ordered by net worth, with the player's name, net
-worth, and number of stations.
+The leaderboard lists every player, ordered by net worth, with the names of the railroad and the
+player, net worth, and number of stations.
 
 ## Balance sheet
 
 The balance sheet for the current year has a total column and a year-to-date change
-column. It lists the assets (operating funds, track, stations, rolling stock, and
-industries), the liabilities (outstanding loans and stockholders' equity), and profit.
+column. It lists the assets (operating funds, track, stations, rolling stock, industries,
+treasury stock, and other railroads' stock), the liabilities (outstanding loans and
+stockholders' equity), and profit, which is the assets minus the liabilities.
+
+Two of the assets are shares, which the player trades on the broker tab:
+
+- **Treasury stock** is the railroad's own shares that it has bought back from the public.
+- **Other railroads' stock** is the shares it holds in all other railroads together.
+
+Both are valued at the current share price, not at the price paid, so their value and the
+profit on the balance sheet change with the share prices even without a trade. The income
+statement, in contrast, shows a gain only when shares are sold. The year-to-date column values
+the shares bought minus those sold this year at the current price; it leaves out the change in
+value of shares held since earlier years.
 
 ## Income statement
 
@@ -256,7 +293,8 @@ for a loss. Trading the railroad's own shares is not income.
 ## Net worth graph
 
 The net worth graph plots each player's net worth over time, one line per player with a
-legend. The time axis spans the whole period of the game, for example 1840 to 1940.
+legend. The time axis spans 100 years from the start of the game, for example 1840 to 1940. In
+a longer game it moves along and shows the last 100 years up to the current one.
 
 ## Cargo chart
 
@@ -271,7 +309,13 @@ The cargo chart shows where each cargo type is supplied and demanded. Each row h
 
 For example, a refinery turns oil into petroleum, which a factory demands to produce
 export goods. Manufactured goods are supplied by harbors and demanded by cities (two
-tiles needed) or villages (four tiles needed). The chart can be printed.
+tiles needed) or villages (four tiles needed).
+
+The chart is a dialog, opened from the Help menu. It has one block for each cargo type, with the
+sources on the left and the demands on the right. An industry supplies as much as it gets of
+its raw materials, each of which is enough alone, so its rate reads "as delivered". Cargo
+without a source or a demand says so. The chart shows the rules of the scenario, not what is on
+the map. "Print..." prints it in landscape, scaled down to fit one page.
 
 ## Load game
 
@@ -280,11 +324,19 @@ saved games are shown. Only the host can open it. "Load" is enabled only when a 
 selected and loads that game, "Cancel" closes the dialog, and "Refresh" updates the list after
 files were added, removed, or renamed.
 
+## Railroad name
+
+"Rename railroad..." in the Game menu opens a dialog with the current name of the player's
+railroad. If a name is refused, such as one that another railroad has, the dialog stays open and
+says why. The title of the game window shows the name. The broker, the leaderboard, and the net
+worth graph show each railroad with its player, such as "Erie Railroad (Anna)".
+
 ## Server console
 
-The server console shows the seats of the game and who is logged on. Everyone can join or
-leave the game, take an open seat, and change their name there. The host can also release
-seats, kick players, see the server's statistics, and shut down a dedicated server.
+The server console shows the seats of the game and who is logged on. Everyone can join or leave
+the game, take an open seat, and change their name there. The host can also release seats, kick
+players (except for the computer's seats, which are marked "computer"), see the server's
+statistics, and shut down a dedicated server.
 
 The user's name is at the top. Below it, the seats (about 60% of the width) and the logged-on
 users are side by side; both lists take all the height that is left and scroll on their own.
@@ -340,10 +392,10 @@ The left half is about the game, the right half about the players.
 **Game.** A line says what the lobby waits for, such as "Waiting for Anna to start the game."
 Below it, the host chooses from one list with the headings "New game", for the scenarios, and
 "Saved games". The first scenario is selected. For a new game, the host sets the number of open
-seats for latecomers (0 to 9). "Start game", the default button, starts the selected scenario or
-continues the selected saved game. "Start as new game" starts a new game from the position of the
-selected saved game: those who play now take over its railroads, whoever owned them. Only the host
-sees the list and these buttons.
+seats for latecomers (0 to 9) and of computer-controlled railroads (0 to 9, at first 0). "Start
+game", the default button, starts the selected scenario or continues the selected saved game.
+"Start as new game" starts a new game from the position of the selected saved game: those who play
+now take over its railroads, whoever owned them. Only the host sees the list and these buttons.
 
 **Players.** The list shows the seats, with the host marked: the players of the next new game, the
 seats of the saved game the host selected, or the seats of the running game. A line below it names

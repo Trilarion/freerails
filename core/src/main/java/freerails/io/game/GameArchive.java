@@ -58,7 +58,7 @@ final class GameArchive {
      * Version of the format. Bump it whenever {@code GameFormatTest} reports that the structure of
      * the files changed, then regenerate the test's golden file.
      */
-    static final int FORMAT_VERSION = 2;
+    static final int FORMAT_VERSION = 3;
     static final String HEADER_FILE = "game.json";
     /** The file that makes a game file a saved game. */
     static final String TILES_FILE = "tiles.json";
@@ -103,8 +103,9 @@ final class GameArchive {
             write(zip, COMPACT_GSON, TILES_FILE, WorldState.tilesOf(world));
             List<PlayerEntry> players = new ArrayList<>();
             for (Player player : world.getPlayers()) {
-                players.add(new PlayerEntry(player.getId(), player.getName(),
-                        game.accounts().get(players.size()).tokenHash()));
+                PlayerAccount account = game.accounts().get(players.size());
+                players.add(new PlayerEntry(player.getId(), player.getName(), account.tokenHash(),
+                        account.computer(), world.getRailroadName(player)));
             }
             write(zip, PRETTY_GSON, PLAYERS_FILE, players);
             for (Player player : world.getPlayers()) {
@@ -194,9 +195,10 @@ final class GameArchive {
         for (PlayerEntry entry : players) {
             Player player = new Player(entry.id(), entry.name());
             world.addPlayer(player);
+            world.setRailroadName(player, entry.railroadName());
             PlayerState state = unpacker.read(playerFile(entry.id()), PlayerState.class);
             WorldState.restore(world, player, state);
-            accounts.add(new PlayerAccount(entry.name(), entry.tokenHash()));
+            accounts.add(new PlayerAccount(entry.name(), entry.tokenHash(), entry.computer()));
         }
         return new GameData(scenario, world, accounts);
     }

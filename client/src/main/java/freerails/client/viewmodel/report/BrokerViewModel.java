@@ -22,6 +22,7 @@ import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.viewmodel.UiResults;
+import freerails.client.format.RailroadLabel;
 import freerails.model.economy.EconomyConstants;
 import freerails.model.player.Player;
 import freerails.move.MoveStatus;
@@ -36,15 +37,16 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
- * The broker tab: the figures of the player's railroad and of a target railroad, and trading bonds
- * and the target's shares. The figures are only read while the tab is shown, because they are
+ * The broker tab: the figures of the player's railroad and of another one, the target, and trading
+ * bonds and the shares of both. The figures are only read while the tab is shown, because they are
  * calculated from all transactions. Confined to the user interface thread.
  */
 public final class BrokerViewModel {
@@ -56,8 +58,11 @@ public final class BrokerViewModel {
     private final ReadOnlyObjectWrapper<RailroadFigures> own = new ReadOnlyObjectWrapper<>(this, "own");
     private final ReadOnlyObjectWrapper<RailroadFigures> targetFigures =
             new ReadOnlyObjectWrapper<>(this, "targetFigures");
-    private final ObservableList<Player> players = FXCollections.observableArrayList();
-    private final ObjectProperty<Player> target = new SimpleObjectProperty<>(this, "target");
+    private final ObservableList<RailroadChoice> railroads = FXCollections.observableArrayList();
+    private final ObjectProperty<RailroadChoice> target = new SimpleObjectProperty<>(this, "target");
+    private final ReadOnlyBooleanWrapper noOthers = new ReadOnlyBooleanWrapper(this, "noOthers");
+    private final ReadOnlyBooleanWrapper canBuyOwn = new ReadOnlyBooleanWrapper(this, "canBuyOwn");
+    private final ReadOnlyBooleanWrapper canSellOwn = new ReadOnlyBooleanWrapper(this, "canSellOwn");
     private final ReadOnlyBooleanWrapper canBuy = new ReadOnlyBooleanWrapper(this, "canBuy");
     private final ReadOnlyBooleanWrapper canSell = new ReadOnlyBooleanWrapper(this, "canSell");
     private final ReadOnlyBooleanWrapper canIssueBond = new ReadOnlyBooleanWrapper(this, "canIssueBond");
@@ -99,21 +104,48 @@ public final class BrokerViewModel {
     }
 
     /**
-     * Returns the railroads.
+     * Returns the other railroads.
      *
-     * @return the players
+     * @return the railroads without the player's own, in the order of the players
      */
-    public ObservableList<Player> players() {
-        return players;
+    public ObservableList<RailroadChoice> railroads() {
+        return railroads;
     }
 
     /**
-     * Returns the railroad whose shares are traded.
+     * Returns the other railroad that is shown and whose shares are traded.
      *
      * @return the property
      */
-    public ObjectProperty<Player> targetProperty() {
+    public ObjectProperty<RailroadChoice> targetProperty() {
         return target;
+    }
+
+    /**
+     * Returns whether there are no other railroads.
+     *
+     * @return the property, false until the figures are read
+     */
+    public ReadOnlyBooleanProperty noOthersProperty() {
+        return noOthers.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the player may buy a bundle of the own railroad's shares.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty canBuyOwnProperty() {
+        return canBuyOwn.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the player may sell a bundle of the own railroad's shares.
+     *
+     * @return the property
+     */
+    public ReadOnlyBooleanProperty canSellOwnProperty() {
+        return canSellOwn.getReadOnlyProperty();
     }
 
     /**
@@ -167,8 +199,8 @@ public final class BrokerViewModel {
         if (!shown) {
             return;
         }
-        Player selected = target.get();
-        UiResults.handle(queries.brokerSnapshot(selected == null ? null : selected.getId()), ui, snapshot -> {
+        RailroadChoice selected = target.get();
+        UiResults.handle(queries.brokerSnapshot(selected == null ? null : selected.player().getId()), ui, snapshot -> {
             // The player may have selected another railroad in the meantime.
             if (Objects.equals(selected, target.get())) {
                 show(snapshot);
@@ -182,28 +214,41 @@ public final class BrokerViewModel {
      * @param snapshot the figures
      */
     private void show(BrokerSnapshot snapshot) {
-        // Players are equal by their identifier, but they may also have changed their names.
-        if (!names(players).equals(names(snapshot.players()))) {
-            Player selected = target.get();
-            players.setAll(snapshot.players());
-            int index = players.indexOf(selected);
-            target.set(index < 0 ? null : players.get(index));
+        List<RailroadChoice> current = new ArrayList<>(choices(snapshot));
+        current.removeIf(choice -> choice.player().equals(snapshot.own().player()));
+        if (!railroads.equals(current)) {
+            // There are new railroads, or some have new names.
+            RailroadChoice selected = target.get();
+            railroads.setAll(current);
+            target.set(selected == null ? null : choiceOf(selected.player()));
         }
-        if (target.get() == null) {
+        if (target.get() == null && !railroads.isEmpty()) {
             // The listener reads the figures again, with those of the target.
-            target.set(snapshot.player());
+            target.set(railroads.getFirst());
             return;
         }
-        own.set(figures(snapshot, snapshot.player()));
+        noOthers.set(railroads.isEmpty());
+        own.set(figures(snapshot, snapshot.own().player()));
         targetFigures.set(snapshot.target().map(shares -> figures(snapshot, shares.player())).orElse(null));
         canIssueBond.set(snapshot.canIssueBond());
         canRepayBond.set(snapshot.canRepayBond());
-        canBuy.set(snapshot.target().map(BrokerSnapshot.Target::canBuy).orElse(false));
-        canSell.set(snapshot.target().map(BrokerSnapshot.Target::canSell).orElse(false));
+        canBuyOwn.set(snapshot.own().canBuy());
+        canSellOwn.set(snapshot.own().canSell());
+        canBuy.set(snapshot.target().map(BrokerSnapshot.Shares::canBuy).orElse(false));
+        canSell.set(snapshot.target().map(BrokerSnapshot.Shares::canSell).orElse(false));
     }
 
-    private static List<String> names(List<Player> players) {
-        return players.stream().map(Player::getName).toList();
+    private RailroadChoice choiceOf(Player player) {
+        return railroads.stream().filter(choice -> choice.player().equals(player)).findFirst().orElse(null);
+    }
+
+    private static List<RailroadChoice> choices(BrokerSnapshot snapshot) {
+        List<RailroadChoice> choices = new ArrayList<>();
+        for (int i = 0; i < snapshot.players().size(); i++) {
+            Player player = snapshot.players().get(i);
+            choices.add(new RailroadChoice(player, RailroadLabel.of(snapshot.railroadNames().get(i), player.getName())));
+        }
+        return choices;
     }
 
     /**
@@ -215,7 +260,7 @@ public final class BrokerViewModel {
      */
     private static RailroadFigures figures(BrokerSnapshot snapshot, Player player) {
         int index = snapshot.players().indexOf(player);
-        return RailroadFigures.of(snapshot.players(), index, snapshot.reports().get(index), snapshot.player());
+        return RailroadFigures.of(choices(snapshot), index, snapshot.reports().get(index), snapshot.own().player());
     }
 
     /**
@@ -237,12 +282,43 @@ public final class BrokerViewModel {
     }
 
     /**
+     * Returns the heading of the shareholders.
+     *
+     * @return the text, with the number of shares traded at once
+     */
+    public static String sharesHeading() {
+        return "Shares (traded in bundles of " + bundle() + ")";
+    }
+
+    /**
      * Returns the number of shares traded at once.
      *
      * @return the number with digit grouping
      */
     private static String bundle() {
-        return String.format(Locale.US, "%,d", EconomyConstants.STOCK_BUNDLE_SIZE);
+        return NumberFormat.getIntegerInstance().format(EconomyConstants.STOCK_BUNDLE_SIZE);
+    }
+
+    /** Buys a bundle of the own railroad's shares from the public. */
+    public void buyOwn() {
+        tradeOwn(EconomyConstants.STOCK_BUNDLE_SIZE);
+    }
+
+    /** Sells a bundle of the own railroad's shares to the public. */
+    public void sellOwn() {
+        tradeOwn(-EconomyConstants.STOCK_BUNDLE_SIZE);
+    }
+
+    /**
+     * Trades the own railroad's shares, once its figures are read.
+     *
+     * @param quantity positive to buy, negative to sell
+     */
+    private void tradeOwn(int quantity) {
+        RailroadFigures figures = own.get();
+        if (figures != null) {
+            report(actions.tradeShares(figures.president().playerId(), quantity));
+        }
     }
 
     /** Buys a bundle of the target's shares. */
@@ -261,12 +337,12 @@ public final class BrokerViewModel {
      * @param quantity positive to buy, negative to sell
      */
     private void trade(int quantity) {
-        Player selected = target.get();
+        RailroadChoice selected = target.get();
         if (selected == null) {
             errors.accept("Select a railroad before trading shares.");
             return;
         }
-        report(actions.tradeShares(selected.getId(), quantity));
+        report(actions.tradeShares(selected.player().getId(), quantity));
     }
 
     /** Issues a bond. */

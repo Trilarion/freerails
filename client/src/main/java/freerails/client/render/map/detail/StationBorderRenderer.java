@@ -18,7 +18,7 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
 import freerails.model.player.Player;
@@ -55,17 +55,18 @@ public class StationBorderRenderer implements Painter {
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle the visible area to render, or {@code null} for all of the map
      * @param overlay tells whether the borders are shown
+     * @param zoom the zoom level
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay, ZoomLevel zoom) {
         if (!overlay.showStationBorders()) {
             return;
         }
-        int tileSize = TileGeometry.TILE_PIXEL_SIZE;
+        int tileSize = zoom.tileSize();
         for (Player player: world.getPlayers()) {
             for (Station station: world.getStations(player)) {
                 IntPoint2D location = station.getLocation();
-                IntPoint2D displayLocation = TileGeometry.tileOrigin(location);
+                IntPoint2D displayLocation = zoom.geometry().tileOrigin(location);
                 Rectangle stationBox = new Rectangle(displayLocation.x() - tileSize * 3, displayLocation.y() - tileSize * 3, tileSize * 7, tileSize * 7);
                 if (newVisibleRectangle != null && !newVisibleRectangle.intersects(stationBox)) {
                     continue; // station box not visible

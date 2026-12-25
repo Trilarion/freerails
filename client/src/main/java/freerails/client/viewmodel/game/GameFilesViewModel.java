@@ -44,6 +44,7 @@ public final class GameFilesViewModel {
     private final ObservableList<String> scenarios = FXCollections.observableArrayList();
     private final ObservableList<String> savedGames = FXCollections.observableArrayList();
     private final IntegerProperty extraSeats = new SimpleIntegerProperty(this, "extraSeats", 0);
+    private final IntegerProperty computerRailroads = new SimpleIntegerProperty(this, "computerRailroads", 0);
 
     /**
      * Creates the view model.
@@ -143,8 +144,8 @@ public final class GameFilesViewModel {
      * @param scenario the scenario
      */
     public void newGame(String scenario) {
-        UiResults.handle(commands.newGame(Objects.requireNonNull(scenario, "scenario"), extraSeats.get()), ui,
-                ignored -> {}, errors);
+        UiResults.handle(commands.newGame(Objects.requireNonNull(scenario, "scenario"), extraSeats.get(),
+                computerRailroads.get()), ui, ignored -> {}, errors);
     }
 
     /**
@@ -155,5 +156,14 @@ public final class GameFilesViewModel {
      */
     public IntegerProperty extraSeatsProperty() {
         return extraSeats;
+    }
+
+    /**
+     * Returns the number of computer-controlled railroads that are added to a new game.
+     *
+     * @return the property
+     */
+    public IntegerProperty computerRailroadsProperty() {
+        return computerRailroads;
     }
 }

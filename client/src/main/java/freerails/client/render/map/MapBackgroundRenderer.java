@@ -23,7 +23,7 @@
  */
 package freerails.client.render.map;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.client.render.GraphicsAssets;
@@ -46,6 +46,7 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
      * The track layer.
      */
     private final TrackLayerRenderer trackLayer;
+    private final int tileSize;
     /*
      * Used to avoid having to create a new rectangle for each call to the paint
      * methods.
@@ -57,10 +58,12 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
      *
      * @param world the game world being queried
      * @param graphicsAssets the tile-set graphics
+     * @param zoom the zoom level
      */
-    public MapBackgroundRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets) {
-        trackLayer = new TrackLayerRenderer(world, graphicsAssets);
-        terrainLayer = new TerrainLayerRenderer(world, graphicsAssets.getTileRendererList());
+    public MapBackgroundRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, ZoomLevel zoom) {
+        tileSize = zoom.tileSize();
+        trackLayer = new TrackLayerRenderer(world, graphicsAssets, zoom);
+        terrainLayer = new TerrainLayerRenderer(world, graphicsAssets.getTileRendererList(), zoom);
     }
 
     /**
@@ -83,15 +86,12 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
      */
     @Override
     public void paintRect(Graphics g, Rectangle visibleRect) {
-        int tileWidth = TileGeometry.TILE_PIXEL_SIZE;
-        int tileHeight = TileGeometry.TILE_PIXEL_SIZE;
-
         clipRectangle = g.getClipBounds(clipRectangle);
 
-        int x = clipRectangle.x / tileWidth;
-        int y = clipRectangle.y / tileHeight;
-        int width = clipRectangle.width / tileWidth + 2;
-        int height = clipRectangle.height / tileHeight + 2;
+        int x = clipRectangle.x / tileSize;
+        int y = clipRectangle.y / tileSize;
+        int width = clipRectangle.width / tileSize + 2;
+        int height = clipRectangle.height / tileSize + 2;
 
         terrainLayer.paintRectangleOfTiles(g, x, y, width, height);
         trackLayer.paintRectangleOfTiles(g, new IntPoint2D(x, y), width, height);

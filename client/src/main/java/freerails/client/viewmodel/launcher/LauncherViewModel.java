@@ -237,6 +237,16 @@ public final class LauncherViewModel {
     }
 
     /**
+     * Returns the number of computer-controlled railroads that are added to a new game.
+     *
+     * @return the property, or {@code null} while no client is connected
+     */
+    public IntegerProperty computerRailroadsProperty() {
+        GameViewModel connected = game.get();
+        return connected == null ? null : connected.files().computerRailroadsProperty();
+    }
+
+    /**
      * Returns the status message.
      *
      * @return the property
@@ -668,7 +678,7 @@ public final class LauncherViewModel {
         }
         clearStatus();
         lobby.start(choice.selectedScenarioProperty().get(), choice.selectedSavedGameProperty().get(),
-                Math.max(0, extraSeatsProperty().get()));
+                Math.max(0, extraSeatsProperty().get()), computerRailroadsProperty().get());
     }
 
     /**
@@ -680,7 +690,8 @@ public final class LauncherViewModel {
             return;
         }
         clearStatus();
-        lobby.startAsNewGame(choice.selectedSavedGameProperty().get(), Math.max(0, extraSeatsProperty().get()));
+        lobby.startAsNewGame(choice.selectedSavedGameProperty().get(),
+                Math.max(0, extraSeatsProperty().get()), computerRailroadsProperty().get());
     }
 
     /**

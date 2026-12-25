@@ -29,7 +29,8 @@ import freerails.move.Move;
 import freerails.move.MoveReceiver;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Moves the trains that are due and handles their stops at stations.
@@ -40,42 +41,56 @@ public final class TrainDispatch {
     }
 
     /**
-     * Creates the moves that advance every train whose update is due. Moving trains go first, so
-     * that a moving train keeps moving rather than stop to let a waiting train start.
+     * Creates the moves that advance every train whose update is due. The trains of all players
+     * contend for the track. Trains with priority go first. Among them and among the others, the
+     * moving trains go first, so that a moving train keeps moving rather than stop to let a
+     * waiting train start.
      *
      * @param world the world, which the move receiver updates with each move it applies
      * @param moveReceiver applies the generated moves
      */
     public static void advanceTrains(UnmodifiableWorld world, MoveReceiver moveReceiver) {
         Time currentTime = world.getClock().getCurrentTime();
+        OccupiedTracks occupiedTracks = new OccupiedTracks(world);
+        // By rank, the trains that go first at the start.
+        List<List<AdvanceTrainMoves>> dueTrains = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>());
 
-        for (Player player : world.getPlayers()) {
-            OccupiedTracks occupiedTracks = new OccupiedTracks(player, world);
-            Collection<AdvanceTrainMoves> movingTrains = new ArrayList<>();
-            Collection<AdvanceTrainMoves> stoppedTrains = new ArrayList<>();
+        for (Player player : inTurn(List.copyOf(world.getPlayers()), currentTime.ticks())) {
             for (Train train : world.getTrains(player)) {
-                AdvanceTrainMoves moveTrain = new AdvanceTrainMoves(train.getId(), player, occupiedTracks);
                 if (TrainMovement.isUpdateDue(world, player, train.getId())) {
-                    if (train.isMoving(currentTime)) {
-                        movingTrains.add(moveTrain);
-                    } else {
-                        stoppedTrains.add(moveTrain);
-                    }
+                    int rank = (train.getSchedule().isPriority() ? 0 : 2) + (train.isMoving(currentTime) ? 0 : 1);
+                    dueTrains.get(rank).add(new AdvanceTrainMoves(train.getId(), player, occupiedTracks));
                 }
-            }
-            for (AdvanceTrainMoves trainMoves : movingTrains) {
-                Move move;
-                try {
-                    move = trainMoves.createMove(world);
-                } catch (NoTrackException e) {
-                    continue; // The player removed the track; leave the train where it is.
-                }
-                moveReceiver.process(move);
-            }
-            for (AdvanceTrainMoves trainMoves : stoppedTrains) {
-                Move move = trainMoves.createMove(world);
-                moveReceiver.process(move);
             }
         }
+        for (AdvanceTrainMoves trainMoves : dueTrains.stream().flatMap(List::stream).toList()) {
+            Move move;
+            try {
+                move = trainMoves.createMove(world);
+            } catch (NoTrackException e) {
+                continue; // The track was removed; leave the train where it is.
+            }
+            moveReceiver.process(move);
+        }
+    }
+
+    /**
+     * Returns the players in the order in which their trains go in a tick. Everyone comes first
+     * equally often, and of any two players each comes before the other in every second tick.
+     *
+     * @param players the players
+     * @param ticks the current time
+     * @return the players in their order for this tick
+     */
+    static List<Player> inTurn(List<Player> players, long ticks) {
+        List<Player> order = new ArrayList<>(players);
+        if (!order.isEmpty()) {
+            Collections.rotate(order, (int) (ticks / 2 % order.size()));
+        }
+        if (ticks % 2 == 1) {
+            Collections.reverse(order);
+        }
+        return order;
     }
 }

@@ -34,7 +34,7 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.terrain.TerrainCategory;
 import freerails.client.render.asset.ImageLoader;
 import freerails.client.render.asset.TerrainColors;
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.asset.TrainImages;
 
 import java.awt.*;
@@ -212,7 +212,7 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
      * @throws IOException if the image does not exist or does not have one row for each variant
      */
     private Image[][] loadTerrainTiles(Terrain terrainType) throws IOException {
-        Image[][] tiles = imageLoader.getTiles(terrainFile(terrainType), TileGeometry.TILE_PIXEL_SIZE);
+        Image[][] tiles = imageLoader.getTiles(terrainFile(terrainType), ZoomLevel.CLOSE.tileSize());
         if (tiles.length != terrainType.getVariants()) {
             throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles.length
                     + " rows instead of " + terrainType.getVariants() + ", one for each variant.");

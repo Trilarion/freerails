@@ -52,6 +52,7 @@ import freerails.move.finance.AddTransactionMove;
 import freerails.move.game.AdvanceClockMove;
 import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.game.RenameRailroadMove;
 import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.station.RemoveStationMove;
 import freerails.move.finance.RequireFundsMove;
@@ -102,6 +103,8 @@ public class MoveEqualityContractTest extends TestCase {
 
         assertEqualMoves(new AdvanceClockMove(PLAYER), new AdvanceClockMove(new Player(1, "One")));
         assertDifferentMoves(new AdvanceClockMove(PLAYER), new AdvanceClockMove(new Player(2, "One")));
+        assertEqualMoves(new RenameRailroadMove(PLAYER, "One"), new RenameRailroadMove(PLAYER, "One"));
+        assertDifferentMoves(new RenameRailroadMove(PLAYER, "One"), new RenameRailroadMove(PLAYER, "Two"));
         assertEqualMoves(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new ChangeGameSpeedMove(PLAYER, Speed.SLOW));
         assertDifferentMoves(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new ChangeGameSpeedMove(PLAYER, Speed.FAST));
         assertDifferentMoves(new ChangeGameSpeedMove(PLAYER, Speed.SLOW), new ChangeGameSpeedMove(OTHER_PLAYER, Speed.SLOW));

@@ -220,7 +220,7 @@ public class PackageDependencyTest extends TestCase {
         CLIENT_RULES.put("render.map.detail", List.of("=render", "render.asset", "render.track", "=render.map",
                 "service.construction"));
         CLIENT_RULES.put("render.map.overview", List.of("=render.map"));
-        CLIENT_RULES.put("render.frame", List.of("=render.map", "render.map.detail"));
+        CLIENT_RULES.put("render.frame", List.of("render.asset", "=render.map", "render.map.detail"));
         CLIENT_RULES.put("runtime", List.of("concurrent", "audio", "session", "service", "render"));
         CLIENT_RULES.put("viewmodel", List.of("runtime", "concurrent", "settings", "audio", "format", "session", "service", "render", "viewmodel"));
         // Views reach the game only through view models; they use service and render types.

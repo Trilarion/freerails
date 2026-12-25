@@ -64,6 +64,18 @@ routes, but a train that has stopped should not permanently prevent other trains
 moving. Route planning therefore balances direct connections, construction cost, terrain,
 and the traffic the network can carry.
 
+A section between two tiles carries one moving train on single track, and two if the track on
+both tiles is double. It does not matter who owns the trains or the track. A train that finds
+the next section full stops and goes on as soon as there is room. Stopped trains take up no
+room, so trains that meet head-on pass each other after a short stop.
+
+If several trains want the same section at once, the priority services go first, whoever owns
+the trains and the track. Players decide for each of their trains whether it is one. Among the
+priority services and among the other trains, moving trains go before stopped ones, and the
+players take turns at going first. Priority does not stop a train that is already on the
+section, nor does it keep track free for a train that is still on its way. Trains of different players only meet
+if the rules of the scenario allow connecting to other players' track.
+
 ## Stations, cargo, and train services
 
 Stations gather the goods and passengers produced or needed in the surrounding area. Their
@@ -131,6 +143,14 @@ Players may develop their railroad alone or compete with other human or
 computer-controlled railroads. Every railroad should operate within the same game rules,
 and competition should emerge from decisions about service, investment, and control of
 companies rather than from separate rule sets.
+
+The host chooses how many computer-controlled railroads a new game has. They belong to
+historical or invented railroad moguls and start like every other railroad. No person can take
+one over.
+
+A railroad has a name of its own, apart from the name of its player. Each scenario lists names,
+historical and invented, of which every railroad gets one at the start. Players can rename their
+own railroad at any time during the game. The railroads of a game have different names.
 
 ### Difficulty
 

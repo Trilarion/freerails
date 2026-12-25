@@ -237,7 +237,8 @@ final class WorldState {
         List<TrainMotionEntry> motions = new ArrayList<>();
         train.getActivities().forEachRemaining(motion -> motions.add(entryOf(motion)));
         return new TrainEntry(train.getId(), new Consist(train.getEngine(), train.getConsist()),
-                entriesOf(train.getCargoBatchBundle()), schedule.getCurrentOrderIndex(), orders, motions);
+                entriesOf(train.getCargoBatchBundle()), schedule.getCurrentOrderIndex(), orders,
+                schedule.isPriority(), motions);
     }
 
     private static Train trainOf(TrainEntry entry) {
@@ -245,7 +246,7 @@ final class WorldState {
                 new TrainConfiguration(entry.consist().engine(), entry.consist().wagons()));
         train.setCargoBatchBundle(cargoOf(entry.cargo()));
         TrainOrder[] orders = entry.orders().stream().map(WorldState::orderOf).toArray(TrainOrder[]::new);
-        train.setSchedule(new ScheduleState(orders, entry.currentOrder()));
+        train.setSchedule(new ScheduleState(orders, entry.currentOrder()).withPriority(entry.priority()));
         entry.motions().forEach(motion -> train.addActivity(trainMotionOf(motion)));
         return train;
     }

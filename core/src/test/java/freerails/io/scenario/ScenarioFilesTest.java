@@ -44,6 +44,7 @@ import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -69,7 +70,8 @@ public class ScenarioFilesTest extends TestCase {
                 original.terrainMap(),
                 new Clock(1900, 100, new Time(15)),
                 4,
-                false);
+                false,
+                List.of("Erie Railroad", "Condor Line"));
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-test");
 
         try {
@@ -145,6 +147,9 @@ public class ScenarioFilesTest extends TestCase {
         assertEquals("Anna", world.getPlayer(0).getName());
         assertEquals(1, world.getPlayer(1).getId());
         assertEquals("Bert", world.getPlayer(1).getName());
+        assertTrue(world.getRailroadNames().contains(world.getRailroadName(world.getPlayer(0))));
+        assertFalse("Each railroad has its own name.",
+                world.getRailroadName(world.getPlayer(0)).equals(world.getRailroadName(world.getPlayer(1))));
         assertFalse("New players start with their starting transactions.",
                 world.getTransactions(world.getPlayer(1)).isEmpty());
 
@@ -154,6 +159,21 @@ public class ScenarioFilesTest extends TestCase {
         } catch (IllegalArgumentException expected) {
             // expected
         }
+    }
+
+    /**
+     * Tests that a game with more players than the scenario has railroad names still gives each
+     * railroad its own name.
+     * @throws Exception if a built-in scenario cannot be loaded.
+     */
+    public void testMoreRailroadsThanNames() throws Exception {
+        ScenarioData scenario = new ClasspathScenarioSource().load("Small South America");
+        List<String> players = IntStream.range(0, scenario.railroadNames().size() + 2)
+                .mapToObj(i -> "Player " + i).toList();
+
+        World world = ScenarioWorldInitializer.createWorld(scenario, players);
+
+        assertEquals(players.size(), world.getPlayers().stream().map(world::getRailroadName).distinct().count());
     }
 
     /**

@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.map;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.concurrent.GameExecutor;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.construction.BuildMode;
@@ -80,7 +81,7 @@ public class MapViewModelTest extends TestCase {
         };
         construction = ConstructionService.create(session, game, message -> map.cursorMessageProperty().set(message),
                 trackChanges::add);
-        map = new MapViewModel(new MapGeometry(world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
+        map = new MapViewModel(new MapGeometry(world.getMapSize(), ZoomLevel.CLOSE, 1), construction,
                 request -> {
                     requests.add(request);
                     CompletableFuture<RenderedFrame> frame = new CompletableFuture<>();
@@ -218,13 +219,33 @@ public class MapViewModelTest extends TestCase {
         map.requestFrame(new MapViewport(300, 100, 0, 0));
         assertEquals(1, requests.size());
 
-        RenderedFrame frame = new RenderedFrame(0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1);
+        RenderedFrame frame = new RenderedFrame(ZoomLevel.CLOSE, 0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1);
         frames.getFirst().complete(frame);
 
         assertSame(frame, map.currentFrameProperty().get());
         assertEquals(2, requests.size());
         assertEquals(300, requests.get(1).visibleArea().width());
         assertEquals(START, requests.get(1).cursor());
+    }
+
+    /** Tests that zooming changes the sizes of the map and the level of the next frame. */
+    public void testZoom() {
+        assertTrue(map.zoomTo(ZoomLevel.FAR));
+        assertFalse(map.zoomTo(ZoomLevel.FAR));
+
+        map.requestFrame(new MapViewport(100, 100, 0, 0));
+
+        assertEquals(12, map.geometry().scale());
+        assertEquals(ZoomLevel.FAR, requests.getFirst().zoom());
+    }
+
+    /** Tests that the zoom level stays while the primary button is pressed. */
+    public void testDoesNotZoomDuringDrag() {
+        map.pressPrimary(START);
+        assertFalse(map.zoomTo(ZoomLevel.MEDIUM));
+
+        map.release(START);
+        assertTrue(map.zoomTo(ZoomLevel.MEDIUM));
     }
 
     /** Tests that a failed frame is reported and stops rendering. */

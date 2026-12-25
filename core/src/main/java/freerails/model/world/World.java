@@ -66,6 +66,7 @@ public class World implements UnmodifiableWorld {
     private final IntPoint2D mapSize;
     private final TerrainTile[] map;
     private final List<Player> players = new ArrayList<>();
+    private final Map<Integer, String> railroadNameByPlayer = new HashMap<>();
 
     // global lists
     private final SortedSet<Engine> engines;
@@ -74,6 +75,7 @@ public class World implements UnmodifiableWorld {
     private final SortedSet<Terrain> terrainTypes;
     private final SortedSet<TrackType> trackTypes;
     private final SortedSet<Sentiment> sentiments;
+    private final List<String> railroadNames;
 
     // player specific lists
     private final Map<Integer, List<Train>> trains; // a list of trains by player ID
@@ -120,6 +122,7 @@ public class World implements UnmodifiableWorld {
         private Clock clock = new Clock(1840, 1200, new Time(0));
         private int currentSentimentId = 2;
         private boolean cityGrowthEnabled = true;
+        private List<String> railroadNames = List.of();
 
         /**
          * Sets the engine definitions used by the world.
@@ -245,6 +248,17 @@ public class World implements UnmodifiableWorld {
         }
 
         /**
+         * Sets the names a railroad can get at the start of a game.
+         *
+         * @param railroadNames the names
+         * @return this builder
+         */
+        public Builder setRailroadNames(@NotNull List<String> railroadNames) {
+            this.railroadNames = List.copyOf(railroadNames);
+            return this;
+        }
+
+        /**
          * Builds a world from the configured data.
          *
          * @return the initialized world
@@ -287,6 +301,7 @@ public class World implements UnmodifiableWorld {
         engineShops = new HashMap<>(builder.engineShops);
         rules = builder.rules;
         sentiments = new TreeSet<>(builder.sentiments);
+        railroadNames = builder.railroadNames;
 
         clock = new Clock(builder.clock.getStartYear(), builder.clock.getTicksPerYear(),
                 builder.clock.getCurrentTime());
@@ -714,7 +729,8 @@ public class World implements UnmodifiableWorld {
 
     /**
      * Adds a player and initializes that player's trains, stations, account,
-     * and transaction list.
+     * and transaction list. The railroad has the player's name until
+     * {@link #setRailroadName} gives it another.
      *
      * @param player player to add
      * @return the new player's zero-based position
@@ -736,6 +752,7 @@ public class World implements UnmodifiableWorld {
         int index = players.size();
         players.add(player);
         playerIndexById.put(player.getId(), index);
+        railroadNameByPlayer.put(player.getId(), player.getName());
         transactions.put(player.getId(), new ArrayList<>());
         currentBalance.put(player.getId(), Money.ZERO);
         trains.put(player.getId(), new ArrayList<>());
@@ -758,6 +775,29 @@ public class World implements UnmodifiableWorld {
     public void renamePlayer(int playerId, String name) {
         Objects.requireNonNull(name, "name");
         players.set(getPlayerIndex(playerId), new Player(playerId, name));
+    }
+
+    /**
+     * Gives the railroad of a player a name.
+     *
+     * @param player the player
+     * @param name the name
+     * @throws IllegalArgumentException if the player is unknown
+     */
+    public void setRailroadName(Player player, String name) {
+        railroadNameByPlayer.put(getPlayerId(player), Objects.requireNonNull(name, "name"));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public String getRailroadName(Player player) {
+        return railroadNameByPlayer.get(getPlayerId(player));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<String> getRailroadNames() {
+        return railroadNames;
     }
 
     /**
@@ -841,6 +881,8 @@ public class World implements UnmodifiableWorld {
         }
 
         return Objects.equals(players, o.players)
+                && railroadNameByPlayer.equals(o.railroadNameByPlayer)
+                && railroadNames.equals(o.railroadNames)
                 && Objects.equals(clock, o.clock)
                 && speed == o.speed
                 && Objects.equals(rules, o.rules)
@@ -942,7 +984,7 @@ public class World implements UnmodifiableWorld {
     public int hashCode() {
         return 31 * Objects.hash(players, clock, speed, rules, engines, cities, cargos, terrainTypes,
                 trackTypes, sentiments, currentSentimentId, cityGrowthEnabled, trains, stations, transactions,
-                engineShopsHashCode(engineShops), currentBalance, mapSize)
+                engineShopsHashCode(engineShops), currentBalance, mapSize, railroadNameByPlayer, railroadNames)
                 + Arrays.hashCode(map);
     }
 

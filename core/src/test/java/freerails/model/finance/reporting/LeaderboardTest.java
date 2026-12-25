@@ -60,10 +60,10 @@ public class LeaderboardTest extends TestCase {
         List<Leaderboard.Entry> ranking = Leaderboard.rank(world);
 
         assertEquals(List.of(
-                new Leaderboard.Entry(second, new Money(300), 0),
-                new Leaderboard.Entry(first, new Money(100), 1),
-                new Leaderboard.Entry(third, Money.ZERO, 0),
-                new Leaderboard.Entry(fourth, Money.ZERO, 0)), ranking);
+                new Leaderboard.Entry(second, "second", new Money(300), 0),
+                new Leaderboard.Entry(first, "first", new Money(100), 1),
+                new Leaderboard.Entry(third, "third", Money.ZERO, 0),
+                new Leaderboard.Entry(fourth, "fourth", Money.ZERO, 0)), ranking);
     }
 
     /**

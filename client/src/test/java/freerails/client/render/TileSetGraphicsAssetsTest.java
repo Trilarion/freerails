@@ -19,7 +19,7 @@
 package freerails.client.render;
 
 import freerails.client.render.asset.ImageLoader;
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.terrain.Terrain;
@@ -65,14 +65,14 @@ public class TileSetGraphicsAssetsTest extends TestCase {
                 new ClasspathScenarioSource().load("Small South America"), List.of("Player"));
         TileSetGraphicsAssets assets = new TileSetGraphicsAssets(world);
         IntPoint2D location = new IntPoint2D(5, 5);
-        int size = TileGeometry.TILE_PIXEL_SIZE;
+        int size = ZoomLevel.CLOSE.tileSize();
         for (Terrain terrain : world.getTerrains()) {
             Set<List<Integer>> pictures = new HashSet<>();
             for (int variant = 0; variant < terrain.getVariants(); variant++) {
                 world.setTile(location, new TerrainTile(null, terrain.getId(), variant));
                 BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
                 assets.getTileRendererList().getTileRenderer(terrain.getId())
-                        .render(image.getGraphics(), IntPoint2D.ZERO, location, world);
+                        .render(image.getGraphics(), ZoomLevel.CLOSE, IntPoint2D.ZERO, location, world);
                 pictures.add(Arrays.stream(image.getRGB(0, 0, size, size, null, 0, size)).boxed().toList());
             }
             assertEquals(terrain.getName(), terrain.getVariants(), pictures.size());

@@ -21,44 +21,52 @@ package freerails.client.render.asset;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.MapConstants;
 
-/** Converts integer map/model coordinates to the active tile set's pixel space. */
-public final class TileGeometry {
-
-    /** Width and height of a map tile, in pixels, as given by the default tile set. */
-    public static final int TILE_PIXEL_SIZE = TileSetMetadata.loadDefault().tilePixelSize();
-
-    /** Size of a map tile, in pixels. */
-    public static final IntPoint2D TILE_SIZE = new IntPoint2D(TILE_PIXEL_SIZE, TILE_PIXEL_SIZE);
+/**
+ * Converts integer map/model coordinates to the pixels of the detailed map at one
+ * {@link ZoomLevel}.
+ *
+ * @param tileSize the width and height of a map tile in pixels
+ */
+public record TileGeometry(int tileSize) {
 
     /**
-     * Creates a map coordinate adapter instance.
+     * Checks the size.
+     *
+     * @throws IllegalArgumentException if the size is not positive
      */
-    private TileGeometry() {
-    }
-
-    /** Returns the pixel origin of the specified map tile. */
-    public static IntPoint2D tileOrigin(IntPoint2D tileLocation) {
-        return IntPoint2D.multiply(tileLocation, TILE_PIXEL_SIZE);
-    }
-
-    /** Converts a fixed-point model position to pixels relative to the map origin. */
-    public static IntPoint2D modelToPixel(IntPoint2D modelPosition) {
-        return new IntPoint2D(
-                modelToPixel(modelPosition.x()),
-                modelToPixel(modelPosition.y()));
-    }
-
-    /** Converts a fixed-point model distance to pixels. */
-    public static int modelDistanceToPixel(double modelDistance) {
-        return (int) Math.round(modelDistance * TILE_PIXEL_SIZE / MapConstants.MODEL_UNITS_PER_TILE);
+    public TileGeometry {
+        if (tileSize <= 0) {
+            throw new IllegalArgumentException("tileSize must be positive: " + tileSize);
+        }
     }
 
     /**
-     * Converts a model coordinate to its pixel coordinate.
-     * @param modelCoordinate the model coordinate
-     * @return the corresponding pixel coordinate
+     * Returns the pixel origin of a map tile.
+     *
+     * @param tileLocation the tile
+     * @return the pixel position of its top left corner
      */
-    private static int modelToPixel(int modelCoordinate) {
-        return modelDistanceToPixel(modelCoordinate);
+    public IntPoint2D tileOrigin(IntPoint2D tileLocation) {
+        return IntPoint2D.multiply(tileLocation, tileSize);
+    }
+
+    /**
+     * Converts a fixed-point model position to pixels relative to the map origin.
+     *
+     * @param modelPosition the model position
+     * @return the pixel position
+     */
+    public IntPoint2D modelToPixel(IntPoint2D modelPosition) {
+        return new IntPoint2D(modelDistanceToPixel(modelPosition.x()), modelDistanceToPixel(modelPosition.y()));
+    }
+
+    /**
+     * Converts a fixed-point model distance to pixels.
+     *
+     * @param modelDistance the model distance
+     * @return the distance in pixels
+     */
+    public int modelDistanceToPixel(double modelDistance) {
+        return (int) Math.round(modelDistance * tileSize / MapConstants.MODEL_UNITS_PER_TILE);
     }
 }

@@ -18,6 +18,7 @@
 
 package freerails.client.render.map.detail;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
 
@@ -44,9 +45,10 @@ public class MessageRenderer implements Painter {
      * @param graphics the graphics context used for drawing
      * @param visible the visible part of the map
      * @param overlay holds the messages
+     * @param zoom the zoom level
      */
     @Override
-    public void paint(Graphics2D graphics, Rectangle visible, MapOverlay overlay) {
+    public void paint(Graphics2D graphics, Rectangle visible, MapOverlay overlay, ZoomLevel zoom) {
         String quickMessage = overlay.quickMessage();
         String permanentMessage = overlay.permanentMessage();
         graphics.setColor(Color.WHITE);

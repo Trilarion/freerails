@@ -22,39 +22,59 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Asks the server to start a new game from a scenario or from the position of a saved game, with a player for each user who joined the
- * game, and some more open seats that latecomers can take. Only the host may.
+ * Asks the server to start a new game from a scenario or from the position of a saved game, with a
+ * player for each user who joined the game, some more open seats that latecomers can take, and some
+ * railroads that the computer controls. Only the host may.
  *
  * @param name the name of the scenario, or of the saved game whose position the game starts from
  * @param extraSeats the number of open seats besides those of the users who joined
+ * @param computerRailroads the number of computer-controlled railroads that are added
  */
-public record NewGameCommandToServer(String name, int extraSeats) implements CommandToServer {
+public record NewGameCommandToServer(String name, int extraSeats, int computerRailroads) implements CommandToServer {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    /** The most computer-controlled railroads that can be added to a new game. */
+    public static final int MAX_COMPUTER_RAILROADS = 9;
 
     /**
      * Creates the command.
      *
      * @param name the name of the scenario, or of the saved game whose position the game starts from
      * @param extraSeats the number of open seats besides those of the users who joined
+     * @param computerRailroads the number of computer-controlled railroads that are added
      * @throws NullPointerException if the name is null
-     * @throws IllegalArgumentException if the number is negative
+     * @throws IllegalArgumentException if a number is out of range
      */
     public NewGameCommandToServer {
         Objects.requireNonNull(name, "name");
         if (extraSeats < 0) {
             throw new IllegalArgumentException("The number of extra seats cannot be negative.");
         }
+        if (computerRailroads < 0 || computerRailroads > MAX_COMPUTER_RAILROADS) {
+            throw new IllegalArgumentException("The number of computer-controlled railroads must be from 0 to "
+                    + MAX_COMPUTER_RAILROADS + '.');
+        }
     }
 
     /**
-     * Creates the command for a game without extra seats.
+     * Creates the command for a game to which no computer-controlled railroads are added.
+     *
+     * @param name the name of the scenario, or of the saved game whose position the game starts from
+     * @param extraSeats the number of open seats besides those of the users who joined
+     */
+    public NewGameCommandToServer(String name, int extraSeats) {
+        this(name, extraSeats, 0);
+    }
+
+    /**
+     * Creates the command for a game without extra seats and computer-controlled railroads.
      *
      * @param name the name of the scenario, or of the saved game whose position the game starts from
      * @throws NullPointerException if the value is null
      */
     public NewGameCommandToServer(String name) {
-        this(name, 0);
+        this(name, 0, 0);
     }
 }

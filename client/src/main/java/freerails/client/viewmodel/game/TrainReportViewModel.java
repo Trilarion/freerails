@@ -28,10 +28,12 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.client.service.game.StationChoice;
 import freerails.client.service.game.CargoChoice;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -45,6 +47,7 @@ import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * The train report: a train's engine and wagons, the cargo on board, its schedule, and the
@@ -64,6 +67,7 @@ public final class TrainReportViewModel {
     private final ObservableList<TrainOrder> orders = FXCollections.observableArrayList();
     private final IntegerProperty selectedIndex = new SimpleIntegerProperty(this, "selectedIndex", -1);
     private final IntegerProperty nextStopIndex = new SimpleIntegerProperty(this, "nextStopIndex", -1);
+    private final BooleanProperty priority = new SimpleBooleanProperty(this, "priority");
     private Map<Integer, String> stationNames = Map.of();
     private Map<Integer, String> cargoNames = Map.of();
     /** The train whose report is shown; a different train replaces the stops. */
@@ -151,6 +155,22 @@ public final class TrainReportViewModel {
     }
 
     /**
+     * Returns whether the train goes first on contested track. After changing the property, the
+     * view calls {@link #applyPriority}.
+     *
+     * @return the property
+     */
+    public BooleanProperty priorityProperty() {
+        return priority;
+    }
+
+    /** Gives the train the priority that the property has, or takes it away. */
+    public void applyPriority() {
+        boolean chosen = priority.get();
+        change(schedule -> schedule.withPriority(chosen));
+    }
+
+    /**
      * Describes a stop: its station and what happens to the wagons there.
      *
      * @param order the stop
@@ -224,6 +244,7 @@ public final class TrainReportViewModel {
         cargoSummary.set(report.cargoOnBoard().isEmpty() ? "Empty" : report.cargoOnBoard().entrySet().stream()
                 .map(entry -> entry.getKey() + " (" + entry.getValue() + ")").collect(Collectors.joining("; ")));
         nextStopIndex.set(report.currentIndex());
+        priority.set(report.priority());
         if (train != shownTrain || !orders.equals(report.orders())) {
             shownTrain = train;
             orders.setAll(report.orders());
@@ -236,23 +257,67 @@ public final class TrainReportViewModel {
     }
 
     /**
-     * Lets the player choose the station of a new stop.
+     * Lets the player select the station of a new stop, which keeps the consist.
      *
-     * @param choose receives the player's stations, if there are any
+     * @param urgent whether the train goes there next, once, or the stop is added at the end
+     * @param show shows the choice, if the player has a station
      */
-    public void chooseStation(Consumer<List<StationChoice>> choose) {
-        UiResults.offer(queries.stations(), ui, "Build a station before editing a train schedule.", choose, errors);
+    public void selectStationForNewStop(boolean urgent, Consumer<SelectStationViewModel> show) {
+        // The schedule puts an urgent stop before the one the train heads for.
+        int index = urgent && nextStopIndex.get() >= 0 ? nextStopIndex.get() : orders.size();
+        selectStation(index, urgent ? SelectStationViewModel.Edit.URGENT : SelectStationViewModel.Edit.ADD,
+                station -> addStop(station, urgent), show);
     }
 
     /**
-     * Lets the player choose another station for the selected stop.
+     * Lets the player select another station for the selected stop. The game runs on meanwhile: if
+     * the schedule changes, the choice is refused, because the stop may be another one by then.
      *
-     * @param choose receives the player's stations, if a stop is selected and there are any
+     * @param show shows the choice, if a stop is selected and the player has a station
      */
-    public void chooseStationForSelected(Consumer<List<StationChoice>> choose) {
-        if (requireSelection()) {
-            chooseStation(choose);
+    public void selectStationForSelectedStop(Consumer<SelectStationViewModel> show) {
+        if (!requireSelection()) {
+            return;
         }
+        int index = selectedIndex.get();
+        List<TrainOrder> before = List.copyOf(orders);
+        selectStation(index, SelectStationViewModel.Edit.CHANGE, station -> change(schedule -> {
+            if (!before.equals(ordersOf(schedule))) {
+                throw new IllegalStateException(
+                        "The schedule changed while you selected a station. Please select the stop again.");
+            }
+            return schedule.setOrder(index, schedule.getOrder(index).withStation(station.id()));
+        }), show);
+    }
+
+    /**
+     * Reads the map and lets the player select a station on it.
+     *
+     * @param index the position of the changed or new stop
+     * @param edit what the station is for
+     * @param accept receives the station
+     * @param show shows the choice, if the player has a station
+     */
+    private void selectStation(int index, SelectStationViewModel.Edit edit, Consumer<StationChoice> accept,
+                               Consumer<SelectStationViewModel> show) {
+        List<Integer> stops = orders.stream().map(TrainOrder::getStationId).toList();
+        UiResults.handle(queries.stationMap(), ui, map -> {
+            if (map.stations().isEmpty()) {
+                errors.accept("Build a station before editing a train schedule.");
+            } else {
+                show.accept(new SelectStationViewModel(map, stops, index, edit, accept));
+            }
+        }, errors);
+    }
+
+    /**
+     * Returns the stops of a schedule.
+     *
+     * @param schedule the schedule
+     * @return the stops
+     */
+    private static List<TrainOrder> ordersOf(ScheduleState schedule) {
+        return IntStream.range(0, schedule.getNumberOfOrders()).mapToObj(schedule::getOrder).toList();
     }
 
     /**
@@ -285,7 +350,7 @@ public final class TrainReportViewModel {
      * @param station the station of the stop
      * @param urgent whether the train goes there next, once
      */
-    public void addStop(StationChoice station, boolean urgent) {
+    private void addStop(StationChoice station, boolean urgent) {
         TrainOrder order = TrainOrder.keepConsist(station.id());
         change(schedule -> urgent ? schedule.addUrgentOrder(order) : schedule.addOrder(order));
     }
@@ -293,15 +358,6 @@ public final class TrainReportViewModel {
     /** Sends the train to the selected stop now. */
     public void goTo() {
         changeSelected(ScheduleState::setOrderToGoto);
-    }
-
-    /**
-     * Changes the station of the selected stop.
-     *
-     * @param station the new station
-     */
-    public void changeStation(StationChoice station) {
-        changeSelected((schedule, index) -> schedule.setOrder(index, schedule.getOrder(index).withStation(station.id())));
     }
 
     /** Removes the selected stop. */
@@ -370,17 +426,20 @@ public final class TrainReportViewModel {
     }
 
     /**
-     * Changes the schedule and reads it again.
+     * Changes the schedule and reads it again, also after a failure, so that the report shows what
+     * the train really does.
      *
      * @param update creates the new schedule from the current one
      */
     private void change(java.util.function.UnaryOperator<ScheduleState> update) {
         UiResults.handle(actions.changeSchedule(trainId.get(), update), ui, status -> {
-            if (status.isSuccess()) {
-                refresh();
-            } else {
+            refresh();
+            if (!status.isSuccess()) {
                 errors.accept(status.getMessage());
             }
-        }, errors);
+        }, message -> {
+            refresh();
+            errors.accept(message);
+        });
     }
 }

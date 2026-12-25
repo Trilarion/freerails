@@ -34,6 +34,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.List;
 import java.util.SortedSet;
 
 /**
@@ -50,6 +52,7 @@ public final class ScenarioFiles {
     static final String TRACK_TYPES_FILE = "track_types.json";
     static final String RULES_FILE = "rules.json";
     static final String SENTIMENTS_FILE = "sentiments.json";
+    static final String RAILROAD_NAMES_FILE = "railroad_names.json";
     static final String SETTINGS_FILE = "scenario_settings.json";
 
     /** Prevents instantiation of this utility class. */
@@ -75,10 +78,12 @@ public final class ScenarioFiles {
         SortedSet<Sentiment> sentiments = loadRequired(opener, SENTIMENTS_FILE,
                 in -> ScenarioJson.loadSet(in, Sentiment.class));
         IntArray2D map = loadRequired(opener, MAP_FILE, in -> ScenarioJson.load(in, IntArray2D.class));
+        List<String> railroadNames = loadRequired(opener, RAILROAD_NAMES_FILE, ScenarioFiles::loadNames);
         ScenarioSettings settings = loadSettings(opener);
 
         return new ScenarioData(engines, cities, cargos, terrainTypes, trackTypes, sentiments, rules, map,
-                settings.clock(), settings.currentSentimentId(), settings.cityGrowthEnabled());
+                settings.clock(), settings.currentSentimentId(), settings.cityGrowthEnabled(),
+                railroadNames);
     }
 
     /**
@@ -97,6 +102,7 @@ public final class ScenarioFiles {
         save(creator, TRACK_TYPES_FILE, scenario.trackTypes());
         save(creator, RULES_FILE, scenario.rules());
         save(creator, SENTIMENTS_FILE, scenario.sentiments());
+        save(creator, RAILROAD_NAMES_FILE, scenario.railroadNames().toArray(String[]::new));
         save(creator, SETTINGS_FILE, new ScenarioSettings(scenario.clock(), scenario.currentSentimentId(),
                 scenario.cityGrowthEnabled()));
         try (OutputStream out = creator.create(MAP_FILE)) {
@@ -116,6 +122,21 @@ public final class ScenarioFiles {
         try (OutputStream out = creator.create(name)) {
             ScenarioJson.save(out, value);
         }
+    }
+
+    /**
+     * Loads a list of names.
+     *
+     * @param in the opened file
+     * @return the names
+     * @throws IOException if the file cannot be read or does not hold a list of texts
+     */
+    private static List<String> loadNames(InputStream in) throws IOException {
+        String[] names = ScenarioJson.load(in, String[].class);
+        if (names == null || Arrays.asList(names).contains(null)) {
+            throw new IOException("Expected a list of names.");
+        }
+        return List.of(names);
     }
 
     /**

@@ -60,8 +60,9 @@ final class FigureTable {
      * @param table the table
      * @param emphasized whether the row is bold
      * @param texts the texts of the row, one for each column
+     * @return the labels of the row
      */
-    static void addRow(GridPane table, boolean emphasized, String... texts) {
+    static Label[] addRow(GridPane table, boolean emphasized, String... texts) {
         Label[] labels = new Label[texts.length];
         for (int i = 0; i < texts.length; i++) {
             labels[i] = new Label(texts[i]);
@@ -70,5 +71,6 @@ final class FigureTable {
             }
         }
         table.addRow(table.getRowCount(), labels);
+        return labels;
     }
 }

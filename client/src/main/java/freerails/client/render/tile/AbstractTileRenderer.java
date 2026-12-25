@@ -22,6 +22,8 @@
  */
 package freerails.client.render.tile;
 
+import freerails.client.render.asset.ZoomLevel;
+import freerails.client.render.asset.ZoomedImage;
 import freerails.model.world.TerrainTile;
 import freerails.model.terrain.Terrain;
 import freerails.util.geometry.IntPoint2D;
@@ -39,7 +41,7 @@ public abstract class AbstractTileRenderer implements TileRenderer {
 
     private final Set<Integer> typesTreatedAsSame;
     private final Terrain terrainType;
-    private final Image[][] tileIcons;
+    private final ZoomedImage[][] tileIcons;
 
     /**
      * Creates an abstract tile renderer instance.
@@ -64,20 +66,23 @@ public abstract class AbstractTileRenderer implements TileRenderer {
         }
         this.terrainType = Objects.requireNonNull(terrainType);
         this.typesTreatedAsSame = Set.copyOf(Objects.requireNonNull(typesTreatedAsSame));
-        this.tileIcons = Arrays.stream(tileIcons).map(Image[]::clone).toArray(Image[][]::new);
+        this.tileIcons = Arrays.stream(tileIcons)
+                .map(variant -> Arrays.stream(variant).map(ZoomedImage::new).toArray(ZoomedImage[]::new))
+                .toArray(ZoomedImage[][]::new);
     }
 
     /**
      * Performs the render operation.
      *
      * @param g the graphics context used for drawing
-     * @param renderLocation the map coordinate
+     * @param zoom the zoom level
+     * @param renderLocation the pixel position of the tile
      * @param mapLocation the map coordinate
      * @param world the game world being queried
      */
     @Override
-    public void render(Graphics g, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world) {
-        g.drawImage(getIcon(mapLocation, world), renderLocation.x(), renderLocation.y(), null);
+    public void render(Graphics g, ZoomLevel zoom, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world) {
+        g.drawImage(getIcon(mapLocation, world).at(zoom), renderLocation.x(), renderLocation.y(), null);
     }
 
     /**
@@ -96,7 +101,7 @@ public abstract class AbstractTileRenderer implements TileRenderer {
      * @param world the game world being queried
      * @return the icon for the tile, never {@code null}
      */
-    protected Image getIcon(IntPoint2D mapLocation, UnmodifiableWorld world) {
+    protected ZoomedImage getIcon(IntPoint2D mapLocation, UnmodifiableWorld world) {
         int index = selectTileIconIndex(mapLocation, world);
         // Another terrain type with more variants may be drawn on top, such as a harbour on the ocean.
         int variant = world.getTile(mapLocation).variant() % tileIcons.length;

@@ -18,7 +18,6 @@
 
 package freerails.client.view.game;
 
-import freerails.client.service.game.StationChoice;
 import freerails.client.service.game.TrainConsist;
 import freerails.client.view.dialog.Choices;
 import freerails.client.viewmodel.game.ChoiceLabels;
@@ -28,12 +27,14 @@ import javafx.beans.value.ChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -42,9 +43,6 @@ import javafx.stage.Stage;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignA;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignC;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignF;
-
-import java.util.List;
-import java.util.Optional;
 
 /**
  * The train report: the train's engine and wagons as a picture, the cargo on board, and the
@@ -89,6 +87,11 @@ final class TrainReportDialog {
         viewModel.consistProperty().addListener(consistListener);
         dialog.setHeaderText("Train " + viewModel.trainId());
 
+        CheckBox priority = new CheckBox("Priority service");
+        priority.setTooltip(new Tooltip("The train goes before others when they need the same track"));
+        priority.selectedProperty().bindBidirectional(viewModel.priorityProperty());
+        priority.setOnAction(event -> viewModel.applyPriority());
+
         ListView<TrainOrder> orders = new ListView<>(viewModel.orders());
         orders.setPrefSize(460, 220);
         orders.setCellFactory(list -> new ListCell<>() {
@@ -114,13 +117,13 @@ final class TrainReportDialog {
 
         VBox actions = new VBox(6,
                 new Label("Stops"),
-                button("Add stop", () -> viewModel.chooseStation(
-                        stations -> chooseStation(owner, stations).ifPresent(station -> viewModel.addStop(station, false)))),
-                button("Urgent stop", () -> viewModel.chooseStation(
-                        stations -> chooseStation(owner, stations).ifPresent(station -> viewModel.addStop(station, true)))),
+                button("Add stop", () -> viewModel.selectStationForNewStop(false,
+                        choice -> SelectStationDialog.show(owner, choice))),
+                button("Urgent stop", () -> viewModel.selectStationForNewStop(true,
+                        choice -> SelectStationDialog.show(owner, choice))),
                 button("Go to now", viewModel::goTo),
-                button("Change station", () -> viewModel.chooseStationForSelected(
-                        stations -> chooseStation(owner, stations).ifPresent(viewModel::changeStation))),
+                button("Change station", () -> viewModel.selectStationForSelectedStop(
+                        choice -> SelectStationDialog.show(owner, choice))),
                 button("Remove stop", viewModel::removeStop),
                 button("Move up", viewModel::moveUp),
                 button("Move down", viewModel::moveDown),
@@ -153,13 +156,14 @@ final class TrainReportDialog {
 
         HBox schedule = new HBox(10, orders, actionPane);
         HBox.setHgrow(orders, Priority.ALWAYS);
-        VBox content = new VBox(8, picture, cargo, schedule, stepping);
+        VBox content = new VBox(8, picture, cargo, priority, schedule, stepping);
         VBox.setVgrow(schedule, Priority.ALWAYS);
         dialog.getDialogPane().setContent(content);
-        dialog.getDialogPane().setPrefSize(760, 520);
+        dialog.getDialogPane().setPrefSize(760, 550);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         viewModel.refresh();
         dialog.showAndWait();
+        priority.selectedProperty().unbindBidirectional(viewModel.priorityProperty());
         viewModel.selectedIndexProperty().removeListener(fromViewModel);
         viewModel.nextStopIndexProperty().removeListener(nextStop);
         viewModel.consistProperty().removeListener(consistListener);
@@ -201,16 +205,5 @@ final class TrainReportDialog {
         button.setMaxWidth(Double.MAX_VALUE);
         button.setOnAction(event -> action.run());
         return button;
-    }
-
-    /**
-     * Lets the player choose a station.
-     *
-     * @param owner the owner window
-     * @param stations the player's stations
-     * @return the chosen station, or empty if the choice was cancelled
-     */
-    private static Optional<StationChoice> chooseStation(Stage owner, List<StationChoice> stations) {
-        return Choices.choose(owner, "Select Station", "Choose a station", null, stations, ChoiceLabels::of);
     }
 }

@@ -28,7 +28,7 @@ import java.util.Optional;
  * and may build track; control and the arrow keys only move the cursor (see
  * {@link freerails.client.service.construction.BuildMode}).
  */
-final class MapKeyBindings {
+public final class MapKeyBindings {
 
     private MapKeyBindings() {
     }
@@ -40,6 +40,16 @@ final class MapKeyBindings {
      * @param mayBuildTrack whether the move may build track
      */
     record CursorKeyMove(TileTransition direction, boolean mayBuildTrack) {
+    }
+
+    /**
+     * Returns the direction of a key of the number pad or an arrow key.
+     *
+     * @param code the pressed key
+     * @return the direction, or empty for any other key
+     */
+    public static Optional<TileTransition> direction(KeyCode code) {
+        return cursorMove(code, true).map(CursorKeyMove::direction);
     }
 
     /**
@@ -75,5 +85,20 @@ final class MapKeyBindings {
             default -> null;
         };
         return Optional.ofNullable(arrow).map(direction -> new CursorKeyMove(direction, false));
+    }
+
+    /**
+     * Returns which way a key zooms the map.
+     *
+     * @param code the key
+     * @return 1 to zoom in, -1 to zoom out, or 0 if the key does not zoom
+     */
+    static int zoomStep(KeyCode code) {
+        return switch (code) {
+            // Plus is the shifted equals key on some keyboards.
+            case PLUS, EQUALS, ADD -> 1;
+            case MINUS, SUBTRACT -> -1;
+            default -> 0;
+        };
     }
 }

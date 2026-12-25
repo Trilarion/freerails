@@ -18,6 +18,7 @@
 
 package freerails.io.game;
 
+import com.google.gson.GsonBuilder;
 import com.google.gson.Gson;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.cargo.CargoBatch;
@@ -88,6 +89,7 @@ public class WorldStateTest extends TestCase {
         assertTrue(build.applicable(world).isSuccess());
         build.apply(world);
         run(world, 200);
+        world.setRailroadName(player, "Erie Railroad");
 
         Time now = world.getClock().getCurrentTime();
         CargoBatch batch = new CargoBatch(0, new IntPoint2D(3, 4), now, 1);
@@ -97,7 +99,8 @@ public class WorldStateTest extends TestCase {
         station.setCargoBatchBundle(cargo);
         Train train = world.getTrains(player).iterator().next();
         train.setCargoBatchBundle(cargo);
-        train.setSchedule(new ScheduleState(train.getSchedule()).addUrgentOrder(TrainOrder.keepConsist(1)));
+        train.setSchedule(new ScheduleState(train.getSchedule()).addUrgentOrder(TrainOrder.keepConsist(1))
+                .withPriority(true));
         EngineShop shop = new EngineShop(3, stationA);
         shop.setProduction(List.of(new TrainTemplate(engine, List.of(0, 0, 1))));
         world.addEngineShop(player, shop);
@@ -122,6 +125,14 @@ public class WorldStateTest extends TestCase {
                 describe(restored));
         assertEquals(world.getCurrentBalance(player), restored.getCurrentBalance(player));
         assertEquals(Speed.FAST, restored.getSpeed());
+    }
+
+    /** Tests that a train of a saved game from before priority services has no priority. */
+    public void testMissingPriority() {
+        StateFiles.TrainEntry entry = new GsonBuilder().disableJdkUnsafe().create()
+                .fromJson("{\"id\": 7, \"currentOrder\": -1}", StateFiles.TrainEntry.class);
+        assertEquals(7, entry.id());
+        assertFalse(entry.priority());
     }
 
     /** Tests that a restored game goes on exactly as the original does, over the end of a year. */
@@ -177,7 +188,8 @@ public class WorldStateTest extends TestCase {
 
     private static World writeAndRead(World world) throws IOException {
         List<PlayerAccount> accounts = world.getPlayers().stream()
-                .map(player -> new PlayerAccount(player.getName(), "hash of " + player.getId())).toList();
+                .map(player -> player.getId() == 1 ? new PlayerAccount(player.getName(), null, true)
+                        : new PlayerAccount(player.getName(), "hash of " + player.getId())).toList();
         Path file = Files.createTempFile("freerails-game", ".zip");
         try {
             try (OutputStream out = Files.newOutputStream(file)) {
@@ -201,6 +213,7 @@ public class WorldStateTest extends TestCase {
         Gson gson = new Gson();
         StringBuilder text = new StringBuilder(gson.toJson(WorldState.tilesOf(world)));
         for (Player player : world.getPlayers()) {
+            text.append(world.getRailroadName(player));
             text.append(gson.toJson(WorldState.stateOf(world, player)));
         }
         return text.toString();

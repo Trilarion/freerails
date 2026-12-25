@@ -18,7 +18,17 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.service.construction.BuildMode;
+import freerails.move.game.AdvanceClockMove;
+import freerails.move.automation.TrainDispatch;
+import freerails.model.train.schedule.ScheduleState;
+import freerails.model.train.Train;
+import freerails.model.simulation.Time;
+import freerails.model.player.Player;
+import freerails.model.operations.TrainLookup;
+import freerails.model.cargo.CargoBatchBundle;
+import freerails.model.cargo.CargoBatch;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.viewmodel.TestGame;
 import freerails.client.viewmodel.map.GameOptions;
@@ -35,6 +45,8 @@ import freerails.client.format.MoneyFormatter;
 import junit.framework.TestCase;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.OptionalInt;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -100,7 +112,7 @@ public class GameViewModelsTest extends TestCase {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
         MapViewModel map = new MapViewModel(
-                new MapGeometry(game.world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
+                new MapGeometry(game.world.getMapSize(), ZoomLevel.CLOSE, 1), construction,
                 request -> new CompletableFuture<>(),
                 () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
                 new GameOptions(), TestGame.UI, game.errors::add);
@@ -175,24 +187,16 @@ public class GameViewModelsTest extends TestCase {
                 .anyMatch(rule -> game.world.getTrackType(rule).getCategory() == category);
     }
 
-    /** Tests the texts of a tile with a station, of a tile without one, and of no tile. */
+    /** Tests the texts of a tile and of no tile. */
     public void testTileInfo() {
         TileInfoViewModel tileInfo = new TileInfoViewModel();
-        IntPoint2D station = new IntPoint2D(10, 10);
-
-        tileInfo.show(game.queries.tileInfo(station).join());
-        assertTrue(tileInfo.terrainTextProperty().get().contains(" at " + station));
-        assertTrue(tileInfo.stationTextProperty().get().startsWith(
-                game.world.getStation(game.player, 0).getStationName() + " at " + station));
-
-        IntPoint2D empty = new IntPoint2D(5, 5);
-        tileInfo.show(game.queries.tileInfo(empty).join());
-        assertEquals("No station at " + empty + '.', tileInfo.stationTextProperty().get());
+        IntPoint2D tile = new IntPoint2D(5, 5);
+        tileInfo.show(game.queries.tileInfo(tile).join());
+        assertTrue(tileInfo.terrainTextProperty().get().contains(" at " + tile));
 
         assertEquals(Optional.empty(), game.queries.tileInfo(new IntPoint2D(-1, 0)).join());
         tileInfo.show(Optional.empty());
         assertEquals(TileInfoViewModel.NO_TERRAIN, tileInfo.terrainTextProperty().get());
-        assertEquals(TileInfoViewModel.NO_STATION, tileInfo.stationTextProperty().get());
     }
 
     /** Tests that the train list keeps the selected train while it exists. */
@@ -209,18 +213,99 @@ public class GameViewModelsTest extends TestCase {
         assertNull(trains.selectedTrainProperty().get());
     }
 
-    /** Tests that the train list gets the engine and wagons of each train. */
-    public void testTrainListConsists() {
+    /** Tests that the train list shows the consist, load, and destination of a standing train. */
+    public void testTrainListRows() {
         TrainListViewModel trains = new TrainListViewModel();
-        trains.showConsists(game.queries.trainConsists().join());
+        Train train = game.world.getTrain(game.player, 0);
+        CargoBatchBundle cargo = new CargoBatchBundle();
+        cargo.addCargo(new CargoBatch(0, IntPoint2D.ZERO, Time.ZERO, 0), 50);
+        train.setCargoBatchBundle(cargo);
+        trains.showTrains(game.queries.trainSummaries().join());
 
         assertEquals(List.of(0), trains.trains());
-        assertEquals(List.of(0, 0), trains.consists().get(0).wagons());
-        assertEquals(game.world.getTrain(game.player, 0).getEngine(), trains.consists().get(0).engineId());
+        TrainRow row = trains.rows().get(0);
+        assertEquals(List.of(0, 0), row.consist().wagons());
+        assertEquals(train.getEngine(), row.consist().engineId());
+        String name = game.world.getCargo(0).getName();
+        assertEquals(List.of(new TrainRow.Wagon(1, name + ": 40 of 40"), new TrainRow.Wagon(0.25, name + ": 10 of 40")),
+                row.wagons());
+        int target = train.getSchedule().getNextStationId();
+        assertEquals("Train 0 → " + game.world.getStation(game.player, target).getStationName(), row.title());
+        assertEquals("stopped", row.standing());
 
-        trains.showConsists(List.of());
+        assertFalse(row.priority());
+
+        train.setSchedule(new ScheduleState().withPriority(true));
+        trains.showTrains(game.queries.trainSummaries().join());
+        assertTrue(trains.rows().get(0).priority());
+        assertEquals("Train 0 (no destination)", trains.rows().get(0).title());
+
+        trains.showTrains(List.of());
         assertTrue(trains.trains().isEmpty());
-        assertTrue(trains.consists().isEmpty());
+        assertTrue(trains.rows().isEmpty());
+    }
+
+    /** Tests that a running train has a speed, which never passes the top speed. */
+    public void testTrainListSpeed() {
+        TrainListViewModel trains = new TrainListViewModel();
+        double fastest = 0;
+        for (int tick = 0; tick < 100; tick++) {
+            new AdvanceClockMove(Player.AUTHORITATIVE).apply(game.world);
+            TrainDispatch.advanceTrains(game.world, move -> {
+                if (move.applicable(game.world).isSuccess()) {
+                    move.apply(game.world);
+                }
+            });
+            trains.showTrains(game.queries.trainSummaries().join());
+            TrainRow row = trains.rows().get(0);
+            assertTrue(row.speed() >= 0 && row.speed() <= 1);
+            assertTrue(row.standing().isEmpty() || row.speed() == 0);
+            fastest = Math.max(fastest, row.speed());
+        }
+        assertEquals("The train reaches its top speed.", 1.0, fastest);
+    }
+
+    /** Tests that a double-click on the player's train selects it and shows its report. */
+    public void testDoubleClickOnATrainOnTheMap() {
+        ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
+                change -> {});
+        MapViewModel map = new MapViewModel(
+                new MapGeometry(game.world.getMapSize(), ZoomLevel.CLOSE, 1), construction,
+                request -> new CompletableFuture<>(),
+                () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
+                new GameOptions(), TestGame.UI, game.errors::add);
+        GameViewModelSet viewModels = new GameViewModelSet(map, construction, game.actions, game.queries,
+                TestGame.UI, game.errors::add);
+        viewModels.refresh();
+        AtomicInteger reports = new AtomicInteger();
+        viewModels.setTrainReportHandler(reports::incrementAndGet);
+        IntPoint2D train = game.queries.trainLocation(0).join().orElseThrow();
+
+        map.doubleClick(new IntPoint2D(train.x(), train.y() + 5));
+        assertEquals("No train is there.", 0, reports.get());
+        assertNull(viewModels.trains().selectedTrainProperty().get());
+
+        map.doubleClick(new IntPoint2D(train.x(), train.y() + 1));
+        assertEquals("A tile next to the train counts.", 1, reports.get());
+        assertEquals(Integer.valueOf(0), viewModels.trains().selectedTrainProperty().get());
+
+        // The first click was in the place station mode, which it may have ended.
+        boolean[] stationMode = {true};
+        map.setStationMode(() -> stationMode[0], () -> {});
+        map.pressPrimary(train);
+        stationMode[0] = false;
+        map.pressPrimary(train);
+        map.doubleClick(train);
+        assertEquals(1, reports.get());
+        map.pressPrimary(train);
+        map.doubleClick(train);
+        assertEquals(2, reports.get());
+        viewModels.trains().selectedTrainProperty().set(null);
+        viewModels.showReportOfTrain(0);
+        assertEquals("The station report opens the report the same way.", 3, reports.get());
+        assertEquals(Integer.valueOf(0), viewModels.trains().selectedTrainProperty().get());
+        assertEquals("Trains of other players are not found.", OptionalInt.empty(),
+                TrainLookup.nearestTrain(game.world, game.world.getPlayer(1), train));
     }
 
     /** Tests that the broker is read again after some refreshes, but only while it is shown. */
@@ -228,7 +313,7 @@ public class GameViewModelsTest extends TestCase {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
         MapViewModel map = new MapViewModel(
-                new MapGeometry(game.world.getMapSize(), new IntPoint2D(1000, 1000), 30, 1), construction,
+                new MapGeometry(game.world.getMapSize(), ZoomLevel.CLOSE, 1), construction,
                 request -> new CompletableFuture<>(),
                 () -> CompletableFuture.completedFuture(new MapLabels(List.of(), List.of())),
                 new GameOptions(), TestGame.UI, game.errors::add);

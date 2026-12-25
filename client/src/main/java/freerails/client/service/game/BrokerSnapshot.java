@@ -28,21 +28,22 @@ import java.util.Optional;
  * The broker's figures.
  *
  * @param players the players, in the order of the world's player indices
+ * @param railroadNames the name of each player's railroad
  * @param reports the broker report of each player
- * @param player the local player
+ * @param own the player's own railroad and its shares
  * @param canIssueBond whether the player may issue a bond
  * @param canRepayBond whether the player may repay a bond
- * @param target the railroad whose shares the player looks at, if any
+ * @param target the other railroad whose shares the player looks at, if any
  */
-public record BrokerSnapshot(List<Player> players, List<BrokerReport> reports, Player player,
-                             boolean canIssueBond, boolean canRepayBond, Optional<Target> target) {
+public record BrokerSnapshot(List<Player> players, List<String> railroadNames, List<BrokerReport> reports,
+                             Shares own, boolean canIssueBond, boolean canRepayBond, Optional<Shares> target) {
 
     /**
-     * The railroad whose shares the player looks at.
+     * Which shares of a railroad the player may trade.
      *
      * @param player the railroad's player
      * @param canBuy whether the player may buy a bundle of shares
      * @param canSell whether the player may sell a bundle of shares
      */
-    public record Target(Player player, boolean canBuy, boolean canSell) {}
+    public record Shares(Player player, boolean canBuy, boolean canSell) {}
 }

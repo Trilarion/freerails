@@ -18,7 +18,7 @@
 
 package freerails.client.render.map;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackPiece;
 import freerails.model.world.UnmodifiableWorld;
@@ -36,14 +36,17 @@ public final class TrackLayerRenderer {
     private final UnmodifiableWorld world;
     private final GraphicsAssets graphicsAssets;
     private final IntPoint2D mapSize;
+    private final ZoomLevel zoom;
 
     /**
      * Creates a track layer renderer instance.
      *
      * @param world the game world being queried
      * @param trackPieceRenderers the track piece renderers
+     * @param zoom the zoom level
      */
-    public TrackLayerRenderer(UnmodifiableWorld world, GraphicsAssets trackPieceRenderers) {
+    public TrackLayerRenderer(UnmodifiableWorld world, GraphicsAssets trackPieceRenderers, ZoomLevel zoom) {
+        this.zoom = zoom;
         graphicsAssets = trackPieceRenderers;
         this.world = world;
         mapSize = world.getMapSize();
@@ -73,7 +76,7 @@ public final class TrackLayerRenderer {
                         int graphicsNumber = trackPiece.getTrackGraphicID();
                         int ruleNumber = trackPiece.trackType().getId();
                         TrackPieceRenderer trackPieceRenderer = graphicsAssets.getTrackPieceRenderer(ruleNumber);
-                        trackPieceRenderer.drawTrackPieceIcon(g, graphicsNumber, tileLocation, TileGeometry.TILE_SIZE);
+                        trackPieceRenderer.drawTrackPieceIcon(g, graphicsNumber, tileLocation, zoom);
                     }
                 }
             }

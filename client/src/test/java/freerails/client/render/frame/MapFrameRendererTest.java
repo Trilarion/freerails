@@ -18,6 +18,7 @@
 
 package freerails.client.render.frame;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.client.render.map.overview.OverviewMapRenderer;
 import freerails.model.MapFixtureFactory2;
@@ -64,7 +65,18 @@ public class MapFrameRendererTest extends TestCase {
      * @return the request
      */
     private static MapFrameRequest request(double width) {
-        return new MapFrameRequest(new IntRectangle(0, 0, (int) width, 100), new IntPoint2D(1, 1), null, false, false);
+        return request(width, ZoomLevel.CLOSE);
+    }
+
+    /**
+     * Returns a request for the top left corner of the map.
+     *
+     * @param width the width of the viewport
+     * @param zoom the zoom level
+     * @return the request
+     */
+    private static MapFrameRequest request(double width, ZoomLevel zoom) {
+        return new MapFrameRequest(zoom, new IntRectangle(0, 0, (int) width, 100), new IntPoint2D(1, 1), null, false, false);
     }
 
     /** Tests that nothing is rendered without a request. */
@@ -114,6 +126,21 @@ public class MapFrameRendererTest extends TestCase {
         renderer.renderPending();
         assertNotNull(third.join().backgroundPixels());
         assertNotNull(third.join().overviewPixels());
+    }
+
+    /** Tests that a new zoom level renders the background again, but not the overview. */
+    public void testZoomLevelRendersTheBackgroundAgain() {
+        renderer.request(request(200));
+        renderer.renderPending();
+
+        for (ZoomLevel zoom : new ZoomLevel[]{ZoomLevel.FAR, ZoomLevel.CLOSE}) {
+            CompletableFuture<RenderedFrame> frame = renderer.request(request(200, zoom));
+            renderer.renderPending();
+
+            assertEquals(zoom, frame.join().zoom());
+            assertNotNull(frame.join().backgroundPixels());
+            assertNull(frame.join().overviewPixels());
+        }
     }
 
     /** Tests that closing drops the frame that waits. */

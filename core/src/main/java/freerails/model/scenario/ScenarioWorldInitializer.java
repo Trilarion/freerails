@@ -40,7 +40,8 @@ public final class ScenarioWorldInitializer {
 
     /**
      * Creates the world of a new game from a scenario, with a player for each name. The players
-     * get the ids 0, 1, ... in the order of the names and the starting finances of new players.
+     * get the ids 0, 1, ... in the order of the names, random railroad names of the scenario, and the
+     * starting finances of new players.
      *
      * @param scenario the scenario configuration
      * @param playerNames the names of the players, in the order of their ids
@@ -49,12 +50,13 @@ public final class ScenarioWorldInitializer {
      */
     public static World createWorld(ScenarioData scenario, List<String> playerNames) {
         World world = createWorld(scenario);
+        Random random = new Random();
         for (int id = 0; id < playerNames.size(); id++) {
             String name = playerNames.get(id);
             if (PlayerSetup.hasSimilarPlayer(world, name)) {
                 throw new IllegalArgumentException("There is already a player named like " + name + ".");
             }
-            PlayerSetup.addPlayer(world, new Player(id, name));
+            PlayerSetup.addPlayer(world, new Player(id, name), random);
         }
         return world;
     }

@@ -18,6 +18,7 @@
 
 package freerails.client.render.map;
 
+import freerails.client.render.asset.ZoomLevel;
 import java.awt.*;
 
 /**
@@ -31,6 +32,7 @@ public interface Painter {
      * @param g graphics context to draw with
      * @param newVisibleRectangle visible area to repaint
      * @param overlay what to draw on top of the world in this frame
+     * @param zoom the zoom level
      */
-    void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay);
+    void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay, ZoomLevel zoom);
 }

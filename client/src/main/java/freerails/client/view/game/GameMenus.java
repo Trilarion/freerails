@@ -45,12 +45,14 @@ final class GameMenus {
      *
      * @param game the game, whose options the menus show
      * @param actions the action of each command
+     * @param renameRailroad opens the dialog that renames the player's railroad
      * @param serverConsole shows the server console
      * @return the menu bar
      */
-    static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Runnable serverConsole) {
+    static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Runnable renameRailroad,
+                          Runnable serverConsole) {
         MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(gameMenu(game, actions, serverConsole), helpMenu(actions));
+        menuBar.getMenus().setAll(gameMenu(game, actions, renameRailroad, serverConsole), helpMenu(actions));
         return menuBar;
     }
 
@@ -59,11 +61,13 @@ final class GameMenus {
      *
      * @param game the game
      * @param actions the actions
+     * @param renameRailroad opens the dialog that renames the player's railroad
      * @param serverConsole shows the server console, where every user joins or leaves the game and
      *                      the host manages the seats
      * @return the menu
      */
-    private static Menu gameMenu(GameViewModel game, Map<Command, Runnable> actions, Runnable serverConsole) {
+    private static Menu gameMenu(GameViewModel game, Map<Command, Runnable> actions, Runnable renameRailroad,
+                                 Runnable serverConsole) {
         Menu menu = new Menu("Game");
         // The game speed is chosen in the status bar (SpeedControls).
         MenuItem newGame = item("New Game...", Command.NEW_GAME, actions);
@@ -73,10 +77,14 @@ final class GameMenus {
         for (MenuItem hostOnly : List.of(newGame, loadGame, saveGame)) {
             hostOnly.disableProperty().bind(game.hostProperty().not());
         }
+        MenuItem rename = new MenuItem("Rename railroad...");
+        rename.setOnAction(event -> renameRailroad.run());
+        rename.disableProperty().bind(game.viewModelsProperty().isNull());
         MenuItem console = new MenuItem("Server console...");
         console.setOnAction(event -> serverConsole.run());
         menu.getItems().setAll(newGame, loadGame, saveGame,
                 new SeparatorMenuItem(),
+                rename,
                 console,
                 optionsMenu(game.gameOptions()),
                 new SeparatorMenuItem(),
@@ -111,7 +119,8 @@ final class GameMenus {
      */
     private static Menu helpMenu(Map<Command, Runnable> actions) {
         Menu menu = new Menu("Help");
-        menu.getItems().add(item("Controls", Command.CONTROLS, actions));
+        menu.getItems().setAll(item("Controls", Command.CONTROLS, actions),
+                item("Cargo chart...", Command.CARGO_CHART, actions));
         return menu;
     }
 

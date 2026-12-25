@@ -18,10 +18,9 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.MapBackgroundRenderer;
 import freerails.client.render.map.MapOverlay;
-import freerails.client.render.map.MapRenderer;
 import freerails.client.render.map.Painter;
 import freerails.model.player.Player;
 import freerails.util.geometry.IntPoint2D;
@@ -34,12 +33,16 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Draws the main map, that is the terrain, track, trains, station names etc.
+ * Draws the main map, that is the terrain, track, trains, station names etc., at the zoom level
+ * of each frame.
  */
-public class DetailMapRenderer implements MapRenderer {
+public class DetailMapRenderer {
 
-    private final BufferedBackgroundRenderer background;
-    private final IntPoint2D mapSizeInPixels;
+    private final UnmodifiableWorld world;
+    private final GraphicsAssets graphicsAssets;
+    /** The background at the zoom level painted last. */
+    private BufferedBackgroundRenderer background;
+    private ZoomLevel backgroundZoom;
     /** The layers painted over the background, bottom first. */
     private final List<Painter> overlays;
 
@@ -53,11 +56,9 @@ public class DetailMapRenderer implements MapRenderer {
      */
     public DetailMapRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, Player player)
             throws IOException {
-        MapBackgroundRenderer mapBackgroundRenderer = new MapBackgroundRenderer(world, graphicsAssets);
-        background = new BufferedBackgroundRenderer(mapBackgroundRenderer);
-
-        IntPoint2D mapSize = world.getMapSize();
-        mapSizeInPixels = IntPoint2D.multiply(mapSize, TileGeometry.TILE_SIZE);
+        this.world = world;
+        this.graphicsAssets = graphicsAssets;
+        selectBackground(ZoomLevel.CLOSE);
 
         overlays = List.of(
                 new TrainLayerRenderer(world, graphicsAssets),
@@ -69,23 +70,15 @@ public class DetailMapRenderer implements MapRenderer {
     }
 
     /**
-     * Performs the scale operation.
+     * Starts an empty background buffer if the zoom level changed.
      *
-     * @return the scale produced by this method
+     * @param zoom the zoom level
      */
-    @Override
-    public float scale() {
-        return TileGeometry.TILE_PIXEL_SIZE;
-    }
-
-    /**
-     * Returns the map size in pixels.
-     *
-     * @return the map size in pixels produced by this method
-     */
-    @Override
-    public IntPoint2D getMapSizeInPixels() {
-        return mapSizeInPixels;
+    private void selectBackground(ZoomLevel zoom) {
+        if (zoom != backgroundZoom) {
+            background = new BufferedBackgroundRenderer(new MapBackgroundRenderer(world, graphicsAssets, zoom));
+            backgroundZoom = zoom;
+        }
     }
 
     /**
@@ -93,7 +86,6 @@ public class DetailMapRenderer implements MapRenderer {
      *
      * @param tileLocation location of the tile to refresh
      */
-    @Override
     public void refreshTile(IntPoint2D tileLocation) {
         background.refreshTile(tileLocation);
     }
@@ -103,9 +95,10 @@ public class DetailMapRenderer implements MapRenderer {
      *
      * @param g the graphics context used for drawing
      * @param visibleRect the visible area to render
+     * @param zoom the zoom level
      */
-    @Override
-    public void paintBackgroundRect(Graphics g, Rectangle visibleRect) {
+    public void paintBackgroundRect(Graphics g, Rectangle visibleRect, ZoomLevel zoom) {
+        selectBackground(zoom);
         background.paintRect(g, visibleRect);
     }
 
@@ -115,17 +108,17 @@ public class DetailMapRenderer implements MapRenderer {
      * @param g the graphics context used for drawing
      * @param visibleRect the visible area to render
      * @param overlay what to draw on top of the world in this frame
+     * @param zoom the zoom level
      */
-    public void paintDynamicRect(Graphics2D g, Rectangle visibleRect, MapOverlay overlay) {
+    public void paintDynamicRect(Graphics2D g, Rectangle visibleRect, MapOverlay overlay, ZoomLevel zoom) {
         for (Painter painter : overlays) {
-            painter.paint(g, visibleRect, overlay);
+            painter.paint(g, visibleRect, overlay, zoom);
         }
     }
 
     /**
      * Performs the refresh all operation.
      */
-    @Override
     public void refreshAll() {
         background.refreshAll();
     }

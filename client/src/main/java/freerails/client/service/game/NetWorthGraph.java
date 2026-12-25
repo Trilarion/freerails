@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * The data of the net worth graph.
  *
- * @param startYear the year the game started
+ * @param firstYear the first year of the graph
  * @param series each player's yearly net worth
  */
-public record NetWorthGraph(int startYear, List<NetWorthHistory.Series> series) {}
+public record NetWorthGraph(int firstYear, List<NetWorthHistory.Series> series) {}

@@ -20,7 +20,7 @@ package freerails.client.render.map.detail;
 
 import freerails.model.train.*;
 import freerails.model.train.motion.TrainPositionOnMap;
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.Segment;
 import freerails.model.map.TileTransition;
 import freerails.model.map.PathIterator;
@@ -54,8 +54,9 @@ public class TrainRenderer {
      * @param g the graphics context used for drawing
      * @param train the train parameter
      * @param s the s parameter
+     * @param zoom the zoom level
      */
-    public void paintTrain(Graphics g, Train train, TrainPositionOnMap s) {
+    public void paintTrain(Graphics g, Train train, TrainPositionOnMap s, ZoomLevel zoom) {
         // If the train has been removed, it will be null!
         if (train == null) {
             return;
@@ -66,12 +67,12 @@ public class TrainRenderer {
         PathWalker pw = new PathWalkerImpl(it);
 
         // renderer engine.
-        renderWagon(g, pw, train.getEngine(), true);
+        renderWagon(g, pw, train.getEngine(), true, zoom);
 
         // renderer wagons.
         for (int i = 0; i < train.getNumberOfWagons(); i++) {
             int wagonType = train.getWagonType(i);
-            renderWagon(g, pw, wagonType, false);
+            renderWagon(g, pw, wagonType, false, zoom);
         }
     }
 
@@ -81,8 +82,9 @@ public class TrainRenderer {
      * @param pathWalker the path walker
      * @param type the type
      * @param engine the engine
+     * @param zoom the zoom level
      */
-    private void renderWagon(Graphics g, PathWalker pathWalker, int type, boolean engine) {
+    private void renderWagon(Graphics g, PathWalker pathWalker, int type, boolean engine, ZoomLevel zoom) {
         pathWalker.stepForward(TrainConstants.WAGON_LENGTH * 2.0 / 3.0);
 
         boolean firstIteration = true;
@@ -101,22 +103,22 @@ public class TrainRenderer {
 
         Segment wagon = new Segment(p, line.b());
 
-        IntPoint2D pixelA = TileGeometry.modelToPixel(wagon.a());
-        IntPoint2D pixelB = TileGeometry.modelToPixel(wagon.b());
-        IntPoint2D diff = IntPoint2D.subtract(pixelB, pixelA);
+        IntPoint2D pixelA = zoom.geometry().modelToPixel(wagon.a());
+        IntPoint2D pixelB = zoom.geometry().modelToPixel(wagon.b());
+        // Taken from the model, because a wagon is only a few pixels long from far away.
+        IntPoint2D diff = IntPoint2D.subtract(wagon.b(), wagon.a());
         TileTransition v = TileTransition.getNearestVector(diff.x(), diff.y());
         IntPoint2D center = IntPoint2D.divide(IntPoint2D.add(pixelA, pixelB), 2);
         Image image;
 
         if (engine) {
-            image = graphicsAssets.getEngineImages(type).getOverheadImage(v.getID());
+            image = graphicsAssets.getEngineImages(type).getOverheadImage(v.getID(), zoom);
         } else {
-            image = graphicsAssets.getWagonImages(type).getOverheadImage(v.getID());
+            image = graphicsAssets.getWagonImages(type).getOverheadImage(v.getID(), zoom);
         }
 
-        int halfTilePixelSize = TileGeometry.TILE_PIXEL_SIZE / 2;
-        g.drawImage(image, center.x() - halfTilePixelSize, center.y() - halfTilePixelSize,
-                TileGeometry.TILE_PIXEL_SIZE, TileGeometry.TILE_PIXEL_SIZE, null);
+        int halfTilePixelSize = zoom.tileSize() / 2;
+        g.drawImage(image, center.x() - halfTilePixelSize, center.y() - halfTilePixelSize, null);
 
         // The gap between wagons
         pathWalker.stepForward(TrainConstants.WAGON_LENGTH / 3.0);

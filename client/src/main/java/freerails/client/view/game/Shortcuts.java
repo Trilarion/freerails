@@ -45,6 +45,8 @@ final class Shortcuts {
         CONTROLS,
         /** Selects the terrain info tab. */
         TERRAIN_INFO,
+        /** Shows the cargo chart. */
+        CARGO_CHART,
         /** Selects the station info tab. */
         STATION_INFO,
         /** Selects the train list tab. */
@@ -99,6 +101,7 @@ final class Shortcuts {
     static final List<Shortcut> SHORTCUTS = List.of(
             shortcut(Command.CONTROLS, KeyCode.F1, "Show this keyboard reference"),
             shortcut(Command.TERRAIN_INFO, KeyCode.F2, "Terrain info tab"),
+            shift(Command.CARGO_CHART, KeyCode.F2, "Cargo chart"),
             shortcut(Command.STATION_INFO, KeyCode.F3, "Station info tab"),
             shortcut(Command.TRAIN_LIST, KeyCode.F4, "Train list tab"),
             shift(Command.TRAIN_REPORT, KeyCode.F4, "Report of the selected train"),
@@ -124,6 +127,8 @@ final class Shortcuts {
             "Number pad: move the cursor and build track",
             "Ctrl+Arrow keys: move the cursor",
             "C: center the map on the cursor",
+            "+ and -: zoom in and out around the cursor",
+            "Ctrl+Mouse wheel: zoom in and out around the mouse pointer",
             "Esc: cancel the track preview");
 
     /** What Tab does, for the controls reference (see {@link FocusCycle}). */

@@ -41,6 +41,7 @@ import java.io.Serial;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -280,6 +281,16 @@ public final class ProposedTrackWorld implements UnmodifiableWorld {
     @Override
     public Collection<Player> getPlayers() {
         return world.getPlayers();
+    }
+
+    @Override
+    public String getRailroadName(Player player) {
+        return world.getRailroadName(player);
+    }
+
+    @Override
+    public List<String> getRailroadNames() {
+        return world.getRailroadNames();
     }
 
     @Override

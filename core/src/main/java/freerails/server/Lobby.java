@@ -52,8 +52,9 @@ import java.util.TreeMap;
  * <p>The host is the user who logged on with the server's host token; only the host may start,
  * load, and save games, release seats, and see the server's statistics. The host holds no seat
  * unless they join. Names are told apart regardless of case, as player names in the game world
- * are. The lobby knows nothing about connections or the game world. This class is not
- * thread-safe: the server's lock guards every call.
+ * are. The computer controls some players; nobody can take or release their seats. The lobby knows
+ * nothing about connections or the game world. This class is not thread-safe: the server's lock
+ * guards every call.
  */
 final class Lobby {
 
@@ -127,9 +128,10 @@ final class Lobby {
      * @param held the seats held by a logged-on user
      * @param reserved the seats reserved for a user who is not logged on
      * @param open the seats nobody has
+     * @param computer the seats of the computer
      * @param waiting the logged-on users who hold no seat and have not joined
      */
-    record Counts(int held, int reserved, int open, int waiting) {
+    record Counts(int held, int reserved, int open, int computer, int waiting) {
     }
 
     private record User(int id, String name, String hash) {
@@ -383,6 +385,9 @@ final class Lobby {
             return;
         }
         SeatTable.Seat target = table.get(seat);
+        if (target.isComputer()) {
+            throw new IllegalArgumentException("The computer controls " + target.playerName() + '.');
+        }
         if (!target.isOpen()) {
             throw new IllegalArgumentException(target.playerName() + " is taken by "
                     + Objects.requireNonNullElse(holderName(target), "a user who is not connected")
@@ -430,7 +435,7 @@ final class Lobby {
      * @param playerName the name of the seat's player, or of the user on the list
      * @param kick whether the user who had the seat may not take it again
      * @return who lost the seat
-     * @throws IllegalArgumentException if there is no such seat
+     * @throws IllegalArgumentException if there is no such seat or it is the computer's
      */
     Removal release(String playerName, boolean kick) {
         SeatTable table = activeTable();
@@ -446,6 +451,9 @@ final class Lobby {
         int seat = table.indexOfName(playerName);
         if (seat < 0) {
             throw new IllegalArgumentException("The game has no player " + playerName + '.');
+        }
+        if (table.get(seat).isComputer()) {
+            throw new IllegalArgumentException("The computer controls " + table.get(seat).playerName() + '.');
         }
         String owner = table.free(seat, kick);
         OptionalInt user = owner == null ? OptionalInt.empty() : userWithHash(owner);
@@ -489,7 +497,8 @@ final class Lobby {
      * Returns the logged-on user who holds a seat of the running game.
      *
      * @param seat the seat, which is the player id
-     * @return the user id, or empty if the seat is open or reserved for a user who is not logged on
+     * @return the user id, or empty if the seat is open, the computer's, or reserved for a user
+     * who is not logged on
      */
     OptionalInt holderOf(int seat) {
         if (!gameRunning || seat < 0 || seat >= running.size() || running.get(seat).isOpen()) {
@@ -538,9 +547,12 @@ final class Lobby {
         int held = 0;
         int reserved = 0;
         int open = 0;
+        int computer = 0;
         int seated = 0;
         for (int seat = 0; gameRunning && seat < running.size(); seat++) {
-            if (running.get(seat).isOpen()) {
+            if (running.get(seat).isComputer()) {
+                computer++;
+            } else if (running.get(seat).isOpen()) {
                 open++;
             } else if (holderOf(seat).isPresent()) {
                 held++;
@@ -550,7 +562,7 @@ final class Lobby {
             }
         }
         int waiting = gameRunning ? users.size() - seated : users.size() - roster.size();
-        return new Counts(held, reserved, open, waiting);
+        return new Counts(held, reserved, open, computer, waiting);
     }
 
     // ---- Starting games ----
@@ -571,56 +583,64 @@ final class Lobby {
     }
 
     /**
-     * Returns the names of the players of a new game: a player for each user who plays on or
-     * joined, then some open seats. It changes nothing.
+     * Returns the seats of a new game: one for each user who plays on or joined, in the order they
+     * joined, then some open seats, then those of the computer. It changes nothing;
+     * {@link #seatNewGame} starts the game with them.
      *
      * @param extraSeats the number of open seats
-     * @return the player names, ordered by player id
+     * @param computerRailroads the number of seats of the computer
+     * @return the seats, ordered by player id
      */
-    List<String> newGameNames(int extraSeats) {
-        List<String> names = new ArrayList<>();
+    SeatTable newGameSeats(int extraSeats, int computerRailroads) {
+        SeatTable table = new SeatTable();
         for (int userId : participants()) {
-            names.add(users.get(userId).name());
+            User user = users.get(userId);
+            table.add(user.name(), user.hash(), user.name());
         }
-        for (int i = 0; i < extraSeats; i++) {
-            names.add(openSeatName(names));
-        }
-        return names;
+        addSeats(table, extraSeats, computerRailroads);
+        return table;
     }
 
     /**
-     * Seats a new game: the users who joined take the first seats, in the order they joined, and
-     * the rest are open. The prepared saved game, if any, is dropped.
+     * Adds open seats and then seats of the computer, all with names nobody has.
      *
-     * @param names the player names that {@link #newGameNames} returned
+     * @param table the seats to add to
+     * @param extraSeats the number of open seats
+     * @param computerRailroads the number of seats of the computer
      */
-    void seatNewGame(List<String> names) {
-        SeatTable table = new SeatTable();
-        int index = 0;
-        for (int userId : participants()) {
-            User user = users.get(userId);
-            table.add(names.get(index++), user.hash(), user.name());
+    private void addSeats(SeatTable table, int extraSeats, int computerRailroads) {
+        for (int i = 0; i < extraSeats; i++) {
+            table.add(openSeatName(table.names()), null, null);
         }
-        while (index < names.size()) {
-            table.add(names.get(index++), null, null);
-        }
+        List<String> used = new ArrayList<>(table.names());
+        used.addAll(userNames());
+        Moguls.choose(computerRailroads, used, RANDOM).forEach(table::addComputer);
+    }
+
+    /**
+     * Seats a new game. The prepared saved game, if any, is dropped.
+     *
+     * @param table the seats that {@link #newGameSeats} or {@link #positionSeats} returned
+     */
+    void seatNewGame(SeatTable table) {
         startGame(table);
     }
 
     /**
      * Returns the seats of a new game that starts from the position of a saved game. It changes
-     * nothing; {@link #seatPosition} starts the game with them. The players of the saved game keep
+     * nothing; {@link #seatNewGame} starts the game with them. The players of the saved game keep
      * their ids and names, but not their owners: the seats are open, unless the game was prepared
      * and a user who is logged on holds one. The users who play on or joined take the open seats,
      * preferably that of their own name; for those who find none and for the extra seats, players
-     * are added at the end.
+     * are added at the end. The computer keeps the players it controls.
      *
      * @param name the name of the saved game
      * @param accounts the seats of the saved game, ordered by player id
      * @param extraSeats the number of open seats to add
+     * @param computerRailroads the number of seats of the computer to add
      * @return the seats, those of the saved game first
      */
-    SeatTable positionSeats(String name, List<PlayerAccount> accounts, int extraSeats) {
+    SeatTable positionSeats(String name, List<PlayerAccount> accounts, int extraSeats, int computerRailroads) {
         boolean usePrepared = isPrepared(name);
         SeatTable table = usePrepared ? prepared.copy() : new SeatTable(accounts);
         for (int seat = 0; seat < table.size(); seat++) {
@@ -653,19 +673,8 @@ final class Lobby {
                 table.add(playerName, user.hash(), user.name());
             }
         }
-        for (int i = 0; i < extraSeats; i++) {
-            table.add(openSeatName(table.names()), null, null);
-        }
+        addSeats(table, extraSeats, computerRailroads);
         return table;
-    }
-
-    /**
-     * Seats a new game that starts from the position of a saved game.
-     *
-     * @param table the seats that {@link #positionSeats} returned
-     */
-    void seatPosition(SeatTable table) {
-        startGame(table);
     }
 
     /**
@@ -808,7 +817,9 @@ final class Lobby {
         List<Seat> seats = new ArrayList<>();
         for (int i = 0; i < table.size(); i++) {
             SeatTable.Seat seat = table.get(i);
-            if (seat.isOpen()) {
+            if (seat.isComputer()) {
+                seats.add(new Seat(seat.playerName(), null, State.COMPUTER));
+            } else if (seat.isOpen()) {
                 seats.add(new Seat(seat.playerName(), null, State.OPEN));
             } else if (userWithHash(seat.ownerHash()).isPresent()) {
                 seats.add(new Seat(seat.playerName(), holderName(seat), State.HELD));

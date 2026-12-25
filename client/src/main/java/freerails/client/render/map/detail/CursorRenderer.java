@@ -18,7 +18,8 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
+import freerails.client.render.asset.ZoomedImage;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
 import freerails.client.service.construction.StationPreview;
@@ -47,7 +48,7 @@ public class CursorRenderer implements Painter {
     /** The red of a station that cannot be built at the cursor. */
     private static final Color NOT_BUILDABLE = new Color(0xe0, 0x30, 0x30);
 
-    private final Image buildTrack, upgradeTrack, removeTrack, infoMode, notBuildable;
+    private final ZoomedImage buildTrack, upgradeTrack, removeTrack, infoMode, notBuildable;
 
     /**
      * The location of the cursor last time the cursor was painted.
@@ -66,11 +67,11 @@ public class CursorRenderer implements Painter {
      * @throws IOException if a cursor image cannot be loaded
      */
     public CursorRenderer(GraphicsAssets graphicsAssets) throws IOException {
-        buildTrack = graphicsAssets.getImage("cursor/buildtrack.png");
-        upgradeTrack = graphicsAssets.getImage("cursor/upgradetrack.png");
-        removeTrack = graphicsAssets.getImage("cursor/removetrack.png");
-        infoMode = graphicsAssets.getImage("cursor/infomode.png");
-        notBuildable = tinted(buildTrack, NOT_BUILDABLE);
+        buildTrack = new ZoomedImage(graphicsAssets.getImage("cursor/buildtrack.png"));
+        upgradeTrack = new ZoomedImage(graphicsAssets.getImage("cursor/upgradetrack.png"));
+        removeTrack = new ZoomedImage(graphicsAssets.getImage("cursor/removetrack.png"));
+        infoMode = new ZoomedImage(graphicsAssets.getImage("cursor/infomode.png"));
+        notBuildable = new ZoomedImage(tinted(buildTrack.at(ZoomLevel.CLOSE), NOT_BUILDABLE));
     }
 
     /**
@@ -80,9 +81,9 @@ public class CursorRenderer implements Painter {
      * @param g the graphics
      * @param cursor the cursor tile
      * @param preview the radius and whether the station can be built
+     * @param tileSize the size of a tile in pixels
      */
-    private static void paintStationRadius(Graphics2D g, IntPoint2D cursor, StationPreview preview) {
-        int tileSize = TileGeometry.TILE_PIXEL_SIZE;
+    private static void paintStationRadius(Graphics2D g, IntPoint2D cursor, StationPreview preview, int tileSize) {
         int radius = preview.radius();
         int size = (radius * 2 + 1) * tileSize;
         RoundRectangle2D area = new RoundRectangle2D.Double((cursor.x() - radius) * tileSize,
@@ -131,10 +132,11 @@ public class CursorRenderer implements Painter {
      * @param g the graphics object to paint the cursor on
      * @param newVisibleRectangle not used; the cursor is always painted
      * @param overlay holds the cursor, its message, the build mode, and the target tile
+     * @param zoom the zoom level
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
-        int tileSize = TileGeometry.TILE_PIXEL_SIZE;
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay, ZoomLevel zoom) {
+        int tileSize = zoom.tileSize();
         IntPoint2D cursorMapPosition = overlay.cursor();
 
         // Has the cursor moved since we last painted it?
@@ -148,9 +150,9 @@ public class CursorRenderer implements Painter {
 
         StationPreview preview = overlay.stationPreview();
         if (preview != null) {
-            paintStationRadius(g, cursorMapPosition, preview);
+            paintStationRadius(g, cursorMapPosition, preview, tileSize);
         }
-        Image cursor = switch (overlay.buildMode()) {
+        ZoomedImage cursor = switch (overlay.buildMode()) {
             case BUILD_TRACK -> buildTrack;
             case BUILD_STATION -> preview == null || preview.buildable() ? buildTrack : notBuildable;
             case REMOVE_TRACK -> removeTrack;
@@ -161,7 +163,11 @@ public class CursorRenderer implements Painter {
         long time = System.currentTimeMillis() - timeArrived;
         Composite composite = g.getComposite();
         g.setComposite(AlphaComposite.SrcOver.derive(opacity(time)));
-        g.drawImage(cursor, x, y, tileSize, tileSize, null);
+        // From far away the cursor is larger than its tile, or it would be hard to find.
+        ZoomLevel cursorZoom = zoom == ZoomLevel.FAR ? ZoomLevel.MEDIUM : zoom;
+        int cursorSize = cursorZoom.tileSize();
+        int cursorMargin = (tileSize - cursorSize) / 2;
+        g.drawImage(cursor.at(cursorZoom), x + cursorMargin, y + cursorMargin, cursorSize, cursorSize, null);
         g.setComposite(composite);
 
         // Second, draw a message below the cursor if appropriate.

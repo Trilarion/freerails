@@ -198,7 +198,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      */
     private TrainMotion moveTrain() {
         incrementTime(world, player);
-        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
         assertTrue(status.getMessage(), status.isSuccess());
@@ -453,7 +453,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         train.setSchedule(schedule);
 
         incrementTime(world, player);
-        Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world)).createMove(world);
+        Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(world)).createMove(world);
         long motions = ContainerMove.leaves(move).stream().filter(AddTrainMotionMove.class::isInstance).count();
         assertEquals("One update adds one motion to the train", 1, motions);
         MoveStatus status = move.applicable(world);
@@ -537,7 +537,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Verifies that the train moves can create an applicable move when an update is due.
      */
     public void testCanGenerateMove() {
-        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(player, world));
+        AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         assertTrue(TrainMovement.isUpdateDue(world, player, 0));
         Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);

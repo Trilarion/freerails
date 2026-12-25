@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.map;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.viewmodel.UiResults;
@@ -51,7 +52,7 @@ import java.util.function.Supplier;
  */
 public final class MapViewModel {
 
-    private final MapGeometry geometry;
+    private MapGeometry geometry;
     private final ConstructionService construction;
     private final Function<MapFrameRequest, CompletableFuture<RenderedFrame>> frames;
     private final Supplier<CompletableFuture<MapLabels>> labelSource;
@@ -65,7 +66,11 @@ public final class MapViewModel {
     private Consumer<IntPoint2D> centerHandler = tile -> {};
     private BooleanSupplier stationMode = () -> false;
     private Runnable leaveStationMode = () -> {};
+    private Consumer<IntPoint2D> doubleClickHandler = tile -> {};
     private IntPoint2D dragStart;
+    /** Whether the last press, and the one before it, were in the place station mode. */
+    private boolean pressedInStationMode;
+    private boolean pressedInStationModeBefore;
     private boolean rendering;
     private boolean failed;
     private MapViewport pendingViewport;
@@ -73,7 +78,7 @@ public final class MapViewModel {
     /**
      * Creates the map of a game.
      *
-     * @param geometry the sizes of the map
+     * @param geometry the sizes of the map at the first zoom level
      * @param construction the construction services of the game
      * @param frames renders a frame
      * @param labelSource reads the names on the map
@@ -100,12 +105,27 @@ public final class MapViewModel {
     }
 
     /**
-     * Returns the sizes of the map.
+     * Returns the sizes of the map at the current zoom level.
      *
      * @return the geometry
      */
     public MapGeometry geometry() {
         return geometry;
+    }
+
+    /**
+     * Changes the zoom level. It does nothing while the primary mouse button is pressed on the map,
+     * so that a drag plans track on one level.
+     *
+     * @param zoom the zoom level
+     * @return whether the level changed
+     */
+    public boolean zoomTo(ZoomLevel zoom) {
+        if (dragStart != null || zoom == geometry.zoom()) {
+            return false;
+        }
+        geometry = geometry.at(zoom);
+        return true;
     }
 
     /**
@@ -154,6 +174,27 @@ public final class MapViewModel {
     }
 
     /**
+     * Sets what a double-click on a tile does.
+     *
+     * @param handler gets the tile
+     */
+    public void setDoubleClickHandler(Consumer<IntPoint2D> handler) {
+        doubleClickHandler = Objects.requireNonNull(handler, "handler");
+    }
+
+    /**
+     * Double-clicks a tile, after both presses and releases. It does nothing if one of the clicks
+     * was in the place station mode, where a click builds and may end the mode.
+     *
+     * @param tile the tile
+     */
+    public void doubleClick(IntPoint2D tile) {
+        if (!pressedInStationMode && !pressedInStationModeBefore && isOnMap(tile)) {
+            doubleClickHandler.accept(tile);
+        }
+    }
+
+    /**
      * Returns whether a tile is on the map.
      *
      * @param tile the tile
@@ -171,6 +212,8 @@ public final class MapViewModel {
      */
     public void pressPrimary(IntPoint2D tile) {
         dragStart = tile;
+        pressedInStationModeBefore = pressedInStationMode;
+        pressedInStationMode = stationMode.getAsBoolean();
         if (isOnMap(tile)) {
             cursor.set(tile);
         }
@@ -312,7 +355,7 @@ public final class MapViewModel {
             return;
         }
         rendering = true;
-        MapFrameRequest request = new MapFrameRequest(viewport.visibleArea(geometry.pixels()),
+        MapFrameRequest request = new MapFrameRequest(geometry.zoom(), viewport.visibleArea(geometry.pixels()),
                 cursor.get(), cursorMessage.get(),
                 gameOptions.showCargoAtStationsProperty().get(), gameOptions.showStationBordersProperty().get());
         frames.apply(request).whenCompleteAsync((frame, error) -> {

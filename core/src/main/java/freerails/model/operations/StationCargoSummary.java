@@ -28,10 +28,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a station offers and asks for, per cargo type, in car loads.
+ * What a station offers and asks for, per cargo type.
  *
- * @param cargos one entry for each cargo type the station demands or supplies, in the order of
- *               the world's cargo types
+ * @param cargos one entry for each cargo type the station demands or supplies or that waits there,
+ *               in the order of the world's cargo types
  */
 public record StationCargoSummary(List<CargoLine> cargos) {
 
@@ -49,7 +49,7 @@ public record StationCargoSummary(List<CargoLine> cargos) {
      *
      * @param world the world with the cargo types
      * @param station the station
-     * @return the summary, which omits cargo types the station neither demands nor supplies
+     * @return the summary, which omits cargo types that the station neither demands nor supplies nor stores
      */
     public static StationCargoSummary of(UnmodifiableWorld world, Station station) {
         UnmodifiableCargoBatchBundle waiting = station.getCargoBatchBundle();
@@ -58,9 +58,9 @@ public record StationCargoSummary(List<CargoLine> cargos) {
             int cargoId = cargo.getId();
             boolean demanded = station.getDemandForCargo().isCargoDemanded(cargoId);
             int supply = station.getSupply().getSupply(cargoId);
-            if (demanded || supply > 0) {
-                cargos.add(new CargoLine(cargo, demanded, WagonLoad.toCarLoads(supply),
-                        WagonLoad.toCarLoads(waiting.getAmountOfType(cargoId))));
+            int waitingUnits = waiting.getAmountOfType(cargoId);
+            if (demanded || supply > 0 || waitingUnits > 0) {
+                cargos.add(new CargoLine(cargo, demanded, supply, waitingUnits));
             }
         }
         return new StationCargoSummary(cargos);
@@ -71,9 +71,19 @@ public record StationCargoSummary(List<CargoLine> cargos) {
      *
      * @param cargo the cargo type
      * @param demanded whether the station accepts this cargo
-     * @param supplyCarLoadsPerYear the full car loads the station supplies per year
-     * @param waitingCarLoads the full car loads waiting at the station
+     * @param supplyPerYear the cargo units the station supplies per year
+     * @param waiting the cargo units waiting at the station
      */
-    public record CargoLine(Cargo cargo, boolean demanded, int supplyCarLoadsPerYear, int waitingCarLoads) {
+    public record CargoLine(Cargo cargo, boolean demanded, int supplyPerYear, int waiting) {
+
+        /** Returns the full car loads the station supplies per year. */
+        public int supplyCarLoadsPerYear() {
+            return WagonLoad.toCarLoads(supplyPerYear);
+        }
+
+        /** Returns the full car loads waiting at the station. */
+        public int waitingCarLoads() {
+            return WagonLoad.toCarLoads(waiting);
+        }
     }
 }

@@ -19,7 +19,7 @@
 package freerails.client.render.map.detail;
 
 import freerails.client.render.map.MapOverlay;
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.model.train.Train;
 import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.model.player.Player;
@@ -55,16 +55,17 @@ public class TrainLayerRenderer implements Painter {
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle the visible part of the map in pixels
      * @param overlay holds the time at which the trains are drawn
+     * @param zoom the zoom level
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay, ZoomLevel zoom) {
         double time = overlay.time();
 
         for (Player player : world.getPlayers()) {
             for (Train train : world.getTrains(player)) {
                 TrainPositionOnMap position = train.positionAt(time);
-                if (newVisibleRectangle.intersects(pixelBounds(position))) {
-                    trainPainter.paintTrain(g, train, position);
+                if (newVisibleRectangle.intersects(pixelBounds(position, zoom))) {
+                    trainPainter.paintTrain(g, train, position, zoom);
                 }
             }
         }
@@ -77,19 +78,20 @@ public class TrainLayerRenderer implements Painter {
      * bounds of the train's points are grown by half a tile on every side.
      *
      * @param position the train's position in model coordinates
+     * @param zoom the zoom level
      * @return the bounds in map pixels
      */
-    static Rectangle pixelBounds(TrainPositionOnMap position) {
+    static Rectangle pixelBounds(TrainPositionOnMap position, ZoomLevel zoom) {
         Rectangle bounds = new Rectangle();
         for (int i = 0; i < position.getLength(); i++) {
-            IntPoint2D pixel = TileGeometry.modelToPixel(position.getP(i));
+            IntPoint2D pixel = zoom.geometry().modelToPixel(position.getP(i));
             if (i == 0) {
                 bounds.setLocation(pixel.x(), pixel.y());
             } else {
                 bounds.add(pixel.x(), pixel.y());
             }
         }
-        int margin = TileGeometry.TILE_PIXEL_SIZE / 2;
+        int margin = zoom.tileSize() / 2;
         bounds.grow(margin, margin);
         return bounds;
     }

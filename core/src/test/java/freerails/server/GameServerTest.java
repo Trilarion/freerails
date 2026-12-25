@@ -69,6 +69,8 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Set;
+import freerails.server.storage.PlayerAccount;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -204,6 +206,40 @@ public class GameServerTest extends TestCase {
         assertEquals("The first open seat.", OptionalInt.of(1), server.seatOf(later));
         int tooLate = server.logOn(new LogOnRequest("TooLate")).userId();
         TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(tooLate, null));
+    }
+
+    /**
+     * Tests that a new game has computer-controlled railroads with the same start as the others,
+     * and that they stay the computer's in a loaded game and in a new game from the saved position.
+     * @throws Exception if the game cannot be saved or loaded.
+     */
+    public void testComputerRailroads() throws Exception {
+        int host = server.logOn(new LogOnRequest("Host", null, HOST_TOKEN)).userId();
+        server.joinGame(host, null);
+        server.newGame(new ClasspathScenarioSource().names().getFirst(), 1, 2);
+        List<String> names = server.getPlayerNames();
+        assertEquals(4, names.size());
+        assertEquals(List.of("Host", "Open seat 1"), names.subList(0, 2));
+        UnmodifiableWorld world = server.getWorld();
+        assertEquals(world.getCurrentBalance(world.getPlayer(0)), world.getCurrentBalance(world.getPlayer(3)));
+        List<String> railroads = world.getPlayers().stream().map(world::getRailroadName).toList();
+        assertEquals("Every railroad has its own name.", 4, Set.copyOf(railroads).size());
+        assertTrue(world.getRailroadNames().containsAll(railroads));
+
+        server.saveGame("game");
+        assertEquals(List.of(false, false, true, true),
+                gameStore.load("game").accounts().stream().map(PlayerAccount::computer).toList());
+        server.loadGame("game");
+        TestUtils.assertThrows(IllegalArgumentException.class, () -> server.joinGame(host, names.get(2)));
+
+        server.newGame("game", 0, 1);
+        assertEquals("The computer keeps its players and gets one more.", names, server.getPlayerNames().subList(0, 4));
+        assertEquals(5, server.getPlayerNames().size());
+        UnmodifiableWorld next = server.getWorld();
+        assertEquals(railroads, next.getPlayers().stream().map(next::getRailroadName).limit(4).toList());
+        server.saveGame("game2");
+        assertEquals(List.of(false, false, true, true, true),
+                gameStore.load("game2").accounts().stream().map(PlayerAccount::computer).toList());
     }
 
     /** Tests that a rename changes the user's name and the name of the player in the world. */

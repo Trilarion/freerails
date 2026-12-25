@@ -297,12 +297,22 @@ public final class ServerViewModel implements SessionListener {
     }
 
     /**
+     * Returns whether the host can release a seat or kick its user.
+     *
+     * @param seat the seat, or {@code null}
+     * @return false without a seat and for a seat of the computer
+     */
+    public static boolean canRelease(Seat seat) {
+        return seat != null && seat.state() != State.COMPUTER;
+    }
+
+    /**
      * Makes a seat open again, whoever holds or has reserved it. Only the host may.
      *
      * @param seat the seat
      */
     public void release(Seat seat) {
-        if (seat != null) {
+        if (canRelease(seat)) {
             UiResults.handle(commands.releaseSeat(seat.playerName(), false), ui, ignored -> {}, errors);
         }
     }
@@ -313,7 +323,7 @@ public final class ServerViewModel implements SessionListener {
      * @param seat the seat
      */
     public void kick(Seat seat) {
-        if (seat != null) {
+        if (canRelease(seat)) {
             UiResults.handle(commands.releaseSeat(seat.playerName(), true), ui, ignored -> {}, errors);
         }
     }
@@ -346,12 +356,13 @@ public final class ServerViewModel implements SessionListener {
      * @param savedGame the saved game, or {@code null}
      * @param extraSeats the number of open seats a new game gets besides those of the users who
      *                   joined
+     * @param computerRailroads the number of computer-controlled railroads a new game gets
      */
-    public void start(String scenario, String savedGame, int extraSeats) {
+    public void start(String scenario, String savedGame, int extraSeats, int computerRailroads) {
         if (savedGame != null) {
             UiResults.handle(commands.loadGame(savedGame), ui, ignored -> {}, errors);
         } else if (scenario != null) {
-            UiResults.handle(commands.newGame(scenario, extraSeats), ui, ignored -> {}, errors);
+            UiResults.handle(commands.newGame(scenario, extraSeats, computerRailroads), ui, ignored -> {}, errors);
         } else {
             errors.accept("Select a scenario or saved game.");
         }
@@ -363,9 +374,10 @@ public final class ServerViewModel implements SessionListener {
      *
      * @param savedGame the saved game
      * @param extraSeats the number of open seats that are added
+     * @param computerRailroads the number of computer-controlled railroads that are added
      */
-    public void startAsNewGame(String savedGame, int extraSeats) {
-        UiResults.handle(commands.newGame(Objects.requireNonNull(savedGame, "savedGame"), extraSeats), ui,
-                ignored -> {}, errors);
+    public void startAsNewGame(String savedGame, int extraSeats, int computerRailroads) {
+        UiResults.handle(commands.newGame(Objects.requireNonNull(savedGame, "savedGame"), extraSeats,
+                computerRailroads), ui, ignored -> {}, errors);
     }
 }

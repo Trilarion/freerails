@@ -18,6 +18,7 @@
 
 package freerails.client.render.tile;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.geometry.IntPoint2D;
 
@@ -32,10 +33,11 @@ public interface TileRenderer {
      * Performs the render operation.
      *
      * @param g the graphics context used for drawing
-     * @param renderLocation the map coordinate
+     * @param zoom the zoom level
+     * @param renderLocation the pixel position of the tile
      * @param mapLocation the map coordinate
      * @param world the game world being queried
      */
-    void render(Graphics g, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world);
+    void render(Graphics g, ZoomLevel zoom, IntPoint2D renderLocation, IntPoint2D mapLocation, UnmodifiableWorld world);
 
 }

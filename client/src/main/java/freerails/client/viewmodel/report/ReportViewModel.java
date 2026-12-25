@@ -25,6 +25,7 @@ import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.report.ReportContent.NetWorth;
 import freerails.client.viewmodel.report.ReportContent.Place;
 import freerails.client.viewmodel.report.ReportContent.Ranking;
+import freerails.client.format.RailroadLabel;
 import freerails.model.finance.reporting.Leaderboard;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -43,7 +44,7 @@ import java.util.function.Consumer;
  */
 public final class ReportViewModel {
 
-    /** The most years the net worth graph shows. */
+    /** The most years the net worth graph shows: the last ones, up to the current year. */
     public static final int NET_WORTH_GRAPH_YEARS = 100;
 
     private final GameQueries queries;
@@ -131,7 +132,8 @@ public final class ReportViewModel {
      * @return the ranking for display
      */
     private static Ranking ranking(List<Leaderboard.Entry> entries) {
-        return new Ranking(entries.stream().map(entry -> new Place(entry.player().getName(),
+        return new Ranking(entries.stream().map(entry -> new Place(
+                RailroadLabel.of(entry.railroadName(), entry.player().getName()),
                 MoneyFormatter.format(entry.netWorth()), Integer.toString(entry.stationCount()))).toList());
     }
 }

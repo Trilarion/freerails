@@ -30,7 +30,8 @@ import java.util.Set;
  * The seats of a game: a seat is a player of the game, and its index is the player id. A seat has
  * an owner, a user who is identified by the hash of their token and keeps the seat until they leave
  * it or the host releases it. Being logged on is not part of a seat: a seat whose owner is not
- * logged on stays reserved. A table knows nothing about who is logged on.
+ * logged on stays reserved. A seat whose player the computer controls has no owner and never gets
+ * one. A table knows nothing about who is logged on.
  *
  * <p>This class is not thread-safe: the server's lock guards every call.
  */
@@ -41,11 +42,13 @@ final class SeatTable {
         private String playerName;
         private String ownerHash;
         private String ownerName;
+        private final boolean computer;
         private final Set<String> barred = new HashSet<>();
 
-        private Seat(String playerName, String ownerHash) {
+        private Seat(String playerName, String ownerHash, boolean computer) {
             this.playerName = playerName;
             this.ownerHash = ownerHash;
+            this.computer = computer;
         }
 
         /**
@@ -60,7 +63,7 @@ final class SeatTable {
         /**
          * Returns the hash of the token of the seat's owner.
          *
-         * @return the hash, or null if the seat is open
+         * @return the hash, or null if the seat is open or the computer's
          */
         String ownerHash() {
             return ownerHash;
@@ -76,12 +79,21 @@ final class SeatTable {
         }
 
         /**
-         * Returns whether the seat has no owner.
+         * Returns whether the seat is free for a user.
          *
-         * @return true if a user may take it
+         * @return true if it has no owner and is not the computer's
          */
         boolean isOpen() {
-            return ownerHash == null;
+            return ownerHash == null && !computer;
+        }
+
+        /**
+         * Returns whether the computer controls the seat's player.
+         *
+         * @return true if no user can take the seat
+         */
+        boolean isComputer() {
+            return computer;
         }
     }
 
@@ -98,7 +110,7 @@ final class SeatTable {
      */
     SeatTable(List<PlayerAccount> accounts) {
         for (PlayerAccount account : accounts) {
-            seats.add(new Seat(account.username(), account.tokenHash()));
+            seats.add(new Seat(account.username(), account.tokenHash(), account.computer()));
         }
     }
 
@@ -110,23 +122,34 @@ final class SeatTable {
     SeatTable copy() {
         SeatTable copy = new SeatTable();
         for (Seat seat : seats) {
-            copy.add(seat.playerName, seat.ownerHash, seat.ownerName);
-            copy.seats.getLast().barred.addAll(seat.barred);
+            Seat copied = new Seat(seat.playerName, seat.ownerHash, seat.computer);
+            copied.ownerName = seat.ownerName;
+            copied.barred.addAll(seat.barred);
+            copy.seats.add(copied);
         }
         return copy;
     }
 
     /**
-     * Adds a seat at the end.
+     * Adds a seat for a user at the end.
      *
      * @param playerName the name of the seat's player
      * @param ownerHash the hash of the owner's token, or null for an open seat
      * @param ownerName the owner's name, or null
      */
     void add(String playerName, String ownerHash, String ownerName) {
-        Seat seat = new Seat(Objects.requireNonNull(playerName, "playerName"), ownerHash);
+        Seat seat = new Seat(Objects.requireNonNull(playerName, "playerName"), ownerHash, false);
         seat.ownerName = ownerName;
         seats.add(seat);
+    }
+
+    /**
+     * Adds a seat at the end whose player the computer controls.
+     *
+     * @param playerName the name of the seat's player
+     */
+    void addComputer(String playerName) {
+        seats.add(new Seat(Objects.requireNonNull(playerName, "playerName"), null, true));
     }
 
     /**
@@ -259,6 +282,7 @@ final class SeatTable {
      * @return the seats, ordered by player id
      */
     List<PlayerAccount> accounts() {
-        return seats.stream().map(seat -> new PlayerAccount(seat.playerName, seat.ownerHash)).toList();
+        return seats.stream().map(seat -> new PlayerAccount(seat.playerName, seat.ownerHash, seat.computer))
+                .toList();
     }
 }

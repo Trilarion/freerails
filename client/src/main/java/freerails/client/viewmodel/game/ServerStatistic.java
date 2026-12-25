@@ -55,8 +55,8 @@ public record ServerStatistic(String label, String value) {
         String uptime = String.format("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
         String game = stats.gameRunning() ? "in progress, " + stats.gameTicks() + " ticks" : "none";
         String seats = stats.gameRunning()
-                ? String.format("%d (%d held, %d reserved, %d open)", stats.players(), stats.heldSeats(),
-                        stats.reservedSeats(), stats.openSeats())
+                ? String.format("%d (%d held, %d reserved, %d open, %d computer)", stats.players(), stats.heldSeats(),
+                        stats.reservedSeats(), stats.openSeats(), stats.computerSeats())
                 : UNKNOWN;
         String memory = String.format("%d of %d MB", stats.usedMemoryBytes() / MEGABYTE,
                 stats.maxMemoryBytes() / MEGABYTE) + (insideApplication ? " (including this client)" : "");

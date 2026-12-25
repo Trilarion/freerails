@@ -20,7 +20,7 @@ package freerails.client.view.game;
 
 import freerails.client.viewmodel.report.BrokerViewModel;
 import freerails.client.viewmodel.report.RailroadFigures;
-import freerails.model.player.Player;
+import freerails.client.viewmodel.report.RailroadChoice;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -32,42 +32,48 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 /**
- * The broker tab: the figures and bonds of the player's own railroad, and below them the figures
- * and shareholders of a selected railroad, whose shares can be traded. It binds to the
- * {@link BrokerViewModel} of the current game.
+ * The broker tab: the overview and bonds of the player's own railroad, and below it the overview of
+ * another railroad. The shares of both can be traded. It binds to the {@link BrokerViewModel} of the
+ * current game.
  */
 final class BrokerPanel {
 
-    private final VBox ownFigures = new VBox();
-    private final VBox targetFigures = new VBox();
-    private final ComboBox<Player> target = new ComboBox<>();
+    private final Label ownName = new Label();
+    private final ComboBox<RailroadChoice> target = new ComboBox<>();
+    private final HBox railroad = new HBox(8, new Label("Railroad:"), target);
+    private final Label noOthers = new Label("There are no other railroads.");
     private final Button issueBond = new Button("Issue bond");
     private final Button repayBond = new Button("Repay bond");
-    private final Button buy = new Button(BrokerViewModel.buyText());
-    private final Button sell = new Button(BrokerViewModel.sellText());
+    private final RailroadPart ownPart = new RailroadPart(issueBond, repayBond);
+    private final RailroadPart targetPart = new RailroadPart();
     private final ScrollPane content;
     private final ChangeListener<RailroadFigures> ownListener = (observable, oldValue, newValue) -> showOwn(newValue);
     private final ChangeListener<RailroadFigures> targetListener =
-            (observable, oldValue, newValue) -> showTarget(newValue);
+            (observable, oldValue, newValue) -> targetPart.show(newValue, false);
     private BrokerViewModel viewModel;
 
     /** Creates the broker tab. */
     BrokerPanel() {
-        target.setCellFactory(list -> playerCell());
-        target.setButtonCell(playerCell());
-        HBox railroad = new HBox(8, new Label("Railroad:"), target);
+        ownName.setStyle("-fx-font-weight: bold;");
+        target.setCellFactory(list -> railroadCell());
+        target.setButtonCell(railroadCell());
         railroad.setAlignment(Pos.CENTER_LEFT);
+        railroad.managedProperty().bind(railroad.visibleProperty());
+        railroad.visibleProperty().bind(noOthers.visibleProperty().not());
+        noOthers.managedProperty().bind(noOthers.visibleProperty());
+        noOthers.setVisible(false);
         issueBond.setOnAction(event -> viewModel.issueBond());
         repayBond.setOnAction(event -> viewModel.repayBond());
-        buy.setOnAction(event -> viewModel.buy());
-        sell.setOnAction(event -> viewModel.sell());
-        VBox parts = new VBox(8, ownFigures, new HBox(8, issueBond, repayBond), new Separator(),
-                railroad, targetFigures, new HBox(8, buy, sell));
+        ownPart.buy().setOnAction(event -> viewModel.buyOwn());
+        ownPart.sell().setOnAction(event -> viewModel.sellOwn());
+        targetPart.buy().setOnAction(event -> viewModel.buy());
+        targetPart.sell().setOnAction(event -> viewModel.sell());
+        VBox parts = new VBox(8, ownName, ownPart.content(), new Separator(), railroad, noOthers,
+                targetPart.content());
         parts.setPadding(new Insets(8));
         content = new ScrollPane(parts);
         content.setFitToWidth(true);
@@ -92,16 +98,19 @@ final class BrokerPanel {
     void bind(BrokerViewModel newViewModel) {
         unbind();
         viewModel = newViewModel;
-        target.setItems(viewModel.players());
+        target.setItems(viewModel.railroads());
         target.valueProperty().bindBidirectional(viewModel.targetProperty());
+        noOthers.visibleProperty().bind(viewModel.noOthersProperty());
         issueBond.disableProperty().bind(viewModel.canIssueBondProperty().not());
         repayBond.disableProperty().bind(viewModel.canRepayBondProperty().not());
-        buy.disableProperty().bind(viewModel.canBuyProperty().not());
-        sell.disableProperty().bind(viewModel.canSellProperty().not());
+        ownPart.buy().disableProperty().bind(viewModel.canBuyOwnProperty().not());
+        ownPart.sell().disableProperty().bind(viewModel.canSellOwnProperty().not());
+        targetPart.buy().disableProperty().bind(viewModel.canBuyProperty().not());
+        targetPart.sell().disableProperty().bind(viewModel.canSellProperty().not());
         viewModel.ownProperty().addListener(ownListener);
         viewModel.targetFiguresProperty().addListener(targetListener);
         showOwn(viewModel.ownProperty().get());
-        showTarget(viewModel.targetFiguresProperty().get());
+        targetPart.show(viewModel.targetFiguresProperty().get(), false);
         content.setDisable(false);
     }
 
@@ -114,10 +123,12 @@ final class BrokerPanel {
         target.valueProperty().unbindBidirectional(viewModel.targetProperty());
         target.setItems(FXCollections.observableArrayList());
         target.setValue(null);
+        noOthers.visibleProperty().unbind();
+        noOthers.setVisible(false);
         viewModel.ownProperty().removeListener(ownListener);
         viewModel.targetFiguresProperty().removeListener(targetListener);
         showOwn(null);
-        showTarget(null);
+        targetPart.show(null, false);
         viewModel = null;
     }
 
@@ -127,54 +138,21 @@ final class BrokerPanel {
      * @param figures the figures, or {@code null} if they are not read yet
      */
     private void showOwn(RailroadFigures figures) {
-        if (figures == null) {
-            ownFigures.getChildren().clear();
-            return;
-        }
-        GridPane table = FigureTable.create(1);
-        FigureTable.addRow(table, true, figures.name(), "");
-        addFinances(table, figures);
-        FigureTable.addRow(table, false, "Outstanding bonds", Integer.toString(figures.bonds()));
-        ownFigures.getChildren().setAll(table);
+        ownName.setText(figures == null ? "" : figures.name());
+        ownPart.show(figures, true);
     }
 
     /**
-     * Shows the selected railroad.
-     *
-     * @param figures the figures, or {@code null} if they are not read yet
-     */
-    private void showTarget(RailroadFigures figures) {
-        if (figures == null) {
-            targetFigures.getChildren().clear();
-            return;
-        }
-        GridPane table = FigureTable.create(1);
-        addFinances(table, figures);
-        FigureTable.addRow(table, false, "Price per share", figures.sharePrice());
-        FigureTable.addRow(table, true, "Shareholders", "Shares");
-        for (RailroadFigures.Holding holding : figures.holdings()) {
-            FigureTable.addRow(table, false, holding.owner(), holding.shares());
-        }
-        targetFigures.getChildren().setAll(table);
-    }
-
-    private static void addFinances(GridPane table, RailroadFigures figures) {
-        FigureTable.addRow(table, false, "Net worth", figures.netWorth());
-        FigureTable.addRow(table, false, "Cash", figures.cash());
-        FigureTable.addRow(table, false, "Loans", figures.loans());
-    }
-
-    /**
-     * Creates a cell that shows a railroad's player name.
+     * Creates a cell that shows a railroad.
      *
      * @return the cell
      */
-    private static ListCell<Player> playerCell() {
+    private static ListCell<RailroadChoice> railroadCell() {
         return new ListCell<>() {
             @Override
-            protected void updateItem(Player player, boolean empty) {
-                super.updateItem(player, empty);
-                setText(empty || player == null ? null : player.getName());
+            protected void updateItem(RailroadChoice railroad, boolean empty) {
+                super.updateItem(railroad, empty);
+                setText(empty || railroad == null ? null : railroad.label());
             }
         };
     }

@@ -37,6 +37,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.Serializable;
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Read-oriented access to a game world's map, definitions, players, player
@@ -266,6 +267,22 @@ public interface UnmodifiableWorld extends Serializable {
      * added. The players themselves are not immutable snapshots.
      */
     Collection<Player> getPlayers();
+
+    /**
+     * Returns the name of a player's railroad, which is not the name of the player.
+     *
+     * @param player the player
+     * @return the railroad's name
+     */
+    String getRailroadName(Player player);
+
+    /**
+     * Returns the names of the scenario that a railroad can get at the start of a game, whether or
+     * not a railroad has them.
+     *
+     * @return an unmodifiable list
+     */
+    List<String> getRailroadNames();
 
     /**
      * Returns the tile at the specified position on the map.

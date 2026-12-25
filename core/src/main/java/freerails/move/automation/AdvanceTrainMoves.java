@@ -44,8 +44,8 @@ import java.util.*;
  * Creates the moves that advance a train along its route, including its stops at stations.
  * <p>
  * Only the server creates these moves, once per train and update. Creating a move updates the
- * {@link OccupiedTracks} it is given: a train that has to wait for the track ahead is recorded
- * there as stopped. This is why the moves are not created by a {@link freerails.move.MoveGenerator}
+ * {@link OccupiedTracks} it is given: a train that moves on is recorded there on its new path,
+ * and one that has to wait for the track ahead as stopped. This is why the moves are not created by a {@link freerails.move.MoveGenerator}
  * that could run on the clients as well.
  */
 public final class AdvanceTrainMoves {
@@ -79,7 +79,7 @@ public final class AdvanceTrainMoves {
      *
      * @param trainId train identifier
      * @param player train owner
-     * @param occupiedTracks track occupancy for this player
+     * @param occupiedTracks the track sections currently occupied by trains
      * @param motionFidelity speed profile to use while moving
      */
     public AdvanceTrainMoves(int trainId, Player player, OccupiedTracks occupiedTracks, MotionFidelity motionFidelity) {
@@ -180,11 +180,13 @@ public final class AdvanceTrainMoves {
 
         if (occupiedTracks.isFull(world, desiredTrackSection)) {
             // We need to wait for the track ahead to clear.
-            occupiedTracks.stopTrain(trainId);
+            occupiedTracks.stopTrain(player, trainId);
             return new AddTrainMotionMove(player, trainId, motion.stopAtEnd());
         }
         boolean detailedAcceleration = motionFidelity == MotionFidelity.DETAILED_ACCELERATION;
         Motion speeds = TrainMovement.nextSegmentMotion(world, player, trainId, nextVector, detailedAcceleration);
-        return new AddTrainMotionMove(player, trainId, motion.continueWith(nextVector, speeds));
+        TrainMotion nextMotion = motion.continueWith(nextVector, speeds);
+        occupiedTracks.moveTrain(player, trainId, nextMotion.getPath());
+        return new AddTrainMotionMove(player, trainId, nextMotion);
     }
 }

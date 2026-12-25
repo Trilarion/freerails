@@ -18,6 +18,7 @@
 
 package freerails.client.render.frame;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.WorldMapListener;
@@ -37,8 +38,9 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Renders frames of the detailed and the overview map on the game thread. The user interface
  * thread asks for a frame with {@link #request}; the next tick of the game loop renders the newest
- * request with {@link #renderPending()}, and a newer request replaces one that waits. It keeps the background of a larger area than is visible, so
- * scrolling a little does not render the background again, and renders the overview map only
+ * request with {@link #renderPending()}, and a newer request replaces one that waits. It
+ * keeps the background of a larger area than is visible, so scrolling a little does not render the
+ * background again unless the zoom level changes, and renders the overview map only
  * when tiles changed.
  * <p>
  * As a {@link WorldMapListener} it hears of changed tiles on the game thread. Apart from
@@ -46,18 +48,18 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
 
+    /** The least margin of the background around the visible part, in pixels at the closest zoom level. */
     private static final int BACKGROUND_OVERSCAN = 768;
 
     private final UnmodifiableWorld world;
     private final Function<MapFrameRequest, MapOverlay> overlays;
     private final DetailMapRenderer mainRenderer;
     private final MapRenderer overviewRenderer;
-    private final int mapWidth;
-    private final int mapHeight;
     private final AtomicReference<PendingFrame> pending = new AtomicReference<>();
     private boolean backgroundDirty = true;
     private boolean overviewDirty = true;
     private Rectangle cachedBackgroundBounds;
+    private ZoomLevel cachedBackgroundZoom;
 
     /**
      * Creates the renderer.
@@ -73,27 +75,6 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         this.overlays = Objects.requireNonNull(overlays, "overlays");
         this.mainRenderer = Objects.requireNonNull(mainRenderer, "mainRenderer");
         this.overviewRenderer = Objects.requireNonNull(overviewRenderer, "overviewRenderer");
-        IntPoint2D size = mainRenderer.getMapSizeInPixels();
-        mapWidth = size.x();
-        mapHeight = size.y();
-    }
-
-    /**
-     * Returns the size of the detailed map.
-     *
-     * @return the size in pixels
-     */
-    public IntPoint2D mapSizeInPixels() {
-        return new IntPoint2D(mapWidth, mapHeight);
-    }
-
-    /**
-     * Returns the size of a tile on the detailed map.
-     *
-     * @return the size in pixels
-     */
-    public double scale() {
-        return mainRenderer.scale();
     }
 
     /**
@@ -180,6 +161,9 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
      * @return the frame
      */
     private RenderedFrame renderFrame(MapFrameRequest request) {
+        ZoomLevel zoom = request.zoom();
+        int mapWidth = world.getMapSize().x() * zoom.tileSize();
+        int mapHeight = world.getMapSize().y() * zoom.tileSize();
         IntRectangle area = request.visibleArea();
         int x = area.x();
         int y = area.y();
@@ -192,12 +176,14 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         int backgroundWidth = 0;
         int backgroundHeight = 0;
         int[] backgroundPixels = null;
-        boolean rebuildBackground = backgroundDirty || cachedBackgroundBounds == null
+        boolean rebuildBackground = backgroundDirty || zoom != cachedBackgroundZoom
                 || !cachedBackgroundBounds.contains(visible);
         backgroundDirty = false;
         if (rebuildBackground) {
-            int marginX = Math.max(BACKGROUND_OVERSCAN, width / 2);
-            int marginY = Math.max(BACKGROUND_OVERSCAN, height / 2);
+            // From farther away the same margin has more tiles, which take longer to paint.
+            int divisor = ZoomLevel.CLOSE.tileSize() / zoom.tileSize();
+            int marginX = Math.max(BACKGROUND_OVERSCAN, width / 2) / divisor;
+            int marginY = Math.max(BACKGROUND_OVERSCAN, height / 2) / divisor;
             backgroundX = Math.max(0, x - marginX);
             backgroundY = Math.max(0, y - marginY);
             int right = Math.min(mapWidth, x + width + marginX);
@@ -209,19 +195,20 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
             Graphics2D backgroundGraphics = background.createGraphics();
             try {
                 backgroundGraphics.translate(-backgroundX, -backgroundY);
-                mainRenderer.paintBackgroundRect(backgroundGraphics, backgroundBounds);
+                mainRenderer.paintBackgroundRect(backgroundGraphics, backgroundBounds, zoom);
             } finally {
                 backgroundGraphics.dispose();
             }
             backgroundPixels = background.getRGB(0, 0, backgroundWidth, backgroundHeight, null, 0, backgroundWidth);
             cachedBackgroundBounds = backgroundBounds;
+            cachedBackgroundZoom = zoom;
         }
 
         BufferedImage dynamicImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = dynamicImage.createGraphics();
         try {
             graphics.translate(-x, -y);
-            mainRenderer.paintDynamicRect(graphics, visible, overlays.apply(request));
+            mainRenderer.paintDynamicRect(graphics, visible, overlays.apply(request), zoom);
         } finally {
             graphics.dispose();
         }
@@ -245,7 +232,7 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         double scaleX = overviewWidth / (double) mapWidth;
         double scaleY = overviewHeight / (double) mapHeight;
         return new RenderedFrame(
-                x, y, width, height,
+                zoom, x, y, width, height,
                 backgroundX, backgroundY, backgroundWidth, backgroundHeight, backgroundPixels,
                 dynamicImage.getRGB(0, 0, width, height, null, 0, width),
                 overviewWidth, overviewHeight, overviewPixels,

@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.report;
 
+import freerails.client.format.RailroadLabel;
 import freerails.client.format.MoneyFormatter;
 import freerails.client.viewmodel.TestGame;
 import freerails.client.viewmodel.report.ReportContent.Line;
@@ -85,7 +86,8 @@ public class ReportViewModelTest extends TestCase {
         reports.selectedProperty().set(Report.LEADERBOARD);
         Ranking ranking = (Ranking) reports.contentProperty().get();
         assertEquals(game.world.getPlayers().size(), ranking.places().size());
-        assertTrue(ranking.places().stream().anyMatch(place -> place.player().equals(game.player.getName())
+        assertTrue(ranking.places().stream().anyMatch(place -> place.railroad().equals(
+                RailroadLabel.of(game.world.getRailroadName(game.player), game.player.getName()))
                 && place.stations().equals("3")));
 
         reports.selectedProperty().set(Report.NET_WORTH);

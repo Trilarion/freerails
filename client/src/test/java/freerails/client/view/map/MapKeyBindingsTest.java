@@ -80,4 +80,15 @@ public class MapKeyBindingsTest extends TestCase {
             assertEquals(key.toString(), Optional.empty(), MapKeyBindings.cursorMove(key, true));
         }
     }
+
+    /** Tests the keys that zoom, on the main keys and the number pad. */
+    public void testZoomKeys() {
+        for (KeyCode key : new KeyCode[]{KeyCode.PLUS, KeyCode.EQUALS, KeyCode.ADD}) {
+            assertEquals(key.toString(), 1, MapKeyBindings.zoomStep(key));
+        }
+        for (KeyCode key : new KeyCode[]{KeyCode.MINUS, KeyCode.SUBTRACT}) {
+            assertEquals(key.toString(), -1, MapKeyBindings.zoomStep(key));
+        }
+        assertEquals(0, MapKeyBindings.zoomStep(KeyCode.C));
+    }
 }

@@ -18,6 +18,7 @@
 
 package freerails.client.render.frame;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.geometry.IntRectangle;
 
@@ -28,21 +29,23 @@ import java.util.Objects;
  * that is drawn on top of the world. The user interface thread takes it, the renderer uses it on
  * its own thread.
  *
+ * @param zoom the zoom level of the detailed map
  * @param visibleArea the visible pixels of the detailed map
  * @param cursor the tile of the map cursor
  * @param cursorMessage the message at the cursor, or {@code null}
  * @param showCargoAtStations whether the cargo waiting at stations is drawn
  * @param showStationBorders whether the area stations serve is drawn
  */
-public record MapFrameRequest(IntRectangle visibleArea, IntPoint2D cursor, String cursorMessage,
+public record MapFrameRequest(ZoomLevel zoom, IntRectangle visibleArea, IntPoint2D cursor, String cursorMessage,
                               boolean showCargoAtStations, boolean showStationBorders) {
 
     /**
      * Checks the values.
      *
-     * @throws NullPointerException if the visible area or the cursor is null
+     * @throws NullPointerException if the zoom level, the visible area, or the cursor is null
      */
     public MapFrameRequest {
+        Objects.requireNonNull(zoom, "zoom");
         Objects.requireNonNull(visibleArea, "visibleArea");
         Objects.requireNonNull(cursor, "cursor");
     }

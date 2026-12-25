@@ -28,6 +28,7 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.move.MoveStatus;
 import freerails.move.game.ChangeGameSpeedMove;
+import freerails.move.game.RenameRailroadMove;
 import freerails.move.generator.BuildEngineShopMoveGenerator;
 import freerails.move.generator.BuildIndustryMoveGenerator;
 import freerails.move.generator.IssueBondMoveGenerator;
@@ -196,6 +197,17 @@ public final class GameActions {
     public CompletableFuture<MoveStatus> tradeShares(int railroadId, int quantity) {
         return executor.supply(() -> session.applyMoveGenerator(
                 new TradeSharesMoveGenerator(railroadId, quantity, session.getPlayer())));
+    }
+
+    /**
+     * Gives the player's railroad another name.
+     *
+     * @param name the name
+     * @return the result
+     */
+    public CompletableFuture<MoveStatus> renameRailroad(String name) {
+        Objects.requireNonNull(name, "name");
+        return executor.supply(() -> session.applyMove(new RenameRailroadMove(session.getPlayer(), name)));
     }
 
     /**

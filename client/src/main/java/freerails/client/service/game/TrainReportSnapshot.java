@@ -33,11 +33,12 @@ import java.util.Objects;
  *                     board, in name order
  * @param orders the orders of the schedule
  * @param currentIndex the index of the order the train heads for, or -1
+ * @param priority whether the train goes first on contested track
  * @param stationNames the names of the player's stations by id
  * @param cargoNames the names of the cargo types by id, for the wagons of the orders
  */
 public record TrainReportSnapshot(TrainConsist consist, Map<String, Integer> cargoOnBoard, List<TrainOrder> orders,
-                                  int currentIndex, Map<Integer, String> stationNames,
+                                  int currentIndex, boolean priority, Map<Integer, String> stationNames,
                                   Map<Integer, String> cargoNames) {
     /**
      * Copies the collections; the cargo keeps its order.
@@ -46,6 +47,7 @@ public record TrainReportSnapshot(TrainConsist consist, Map<String, Integer> car
      * @param cargoOnBoard the cargo on board
      * @param orders the orders
      * @param currentIndex the index of the current order
+     * @param priority whether the train has priority
      * @param stationNames the station names
      * @param cargoNames the cargo names
      */

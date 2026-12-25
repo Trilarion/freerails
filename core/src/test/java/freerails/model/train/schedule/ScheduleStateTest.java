@@ -259,4 +259,21 @@ public class ScheduleStateTest extends TestCase {
         assertEquals(index, schedule.getCurrentOrderIndex());
         assertEquals(stationId, schedule.getNextStationId());
     }
+
+    /** Tests that a schedule keeps its priority through every change of its stops. */
+    public void testChangesOfTheStopsKeepThePriority() {
+        TrainOrder order = TrainOrder.keepConsist(1);
+        ScheduleState schedule = new ScheduleState().withPriority(true).addOrder(order).addOrder(TrainOrder.keepConsist(2));
+
+        List<ScheduleState> changed = List.of(schedule, new ScheduleState(schedule), schedule.addUrgentOrder(order),
+                schedule.addUrgentOrder(order).gotoNextStation(), schedule.gotoNextStation(), schedule.removeOrder(0),
+                schedule.removeOrder(0).removeOrder(0), schedule.setOrder(0, TrainOrder.keepConsist(3)),
+                schedule.setOrderToGoto(1), schedule.pullUp(1), schedule.pushDown(0),
+                schedule.removeAllStopsAtStation(1));
+
+        assertTrue(changed.stream().allMatch(ScheduleState::isPriority));
+        assertFalse(new ScheduleState().isPriority());
+        assertFalse(schedule.withPriority(false).equals(schedule));
+        assertEquals(schedule, schedule.withPriority(false).withPriority(true));
+    }
 }

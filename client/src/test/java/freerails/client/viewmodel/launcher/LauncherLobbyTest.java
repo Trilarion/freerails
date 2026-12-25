@@ -28,6 +28,9 @@ import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.client.viewmodel.map.GameOptions;
 import freerails.network.AbstractFreerailsServerTestCase;
+import freerails.client.viewmodel.game.ServerViewModel;
+import freerails.network.message.SetSeatsCommandToClient.State;
+import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 
@@ -172,6 +175,21 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
 
         host.setPlaying(true);
         pumpUntil(() -> host.finishedProperty().get());
+    }
+
+    /** Tests that the host adds computer-controlled railroads, whose seats nobody can take or release. */
+    public void testAddsComputerRailroads() throws InterruptedException {
+        LauncherViewModel host = host(false);
+        pumpUntil(() -> host.playingProperty().get());
+        host.computerRailroadsProperty().set(2);
+        host.startGame();
+        pumpUntil(() -> host.lobby().phaseProperty().get() == Phase.RUNNING);
+
+        List<Seat> seats = List.copyOf(host.lobby().seats());
+        assertEquals(List.of(State.HELD, State.COMPUTER, State.COMPUTER), seats.stream().map(Seat::state).toList());
+        assertTrue(ServerViewModel.canRelease(seats.get(0)));
+        assertFalse(ServerViewModel.canRelease(seats.get(1)));
+        assertFalse(seats.get(1).isOpen());
     }
 
     /** Tests that the lobby notices a game that runs without any seat. */
@@ -325,7 +343,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     public void testMemoryOfAStartedServerIncludesTheClient() throws InterruptedException {
         LauncherViewModel host = host(false);
 
-        host.lobby().serverStatsChanged(new Stats(0, 1, 1, false, 0, 0, 0, 0, 1, -1, 0, 0));
+        host.lobby().serverStatsChanged(new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, 0, 0));
         assertEquals("0 of 0 MB (including this client)",
                 host.lobby().statisticsProperty().get().getLast().value());
     }

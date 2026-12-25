@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
@@ -316,6 +317,7 @@ public final class GameViewModel {
         if (current != null) {
             current.statusBar().show(snapshot);
         }
+        title.set(snapshot.railroadName() + " - Freerails");
         speed.set(snapshot.speed());
         host.set(snapshot.host());
     }
@@ -336,8 +338,7 @@ public final class GameViewModel {
      * @param game the game
      */
     private void showGame(StartedGame game) {
-        MapGeometry geometry = new MapGeometry(game.mapSize(), game.renderer().mapSizeInPixels(),
-                game.renderer().scale(), game.renderer().overviewScale());
+        MapGeometry geometry = new MapGeometry(game.mapSize(), ZoomLevel.CLOSE, game.renderer().overviewScale());
         MapViewModel map = new MapViewModel(geometry, game.construction(), game.renderer()::request,
                 queries::mapLabels, gameOptions, ui, this::showError);
         GameViewModelSet next = new GameViewModelSet(map, game.construction(), actions, queries, ui,
@@ -346,7 +347,6 @@ public final class GameViewModel {
         next.setSideOnImages(game.sideOnImages());
         // The map view centers on the cursor when it is first shown.
         map.cursorProperty().set(game.startTile());
-        title.set(game.playerName() + " - Freerails");
         statusMessage.set(new StatusMessage("", null));
         viewModels.set(next);
         map.refreshLabels();

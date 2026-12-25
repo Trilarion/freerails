@@ -39,6 +39,12 @@ A crash feature needs:
 - **Consequences.** Decide what happens to a crashed train afterwards (removal, lost cargo,
   costs, a newspaper headline) and how players are notified.
 
+### A source of coffee
+
+Harbors and landings demand coffee, and a factory makes export goods from it, but no terrain type
+in `terrain_types.json` supplies it, nor does an industry make it. The cargo chart shows it as "not
+supplied". Either a source is missing, such as a plantation, or the cargo type should be removed.
+
 ### Retiring and re-equipping trains
 
 A player cannot get rid of a train or change its engine and wagons once it is built. The model
@@ -137,6 +143,29 @@ mini map. Which parts show the owner is open:
   to the player in the model, so that every client shows the same and it is saved with the game;
   how it is drawn stays in the client. Without a choice, the client assigns an identity by a
   stable key of the player, such as the player's ID, never by position in a list.
+
+### Portraits to choose from
+
+The broker tab shows every president as a silhouette with initials. To be done:
+
+- **Collect portraits:** a number of free historical portraits, and pictures of men and women in
+  suitable outfits of the time. Their licenses must be compatible with version 3 of the GPL, and
+  their sources are recorded in [artwork.md](artwork.md).
+- **Let players choose one** next to the name of their company. The choice has to be part of the
+  game, so that the other players see it and saved games keep it.
+- **Give the moguls** of the computer-controlled railroads suitable ones.
+
+The unused `tycoon_.png` shows a single man, and its origin is unclear.
+
+### Whole-map view
+
+The mini map always shows the whole map, but on a large map it has only about one pixel per tile,
+too few to draw stations and cities. The world view could get a further zoom level, scaled so that
+the whole map is visible, as the Regional Display of the original *Railroad Tycoon*
+([inspiration_railroad_tycoon_1.md](inspiration_railroad_tycoon_1.md)). `OverviewMapRenderer`
+already draws at a variable scale and could probably draw it. Open is whether such a view is
+needed besides the three zoom levels of the [world view](user_interface.md#world-view), and whether
+the player can build in it or only look and jump to a place.
 
 ### Newspaper
 
@@ -262,11 +291,6 @@ These concern the [specification](specification.md).
 - **Delivery needs of cargo.** Some cargo is to benefit more from speed, and cargo may lose value
   over time. `CargoBatch.deliveryEarnings` depends only on the amount and the distance, not on
   the cargo type or the age of the cargo. Only the amount waiting at a station shrinks over time.
-- **Shared track capacity.** Trains are to contend for track, but `OccupiedTracks` counts only
-  the trains of one player, so trains of different players never block each other.
-- **Priority services** are to have precedence on contested routes. Trains have no priority:
-  moving trains merely go before stopped ones. An "urgent stop" in the train orders only changes
-  the order of the stops.
 
 #### Economy and competition
 
@@ -274,8 +298,10 @@ These concern the [specification](specification.md).
   bonds, but nothing changes it during a game, and it does not affect the cost of investment.
 - **Control of rival railroads.** Shares can be traded, but holding them gives no influence, and
   a railroad cannot be acquired.
-- **Computer-controlled railroads** do not exist.
-- **Difficulty levels** do not exist. A new game sets only its scenario and its number of seats
+- **Computer-controlled railroads** exist but do nothing: they do not build, run trains, or trade.
+  The server knows them by their seats (`SeatTable`), where code that acts for them would start.
+- **Difficulty levels** do not exist. A new game sets only its scenario, its number of seats,
+  and its number of computer-controlled railroads
   (`NewGameCommandToServer`). The starting finances are constants: `Broker.startingTransactions`
   founds every railroad with one bond at `EconomyConstants.INITIAL_BOND_INTEREST_RATE` and an
   initial public offering of `IPO_SIZE` shares at `INITIAL_STOCK_PRICE`. The starting sentiment
@@ -287,42 +313,3 @@ These concern the [specification](specification.md).
 #### Interaction
 
 - **Localized help.** All texts are fixed English texts in the code.
-
-### Screens and controls
-
-These concern the [user interface design](user_interface.md).
-
-#### Missing screens
-
-- **Cargo chart**, including printing it.
-
-#### World view and cursor
-
-- **Zoom levels.** There is one fixed scale of 48 × 48 pixels per tile instead of the four zoom
-  levels, and the mini map is always visible.
-
-#### Trains and stations
-
-- The **train roster and train list** show each train with a picture of its engine and wagons,
-  but not which wagons are full or empty, its speed, or its destination. A click centers the map
-  on the train; double-clicking a train there or on the map and Enter do nothing; the Train
-  report button opens the report of the selected train.
-- The **station report** is one text below the station list in the Station tab, with the demand,
-  supply, and waiting cargo. The tabs "Trains" and "Improvements" and the rows of wagon icons are
-  missing. Cargo that waits but is neither demanded nor supplied is left out.
-- The **station list** sits above the station report in the Station tab rather than being a
-  screen of its own. Its waiting cargo leaves out the same cargo as the report, and its revenue
-  counts only the cargo delivered to the station, not the cargo picked up there.
-- **Select station** is a plain choice dialog without the simplified map, the stop numbers, the
-  route, and the side panel.
-
-#### Broker and reports
-
-- The **broker tab** has no portrait of the president. The player's own share price and holdings
-  are not in the part of the own company but only in the stocks part, when the own railroad is
-  selected there. Shares are bought and sold with buttons below the figures, not next to the
-  holdings.
-- The **balance sheet** also lists "Treasury stock" and "Other railroads' stock", which the
-  design does not mention.
-- The **net worth graph** always spans 100 years from the start year, so a longer game is not
-  shown completely.

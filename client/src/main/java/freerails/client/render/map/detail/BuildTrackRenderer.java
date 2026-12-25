@@ -18,7 +18,7 @@
 
 package freerails.client.render.map.detail;
 
-import freerails.client.render.asset.TileGeometry;
+import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.Painter;
 import freerails.util.geometry.IntPoint2D;
@@ -60,9 +60,10 @@ public class BuildTrackRenderer implements Painter {
      * @param g the graphics context used for drawing
      * @param newVisibleRectangle not used; the planned track is always drawn
      * @param overlay holds the planned track
+     * @param zoom the zoom level
      */
     @Override
-    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay) {
+    public void paint(Graphics2D g, Rectangle newVisibleRectangle, MapOverlay overlay, ZoomLevel zoom) {
         Map<IntPoint2D, TrackPiece> proposedTrack = overlay.proposedTrack();
 
         for (Map.Entry<IntPoint2D, TrackPiece> entry : proposedTrack.entrySet()) {
@@ -74,7 +75,7 @@ public class BuildTrackRenderer implements Painter {
 
                 int ruleNumber = trackPiece.trackType().getId();
                 TrackPieceRenderer trackPieceRenderer = graphicsAssets.getTrackPieceRenderer(ruleNumber);
-                trackPieceRenderer.drawTrackPieceIcon(g, graphicsNumber, point, TileGeometry.TILE_SIZE);
+                trackPieceRenderer.drawTrackPieceIcon(g, graphicsNumber, point, zoom);
             }
         }
 
@@ -84,7 +85,8 @@ public class BuildTrackRenderer implements Painter {
          * been removed.
          */
         for (IntPoint2D p : proposedTrack.keySet()) {
-            IntPoint2D location = IntPoint2D.add(IntPoint2D.multiply(p, TileGeometry.TILE_SIZE), IntPoint2D.divide(IntPoint2D.subtract(TileGeometry.TILE_SIZE, SMALL_DOT_WIDTH), 2));
+            IntPoint2D origin = zoom.geometry().tileOrigin(p);
+            int margin = (zoom.tileSize() - SMALL_DOT_WIDTH) / 2;
             TerrainTile before = world.getTile(p);
             TrackPiece trackPieceBefore = before.trackPiece();
             TrackPiece trackPiece = proposedTrack.get(p);
@@ -97,7 +99,7 @@ public class BuildTrackRenderer implements Painter {
             }
             Color dotColor = trackAdded ? Color.WHITE : Color.RED;
             g.setColor(dotColor);
-            g.fillOval(location.x(), location.y(), SMALL_DOT_WIDTH, SMALL_DOT_WIDTH);
+            g.fillOval(origin.x() + margin, origin.y() + margin, SMALL_DOT_WIDTH, SMALL_DOT_WIDTH);
         }
     }
 

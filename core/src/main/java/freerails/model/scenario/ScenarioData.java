@@ -51,10 +51,11 @@ import java.util.*;
  * @param clock              the clock
  * @param currentSentimentId the identifier of the current sentiment
  * @param cityGrowthEnabled  whether cities grow during the game
+ * @param railroadNames      the names a railroad can get at the start of a game
  */
 public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, SortedSet<Cargo> cargos, SortedSet<Terrain> terrainTypes,
                            SortedSet<TrackType> trackTypes, SortedSet<Sentiment> sentiments, Rules rules, IntArray2D terrainMap, Clock clock,
-                           int currentSentimentId, boolean cityGrowthEnabled) {
+                           int currentSentimentId, boolean cityGrowthEnabled, List<String> railroadNames) {
 
     /** Calendar year at the start of a scenario that does not set one. */
     public static final int DEFAULT_START_YEAR = 1840;
@@ -94,7 +95,7 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
                         SortedSet<Sentiment> sentiments, Rules rules, IntArray2D terrainMap,
                         Clock clock, int currentSentimentId) {
         this(engines, cities, cargos, terrainTypes, trackTypes, sentiments, rules, terrainMap,
-                clock, currentSentimentId, DEFAULT_CITY_GROWTH_ENABLED);
+                clock, currentSentimentId, DEFAULT_CITY_GROWTH_ENABLED, List.of());
     }
 
     /**
@@ -111,11 +112,13 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
      * @param clock              the clock
      * @param currentSentimentId the identifier to use
      * @param cityGrowthEnabled  the city growth enabled
+     * @param railroadNames      the names a railroad can get at the start of a game
      */
     public ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, SortedSet<Cargo> cargos,
                         SortedSet<Terrain> terrainTypes, SortedSet<TrackType> trackTypes,
                         SortedSet<Sentiment> sentiments, Rules rules, IntArray2D terrainMap,
-                        Clock clock, int currentSentimentId, boolean cityGrowthEnabled) {
+                        Clock clock, int currentSentimentId, boolean cityGrowthEnabled,
+                        List<String> railroadNames) {
         this.engines = copySet(engines);
         this.cities = copySet(cities);
         this.cargos = copySet(cargos);
@@ -127,6 +130,7 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
         this.clock = copyClock(clock);
         this.currentSentimentId = currentSentimentId;
         this.cityGrowthEnabled = cityGrowthEnabled;
+        this.railroadNames = List.copyOf(railroadNames);
         validate();
     }
 
@@ -147,7 +151,8 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
                 .setMapSize(terrainMap.getSize())
                 .setClock(clock)
                 .setCurrentSentimentId(currentSentimentId)
-                .setCityGrowthEnabled(cityGrowthEnabled);
+                .setCityGrowthEnabled(cityGrowthEnabled)
+                .setRailroadNames(railroadNames);
     }
 
     /**
@@ -174,7 +179,8 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
                 map,
                 world.getClock(),
                 world.getSentiment().getId(),
-                world.isCityGrowthEnabled());
+                world.isCityGrowthEnabled(),
+                world.getRailroadNames());
     }
 
     /**
@@ -203,6 +209,15 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
                 .anyMatch(sentiment -> sentiment.getId() == currentSentimentId);
         if (!sentimentExists) {
             throw new IllegalArgumentException("Scenario references unknown sentiment ID: " + currentSentimentId);
+        }
+        Set<String> distinctNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String name : railroadNames) {
+            RailroadNames.formProblem(name).ifPresent(problem -> {
+                throw new IllegalArgumentException("Scenario railroad name \"" + name + "\": " + problem);
+            });
+            if (!distinctNames.add(name)) {
+                throw new IllegalArgumentException("Scenario has the railroad name " + name + " twice.");
+            }
         }
     }
 
@@ -369,6 +384,7 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
         }
         return currentSentimentId == other.currentSentimentId
                 && cityGrowthEnabled == other.cityGrowthEnabled
+                && railroadNames.equals(other.railroadNames)
                 && engines.equals(other.engines)
                 && cities.equals(other.cities)
                 && cargos.equals(other.cargos)

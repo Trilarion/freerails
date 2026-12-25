@@ -56,11 +56,16 @@ public final class GameViewModelSet {
     private final TrainListViewModel trains = new TrainListViewModel();
     private final StationListViewModel stations = new StationListViewModel();
     private final TileInfoViewModel tileInfo = new TileInfoViewModel();
+    private final StationReportViewModel stationReport;
     private final ConstructionDialogsViewModel constructionDialogs;
     private final BuildTrainViewModel buildTrain;
+    private final RailroadNameViewModel railroadName;
+    private final CargoChartViewModel cargoChart;
     private final BrokerViewModel broker;
     private final ReportViewModel reports;
     private TrainReportViewModel openOrders;
+    /** Shows the report of the selected train. */
+    private Runnable showTrainReport = () -> {};
     private SideOnImages sideOnImages;
     private int refreshes;
 
@@ -85,10 +90,14 @@ public final class GameViewModelSet {
         constructionDialogs = new ConstructionDialogsViewModel(actions, queries, () -> map.cursorProperty().get(),
                 ui, errors);
         buildTrain = new BuildTrainViewModel(actions, queries, ui, errors);
+        cargoChart = new CargoChartViewModel(queries, ui, errors);
+        railroadName = new RailroadNameViewModel(actions, queries, ui, errors);
+        stationReport = new StationReportViewModel(actions, queries, () -> map.cursorProperty().get(), ui, errors);
         broker = new BrokerViewModel(actions, queries, ui, errors);
         reports = new ReportViewModel(queries, ui, errors);
         map.cursorProperty().addListener((observable, oldValue, newValue) -> {
             refreshTileInfo();
+            stationReport.refresh();
             stations.selectAt(newValue);
         });
         map.setStationMode(() -> buildPanel.buildModeProperty().get() == BuildMode.BUILD_STATION,
@@ -141,12 +150,21 @@ public final class GameViewModelSet {
     }
 
     /**
-     * Returns the terrain and station texts.
+     * Returns the terrain text.
      *
      * @return the tile info view model
      */
     public TileInfoViewModel tileInfo() {
         return tileInfo;
+    }
+
+    /**
+     * Returns the report of the station under the cursor.
+     *
+     * @return the station report view model
+     */
+    public StationReportViewModel stationReport() {
+        return stationReport;
     }
 
     /**
@@ -165,6 +183,24 @@ public final class GameViewModelSet {
      */
     public BuildTrainViewModel buildTrain() {
         return buildTrain;
+    }
+
+    /**
+     * Returns the dialog that renames the player's railroad.
+     *
+     * @return the railroad name view model
+     */
+    public RailroadNameViewModel railroadName() {
+        return railroadName;
+    }
+
+    /**
+     * Returns the cargo chart.
+     *
+     * @return the cargo chart view model
+     */
+    public CargoChartViewModel cargoChart() {
+        return cargoChart;
     }
 
     /**
@@ -226,6 +262,28 @@ public final class GameViewModelSet {
     }
 
     /**
+     * Sets what shows the report of the selected train. A double-click on one of the player's
+     * trains on the map selects the train and runs it.
+     *
+     * @param showReport shows the report of the selected train
+     */
+    public void setTrainReportHandler(Runnable showReport) {
+        showTrainReport = Objects.requireNonNull(showReport, "showReport");
+        map.setDoubleClickHandler(tile -> UiResults.handle(queries.trainAt(tile), ui,
+                train -> train.ifPresent(this::showReportOfTrain), errors));
+    }
+
+    /**
+     * Selects a train and shows its report.
+     *
+     * @param trainId the train
+     */
+    public void showReportOfTrain(int trainId) {
+        trains.selectedTrainProperty().set(trainId);
+        showTrainReport.run();
+    }
+
+    /**
      * Centers the map on the selected train.
      */
     public void centerOnSelectedTrain() {
@@ -255,13 +313,14 @@ public final class GameViewModelSet {
     }
 
     /**
-     * Reads the trains, the stations, the description of the tile under the cursor, and an open
-     * train report again, and less often the broker and the reports, if they are shown.
+     * Reads the trains, the stations, the description of the tile under the cursor, the station
+     * report, and an open train report again, and less often the broker and the reports, if they are shown.
      */
     void refresh() {
-        UiResults.handle(queries.trainConsists(), ui, trains::showConsists, errors);
+        UiResults.handle(queries.trainSummaries(), ui, trains::showTrains, errors);
         UiResults.handle(queries.stationSummaries(), ui, this::showStations, errors);
         refreshTileInfo();
+        stationReport.refresh();
         if (openOrders != null) {
             openOrders.refresh();
         }

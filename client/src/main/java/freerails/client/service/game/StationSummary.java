@@ -18,14 +18,14 @@
 
 package freerails.client.service.game;
 
-import freerails.model.economy.Money;
+import freerails.model.operations.StationRevenue;
 import freerails.util.geometry.IntPoint2D;
 
 import java.util.Objects;
 
 /**
  * A row of the station list: a station of the player with its type, the cargo waiting there,
- * and the revenue of the cargo delivered to it this year.
+ * and its revenue this year.
  *
  * @param id the station's id
  * @param name the station's name
@@ -33,10 +33,10 @@ import java.util.Objects;
  * @param location the station's tile
  * @param waitingCarLoads the full car loads of all cargo waiting at the station
  * @param waiting the waiting cargo by name, for example "Mail 3, Coal 5", or empty
- * @param revenue the revenue of the cargo delivered to the station this year
+ * @param revenue the revenue this year of the cargo delivered to and picked up at the station
  */
 public record StationSummary(int id, String name, String type, IntPoint2D location, int waitingCarLoads,
-                             String waiting, Money revenue) {
+                             String waiting, StationRevenue revenue) {
 
     /**
      * Checks the summary.

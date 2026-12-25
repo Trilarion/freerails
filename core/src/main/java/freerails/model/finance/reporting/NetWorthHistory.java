@@ -37,9 +37,20 @@ public final class NetWorthHistory {
     }
 
     /**
-     * Returns, for every player of a world, the net worth at the end of each game year from the
-     * first year of the game up to the current year, but for at most {@code maximumYears} years.
-     * The current year's figure is the net worth so far.
+     * Returns the first year of the history: the last years up to the current one, but none before
+     * the game started.
+     *
+     * @param clock the clock of the game
+     * @param maximumYears the largest number of years to include, at least one
+     * @return the year
+     */
+    public static int firstYear(Clock clock, int maximumYears) {
+        return Math.max(clock.getStartYear(), clock.getCurrentYear() - maximumYears + 1);
+    }
+
+    /**
+     * Returns, for every player of a world, the net worth at the end of each game year from
+     * {@link #firstYear} up to the current year. The current year's figure is the net worth so far.
      *
      * @param world the world with the players and their transactions
      * @param maximumYears the largest number of years to include, at least one
@@ -52,11 +63,13 @@ public final class NetWorthHistory {
         }
         Clock clock = world.getClock();
         int startYear = clock.getStartYear();
-        Time[] times = new Time[maximumYears + 1];
-        for (int year = 0; year <= maximumYears; year++) {
+        // All years are added up, because the net worth of a year includes the years before it.
+        int years = clock.getCurrentYear() - startYear + 1;
+        int omittedYears = firstYear(clock, maximumYears) - startYear;
+        Time[] times = new Time[years + 1];
+        for (int year = 0; year <= years; year++) {
             times[year] = clock.getTimeAtStartOfYear(startYear + year);
         }
-        int years = Math.min(maximumYears, clock.getCurrentYear() - startYear + 1);
         List<Series> history = new ArrayList<>();
         for (Player player : world.getPlayers()) {
             NetWorthAggregator aggregator = new NetWorthAggregator(world, player, times);
@@ -66,9 +79,11 @@ public final class NetWorthHistory {
             Money netWorth = Money.ZERO;
             for (int year = 0; year < years; year++) {
                 netWorth = Money.add(netWorth, values[year]);
-                series.add(new YearValue(startYear + year, netWorth));
+                if (year >= omittedYears) {
+                    series.add(new YearValue(startYear + year, netWorth));
+                }
             }
-            history.add(new Series(player, List.copyOf(series)));
+            history.add(new Series(player, world.getRailroadName(player), List.copyOf(series)));
         }
         return List.copyOf(history);
     }
@@ -77,9 +92,10 @@ public final class NetWorthHistory {
      * The yearly figures of one railroad.
      *
      * @param player the railroad's player
+     * @param railroadName the railroad's name
      * @param values one value per year, earliest first
      */
-    public record Series(Player player, List<YearValue> values) {
+    public record Series(Player player, String railroadName, List<YearValue> values) {
     }
 
     /**

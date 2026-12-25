@@ -36,6 +36,9 @@ public interface UnmodifiableSchedule extends Serializable {
     /** Returns the total number of stops, including a one-shot urgent stop. */
     int getNumberOfOrders();
 
+    /** Returns whether the train goes before others on contested track. */
+    boolean isPriority();
+
     /** Returns whether any stop visits the specified station. */
     boolean stopsAtStation(int stationId);
 }

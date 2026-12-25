@@ -25,6 +25,7 @@ package freerails.client.render.asset;
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 
 /**
  * Stores side-on and over-head images of a particular wagon or engine type. The over-head images
@@ -34,7 +35,7 @@ public class TrainImages {
 
     public final String sideOnFileName;
     private final Image sideOnImage;
-    private final Image[] overheadImages;
+    private final ZoomedImage[] overheadImages;
 
     /**
      * Creates a train images instance.
@@ -48,11 +49,12 @@ public class TrainImages {
         sideOnImage = imageLoader.getImage(sideOnFileName);
 
         String overheadFileName = "trains/overhead/" + name + ".png";
-        overheadImages = imageLoader.getStrip(overheadFileName);
-        if (overheadImages.length != 8) {
-            throw new IOException("The image " + overheadFileName + " has " + overheadImages.length
+        Image[] tiles = imageLoader.getStrip(overheadFileName);
+        if (tiles.length != 8) {
+            throw new IOException("The image " + overheadFileName + " has " + tiles.length
                     + " tiles instead of one for each of the 8 directions.");
         }
+        overheadImages = Arrays.stream(tiles).map(ZoomedImage::new).toArray(ZoomedImage[]::new);
     }
 
     /**
@@ -68,10 +70,11 @@ public class TrainImages {
      * Returns the overhead image.
      *
      * @param direction the direction, from 0 for north clockwise to 7 for north-west
+     * @param zoom the zoom level
      * @return the overhead image produced by this method
      */
-    public Image getOverheadImage(int direction) {
-        return overheadImages[direction];
+    public Image getOverheadImage(int direction, ZoomLevel zoom) {
+        return overheadImages[direction].at(zoom);
     }
 
 }

@@ -18,6 +18,7 @@
 
 package freerails.model.operations;
 
+import freerails.model.map.PathOnTiles;
 import freerails.model.simulation.Time;
 import freerails.model.train.Train;
 import freerails.model.world.UnmodifiableWorld;
@@ -25,63 +26,78 @@ import freerails.model.player.Player;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackSection;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * Counts the track sections currently occupied by a player's moving trains.
+ * Counts how many moving trains occupy each track section, whoever owns the trains or the track.
+ * Stopped trains do not count, so that they never block others.
  */
-public class OccupiedTracks {
+public final class OccupiedTracks {
 
-    public final Map<TrackSection, Integer> occupiedTrackSections;
-    private final Map<Integer, List<TrackSection>> trainsToTrack;
+    private final Map<TrackSection, Integer> trainCounts = new HashMap<>();
+    private final Map<TrainKey, Set<TrackSection>> sectionsOfTrains = new HashMap<>();
 
     /**
-     * Builds occupancy counts from the player's trains at the world's current time.
+     * Identifies a train in the world, as the trains of different players may have the same id.
      *
-     * @param player player whose trains are checked
-     * @param world world providing train positions and current time
+     * @param playerId the owner of the train
+     * @param trainId the id of the train
      */
-    public OccupiedTracks(Player player, UnmodifiableWorld world) {
+    private record TrainKey(int playerId, int trainId) {
+    }
 
-        occupiedTrackSections = new HashMap<>();
-        trainsToTrack = new HashMap<>();
-
-        for (Train train: world.getTrains(player)) {
-            Time currentTime = world.getClock().getCurrentTime();
-
-            if (train.isMoving(currentTime)) {
-
-                HashSet<TrackSection> sections = train.occupiedTrackSection(currentTime);
-                List<TrackSection> trackList = new ArrayList<>(sections);
-                trainsToTrack.put(train.getId(), trackList);
-                for (TrackSection section : sections) {
-                    Integer count = occupiedTrackSections.get(section);
-                    if (count == null) {
-                        occupiedTrackSections.put(section, 1);
-                    } else {
-                        count++;
-                        occupiedTrackSections.put(section, count);
-                    }
+    /**
+     * Counts the moving trains of all players at the world's current time.
+     *
+     * @param world the world with the trains
+     */
+    public OccupiedTracks(UnmodifiableWorld world) {
+        Time currentTime = world.getClock().getCurrentTime();
+        for (Player player : world.getPlayers()) {
+            for (Train train : world.getTrains(player)) {
+                if (train.isMoving(currentTime)) {
+                    occupy(player, train.getId(), train.occupiedTrackSection(currentTime));
                 }
             }
         }
     }
 
     /**
-     * Removes one train's occupied sections from the counts.
+     * Records that a train moves along a path. It keeps the sections it already occupied, as it
+     * only leaves them while it moves.
      *
-     * @param trainId ID of the train to stop; unknown or already removed IDs are ignored
+     * @param player the owner of the train
+     * @param trainId the id of the train
+     * @param path the path of the train's next motion
      */
-    public void stopTrain(int trainId) {
-        List<TrackSection> trackList = trainsToTrack.remove(trainId);
-        if (trackList == null) {
-            return; // already removed
+    public void moveTrain(Player player, int trainId, PathOnTiles path) {
+        occupy(player, trainId, TrackSection.along(path));
+    }
+
+    private void occupy(Player player, int trainId, Set<TrackSection> sections) {
+        Set<TrackSection> occupied = sectionsOfTrains.computeIfAbsent(new TrainKey(player.getId(), trainId),
+                key -> new HashSet<>());
+        for (TrackSection section : sections) {
+            if (occupied.add(section)) {
+                trainCounts.merge(section, 1, Integer::sum);
+            }
         }
-        for (TrackSection section : trackList) {
-            Integer count = occupiedTrackSections.get(section);
-            if (count > 0) {
-                count--;
-                occupiedTrackSections.put(section, count);
+    }
+
+    /**
+     * Records that a train has stopped, so that it occupies no track.
+     *
+     * @param player the owner of the train
+     * @param trainId the id of the train; a train that occupies no track is ignored
+     */
+    public void stopTrain(Player player, int trainId) {
+        Set<TrackSection> occupied = sectionsOfTrains.remove(new TrainKey(player.getId(), trainId));
+        if (occupied != null) {
+            for (TrackSection section : occupied) {
+                trainCounts.merge(section, -1, Integer::sum);
             }
         }
     }
@@ -95,8 +111,7 @@ public class OccupiedTracks {
      * @return {@code true} if no other train fits on the section
      */
     public boolean isFull(UnmodifiableWorld world, TrackSection trackSection) {
-        Integer trains = occupiedTrackSections.get(trackSection);
-        return trains != null && trains >= trackCapacity(world, trackSection);
+        return trainCounts.getOrDefault(trackSection, 0) >= trackCapacity(world, trackSection);
     }
 
     /**
