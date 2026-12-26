@@ -251,9 +251,10 @@ simulation holds no state that needs saving.
 
 One bundled scenario, "Test Scenario (only for testing)", is a game in progress: a medium map with
 all kinds of terrain, track, and stations, and four railroads with 86 trains. It is **only for testing and
-must be removed from a build that is released**: delete
-`core/src/main/resources/freerails/data/scenario/test_scenario.freerails.zip`, and the scenario is not
-offered any more. `TestScenarioBuilder` in the tests of `core` builds it. After a change of
+not part of a released build**: `core/build.gradle` leaves its file, `test_scenario.freerails.zip` in
+`core/src/main/resources/freerails/data/scenario`, out of the jar unless Gradle starts the game, as
+with `run`, and builds no distribution. Without the file the scenario is not offered.
+`TestScenarioBuilder` in the tests of `core` builds it. After a change of
 `FORMAT_VERSION` or of the scenario definitions, `TestScenarioTest` fails until the file is written again:
 
 ```shell

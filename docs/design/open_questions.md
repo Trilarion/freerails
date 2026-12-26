@@ -282,13 +282,6 @@ types, maps and cities) and can export edited parts back into the library.
 
 See [issue #21](https://github.com/Trilarion/freerails/issues/21).
 
-### Test scenario in releases
-
-The bundled "Test Scenario (only for testing)" must not be part of a released build (see
-[Persistence and game-state contracts](architecture_core.md#persistence-and-game-state-contracts)).
-Today its file has to be deleted by hand before a release. The build could leave it out by itself, for
-example unless a Gradle property asks for it.
-
 ## Implementation gaps
 
 A comparison of all binding design documents with the code (December 2026) found the parts of the

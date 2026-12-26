@@ -215,9 +215,9 @@ colors or transforms, in the style of the Material Design Icons (`Icons.drawn` s
 
 ### Distributions
 
-Before a release, remove the test scenario, which is only for testing (see
-[architecture_core.md](architecture_core.md#persistence-and-game-state-contracts)). The build does not
-do this by itself.
+No distribution contains the [test scenario](architecture_core.md#persistence-and-game-state-contracts),
+which is only for testing: the build leaves it out by itself. The game has it when it is started with
+`run` or from an IDE that uses the resource folders.
 
 - **Headless server:** `.\gradlew.bat :core:distZip` builds `build/core/distributions/
   freerails-server-<version>.zip`. It holds the module jars and the start script

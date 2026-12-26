@@ -28,9 +28,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 /**
- * The bundled test scenario. <strong>It is only for testing the game and must be removed from a build
- * that is released</strong>: delete its game file, {@code test_scenario.freerails.zip} in the
- * resources next to the scenarios. Without the file the scenario is not offered.
+ * The bundled test scenario. <strong>It is only for testing the game and must not be part of a build
+ * that is released</strong>: the Gradle build leaves its game file, {@code test_scenario.freerails.zip}
+ * in the resources next to the scenarios, out of every distribution. Without the file the scenario is
+ * not offered.
  * <p>
  * Unlike the other bundled scenarios it is a game in progress, with stations and many moving
  * trains; a new game starts from this position. {@code TestScenarioBuilder} in the tests builds it.

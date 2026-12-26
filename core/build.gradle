@@ -91,8 +91,19 @@ public final class Version {
     }
 }
 
+// The test scenario is only for testing, so no distribution may contain it. The jar has it only if
+// Gradle starts a program, such as with "run", and builds no distribution, which always has start
+// scripts, at the same time. The tests use the resource folder, which always has it.
+def testScenarioInJar = false
+gradle.taskGraph.whenReady { graph ->
+    testScenarioInJar = graph.allTasks.any { it instanceof JavaExec } &&
+            !graph.allTasks.any { it instanceof CreateStartScripts }
+}
+
 tasks.named('jar') {
     dependsOn tasks.named('generateVersionInfo')
+    inputs.property('testScenario') { testScenarioInJar }
+    exclude { !testScenarioInJar && it.name == 'test_scenario.freerails.zip' }
 }
 
 tasks.named('compileJava') {
