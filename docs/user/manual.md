@@ -61,8 +61,9 @@ fast. Only the host can change it. Every new or loaded game starts paused; the h
 with a speed button, or with Ctrl+P or the pause button, which resume at slow speed the first time
 and later at the speed before the pause.
 
-**Game > Options** chooses what the map shows at stations, whether sounds play, and whether the
-game fills the screen. FreeRails remembers the last two. Esc does not leave full screen.
+**Game > Options** chooses the style of the map (Natural, or Vintage like an old survey map), what
+the map shows at stations, whether sounds play, and whether the game fills the screen. FreeRails
+remembers the style, the sounds, and the full screen. Esc does not leave full screen.
 
 **Show diagnostics** in the same menu helps when the game does not run smoothly. The status bar then
 shows how far your game lags behind the server, how long the way to the server and back takes

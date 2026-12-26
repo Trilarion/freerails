@@ -109,6 +109,18 @@ public class BufferedBackgroundRenderer implements MapLayerRenderer {
     }
 
     /**
+     * Repaints a part of the map in the buffer.
+     *
+     * @param area the part, which may lie outside the buffer
+     */
+    public void refreshRect(Rectangle area) {
+        Rectangle visible = area.intersection(bufferRect);
+        if (hasBuffer() && !visible.isEmpty()) {
+            paintBufferRectangle(visible.x - bufferRect.x, visible.y - bufferRect.y, visible.width, visible.height);
+        }
+    }
+
+    /**
      * Repaints the whole buffer.
      */
     public void refreshAll() {

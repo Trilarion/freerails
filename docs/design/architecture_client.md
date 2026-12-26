@@ -71,8 +71,10 @@ The classes named here are the main ones of each package, not a complete list.
   moves, the sounds and messages they cause, and the `MapMessages` the map shows; and
   `service.host` the `LocalServer`, which only starts a local server.
 - `client.render`: Java2D drawing of the maps. The root holds the `GraphicsAssets` of a
-  game; `render.asset` loads images and holds the tile geometry of each `ZoomLevel`; `render.tile` and `render.track`
-  draw single tiles and track pieces; `render.map` the layers and overlays of a map.
+  game; `render.asset` loads images and holds the tile geometry of each `ZoomLevel`;
+  `render.track` draws single track pieces; `render.terrain` draws the terrain with its towns and
+  industries in the background (see [Terrain](#terrain)); `render.map` the layers and overlays of a
+  map.
   The detail map draws everything that is not part of the world, such as the cursor
   and the planned track, from one immutable `MapOverlay` per frame, so the
   renderers read no client state of their own.
@@ -117,11 +119,11 @@ Each layer may use only the layers listed for it, with their subpackages:
   - `service.notification`: `session`, `concurrent`, `audio`, `format`.
 - `client.render`, whose packages each have their own rule:
   - `render.asset`: nothing.
-  - `render.tile` and `render.track`: `render.asset`.
-  - `render` (root): `render.asset`, `render.tile`, `render.track`.
+  - `render.track` and `render.terrain`: `render.asset`.
+  - `render` (root): `render.asset`, `render.track`.
   - `render.map`: the three above and the `render` root, `service.construction`.
-  - `render.map.detail`: `render.map`, the `render` root, `render.asset`, `render.track`,
-    `service.construction`.
+  - `render.map.detail`: `render.map`, the `render` root, `render.asset`, `render.terrain`,
+    `render.track`, `service.construction`.
   - `render.map.overview`: `render.map`.
   - `render.frame`: `render.asset`, `render.map`, `render.map.detail`.
 - `client.runtime`: `render`, `service`, `session`, `concurrent`, `audio`.
@@ -182,28 +184,32 @@ A view model is a plain Java class that tests can create without the JavaFX tool
   belongs to the display: the controls and their layout, the focus order, the scroll
   position, and its bindings to the current view models.
 
-## Terrain images
+## Terrain
 
-Each terrain type has one image in `graphics/terrain`, a grid of square tiles whose two
-directions mean different things:
+The detailed map shows the terrain as one continuous picture, not as a grid of tile images.
+`render.terrain` draws it from the terrain types and the track alone:
 
-- **Columns: the neighbors.** The map decides which column is drawn, so that the edges of
-  adjacent tiles join up. There are 16 columns for the neighbors on all four sides (rivers,
-  ocean, desert, jungle), 4 for the left and right neighbors (hills, foothills, mountains), or
-  1 if the neighbors do not matter (cities, farms, industries). The number of columns selects
-  the renderer in `render.tile`.
-- **Rows: the variants.** Rows are interchangeable pictures of the same terrain. The tile states
-  its variant, see [Where game data and logic
-  belong](architecture_core.md#where-game-data-and-logic-belong), and the number of rows must be
-  the number of variants of the terrain type.
-
-Variants are therefore never placed side by side: four variants of a city in one row would look
-like the four tiles of the hills, and the neighbors would select the picture. Keeping the
-directions apart also lets them be combined: a second kind of jungle is a second row of 16 tiles
-and `"variants": 2` in `terrain_types.json`, without a change to the code.
-
-`TileSetGraphicsAssets` refuses an image with another number of columns or rows. The
-`README` in `graphics` gives the order of the columns.
+- **No random state.** What looks random, such as the bends of a river or the place of a tree, is
+  calculated from the position on the map (`Noise`). So the same map always gives the same picture,
+  and neighboring blocks fit together.
+- **Blocks.** `BlockPainter` draws squares of 384 x 384 pixels, with a margin of two tiles that is
+  calculated but not kept. It draws the ground first (`TerrainFields`, `Ground`), which takes most
+  of the time and depends on the terrain only, and then the trees, towns, and industries, for which
+  the track matters too. After track was built, the ground can be used again.
+- **Kinds.** `TerrainKind` says by the name of a terrain type what is drawn. An unknown type is
+  drawn by its category.
+- **Looks.** A `TerrainStyle` has a `Palette` and is drawn either with light and shadow or with ink
+  lines. The player's choice is a `MapStyle` in the `ClientSettings`, which cannot use `render`;
+  `GameViewModel` translates it, and `GameClient` gives it to `TerrainBlocks` in the next tick. All
+  blocks are then drawn again.
+- **Variants.** The variant of a tile (see [Where game data and logic
+  belong](architecture_core.md#where-game-data-and-logic-belong)) is not used.
+- **Order and memory.** `TerrainBlocks` has the visible blocks drawn first, then the whole map at the
+  farthest zoom level, then the margin around the visible part. The farthest level is kept and is
+  shown enlarged where a closer block is missing. Of the closer levels about 100 MB are kept.
+- **Changes.** `TerrainBlocks` compares changed tiles with its own copy of the map and has only the
+  blocks drawn again that show a difference. Until then the old picture stays. How far a change can
+  be seen is set by `TERRAIN_REACH` and `TRACK_REACH`, which `BlockPainterTest` checks.
 
 ## Desktop application
 
@@ -248,6 +254,10 @@ world is guarded by the server's lock (see the
   (`concurrent.GameThread`). The session, its world, the pre-committed moves, the services,
   the network sends, and the renderers are confined to it, so the client needs no lock. A
   task submitted on the game thread itself runs at once.
+- **Terrain threads** ("FreeRails terrain", up to four with a low priority): draw the blocks of the
+  terrain for `TerrainBlocks`. They never touch the world: the game thread gives them unchangeable
+  copies of the tiles (`TerrainSnapshot`) and takes the finished pictures from a queue in each tick.
+  `GameClient` creates them and ends them with the game.
 - **Connection reader:** reads and queues the incoming messages (see the
   [threads of the connection](client_server.md#threads)). The game thread takes the queued
   messages in each tick.

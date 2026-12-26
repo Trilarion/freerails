@@ -19,14 +19,18 @@
 package freerails.client.viewmodel.map;
 
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.MapStyle;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * What the map shows, whether the status bar shows diagnostics, whether sounds play, and whether the
- * window fills the screen. The menu binds its toggles to these properties in both directions. Confined to the user interface thread.
+ * What the map shows and how it looks, whether the status bar shows diagnostics, whether sounds play,
+ * and whether the window fills the screen. The menu binds its items to these properties in both
+ * directions. Confined to the user interface thread.
  */
 public final class GameOptions {
 
@@ -39,6 +43,7 @@ public final class GameOptions {
     private final BooleanProperty showDiagnostics = new SimpleBooleanProperty(this, "showDiagnostics");
     private final BooleanProperty playSounds = new SimpleBooleanProperty(this, "playSounds", DEFAULT_PLAY_SOUNDS);
     private final BooleanProperty fullScreen = new SimpleBooleanProperty(this, "fullScreen");
+    private final ObjectProperty<MapStyle> mapStyle = new SimpleObjectProperty<>(this, "mapStyle", MapStyle.NATURAL);
 
     /** Creates the options with their defaults. */
     public GameOptions() {}
@@ -53,10 +58,13 @@ public final class GameOptions {
         GameOptions options = new GameOptions();
         options.playSounds.set(settings.get().playSounds());
         options.fullScreen.set(settings.get().fullScreen());
+        options.mapStyle.set(settings.get().mapStyle());
         options.playSounds.addListener((observable, oldValue, newValue) ->
                 settings.updateAndGet(old -> old.withPlaySounds(newValue)));
         options.fullScreen.addListener((observable, oldValue, newValue) ->
                 settings.updateAndGet(old -> old.withFullScreen(newValue)));
+        options.mapStyle.addListener((observable, oldValue, newValue) ->
+                settings.updateAndGet(old -> old.withMapStyle(newValue)));
         return options;
     }
 
@@ -112,5 +120,14 @@ public final class GameOptions {
      */
     public BooleanProperty fullScreenProperty() {
         return fullScreen;
+    }
+
+    /**
+     * Returns the look of the main map.
+     *
+     * @return the property
+     */
+    public ObjectProperty<MapStyle> mapStyleProperty() {
+        return mapStyle;
     }
 }

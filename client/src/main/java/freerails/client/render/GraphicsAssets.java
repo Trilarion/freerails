@@ -18,7 +18,6 @@
 
 package freerails.client.render;
 
-import freerails.client.render.tile.TileRendererList;
 import freerails.util.color.ARGBColor;
 import freerails.client.render.track.TrackPieceRenderer;
 import freerails.model.world.UnmodifiableWorld;
@@ -29,16 +28,9 @@ import java.io.IOException;
 import java.util.Map;
 
 /**
- * Provides access to the objects that render terrain, track, and trains.
+ * Provides access to the terrain colors and to the objects that render track and trains.
  */
 public interface GraphicsAssets {
-
-    /**
-     * Returns the tile renderers for the terrain types.
-     *
-     * @return the tile renderer list
-     */
-    TileRendererList getTileRendererList();
 
     /**
      * Returns the overview map color of every terrain type.
@@ -72,11 +64,11 @@ public interface GraphicsAssets {
     TrainImages getEngineImages(int type);
 
     /**
-     * Checks whether the loaded tile and track renderers cover all terrain and
+     * Checks whether the loaded terrain colors and track renderers cover all terrain and
      * track types of the specified world.
      *
      * @param world the world
-     * @return whether these renderers can be used for the world
+     * @return whether these graphics can be used for the world
      */
     boolean validate(UnmodifiableWorld world);
 

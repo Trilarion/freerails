@@ -21,6 +21,8 @@ package freerails.client.render.frame;
 import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.client.render.map.overview.OverviewMapRenderer;
+import freerails.client.render.terrain.TerrainBlocks;
+import freerails.client.render.terrain.TerrainStyle;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
@@ -29,6 +31,8 @@ import freerails.client.render.TileSetGraphicsAssets;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.service.construction.BuildMode;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Map;
 import junit.framework.TestCase;
 import java.util.concurrent.CompletableFuture;
@@ -40,6 +44,8 @@ import java.util.concurrent.CompletableFuture;
 public class MapFrameRendererTest extends TestCase {
 
     private MapFrameRenderer renderer;
+    /** The terrain blocks to draw. */
+    private final Deque<Runnable> tasks = new ArrayDeque<>();
     /** The width of the map in pixels at the closest zoom level. */
     private int mapWidth;
 
@@ -57,8 +63,21 @@ public class MapFrameRendererTest extends TestCase {
         renderer = new MapFrameRenderer(world,
                 request -> new MapOverlay(request.cursor(), request.cursorMessage(), BuildMode.BUILD_TRACK, Map.of(),
                         null, null, request.showCargoAtStations(), request.showStationBorders(), null, null, 0),
-                new DetailMapRenderer(world, assets, world.getPlayer(0)),
+                new DetailMapRenderer(world, assets, new TerrainBlocks(world, TerrainStyle.NATURAL, tasks::add),
+                        world.getPlayer(0)),
                 OverviewMapRenderer.create(world, new IntPoint2D(200, 200), assets.getTerrainColors()));
+    }
+
+    /**
+     * Lets go of the images, because all tests stay in memory until the last one has run.
+     *
+     * @throws Exception never
+     */
+    @Override
+    protected void tearDown() throws Exception {
+        renderer = null;
+        tasks.clear();
+        super.tearDown();
     }
 
     /**
@@ -217,6 +236,17 @@ public class MapFrameRendererTest extends TestCase {
             assertNotNull(frame.join().backgroundPixels());
             assertNull(frame.join().overviewPixels());
         }
+    }
+
+    /** Tests that terrain drawn in the background is shown when the visible part is complete. */
+    public void testShowsFinishedTerrain() {
+        render(new IntRectangle(0, 0, 200, 100));
+        assertNull(render(new IntRectangle(0, 0, 200, 100)).backgroundPixels());
+
+        // The first task is the only visible block.
+        tasks.poll().run();
+        assertNotNull(render(new IntRectangle(0, 0, 200, 100)).backgroundPixels());
+        assertNull(render(new IntRectangle(0, 0, 200, 100)).backgroundPixels());
     }
 
     /** Tests that closing drops the frame that waits. */

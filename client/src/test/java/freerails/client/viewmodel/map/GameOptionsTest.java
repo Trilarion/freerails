@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.map;
 
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.MapStyle;
 import junit.framework.TestCase;
 
 import java.util.concurrent.atomic.AtomicReference;
@@ -30,12 +31,14 @@ public class GameOptionsTest extends TestCase {
 
     /** Tests that the options start with the settings and that a change replaces only its own setting. */
     public void testKeptInSettings() {
-        ClientSettings initial = ClientSettings.defaults().withPlaySounds(true).withFullScreen(false);
+        ClientSettings initial = ClientSettings.defaults().withPlaySounds(true).withFullScreen(false)
+                .withMapStyle(MapStyle.VINTAGE);
         AtomicReference<ClientSettings> settings = new AtomicReference<>(initial);
 
         GameOptions options = GameOptions.keptIn(settings);
         assertTrue(options.playSoundsProperty().get());
         assertFalse(options.fullScreenProperty().get());
+        assertEquals(MapStyle.VINTAGE, options.mapStyleProperty().get());
         assertEquals(initial, settings.get());
 
         options.fullScreenProperty().set(true);
@@ -43,5 +46,8 @@ public class GameOptionsTest extends TestCase {
 
         options.playSoundsProperty().set(false);
         assertEquals(initial.withFullScreen(true).withPlaySounds(false), settings.get());
+
+        options.mapStyleProperty().set(MapStyle.NATURAL);
+        assertEquals(initial.withFullScreen(true).withPlaySounds(false).withMapStyle(MapStyle.NATURAL), settings.get());
     }
 }

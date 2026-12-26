@@ -56,6 +56,8 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
     private static final int BACKGROUND_OVERSCAN = 768;
     /** The margin of what moves around the visible part, in pixels: more than the map scrolls between two frames. */
     private static final int DYNAMIC_OVERSCAN = 128;
+    /** How often the background is rendered again at most while terrain is being drawn, in nanoseconds. */
+    private static final long TERRAIN_NANOS = 200_000_000;
     private static final Duration LOAD_WINDOW = Duration.ofSeconds(5);
 
     private final UnmodifiableWorld world;
@@ -66,6 +68,11 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
     private final TimingWindow withBackground = new TimingWindow(LOAD_WINDOW);
     private final TimingWindow withoutBackground = new TimingWindow(LOAD_WINDOW);
     private boolean backgroundDirty = true;
+    /** Whether terrain was finished that no frame shows yet. */
+    private boolean terrainArrived;
+    /** Whether the last background lacked terrain in the visible part. */
+    private boolean terrainMissing;
+    private long backgroundTime;
     private boolean overviewDirty = true;
     private Rectangle cachedBackgroundBounds;
     private ZoomLevel cachedBackgroundZoom;
@@ -112,9 +119,11 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
     }
 
     /**
-     * Renders the newest requested frame, if there is one. A tick participant of the game loop.
+     * Takes over the terrain drawn in the background, and renders the newest requested frame, if
+     * there is one. A tick participant of the game loop.
      */
     public void renderPending() {
+        terrainArrived |= mainRenderer.collectTerrain();
         PendingFrame frame = pending.getAndSet(null);
         if (frame == null) {
             return;
@@ -149,11 +158,13 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
     public void tilesChanged(IntRectangle changedTiles) {
         long tileCount = (long) changedTiles.width() * changedTiles.height();
         if (tileCount > 100) {
+            mainRenderer.terrainChanged(changedTiles);
             mainRenderer.refreshAll();
             overviewRenderer.refreshAll();
         } else {
             IntPoint2D mapSize = world.getMapSize();
             IntRectangle clipped = changedTiles.intersection(new IntRectangle(0, 0, mapSize.x(), mapSize.y()));
+            mainRenderer.terrainChanged(clipped);
             for (int x = clipped.x(); x < clipped.x() + clipped.width(); x++) {
                 for (int y = clipped.y(); y < clipped.y() + clipped.height(); y++) {
                     IntPoint2D tile = new IntPoint2D(x, y);
@@ -167,7 +178,7 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
     }
 
     /**
-     * Drops the frame that waits, if any: its future is cancelled.
+     * Drops the frame that waits, if any: its future is cancelled. Stops the drawing of the terrain.
      */
     @Override
     public void close() {
@@ -175,6 +186,7 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         if (frame != null) {
             frame.result().cancel(false);
         }
+        mainRenderer.close();
     }
 
     /**
@@ -200,11 +212,15 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         int backgroundWidth = 0;
         int backgroundHeight = 0;
         int[] backgroundPixels = null;
-        boolean rebuildBackground = backgroundDirty || zoom != cachedBackgroundZoom
+        // Finished terrain is shown at once if it completes the visible part, or else a few times per second.
+        boolean showTerrain = terrainArrived && (terrainMissing && !mainRenderer.isTerrainUnfinished()
+                || System.nanoTime() - backgroundTime > TERRAIN_NANOS);
+        boolean rebuildBackground = backgroundDirty || showTerrain || zoom != cachedBackgroundZoom
                 || !cachedBackgroundBounds.contains(grown(visible, marginX / 2, marginY / 2, map));
         backgroundDirty = false;
         if (rebuildBackground) {
             Rectangle backgroundBounds = grown(visible, marginX, marginY, map);
+            mainRenderer.prepareTerrain(visible, backgroundBounds, zoom);
             backgroundX = backgroundBounds.x;
             backgroundY = backgroundBounds.y;
             backgroundWidth = backgroundBounds.width;
@@ -220,6 +236,11 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
             backgroundPixels = pixels(background);
             cachedBackgroundBounds = backgroundBounds;
             cachedBackgroundZoom = zoom;
+            terrainArrived = false;
+            terrainMissing = mainRenderer.isTerrainUnfinished();
+            backgroundTime = System.nanoTime();
+        } else {
+            mainRenderer.prepareTerrain(visible, cachedBackgroundBounds, zoom);
         }
 
         MapOverlay overlay = overlays.apply(request);

@@ -24,6 +24,7 @@
 package freerails.client.render.map;
 
 import freerails.client.render.asset.ZoomLevel;
+import freerails.client.render.terrain.TerrainBlocks;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.client.render.GraphicsAssets;
@@ -40,12 +41,13 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
     /**
      * The terrain layer.
      */
-    private final TerrainLayerRenderer terrainLayer;
+    private final TerrainBlocks terrain;
 
     /**
      * The track layer.
      */
     private final TrackLayerRenderer trackLayer;
+    private final ZoomLevel zoom;
     private final int tileSize;
     /*
      * Used to avoid having to create a new rectangle for each call to the paint
@@ -58,12 +60,15 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
      *
      * @param world the game world being queried
      * @param graphicsAssets the tile-set graphics
+     * @param terrain the terrain below the track
      * @param zoom the zoom level
      */
-    public MapBackgroundRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, ZoomLevel zoom) {
+    public MapBackgroundRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, TerrainBlocks terrain,
+                                 ZoomLevel zoom) {
+        this.terrain = terrain;
+        this.zoom = zoom;
         tileSize = zoom.tileSize();
         trackLayer = new TrackLayerRenderer(world, graphicsAssets, zoom);
-        terrainLayer = new TerrainLayerRenderer(world, graphicsAssets.getTileRendererList(), zoom);
     }
 
     /**
@@ -74,7 +79,7 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
      */
     @Override
     public void paintTile(Graphics g, IntPoint2D tileLocation) {
-        terrainLayer.paintTile(g, tileLocation);
+        terrain.paint(g, new Rectangle(tileLocation.x() * tileSize, tileLocation.y() * tileSize, tileSize, tileSize), zoom);
         trackLayer.paintTile(g, tileLocation);
     }
 
@@ -93,7 +98,7 @@ public class MapBackgroundRenderer implements MapLayerRenderer {
         int width = clipRectangle.width / tileSize + 2;
         int height = clipRectangle.height / tileSize + 2;
 
-        terrainLayer.paintRectangleOfTiles(g, x, y, width, height);
+        terrain.paint(g, clipRectangle, zoom);
         trackLayer.paintRectangleOfTiles(g, new IntPoint2D(x, y), width, height);
     }
 

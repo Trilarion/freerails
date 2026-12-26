@@ -17,9 +17,9 @@
  */
 
 /**
- * Java2D drawing of the map. This package holds the graphics of a game, which create the tile and
- * track renderers; {@code render.asset} loads images and tile geometry, {@code render.map} draws
- * the maps, and {@code render.frame} renders whole frames of them.
+ * Java2D drawing of the map. This package holds the graphics of a game, which create the
+ * track renderers; {@code render.asset} loads images and tile geometry, {@code render.terrain} draws the
+ * terrain, {@code render.map} the maps, and {@code render.frame} renders whole frames of them.
  *
  * @see <a href="https://github.com/Trilarion/freerails/blob/master/docs/design/architecture_client.md">Package responsibilities and contracts</a>
  */

@@ -24,7 +24,7 @@ of the project it was contributed to.
 | Icons in `graphics/icons`        | Drawn for FreeRails, 2026               | GPL-3.0-or-later            | Clear        |
 | Other interface icons            | Material Design Icons, through Ikonli   | Apache-2.0                  | Clear        |
 | Side views of trains             | FreeRails contributors, 2003-2004       | GPL, by project license     | Assumed      |
-| Terrain                          | FreeRails contributors, 2001-2003       | GPL, by project license     | Assumed      |
+| Slums                            | FreeRails contributors, 2003            | GPL, by project license     | Assumed      |
 | Arrows, newspaper, tycoon        | FreeRails, 2002-2004, author unknown    | GPL, by project license     | Assumed      |
 | Sounds                           | Added 2004-2005, source unknown         | Not recorded                | **Unclear**  |
 | Splash screen photograph         | Added 2004, source unknown              | Not recorded                | **Unclear**  |
@@ -60,17 +60,12 @@ These were committed by Trilarion, with Claude as the co-author named in the com
 
 ### Terrain
 
-`terrain` has one image for each terrain type. The tiles were added by lindsal in May 2003
-(169820e8, ccef0247, c9683ea8), at 30 x 30 pixels. Most of the tiles we compared are nearly the
-same as in the tileset of the C++ client, which opi (Alexander Opitz) committed in July 2001 as
-"Luke's new 30x30 tileset" (9f0301b8). Luke may be Luke Lindsay or Luke Ehresman. The harbour and
-the jungle differ clearly from that tileset, so they are probably later work.
+The terrain, towns, and industries of the main map are drawn by the code of the client
+(`freerails.client.render.terrain`), since December 2026. There are no images of them.
 
-In 2026 the tiles were scaled to 48 x 48 pixels (1ed01bc3) and packed into sheets (91fb251f). The
-third variants of the city, farm, and village were composed from the other two (95298ec0).
-
-Scott Bennett's patches of 2003 and 2004 concern the placement of city tiles and the variation of
-terrain. No terrain image is known to be by him.
+They replace the tiles of 30 x 30 pixels that lindsal added in May 2003 (169820e8, ccef0247,
+c9683ea8), most of them nearly the same as in the tileset of the C++ client from July 2001
+(9f0301b8). Only `terrain/slums.png` is left of these, see below.
 
 ### Other images
 
@@ -78,7 +73,8 @@ None of these is loaded by the code at present.
 
 - `selected_arrow.png`, `deselected_arrow.png` — added by lindsal in August 2003 (9a15737b).
 - `newspaper.png` — the "News Weekly" masthead, added by lindsal in December 2002 (2834b811).
-- `terrain/slums.png` — came with the other terrain images.
+- `terrain/slums.png` — came with the former terrain images; kept for later, see
+  [open_questions.md](open_questions.md#slums).
 - `tycoon_.png` — a simple drawing of a man in a suit, added by lindsal in 2004. It may be traced
   from a portrait, but nothing is recorded.
 - `splash_screen.jpg` — a black-and-white photograph of a steam train on an iron bridge, added by

@@ -19,22 +19,15 @@
 package freerails.client.render;
 
 import freerails.client.render.asset.ImageLoader;
-import freerails.client.render.asset.ZoomLevel;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.scenario.ScenarioWorldInitializer;
-import freerails.model.terrain.Terrain;
-import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
-import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Tests that the graphics of the game are complete and how strips are cut into tiles.
@@ -42,40 +35,16 @@ import java.util.Set;
 public class TileSetGraphicsAssetsTest extends TestCase {
 
     /**
-     * Tests that every terrain type, engine, cargo, and track type of the bundled scenarios has its
-     * graphics.
+     * Tests that every engine, cargo, and track type of the bundled scenarios has its graphics, and
+     * every terrain type its color.
      * @throws IOException if a scenario or an image cannot be loaded
      */
     public void testBundledScenariosHaveAllGraphics() throws IOException {
         ClasspathScenarioSource scenarios = new ClasspathScenarioSource();
         for (String name : scenarios.names()) {
             World world = ScenarioWorldInitializer.createWorld(scenarios.load(name), List.of("Player"));
-            // Fails if an image is missing or has the wrong number of tiles.
+            // Fails if an image or a color is missing.
             assertTrue(new TileSetGraphicsAssets(world).validate(world));
-        }
-    }
-
-    /**
-     * Tests that the map shows the variant of a tile and that no two variants of a terrain type
-     * look the same.
-     * @throws IOException if a scenario or an image cannot be loaded
-     */
-    public void testVariantsLookDifferent() throws IOException {
-        World world = ScenarioWorldInitializer.createWorld(
-                new ClasspathScenarioSource().load("Small South America"), List.of("Player"));
-        TileSetGraphicsAssets assets = new TileSetGraphicsAssets(world);
-        IntPoint2D location = new IntPoint2D(5, 5);
-        int size = ZoomLevel.CLOSE.tileSize();
-        for (Terrain terrain : world.getTerrains()) {
-            Set<List<Integer>> pictures = new HashSet<>();
-            for (int variant = 0; variant < terrain.getVariants(); variant++) {
-                world.setTile(location, new TerrainTile(null, terrain.getId(), variant));
-                BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
-                assets.getTileRendererList().getTileRenderer(terrain.getId())
-                        .render(image.getGraphics(), ZoomLevel.CLOSE, IntPoint2D.ZERO, location, world);
-                pictures.add(Arrays.stream(image.getRGB(0, 0, size, size, null, 0, size)).boxed().toList());
-            }
-            assertEquals(terrain.getName(), terrain.getVariants(), pictures.size());
         }
     }
 

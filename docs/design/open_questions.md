@@ -225,8 +225,9 @@ style of the other track type icons (`IconsTest` checks that every track type ha
 ### Slums
 
 `graphics/terrain/slums.png` holds two variants of slums. No code loads them, as there is no such
-terrain type; we want to use them later. Open is whether slums become a terrain type of their
-own, with its own production and demand, or further variants of the city.
+terrain type; we want to use them later, at least as a model, as the main map no longer consists of
+images. Open is whether slums become a terrain type of their own, with its own production and
+demand, or another look of the city.
 
 ## Network and multiplayer
 

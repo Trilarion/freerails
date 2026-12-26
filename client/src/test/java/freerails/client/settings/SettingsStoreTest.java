@@ -42,7 +42,7 @@ public class SettingsStoreTest {
     @Test
     public void savedSettingsLoadBackUnchanged() throws Exception {
         Path file = folder.getRoot().toPath().resolve("sub").resolve("settings.options");
-        ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true);
+        ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true, MapStyle.VINTAGE);
 
         SettingsStore.save(file, settings);
 
@@ -62,10 +62,10 @@ public class SettingsStoreTest {
     public void savesTheOldKeys() throws Exception {
         Path file = folder.getRoot().toPath().resolve("settings.options");
 
-        SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234, false));
+        SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234, false, MapStyle.NATURAL));
 
         String json = Files.readString(file, StandardCharsets.UTF_8);
-        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT"}) {
+        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT", "MAP_STYLE"}) {
             assertTrue(key, json.contains('"' + key + '"'));
         }
     }
@@ -89,5 +89,18 @@ public class SettingsStoreTest {
         assertEquals(ClientSettings.defaults().serverHost(), settings.serverHost());
         assertEquals(4000, settings.serverPort());
         assertFalse(settings.joinsOtherServer());
+        assertEquals(MapStyle.NATURAL, settings.mapStyle());
+    }
+
+    /** A map style that this version does not know gives the natural one instead of an error. */
+    @Test
+    public void loadsAnUnknownMapStyle() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("settings.options");
+        Files.writeString(file, "{\"NAME\": \"New\", \"MAP_STYLE\": \"CUBIST\"}", StandardCharsets.UTF_8);
+
+        ClientSettings settings = SettingsStore.load(file);
+
+        assertEquals("New", settings.playerName());
+        assertEquals(MapStyle.NATURAL, settings.mapStyle());
     }
 }

@@ -19,6 +19,8 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.render.asset.ZoomLevel;
+import freerails.client.render.terrain.TerrainStyle;
+import freerails.client.settings.MapStyle;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
@@ -102,6 +104,22 @@ public final class GameViewModel {
         gameOptions.playSoundsProperty().addListener((observable, oldValue, newValue) ->
                 client.setSoundsEnabled(newValue));
         client.setSoundsEnabled(gameOptions.playSoundsProperty().get());
+        gameOptions.mapStyleProperty().addListener((observable, oldValue, newValue) ->
+                client.setTerrainStyle(terrainStyle(newValue)));
+        client.setTerrainStyle(terrainStyle(gameOptions.mapStyleProperty().get()));
+    }
+
+    /**
+     * Returns how the terrain is drawn in a look of the map.
+     *
+     * @param style the look the user chose
+     * @return the look of the terrain
+     */
+    private static TerrainStyle terrainStyle(MapStyle style) {
+        return switch (style) {
+            case NATURAL -> TerrainStyle.NATURAL;
+            case VINTAGE -> TerrainStyle.VINTAGE;
+        };
     }
 
     /**

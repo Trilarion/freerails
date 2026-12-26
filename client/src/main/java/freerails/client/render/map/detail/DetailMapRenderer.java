@@ -27,6 +27,8 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.client.render.GraphicsAssets;
 import freerails.client.render.map.BufferedBackgroundRenderer;
+import freerails.client.render.terrain.TerrainBlocks;
+import freerails.util.geometry.IntRectangle;
 
 import java.awt.*;
 import java.io.IOException;
@@ -36,10 +38,11 @@ import java.util.List;
  * Draws the main map, that is the terrain, track, trains, station names etc., at the zoom level
  * of each frame.
  */
-public class DetailMapRenderer {
+public class DetailMapRenderer implements AutoCloseable {
 
     private final UnmodifiableWorld world;
     private final GraphicsAssets graphicsAssets;
+    private final TerrainBlocks terrain;
     /** The background at the zoom level painted last. */
     private BufferedBackgroundRenderer background;
     private ZoomLevel backgroundZoom;
@@ -51,13 +54,15 @@ public class DetailMapRenderer {
      *
      * @param world the game world being queried
      * @param graphicsAssets the tile-set graphics
+     * @param terrain the terrain, which is closed with this renderer
      * @param player the local player, whose station cargo is drawn
      * @throws IOException if a cursor image cannot be loaded
      */
-    public DetailMapRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, Player player)
-            throws IOException {
+    public DetailMapRenderer(UnmodifiableWorld world, GraphicsAssets graphicsAssets, TerrainBlocks terrain,
+                             Player player) throws IOException {
         this.world = world;
         this.graphicsAssets = graphicsAssets;
+        this.terrain = terrain;
         selectBackground(ZoomLevel.CLOSE);
 
         overlays = List.of(
@@ -75,9 +80,55 @@ public class DetailMapRenderer {
      */
     private void selectBackground(ZoomLevel zoom) {
         if (zoom != backgroundZoom) {
-            background = new BufferedBackgroundRenderer(new MapBackgroundRenderer(world, graphicsAssets, zoom));
+            background = new BufferedBackgroundRenderer(new MapBackgroundRenderer(world, graphicsAssets, terrain, zoom));
             backgroundZoom = zoom;
         }
+    }
+
+    /**
+     * Tells the terrain of tiles that may have changed. The background is not painted again yet.
+     *
+     * @param tiles the tiles, all on the map
+     */
+    public void terrainChanged(IntRectangle tiles) {
+        terrain.tilesChanged(tiles);
+    }
+
+    /**
+     * Says which part of the terrain is needed next.
+     *
+     * @param visible the visible area
+     * @param area the area of the background
+     * @param zoom the zoom level
+     */
+    public void prepareTerrain(Rectangle visible, Rectangle area, ZoomLevel zoom) {
+        terrain.show(visible, area, zoom);
+    }
+
+    /**
+     * Takes over the terrain that was drawn since the last call.
+     *
+     * @return whether the background changed
+     */
+    public boolean collectTerrain() {
+        List<Rectangle> areas = terrain.collectFinished();
+        areas.forEach(background::refreshRect);
+        return !areas.isEmpty();
+    }
+
+    /**
+     * Returns whether terrain in the visible area is still being drawn.
+     *
+     * @return whether the visible background will change soon
+     */
+    public boolean isTerrainUnfinished() {
+        return terrain.isVisiblePartUnfinished();
+    }
+
+    /** Stops the drawing of the terrain. */
+    @Override
+    public void close() {
+        terrain.close();
     }
 
     /**

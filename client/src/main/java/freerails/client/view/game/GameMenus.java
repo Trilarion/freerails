@@ -18,15 +18,19 @@
 
 package freerails.client.view.game;
 
+import freerails.client.settings.MapStyle;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.map.GameOptions;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleGroup;
 
 import java.util.List;
 import java.util.Map;
@@ -93,7 +97,8 @@ final class GameMenus {
     }
 
     /**
-     * Creates the menu of the options: what the map shows, the diagnostics, the sounds, and full screen.
+     * Creates the menu of the options: what the map shows and how it looks, the diagnostics, the sounds,
+     * and full screen.
      *
      * @param options the options
      * @return the menu
@@ -103,12 +108,36 @@ final class GameMenus {
         CheckMenuItem fullScreen = toggle("Full screen", options.fullScreenProperty());
         fullScreen.setAccelerator(Shortcuts.keys(Command.FULL_SCREEN));
         menu.getItems().setAll(
+                mapStyleMenu(options.mapStyleProperty()),
                 toggle("Show cargo at stations", options.showCargoAtStationsProperty()),
                 toggle("Show station names", options.showStationNamesProperty()),
                 toggle("Show station influence", options.showStationBordersProperty()),
                 toggle("Show diagnostics", options.showDiagnosticsProperty()),
                 toggle("Play sounds", options.playSoundsProperty()),
                 fullScreen);
+        return menu;
+    }
+
+    /**
+     * Creates the menu of the looks of the map, of which one is selected.
+     *
+     * @param option the option
+     * @return the menu
+     */
+    private static Menu mapStyleMenu(ObjectProperty<MapStyle> option) {
+        Menu menu = new Menu("Map style");
+        ToggleGroup group = new ToggleGroup();
+        for (MapStyle style : MapStyle.values()) {
+            RadioMenuItem item = new RadioMenuItem(switch (style) {
+                case NATURAL -> "Natural";
+                case VINTAGE -> "Vintage";
+            });
+            item.setToggleGroup(group);
+            item.setSelected(option.get() == style);
+            item.setOnAction(event -> option.set(style));
+            option.addListener((observable, oldValue, newValue) -> item.setSelected(newValue == style));
+            menu.getItems().add(item);
+        }
         return menu;
     }
 

@@ -31,6 +31,8 @@ import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.MapRenderer;
 import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.client.render.map.overview.OverviewMapRenderer;
+import freerails.client.render.terrain.TerrainBlocks;
+import freerails.client.render.terrain.TerrainStyle;
 import freerails.client.service.construction.ConstructionService;
 import freerails.client.service.construction.TrackChange;
 import freerails.client.service.game.GameActions;
@@ -59,6 +61,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -78,6 +81,7 @@ public final class GameClient {
     private final SoundService soundService;
     private final GameThread gameThread = new GameThread();
     private final GameLoop loop;
+    private final ExecutorService terrainThreads = TerrainBlocks.newThreads();
     private final MapMessages messages = new MapMessages();
     private final GameEventNotifier notifier;
     private final GameActions actions;
@@ -85,10 +89,13 @@ public final class GameClient {
     private final ServerCommands serverCommands;
     private final AtomicBoolean stopped = new AtomicBoolean();
     private GameClientListener listener;
+    /** The look the user chose last; the next tick draws the map in it. */
+    private volatile TerrainStyle terrainStyle = TerrainStyle.NATURAL;
     /** Confined to the game thread, as are the following. */
     private GraphicsAssets graphicsAssets;
     private ConstructionService construction;
     private MapFrameRenderer frameRenderer;
+    private TerrainBlocks terrain;
     private long lastRefresh;
 
     /**
@@ -218,6 +225,15 @@ public final class GameClient {
     }
 
     /**
+     * Changes the look of the terrain on the main map, also during a game.
+     *
+     * @param style the look
+     */
+    public void setTerrainStyle(TerrainStyle style) {
+        terrainStyle = Objects.requireNonNull(style, "style");
+    }
+
+    /**
      * Logs on to a server.
      *
      * @param serverHost the server's host name or address
@@ -262,6 +278,7 @@ public final class GameClient {
             gameThread.execute(() -> {
                 loop.stop();
                 closeRenderer();
+                terrainThreads.shutdownNow();
                 session.disconnect();
             });
         } catch (RejectedExecutionException exception) {
@@ -282,6 +299,7 @@ public final class GameClient {
             lastRefresh = now;
             listener.gameRefreshed();
         }
+        terrain.setStyle(terrainStyle);
         frameRenderer.renderPending();
     }
 
@@ -315,7 +333,8 @@ public final class GameClient {
             closeRenderer();
             ConstructionService newConstruction = ConstructionService.create(session, gameThread,
                     listener::cursorMessage, this::trackChanged);
-            DetailMapRenderer mainMap = new DetailMapRenderer(world, graphicsAssets, player);
+            TerrainBlocks newTerrain = new TerrainBlocks(world, terrainStyle, terrainThreads);
+            DetailMapRenderer mainMap = new DetailMapRenderer(world, graphicsAssets, newTerrain, player);
             MapRenderer overviewMap = OverviewMapRenderer.create(world, OverviewMapRenderer.SPACE,
                     graphicsAssets.getTerrainColors());
             MapFrameRenderer newRenderer = new MapFrameRenderer(world,
@@ -323,6 +342,7 @@ public final class GameClient {
             List<TrackChoice> trackTypes = queries.trackTypes().join();
             construction = newConstruction;
             frameRenderer = newRenderer;
+            terrain = newTerrain;
             listener.gameStarted(new StartedGame(player.getName(), world.getMapSize(), newConstruction, newRenderer,
                     trackTypes, StartTile.of(world, player), new SideOnImages(graphicsAssets)));
         } catch (IOException | RuntimeException exception) {

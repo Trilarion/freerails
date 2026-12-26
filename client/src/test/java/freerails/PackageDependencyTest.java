@@ -211,13 +211,12 @@ public class PackageDependencyTest extends TestCase {
         CLIENT_RULES.put("service.game", List.of("concurrent", "session"));
         CLIENT_RULES.put("service.notification", List.of("concurrent", "session", "audio", "format"));
         // The graphics of a game; "=" allows a package without its subpackages.
-        CLIENT_RULES.put("render", List.of("render.asset", "render.tile", "render.track"));
+        CLIENT_RULES.put("render", List.of("render.asset", "render.track"));
         CLIENT_RULES.put("render.asset", List.of());
-        CLIENT_RULES.put("render.tile", List.of("render.asset"));
         CLIENT_RULES.put("render.track", List.of("render.asset"));
-        CLIENT_RULES.put("render.map", List.of("=render", "render.asset", "render.tile", "render.track",
-                "service.construction"));
-        CLIENT_RULES.put("render.map.detail", List.of("=render", "render.asset", "render.track", "=render.map",
+        CLIENT_RULES.put("render.terrain", List.of("render.asset"));
+        CLIENT_RULES.put("render.map", List.of("=render", "render.asset", "render.terrain", "render.track", "service.construction"));
+        CLIENT_RULES.put("render.map.detail", List.of("=render", "render.asset", "render.terrain", "render.track", "=render.map",
                 "service.construction"));
         CLIENT_RULES.put("render.map.overview", List.of("=render.map"));
         CLIENT_RULES.put("render.frame", List.of("render.asset", "=render.map", "render.map.detail"));

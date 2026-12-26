@@ -32,9 +32,12 @@ import java.util.Objects;
  * @param serverPort port to host on or to join, from 0 to 65535
  * @param joinsOtherServer whether the launcher starts with joining another server instead of
  *                         playing on this computer
+ * @param mapStyle the look of the main map; {@code null}, as for a style this version does not know, gives
+ *                 the natural one
  */
 public record ClientSettings(String playerName, boolean fullScreen, boolean playSounds,
-                             String serverHost, int serverPort, boolean joinsOtherServer) {
+                             String serverHost, int serverPort, boolean joinsOtherServer,
+                             MapStyle mapStyle) {
 
     /** Port used when none is configured. */
     public static final int DEFAULT_PORT = NetworkLimits.DEFAULT_PORT;
@@ -48,6 +51,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
     public ClientSettings {
         Objects.requireNonNull(playerName, "playerName");
         Objects.requireNonNull(serverHost, "serverHost");
+        mapStyle = Objects.requireNonNullElse(mapStyle, MapStyle.NATURAL);
         if (serverPort < 0 || serverPort > 65535) {
             throw new IllegalArgumentException("Port out of range: " + serverPort);
         }
@@ -55,13 +59,13 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
 
     /**
      * Returns the default settings: the operating system's user name as player name, a
-     * window, sound off, and the default port on this computer, where the user plays.
+     * window, sound off, the default port on this computer, where the user plays, and the natural map.
      *
      * @return the default settings
      */
     public static ClientSettings defaults() {
         return new ClientSettings(Objects.requireNonNullElse(System.getProperty("user.name"), "Player"),
-                false, false, "127.0.0.1", DEFAULT_PORT, false);
+                false, false, "127.0.0.1", DEFAULT_PORT, false, MapStyle.NATURAL);
     }
 
     /**
@@ -71,7 +75,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withPlayerName(String name) {
-        return new ClientSettings(name, fullScreen, playSounds, serverHost, serverPort, joinsOtherServer);
+        return new ClientSettings(name, fullScreen, playSounds, serverHost, serverPort, joinsOtherServer, mapStyle);
     }
 
     /**
@@ -81,7 +85,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withFullScreen(boolean full) {
-        return new ClientSettings(playerName, full, playSounds, serverHost, serverPort, joinsOtherServer);
+        return new ClientSettings(playerName, full, playSounds, serverHost, serverPort, joinsOtherServer, mapStyle);
     }
 
     /**
@@ -91,7 +95,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withPlaySounds(boolean sounds) {
-        return new ClientSettings(playerName, fullScreen, sounds, serverHost, serverPort, joinsOtherServer);
+        return new ClientSettings(playerName, fullScreen, sounds, serverHost, serverPort, joinsOtherServer, mapStyle);
     }
 
     /**
@@ -101,7 +105,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withServerHost(String host) {
-        return new ClientSettings(playerName, fullScreen, playSounds, host, serverPort, joinsOtherServer);
+        return new ClientSettings(playerName, fullScreen, playSounds, host, serverPort, joinsOtherServer, mapStyle);
     }
 
     /**
@@ -111,7 +115,7 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withServerPort(int port) {
-        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, port, joinsOtherServer);
+        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, port, joinsOtherServer, mapStyle);
     }
 
     /**
@@ -121,6 +125,16 @@ public record ClientSettings(String playerName, boolean fullScreen, boolean play
      * @return the changed settings
      */
     public ClientSettings withJoinsOtherServer(boolean other) {
-        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, serverPort, other);
+        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, serverPort, other, mapStyle);
+    }
+
+    /**
+     * Returns these settings with another look of the main map.
+     *
+     * @param style the look
+     * @return the changed settings
+     */
+    public ClientSettings withMapStyle(MapStyle style) {
+        return new ClientSettings(playerName, fullScreen, playSounds, serverHost, serverPort, joinsOtherServer, style);
     }
 }

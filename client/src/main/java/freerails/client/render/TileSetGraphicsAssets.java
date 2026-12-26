@@ -18,12 +18,6 @@
 
 package freerails.client.render;
 
-import freerails.client.render.tile.ForestStyleTileRenderer;
-import freerails.client.render.tile.RiverStyleTileRenderer;
-import freerails.client.render.tile.SpecialTileRenderer;
-import freerails.client.render.tile.StandardTileRenderer;
-import freerails.client.render.tile.TileRenderer;
-import freerails.client.render.tile.TileRendererList;
 import freerails.util.color.ARGBColor;
 import freerails.model.cargo.Cargo;
 import freerails.model.terrain.Terrain;
@@ -31,10 +25,8 @@ import freerails.model.train.Engine;
 import freerails.client.render.track.TrackPieceRenderer;
 import freerails.client.render.track.TrackPieceRendererList;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.model.terrain.TerrainCategory;
 import freerails.client.render.asset.ImageLoader;
 import freerails.client.render.asset.TerrainColors;
-import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.asset.TrainImages;
 
 import java.awt.*;
@@ -51,9 +43,7 @@ import java.util.Set;
  */
 public class TileSetGraphicsAssets implements GraphicsAssets {
 
-    private static final String HARBOUR_TERRAIN_NAME = "Harbour";
     private static final String TERRAIN_COLORS_RESOURCE = "/freerails/client/terrain_colors.json";
-    private final TileRendererList tileRendererList;
     private final Map<Integer, ARGBColor> terrainColors;
     private final TrackPieceRendererList trackPieceRenderers;
     private final ImageLoader imageLoader;
@@ -68,7 +58,6 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
      */
     public TileSetGraphicsAssets(UnmodifiableWorld world) throws IOException {
         imageLoader = new ImageLoader(ImageLoader.GRAPHICS_PATH);
-        tileRendererList = loadTileRenderers(world);
         terrainColors = loadTerrainColors(world);
 
         trackPieceRenderers = loadTrackRenderers(world);
@@ -109,136 +98,13 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
     }
 
     /**
-     * Loads one tile renderer for every terrain type of the world. Harbours are
-     * drawn on top of the ocean renderer.
-     *
-     * @param world the world
-     * @return the tile renderers keyed by terrain ID
-     * @throws IOException if the graphics for a terrain type cannot be loaded
-     */
-    private TileRendererList loadTileRenderers(UnmodifiableWorld world) throws IOException {
-        Map<Integer, TileRenderer> tileRenderers = new HashMap<>();
-
-        for (Terrain terrainType: world.getTerrains()) {
-            if (!isHarbour(terrainType)) {
-                tileRenderers.put(terrainType.getId(), loadTileRenderer(world, terrainType));
-            }
-        }
-
-        TileRenderer oceanTileRenderer = world.getTerrains().stream()
-                .filter(terrainType -> terrainType.getCategory() == TerrainCategory.OCEAN && !isHarbour(terrainType))
-                .map(terrainType -> tileRenderers.get(terrainType.getId()))
-                .findFirst()
-                .orElse(null);
-
-        for (Terrain terrainType: world.getTerrains()) {
-            if (isHarbour(terrainType)) {
-                TileRenderer tr = new SpecialTileRenderer(loadTerrainTiles(terrainType),
-                        Set.of(terrainType.getId()), terrainType, oceanTileRenderer);
-                tileRenderers.put(terrainType.getId(), tr);
-            }
-        }
-
-        return new TileRendererList(tileRenderers);
-    }
-
-    /**
-     * Returns whether the terrain type is drawn as a harbour on top of the ocean.
-     *
-     * @param terrainType the terrain type
-     * @return whether the terrain type is the harbour
-     */
-    private static boolean isHarbour(Terrain terrainType) {
-        return HARBOUR_TERRAIN_NAME.equals(terrainType.getName());
-    }
-
-    /**
-     * Returns the IDs of the terrain types that a tile of the specified terrain
-     * type visually connects to when choosing its image from its neighbours.
-     * <p>
-     * Every terrain type connects to itself. Water connects as well: river
-     * and ocean tiles also connect to all ocean terrain types (including the
-     * harbour), and river tiles to all river terrain types, so that rivers flow
-     * into the sea and the coast does not appear next to a harbour.
-     *
-     * @param world the world
-     * @param terrainType the terrain type
-     * @return the IDs of the connecting terrain types
-     */
-    private static Set<Integer> connectingTerrainIds(UnmodifiableWorld world, Terrain terrainType) {
-        Set<Integer> ids = new HashSet<>();
-        ids.add(terrainType.getId());
-
-        TerrainCategory category = terrainType.getCategory();
-        if (category == TerrainCategory.RIVER || category == TerrainCategory.OCEAN) {
-            for (Terrain terrain : world.getTerrains()) {
-                TerrainCategory otherCategory = terrain.getCategory();
-                if (otherCategory == TerrainCategory.OCEAN || otherCategory == category) {
-                    ids.add(terrain.getId());
-                }
-            }
-        }
-        return ids;
-    }
-
-    /**
-     * Loads the tile renderer for one terrain type. The number of tiles in a row of its image
-     * selects the style: river style, forest style, or a single tile.
-     *
-     * @param world the world
-     * @param terrainType the terrain type
-     * @return the tile renderer
-     * @throws IOException if the image does not exist or has a number of tiles that fits no style
-     */
-    private TileRenderer loadTileRenderer(UnmodifiableWorld world, Terrain terrainType) throws IOException {
-        Set<Integer> typesTreatedAsTheSame = connectingTerrainIds(world, terrainType);
-
-        Image[][] tiles = loadTerrainTiles(terrainType);
-        return switch (tiles[0].length) {
-            case RiverStyleTileRenderer.TILES -> new RiverStyleTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
-            case ForestStyleTileRenderer.TILES -> new ForestStyleTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
-            case 1 -> new StandardTileRenderer(tiles, typesTreatedAsTheSame, terrainType);
-            default -> throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles[0].length
-                    + " tiles in a row instead of 1, " + ForestStyleTileRenderer.TILES + ", or "
-                    + RiverStyleTileRenderer.TILES + '.');
-        };
-    }
-
-    /**
-     * Loads the tiles of a terrain type.
-     *
-     * @param terrainType the terrain type
-     * @return the tiles of each variant
-     * @throws IOException if the image does not exist or does not have one row for each variant
-     */
-    private Image[][] loadTerrainTiles(Terrain terrainType) throws IOException {
-        Image[][] tiles = imageLoader.getTiles(terrainFile(terrainType), ZoomLevel.CLOSE.tileSize());
-        if (tiles.length != terrainType.getVariants()) {
-            throw new IOException("The image " + terrainFile(terrainType) + " has " + tiles.length
-                    + " rows instead of " + terrainType.getVariants() + ", one for each variant.");
-        }
-        return tiles;
-    }
-
-    /**
-     * Returns the image of a terrain type, relative to the graphics folder.
-     *
-     * @param terrainType the terrain type
-     * @return the file name
-     */
-    private static String terrainFile(Terrain terrainType) {
-        return "terrain/" + terrainType.getName() + ".png";
-    }
-
-    /**
      * Returns whether validate.
      * @param world the world
      * @return whether validate
      */
     @Override
     public boolean validate(UnmodifiableWorld world) {
-        return tileRendererList.validate(world)
-                && trackPieceRenderers.validate(world)
+        return trackPieceRenderers.validate(world)
                 && terrainColors.keySet().equals(terrainIds(world));
     }
 
@@ -254,8 +120,8 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
 
     /**
      * Loads the overview map color of every terrain type of the world. The
-     * colors are client resources keyed by terrain name, like the terrain
-     * images, and are returned keyed by the world's terrain IDs.
+     * colors are client resources keyed by terrain name and are returned keyed by
+     * the world's terrain IDs.
      *
      * @param world the world
      * @return the terrain colors keyed by terrain ID
@@ -306,16 +172,6 @@ public class TileSetGraphicsAssets implements GraphicsAssets {
     @Override
     public Image getImage(String relativeFilename) throws IOException {
         return imageLoader.getImage(relativeFilename);
-    }
-
-    /**
-     * Returns the tile renderers for the terrain types.
-     *
-     * @return the tile renderer list
-     */
-    @Override
-    public TileRendererList getTileRendererList() {
-        return tileRendererList;
     }
 
     /**

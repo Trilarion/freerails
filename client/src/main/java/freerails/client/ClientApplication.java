@@ -73,7 +73,7 @@ public final class ClientApplication {
                 () -> new LauncherViewModel(localServer, runningServer, tokens, serverRole, settings.get(),
                         // The launcher does not change the choices of the game's options menu.
                         changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())
-                                .withFullScreen(old.fullScreen())),
+                                .withFullScreen(old.fullScreen()).withMapStyle(old.mapStyle())),
                         games, FxUiExecutor.INSTANCE),
                 () -> {
                     if (!serverRole) {

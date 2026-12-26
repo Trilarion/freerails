@@ -36,10 +36,11 @@ focus leaves the focus on the world view.
 The menu bar contains:
 
 - **Game**: New Game, Load Game, Save Game, Server Console, Options, Exit Game. Only the host
-  can start, save, and load games. Options switches the cargo, names, and influence of the
-  stations on the map, the diagnostics, the sounds, and full screen on and off. The diagnostics are
-  off at every start. Sounds and full screen are
-  remembered; Esc does not leave full screen, because it cancels the track preview.
+  can start, save, and load games. Options chooses the map style
+  (Natural or Vintage), and switches the cargo, names, and influence of the stations on the map, the
+  diagnostics, the sounds, and full screen on and off. The diagnostics are off at every start. The
+  map style, sounds, and full screen are remembered; Esc does not leave full screen, because it
+  cancels the track preview.
 - **Help**: Controls, Cargo Chart
 
 The tab pane has the tabs Terrain, Station, Build, Trains, Broker, and Reports.
@@ -88,6 +89,12 @@ The shortcuts are:
 - **Tab**, **Shift+Tab**: move the focus between the world view and the selected tab
 
 ## World view
+
+The terrain, towns, and industries are one continuous picture without visible tiles, seen from
+above. Each player chooses its style, also during a game: Natural has soft colors with light and
+shadow, Vintage looks like an old survey map with ink lines on paper. The style changes neither the
+track, the stations, and the trains nor the mini map. Where the picture is not drawn yet, the map
+shows plain colors or an enlarged picture for a moment.
 
 The world view can show the map at three zoom levels:
 
