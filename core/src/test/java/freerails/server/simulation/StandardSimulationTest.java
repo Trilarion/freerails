@@ -81,6 +81,26 @@ public class StandardSimulationTest extends TestCase {
     }
 
     /**
+     * Tests that a late update knows how far it is behind, and that a paused game is not behind.
+     * @throws InterruptedException if interrupted while waiting for the ticks.
+     */
+    public void testKnowsHowFarItIsBehind() throws InterruptedException {
+        World world = MapFixtureFactory2.getCopy();
+        world.setSpeed(Speed.FAST);
+        StandardSimulation simulation = new StandardSimulation();
+        assertEquals(0, simulation.behindMillis());
+        simulation.restart();
+        Thread.sleep(60);
+
+        simulation.update(world, applyingTo(world, new ArrayList<>()), (player, message) -> fail(message));
+        assertTrue(simulation.behindMillis() >= 50);
+
+        world.setSpeed(Speed.PAUSE);
+        simulation.update(world, applyingTo(world, new ArrayList<>()), (player, message) -> fail(message));
+        assertEquals(0, simulation.behindMillis());
+    }
+
+    /**
      * Tests that the player is told about the ordered trains that were not built.
      */
     public void testPlayerIsToldAboutTrainsNotBuilt() {

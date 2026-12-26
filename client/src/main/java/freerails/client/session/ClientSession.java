@@ -37,6 +37,7 @@ import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import freerails.util.concurrent.Listeners;
 import freerails.util.concurrent.Subscription;
+import freerails.util.net.Received;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -70,6 +71,7 @@ public final class ClientSession implements GameSession {
     private final MoveDispatcher moveDispatcher = new MoveDispatcher();
     private final Listeners<SessionListener> listeners = new Listeners<>();
     private ConnectionToServer connectionToServer;
+    private SessionLoadMeter loadMeter = new SessionLoadMeter();
     private World world;
     private ReplaceableWorld worldView;
     private Player player;
@@ -167,6 +169,7 @@ public final class ClientSession implements GameSession {
         try {
             connectionToServer = ConnectionToServer.connect(new InetSocketAddress(address, port));
             connectionLost = false;
+            loadMeter = new SessionLoadMeter();
         } catch (IOException e) {
             return LogOnResponse.failure(reason(e, "Could not connect to the server."));
         }
@@ -232,8 +235,12 @@ public final class ClientSession implements GameSession {
         if (connectionLost) {
             return false;
         }
-        for (MessageToClient message : connectionToServer.receivedMessages()) {
-            processMessage(message);
+        List<Received<MessageToClient>> messages = connectionToServer.receivedMessages();
+        loadMeter.received(messages.size(), System.nanoTime());
+        for (Received<MessageToClient> received : messages) {
+            processMessage(received.message());
+            long now = System.nanoTime();
+            loadMeter.applied(received.ageMillis(now), now);
         }
 
         IOException readerFailure = connectionToServer.getReaderFailure();
@@ -250,6 +257,25 @@ public final class ClientSession implements GameSession {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Returns how well the client keeps up with the server, and pings the server now and then to
+     * measure the round trip. Only somebody who shows the load should ask, so that nobody else pings.
+     *
+     * @return the load of the last seconds
+     */
+    public SessionLoad measureLoad() {
+        long now = System.nanoTime();
+        if (connectionToServer != null && !connectionLost && connectionToServer.isOpen() && loadMeter.pingDue(now)) {
+            try {
+                connectionToServer.send(new PingCommandToServer(now));
+            } catch (IOException | IllegalStateException e) {
+                // The next update notices the lost connection and tells the listeners.
+                logger.debug(e, "Could not ping the server.");
+            }
+        }
+        return loadMeter.load(now);
     }
 
     /**
@@ -313,6 +339,7 @@ public final class ClientSession implements GameSession {
                     }
                     case SetServerStatsCommandToClient(Stats stats) ->
                             listeners.fire(listener -> listener.serverStatsChanged(stats));
+                    case PongCommandToClient(long sentNanos) -> loadMeter.pongReceived(sentNanos, System.nanoTime());
                     case ShowMessageCommandToClient(String text) ->
                             listeners.fire(listener -> listener.serverMessage(text));
                 }

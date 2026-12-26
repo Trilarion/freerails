@@ -54,14 +54,14 @@ public class Connection implements AutoCloseable {
 
     /** The longest message block the receiver accepts, in bytes. */
     static final int MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
-    private static final int MAX_QUEUED_MESSAGES = 32;
+    /** How many received messages wait at most, unless the connection is made with another limit. */
+    private static final int DEFAULT_QUEUED_MESSAGES = 32;
 
     private final ObjectInputFilter inputFilter;
     private final Socket socket;
     private final DataOutputStream out;
     private final DataInputStream in;
-    private final BlockingQueue<Serializable> receivedObjects =
-            new LinkedBlockingQueue<>(MAX_QUEUED_MESSAGES);
+    private final BlockingQueue<Received<Serializable>> receivedObjects;
     private final Thread readerThread;
     private volatile boolean open;
     private volatile IOException readerFailure;
@@ -71,11 +71,13 @@ public class Connection implements AutoCloseable {
      *
      * @param socket connected socket to wrap
      * @param inputFilter filter applied to each received message
+     * @param maxQueuedMessages how many received messages wait at most before reading pauses
      * @throws IOException if the streams cannot be initialized
-     * @throws IllegalArgumentException if the socket is not open and connected
+     * @throws IllegalArgumentException if the socket is not open and connected, or the limit is not positive
      */
-    private Connection(Socket socket, ObjectInputFilter inputFilter) throws IOException {
+    private Connection(Socket socket, ObjectInputFilter inputFilter, int maxQueuedMessages) throws IOException {
         Objects.requireNonNull(socket);
+        receivedObjects = new LinkedBlockingQueue<>(maxQueuedMessages);
         this.inputFilter = Objects.requireNonNull(inputFilter, "inputFilter");
         if (!socket.isConnected() || socket.isClosed()) {
             throw new IllegalArgumentException("Socket is not open or connected.");
@@ -107,7 +109,8 @@ public class Connection implements AutoCloseable {
     private void readMessages() {
         try {
             while (open) {
-                queueMessage(SerializationUtils.deserialize(readBlock(in), inputFilter));
+                Serializable message = SerializationUtils.deserialize(readBlock(in), inputFilter);
+                queueMessage(new Received<>(message, System.nanoTime()));
             }
         } catch (EOFException e) {
             // Socket closure does not finish the compressed stream.
@@ -153,10 +156,10 @@ public class Connection implements AutoCloseable {
     /**
      * Adds an inbound message to the bounded queue, waiting while it is full.
      *
-     * @param message serializable message to queue
+     * @param message message to queue, with its time of arrival
      * @throws IOException if waiting is interrupted
      */
-    private void queueMessage(Serializable message) throws IOException {
+    private void queueMessage(Received<Serializable> message) throws IOException {
         while (open) {
             try {
                 if (receivedObjects.offer(message, 100, TimeUnit.MILLISECONDS)) {
@@ -181,7 +184,7 @@ public class Connection implements AutoCloseable {
      */
     public static Connection make(Socket socket, ObjectInputFilter inputFilter) throws IOException {
         Objects.requireNonNull(socket);
-        return new Connection(socket, inputFilter);
+        return new Connection(socket, inputFilter, DEFAULT_QUEUED_MESSAGES);
     }
 
     /**
@@ -194,12 +197,28 @@ public class Connection implements AutoCloseable {
      * @throws NullPointerException if {@code address} or {@code inputFilter} is null
      */
     public static Connection make(InetSocketAddress address, ObjectInputFilter inputFilter) throws IOException {
+        return make(address, inputFilter, DEFAULT_QUEUED_MESSAGES);
+    }
+
+    /**
+     * Connects to an address and creates a message connection with its own limit of waiting messages.
+     *
+     * @param address remote socket address
+     * @param inputFilter filter applied to each received message
+     * @param maxQueuedMessages how many received messages wait at most before reading pauses
+     * @return connected message connection
+     * @throws IOException if connecting or stream setup fails
+     * @throws NullPointerException if {@code address} or {@code inputFilter} is null
+     * @throws IllegalArgumentException if the limit is not positive
+     */
+    public static Connection make(InetSocketAddress address, ObjectInputFilter inputFilter, int maxQueuedMessages)
+            throws IOException {
         Objects.requireNonNull(address);
         Objects.requireNonNull(inputFilter, "inputFilter");
         Socket socket = new Socket();
         try {
             socket.connect(address);
-            return make(socket, inputFilter);
+            return new Connection(socket, inputFilter, maxQueuedMessages);
         } catch (IOException | RuntimeException e) {
             try {
                 socket.close();
@@ -216,9 +235,19 @@ public class Connection implements AutoCloseable {
      * @return messages available at the time of the call, in receive order
      */
     public List<Serializable> getReceivedObjects() {
-        List<Serializable> objects = new ArrayList<>();
-        receivedObjects.drainTo(objects);
-        return objects;
+        return takeReceived().stream().map(Received::message).toList();
+    }
+
+    /**
+     * Removes and returns all messages currently queued by the reader thread, with their times of
+     * arrival.
+     *
+     * @return messages available at the time of the call, in receive order
+     */
+    public List<Received<Serializable>> takeReceived() {
+        List<Received<Serializable>> received = new ArrayList<>();
+        receivedObjects.drainTo(received);
+        return received;
     }
 
     /**
@@ -271,14 +300,14 @@ public class Connection implements AutoCloseable {
             try {
                 long waited = System.nanoTime() - start;
                 if (timeoutNanos != Long.MAX_VALUE && waited >= timeoutNanos) {
-                    return Optional.ofNullable(receivedObjects.poll());
+                    return Optional.ofNullable(receivedObjects.poll()).map(Received::message);
                 }
                 long pollNanos = timeoutNanos == Long.MAX_VALUE
                         ? TimeUnit.MILLISECONDS.toNanos(100)
                         : Math.min(TimeUnit.MILLISECONDS.toNanos(100), timeoutNanos - waited);
-                Serializable object = receivedObjects.poll(pollNanos, TimeUnit.NANOSECONDS);
-                if (object != null) {
-                    return Optional.of(object);
+                Received<Serializable> received = receivedObjects.poll(pollNanos, TimeUnit.NANOSECONDS);
+                if (received != null) {
+                    return Optional.of(received.message());
                 }
                 if (!open) {
                     if (readerFailure != null) {

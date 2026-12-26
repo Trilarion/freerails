@@ -93,7 +93,7 @@ final class GameMenus {
     }
 
     /**
-     * Creates the menu of the options: what the map shows, the sounds, and full screen.
+     * Creates the menu of the options: what the map shows, the diagnostics, the sounds, and full screen.
      *
      * @param options the options
      * @return the menu
@@ -106,6 +106,7 @@ final class GameMenus {
                 toggle("Show cargo at stations", options.showCargoAtStationsProperty()),
                 toggle("Show station names", options.showStationNamesProperty()),
                 toggle("Show station influence", options.showStationBordersProperty()),
+                toggle("Show diagnostics", options.showDiagnosticsProperty()),
                 toggle("Play sounds", options.playSoundsProperty()),
                 fullScreen);
         return menu;

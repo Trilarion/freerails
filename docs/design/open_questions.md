@@ -167,6 +167,23 @@ already draws at a variable scale and could probably draw it. Open is whether su
 needed besides the three zoom levels of the [world view](user_interface.md#world-view), and whether
 the player can build in it or only look and jump to a place.
 
+### Custom mouse pointer
+
+The game shows the standard mouse pointer of the operating system everywhere. It could have a pointer
+of its own that fits the look of the game and shows what the mouse does. Open questions:
+
+- **Right mouse button.** The pointer is to change while the right button is pressed on the world
+  view, for example to a closed hand, as dragging with it scrolls the map. A right click without
+  dragging cancels the track preview or leaves the build station mode; open is whether the pointer
+  changes at once when the button is pressed or only when the map starts to scroll.
+- **Build modes.** The pointer could also show the build mode, such as building track, bulldozing, or
+  inspecting. The map cursor already marks the tile, so the two must not compete.
+- **Where it shows.** Only on the world view, or in the whole window, including the side panel and
+  the dialogs.
+- **Drawing.** JavaFX takes an image as a pointer (`ImageCursor`), but the sizes it supports depend on
+  the operating system, and the pointer has to stay sharp on scaled displays. JavaFX also has
+  standard pointers for an open and a closed hand, which would need no artwork.
+
 ### Newspaper
 
 The newspaper page for important events ([user_interface.md](user_interface.md#newspaper)) is
@@ -264,6 +281,13 @@ scenario editor, which builds a scenario from a library of parts (rules, engines
 types, maps and cities) and can export edited parts back into the library.
 
 See [issue #21](https://github.com/Trilarion/freerails/issues/21).
+
+### Test scenario in releases
+
+The bundled "Test Scenario (only for testing)" must not be part of a released build (see
+[Persistence and game-state contracts](architecture_core.md#persistence-and-game-state-contracts)).
+Today its file has to be deleted by hand before a release. The build could leave it out by itself, for
+example unless a Gradle property asks for it.
 
 ## Implementation gaps
 

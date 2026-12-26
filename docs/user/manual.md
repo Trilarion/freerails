@@ -64,6 +64,11 @@ and later at the speed before the pause.
 **Game > Options** chooses what the map shows at stations, whether sounds play, and whether the
 game fills the screen. FreeRails remembers the last two. Esc does not leave full screen.
 
+**Show diagnostics** in the same menu helps when the game does not run smoothly. The status bar then
+shows how far your game lags behind the server, how long the way to the server and back takes
+(ping), how long drawing the map takes, and how many pictures per second are drawn. Point at the
+line for more figures. The host also finds the load of the server under **Game > Server console**.
+
 ### On the map view
 
 - Build track: drag the mouse, or use the number pad, in build track mode. While you drag, the
@@ -73,8 +78,8 @@ game fills the screen. FreeRails remembers the last two. Esc does not leave full
 - Upgrade or remove track: drag the mouse in upgrade track or bulldoze mode.
 - Move the cursor: Ctrl and the arrow keys.
 - Scroll the map: drag with the right mouse button.
-- Zoom the map: Ctrl and the mouse wheel, or + and -. There are three zoom levels; from the farthest,
-  the cargo at stations is hidden.
+- Zoom the map: Ctrl and the mouse wheel, + and -, or the magnifier buttons in the status bar.
+  There are three zoom levels; from the farthest, the cargo at stations is hidden.
 - Center the map on the cursor: C.
 - Cancel the track preview: Esc or the right mouse button.
 - Open the report of one of your trains: double-click the train, except in build station mode.

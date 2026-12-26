@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.network.message.SetServerStatsCommandToClient.Load;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import junit.framework.TestCase;
 
@@ -32,24 +33,31 @@ public class ServerStatisticTest extends TestCase {
 
     /** Tests the statistics of a dedicated server with a running game. */
     public void testRunningGame() {
-        Stats stats = new Stats(3_723_000, 4, 5, true, 9, 3, 1, 2, 3, 1, 1234, 123 * MEGABYTE, 4096 * MEGABYTE);
+        Stats stats = new Stats(3_723_000, 4, 5, true, 9, 3, 1, 2, 3, 1, 1234, 123 * MEGABYTE, 4096 * MEGABYTE,
+                new Load(0.25, 3, 7, 24.4, 51, 6, 44.6, 48));
 
         assertEquals(List.of(new ServerStatistic("Uptime", "1:02:03"),
                 new ServerStatistic("Users logged on", "4"),
                 new ServerStatistic("Users not in the game", "1"),
                 new ServerStatistic("Connections", "5"),
+                new ServerStatistic("Waiting messages", String.format("%.1f (max 3)", 0.25)),
+                new ServerStatistic("Reaction to moves", "24 ms (max 51)"),
                 new ServerStatistic("Game", "in progress, 1234 ticks"),
                 new ServerStatistic("Seats", "9 (3 held, 1 reserved, 2 open, 3 computer)"),
-                new ServerStatistic("Java memory", "123 of 4096 MB")), ServerStatistic.of(stats, false));
+                new ServerStatistic("Java memory", "123 of 4096 MB"),
+                new ServerStatistic("Server update", String.format("%.1f ms (max 45)", 6.0)),
+                new ServerStatistic("Behind schedule", "at most 48 ms")), ServerStatistic.of(stats, false));
     }
 
     /** Tests that the statistics keep their number and labels without a game and before they arrive. */
     public void testWithoutGame() {
-        Stats stats = new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, MEGABYTE, 2 * MEGABYTE);
+        Stats stats = new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, MEGABYTE, 2 * MEGABYTE, Load.NONE);
         List<ServerStatistic> shown = ServerStatistic.of(stats, false);
 
-        assertEquals("none", shown.get(4).value());
         assertEquals("—", shown.get(5).value());
+        assertEquals("none", shown.get(6).value());
+        assertEquals("—", shown.get(7).value());
+        assertEquals("—", shown.get(10).value());
         assertEquals(shown.stream().map(ServerStatistic::label).toList(),
                 ServerStatistic.unknown().stream().map(ServerStatistic::label).toList());
     }

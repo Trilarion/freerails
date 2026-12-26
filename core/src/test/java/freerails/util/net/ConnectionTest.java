@@ -116,6 +116,36 @@ public class ConnectionTest extends TestCase {
     }
 
     /**
+     * Tests that a message has the time it arrived, not the time it was taken.
+     * @throws Exception if the test fails.
+     */
+    public void testReceivedMessagesHaveTheirTimeOfArrival() throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress());
+             ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            Future<Connection> accepted = executor.submit(() ->
+                    Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
+            try (Connection sender = Connection.make(new InetSocketAddress(
+                    InetAddress.getLoopbackAddress(), listener.getLocalPort()), NetworkLimits.MESSAGE_FILTER);
+                 Connection receiver = accepted.get(2, TimeUnit.SECONDS)) {
+                long before = System.nanoTime();
+                sender.sendObject("message");
+                sender.close();
+                // The reader closes the connection after it has queued the message.
+                awaitConnectionClose(receiver);
+                long closed = System.nanoTime();
+                Thread.sleep(20);
+
+                List<Received<Serializable>> received = receiver.takeReceived();
+                assertEquals(1, received.size());
+                assertEquals("message", received.getFirst().message());
+                assertTrue(received.getFirst().arrivedNanos() - before >= 0);
+                assertTrue(closed - received.getFirst().arrivedNanos() >= 0);
+                assertTrue(received.getFirst().ageMillis(System.nanoTime()) >= 20);
+            }
+        }
+    }
+
+    /**
      * Tests that resending a mutated object delivers its current state as a new
      * object, because each message is serialized by its own stream.
      * @throws Exception if the test fails.

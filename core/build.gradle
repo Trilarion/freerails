@@ -43,6 +43,11 @@ test {
     if (updateSaveGameFormat.isPresent()) {
         systemProperty "freerails.updateSaveGameFormat", updateSaveGameFormat.get()
     }
+    // Writes the game file of the test scenario, see TestScenarioTest.
+    def updateTestScenario = providers.systemProperty("freerails.updateTestScenario")
+    if (updateTestScenario.isPresent()) {
+        systemProperty "freerails.updateTestScenario", updateTestScenario.get()
+    }
 }
 
 def versionFile = layout.projectDirectory.file("src/main/java/freerails/app/Version.java").asFile

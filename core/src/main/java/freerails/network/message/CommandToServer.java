@@ -34,6 +34,6 @@ public sealed interface CommandToServer extends MessageToServer
         permits LoadGameCommandToServer, SaveGameCommandToServer, NewGameCommandToServer,
         RefreshGameListsCommandToServer, RequestWorldCommandToServer, PrepareLoadGameCommandToServer,
         JoinGameCommandToServer, LeaveGameCommandToServer, ReleaseSeatCommandToServer, RenameCommandToServer,
-        RequestServerStatsCommandToServer,
+        RequestServerStatsCommandToServer, PingCommandToServer,
         ShutdownCommandToServer {
 }

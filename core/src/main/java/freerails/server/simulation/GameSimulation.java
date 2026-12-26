@@ -44,4 +44,14 @@ public interface GameSimulation {
      */
     void restart();
 
+    /**
+     * Returns how far the game was behind its schedule when the last update began. Up to the
+     * interval between two updates is normal; more means that the server cannot keep up.
+     *
+     * @return the time in milliseconds, 0 for a paused game or a simulation without a schedule
+     */
+    default long behindMillis() {
+        return 0;
+    }
+
 }

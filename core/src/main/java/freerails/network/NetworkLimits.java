@@ -33,6 +33,13 @@ public final class NetworkLimits {
     public static final SerializationFilter MESSAGE_FILTER =
             new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000, List.of("freerails."));
 
+    /**
+     * How many messages from the server wait at most in a client. The client takes them once per tick
+     * of its game loop, and each move of the simulation is a message, so this limits how many moves
+     * per second a client can follow. The server keeps the smaller default for what clients send.
+     */
+    public static final int CLIENT_QUEUED_MESSAGES = 1024;
+
     /** The longest time each side waits for the other side's part of the log-on handshake. */
     public static final Duration LOG_ON_TIMEOUT = Duration.ofSeconds(10);
 

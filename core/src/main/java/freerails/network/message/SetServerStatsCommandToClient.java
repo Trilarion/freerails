@@ -50,10 +50,35 @@ public record SetServerStatsCommandToClient(Stats stats) implements CommandToCli
      *                        not collected yet; if the server runs inside the desktop application,
      *                        this includes the client
      * @param maxMemoryBytes the largest size the Java heap of that process may grow to
+     * @param load how busy the server was in the last seconds
      */
     public record Stats(long uptimeMillis, int users, int openConnections, boolean gameRunning, int players,
                         int heldSeats, int reservedSeats, int openSeats, int computerSeats, int waitingUsers,
-                        long gameTicks, long usedMemoryBytes, long maxMemoryBytes) implements Serializable {
+                        long gameTicks, long usedMemoryBytes, long maxMemoryBytes, Load load) implements Serializable {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+    }
+
+    /**
+     * How busy a server was in the last seconds.
+     *
+     * @param waitingMessages the average number of messages from clients that waited at an update
+     * @param maxWaitingMessages the largest such number
+     * @param answeredMoves the number of moves and move generators of clients that were answered
+     * @param reactionMillis the average time from the arrival of such a move to its answer
+     * @param maxReactionMillis the longest such time
+     * @param updateMillis the average duration of an update
+     * @param maxUpdateMillis the longest duration of an update
+     * @param maxBehindMillis how far the game was behind its schedule at most; up to the interval
+     *                        between two updates is normal
+     */
+    public record Load(double waitingMessages, int maxWaitingMessages, int answeredMoves, double reactionMillis,
+                       double maxReactionMillis, double updateMillis, double maxUpdateMillis, long maxBehindMillis)
+            implements Serializable {
+
+        /** The load of a server that has done nothing yet. */
+        public static final Load NONE = new Load(0, 0, 0, 0, 0, 0, 0, 0);
 
         @Serial
         private static final long serialVersionUID = 1L;

@@ -39,6 +39,7 @@ import freerails.server.simulation.GameSimulation;
 import freerails.server.storage.GameData;
 import freerails.server.storage.GameEntry;
 import freerails.server.storage.GameStore;
+import freerails.util.net.Received;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -82,6 +83,7 @@ public class GameServer {
     private final GameStore gameStore;
     private final GameSimulation simulation;
     private final MoveReceiver serverMoveReceiver = this::processServerMove;
+    private final ServerLoad load = new ServerLoad();
     private final long startedAtMillis = System.currentTimeMillis();
     // What the owner of the server does when the host asks it to shut down, or null if it may not.
     private volatile Runnable shutdownHandler;
@@ -583,8 +585,12 @@ public class GameServer {
      * a client is being logged on.
      */
     public synchronized void update() {
+        long start = System.nanoTime();
+        long behindMillis = 0;
+        int messages = 0;
         if (isGameStarted()) {
             simulation.update(world, serverMoveReceiver, this::sendMessageToPlayer);
+            behindMillis = simulation.behindMillis();
         }
 
         // Iterate over a snapshot: commands such as loading a game and failed
@@ -592,7 +598,7 @@ public class GameServer {
         for (ConnectionToClient connection : clients.snapshot()) {
             try {
                 if (connection.isOpen()) {
-                    processMessages(connection);
+                    messages += processMessages(connection);
                 } else {
                     IOException readerFailure = connection.getReaderFailure();
                     if (readerFailure != null) {
@@ -603,6 +609,10 @@ public class GameServer {
             } catch (IOException e) {
                 logger.warn(e, "Could not process client connection.");
             }
+        }
+
+        if (load.updated(messages, start, behindMillis, System.nanoTime())) {
+            logger.warn("The server cannot keep up: the game was {} ms behind its schedule.", behindMillis);
         }
     }
 
@@ -626,16 +636,23 @@ public class GameServer {
      * Reads and executes the outstanding commands and moves from one client.
      *
      * @param connection the client connection
+     * @return how many messages waited
      * @throws IOException if a reply cannot be sent
      */
-    private void processMessages(ConnectionToClient connection) throws IOException {
-        for (MessageToServer message : connection.receivedMessages()) {
+    private int processMessages(ConnectionToClient connection) throws IOException {
+        List<Received<MessageToServer>> waiting = connection.receivedMessages();
+        for (Received<MessageToServer> received : waiting) {
             // A command may have disconnected the client.
             if (clients.userIdOf(connection).isEmpty()) {
-                return;
+                break;
             }
-            handle(connection, message);
+            handle(connection, received.message());
+            if (!(received.message() instanceof CommandToServer)) {
+                long now = System.nanoTime();
+                load.moveAnswered(received.ageMillis(now), now);
+            }
         }
+        return waiting.size();
     }
 
     /**
@@ -757,6 +774,7 @@ public class GameServer {
                     requireHost(userId);
                     connection.send(new SetServerStatsCommandToClient(stats()));
                 }
+                case PingCommandToServer(long sentNanos) -> connection.send(new PongCommandToClient(sentNanos));
                 case ShutdownCommandToServer() -> shutDown(userId);
                 case RefreshGameListsCommandToServer() -> sendToAll(gameListsCommand());
                 case RequestWorldCommandToServer() -> sendWorldTo(connection, userId);
@@ -868,7 +886,8 @@ public class GameServer {
                 lobby.userIds().size(), clients.countOpen(), isGameStarted(), lobby.seatNames().size(),
                 counts.held(), counts.reserved(), counts.open(), counts.computer(), counts.waiting(),
                 isGameStarted() ? world.getClock().getCurrentTime().ticks() : -1,
-                runtime.totalMemory() - runtime.freeMemory(), runtime.maxMemory());
+                runtime.totalMemory() - runtime.freeMemory(), runtime.maxMemory(),
+                load.load(System.nanoTime()));
     }
 
     /**

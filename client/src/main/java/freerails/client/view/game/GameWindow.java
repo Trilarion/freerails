@@ -30,7 +30,9 @@ import freerails.client.view.map.MapView;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.game.GameViewModel.StatusMessage;
 import freerails.client.viewmodel.game.GameViewModelSet;
+import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.geometry.Insets;
@@ -41,10 +43,12 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -66,10 +70,12 @@ public final class GameWindow {
     private final GameViewModel game;
     private final Label dateLabel = new Label();
     private final Label cashLabel = new Label();
+    private final Timeline diagnosticsRefresh;
     private final Label statusLabel = new Label();
     private final VBox mapHolder = new VBox();
     private final BuildPanel buildPanel;
     private final SidePanel sidePanel;
+    private final ZoomControls zoomControls = new ZoomControls();
     private MapView mapView;
     private ServerConsole serverConsole;
     private boolean closing;
@@ -93,7 +99,8 @@ public final class GameWindow {
         statusLabel.setWrapText(true);
         statusLabel.setStyle("-fx-text-fill: #8b0000;");
         // The message grows and so keeps the cash at the right border.
-        HBox status = new HBox(18, dateLabel, new SpeedControls(game).content(), statusLabel, cashLabel);
+        HBox status = new HBox(18, dateLabel, new SpeedControls(game).content(), zoomControls.content(),
+                statusLabel, diagnosticsLabel(), cashLabel);
         status.setAlignment(Pos.CENTER_LEFT);
         status.setPadding(new Insets(5, 8, 5, 8));
         HBox.setHgrow(statusLabel, Priority.ALWAYS);
@@ -119,6 +126,9 @@ public final class GameWindow {
         stage.setHeight(height);
         stage.setX(availableBounds.getMinX() + (availableBounds.getWidth() - width) / 2);
         stage.setY(availableBounds.getMinY() + (availableBounds.getHeight() - height) / 2);
+        diagnosticsRefresh = new Timeline(new KeyFrame(Duration.seconds(1), event -> game.diagnostics().refresh()));
+        diagnosticsRefresh.setCycleCount(Timeline.INDEFINITE);
+        diagnosticsRefresh.play();
         followFullScreen();
         stage.setOnCloseRequest(event -> {
             event.consume();
@@ -131,6 +141,23 @@ public final class GameWindow {
         if (game.viewModelsProperty().get() != null) {
             showGame(game.viewModelsProperty().get());
         }
+    }
+
+    /**
+     * Creates the label of the diagnostics, which takes no room while they are not shown.
+     *
+     * @return the label
+     */
+    private Label diagnosticsLabel() {
+        Label label = new Label();
+        label.textProperty().bind(game.diagnostics().textProperty());
+        label.visibleProperty().bind(game.gameOptions().showDiagnosticsProperty());
+        label.managedProperty().bind(label.visibleProperty());
+        label.setMinWidth(Region.USE_PREF_SIZE);
+        Tooltip tooltip = new Tooltip();
+        tooltip.textProperty().bind(game.diagnostics().detailsProperty());
+        label.setTooltip(tooltip);
+        return label;
     }
 
     /**
@@ -180,6 +207,7 @@ public final class GameWindow {
             mapView = null;
             mapHolder.getChildren().clear();
             sidePanel.unbind();
+            zoomControls.unbind();
             dateLabel.textProperty().unbind();
             dateLabel.setText("");
             cashLabel.textProperty().unbind();
@@ -190,6 +218,7 @@ public final class GameWindow {
         mapView = new MapView(viewModels.map(), game.gameOptions());
         mapHolder.getChildren().setAll(mapView.getMainView());
         sidePanel.bind(viewModels, mapView.getOverviewView());
+        zoomControls.bind(viewModels.map().zoomProperty(), mapView::zoomAtCenter);
         // Tab starts its cycle from the world view.
         mapView.getMainView().requestFocus();
         dateLabel.textProperty().bind(viewModels.statusBar().dateProperty());
@@ -382,6 +411,7 @@ public final class GameWindow {
      * Closes the map view, then stops the game, and ends the application.
      */
     private void closeGame() {
+        diagnosticsRefresh.stop();
         if (mapView != null) {
             mapView.close();
         }

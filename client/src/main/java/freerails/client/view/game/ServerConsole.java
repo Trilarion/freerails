@@ -61,7 +61,7 @@ import java.util.Objects;
 public final class ServerConsole {
 
     /** The number of rows the statistics are laid out in, filled column by column. */
-    private static final int STATISTICS_ROWS = 4;
+    private static final int STATISTICS_ROWS = 6;
     private static final double MIN_LIST_HEIGHT = 80;
 
     private final Stage stage = new Stage();
@@ -82,9 +82,9 @@ public final class ServerConsole {
         stage.initOwner(owner);
         AppIcon.addTo(stage);
         stage.setTitle("Server console");
-        stage.setScene(new Scene(content(), 760, 540));
+        stage.setScene(new Scene(content(), 760, 580));
         stage.setMinWidth(660);
-        stage.setMinHeight(480);
+        stage.setMinHeight(520);
         refresh = new Timeline(new KeyFrame(Duration.seconds(2), event -> server.refreshStats()));
         refresh.setCycleCount(Timeline.INDEFINITE);
         stage.setOnHidden(event -> refresh.stop());
@@ -266,7 +266,7 @@ public final class ServerConsole {
             label.setMinWidth(Region.USE_PREF_SIZE);
             Label value = new Label(values.get(i).value());
             // Keeps the second pair of columns in place when the short values of the first change.
-            value.setMinWidth(column == 0 ? 80 : Region.USE_PREF_SIZE);
+            value.setMinWidth(column == 0 ? 110 : Region.USE_PREF_SIZE);
             statistics.add(label, column, row);
             statistics.add(value, column + 1, row);
         }

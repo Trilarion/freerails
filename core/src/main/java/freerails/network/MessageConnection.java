@@ -19,6 +19,7 @@
 package freerails.network;
 
 import freerails.util.net.Connection;
+import freerails.util.net.Received;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 
@@ -70,15 +71,15 @@ abstract sealed class MessageConnection<I extends Serializable, O extends Serial
      * Removes and returns the messages received so far. Anything received that is not a message of
      * this side's direction is logged and dropped.
      *
-     * @return the received messages, in the order they arrived
+     * @return the received messages with their times of arrival, in the order they arrived
      */
-    public List<I> receivedMessages() {
-        List<I> messages = new ArrayList<>();
-        for (Serializable received : connection.getReceivedObjects()) {
-            if (incoming.isInstance(received)) {
-                messages.add(incoming.cast(received));
+    public List<Received<I>> receivedMessages() {
+        List<Received<I>> messages = new ArrayList<>();
+        for (Received<Serializable> received : connection.takeReceived()) {
+            if (incoming.isInstance(received.message())) {
+                messages.add(new Received<>(incoming.cast(received.message()), received.arrivedNanos()));
             } else {
-                ignore(received);
+                ignore(received.message());
             }
         }
         return messages;

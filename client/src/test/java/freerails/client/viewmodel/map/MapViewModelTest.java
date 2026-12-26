@@ -219,7 +219,8 @@ public class MapViewModelTest extends TestCase {
         map.requestFrame(new MapViewport(300, 100, 0, 0));
         assertEquals(1, requests.size());
 
-        RenderedFrame frame = new RenderedFrame(ZoomLevel.CLOSE, 0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1);
+        RenderedFrame frame = new RenderedFrame(ZoomLevel.CLOSE, 0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1,
+                null, null);
         frames.getFirst().complete(frame);
 
         assertSame(frame, map.currentFrameProperty().get());
@@ -237,25 +238,39 @@ public class MapViewModelTest extends TestCase {
 
         assertEquals(12, map.geometry().scale());
         assertEquals(ZoomLevel.FAR, requests.getFirst().zoom());
+        assertEquals(ZoomLevel.FAR, map.zoomProperty().get());
     }
 
     /** Tests that the zoom level stays while the primary button is pressed. */
     public void testDoesNotZoomDuringDrag() {
         map.pressPrimary(START);
         assertFalse(map.zoomTo(ZoomLevel.MEDIUM));
+        assertEquals(ZoomLevel.CLOSE, map.zoomProperty().get());
 
         map.release(START);
         assertTrue(map.zoomTo(ZoomLevel.MEDIUM));
     }
 
-    /** Tests that a failed frame is reported and stops rendering. */
-    public void testFailedFrameStopsRendering() {
+    /** Tests that a failed frame is reported once and that rendering goes on after it. */
+    public void testRenderingGoesOnAfterAFailedFrame() {
         map.requestFrame(new MapViewport(100, 100, 0, 0));
-        frames.getFirst().completeExceptionally(new IllegalStateException("broken"));
+        map.requestFrame(new MapViewport(200, 100, 0, 0));
+        frames.get(0).completeExceptionally(new IllegalStateException("broken"));
 
-        assertEquals(List.of("Map rendering stopped: broken"), errors);
+        assertEquals(List.of("Could not draw the map: broken"), errors);
+        assertEquals("the waiting request is rendered", 2, requests.size());
+        frames.get(1).completeExceptionally(new IllegalStateException("broken"));
+        assertEquals("a lasting failure is reported once", 1, errors.size());
+
         map.requestFrame(new MapViewport(100, 100, 0, 0));
-        assertEquals(1, requests.size());
+        RenderedFrame frame = new RenderedFrame(ZoomLevel.CLOSE, 0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1,
+                null, null);
+        frames.get(2).complete(frame);
+        assertSame(frame, map.currentFrameProperty().get());
+
+        map.requestFrame(new MapViewport(100, 100, 0, 0));
+        frames.get(3).completeExceptionally(new IllegalStateException("broken"));
+        assertEquals("a new failure is reported again", 2, errors.size());
     }
 
     /** Tests that centering goes to the handler of the view. */

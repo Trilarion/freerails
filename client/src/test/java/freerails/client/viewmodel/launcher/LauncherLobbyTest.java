@@ -32,6 +32,7 @@ import freerails.client.viewmodel.game.ServerViewModel;
 import freerails.network.message.SetSeatsCommandToClient.State;
 import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
+import freerails.network.message.SetServerStatsCommandToClient.Load;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 
 import java.util.ArrayList;
@@ -343,9 +344,10 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     public void testMemoryOfAStartedServerIncludesTheClient() throws InterruptedException {
         LauncherViewModel host = host(false);
 
-        host.lobby().serverStatsChanged(new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, 0, 0));
+        host.lobby().serverStatsChanged(new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, 0, 0, Load.NONE));
         assertEquals("0 of 0 MB (including this client)",
-                host.lobby().statisticsProperty().get().getLast().value());
+                host.lobby().statisticsProperty().get().stream()
+                        .filter(statistic -> statistic.label().equals("Java memory")).findFirst().orElseThrow().value());
     }
 
     /**

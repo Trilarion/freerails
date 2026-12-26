@@ -23,6 +23,7 @@ import freerails.network.message.RefreshGameListsCommandToServer;
 import freerails.network.message.ShowMessageCommandToClient;
 import freerails.util.TestUtils;
 import freerails.util.net.Connection;
+import freerails.util.net.Received;
 import junit.framework.TestCase;
 
 import java.io.IOException;
@@ -146,6 +147,29 @@ public class MessageConnectionTest extends TestCase {
     }
 
     /**
+     * Tests that many messages can wait in the client, which takes them only once per tick.
+     * @throws Exception if the connection fails.
+     */
+    public void testManyMessagesWaitInTheClient() throws Exception {
+        Future<ConnectionToClient> accepted = executor.submit(() -> ConnectionToClient.accept(listener.accept()));
+        ConnectionToServer client = open(ConnectionToServer.connect(address()));
+        ConnectionToClient server = open(accepted.get(2, TimeUnit.SECONDS));
+        int count = 500;
+        for (int i = 0; i < count; i++) {
+            server.send(new ShowMessageCommandToClient("Message " + i));
+        }
+        server.close();
+
+        // The reader closes the connection once it has queued everything that was sent.
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (client.isOpen() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(5);
+        }
+        assertFalse(client.isOpen());
+        assertEquals(count, client.receivedMessages().size());
+    }
+
+    /**
      * Waits until the server side has received messages and returns them.
      *
      * @param server the server side
@@ -155,7 +179,7 @@ public class MessageConnectionTest extends TestCase {
     private static List<MessageToServer> awaitMessages(ConnectionToClient server) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 5_000;
         while (System.currentTimeMillis() < deadline) {
-            List<MessageToServer> messages = server.receivedMessages();
+            List<MessageToServer> messages = server.receivedMessages().stream().map(Received::message).toList();
             if (!messages.isEmpty()) {
                 return messages;
             }

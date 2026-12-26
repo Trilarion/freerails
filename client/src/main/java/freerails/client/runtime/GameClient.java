@@ -24,6 +24,7 @@ import freerails.client.concurrent.GameThread;
 import freerails.client.render.GraphicsAssets;
 import freerails.client.render.SideOnImages;
 import freerails.client.render.TileSetGraphicsAssets;
+import freerails.client.render.frame.FrameLoad;
 import freerails.client.render.frame.MapFrameRenderer;
 import freerails.client.render.frame.MapFrameRequest;
 import freerails.client.render.map.MapOverlay;
@@ -232,6 +233,17 @@ public final class GameClient {
             listener.loggedOn(session.isHost());
             return response;
         });
+    }
+
+    /**
+     * Measures how busy the client is. This pings the server now and then, so only somebody who
+     * shows the result should ask.
+     *
+     * @return the load of the last seconds
+     */
+    public CompletableFuture<ClientLoad> measureLoad() {
+        return gameThread.supply(() -> new ClientLoad(session.measureLoad(),
+                frameRenderer == null ? FrameLoad.NONE : frameRenderer.load()));
     }
 
     /** Starts the updates of the game. */

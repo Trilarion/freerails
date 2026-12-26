@@ -71,7 +71,7 @@ public final class FileGameStore implements GameStore {
     @Override
     public List<GameEntry> list() {
         List<GameEntry> entries = new ArrayList<>();
-        bundled.names().forEach(name -> entries.add(new GameEntry(name, false)));
+        bundledNames().forEach(name -> entries.add(new GameEntry(name, false)));
         if (!Files.isDirectory(folder)) {
             return entries;
         }
@@ -87,6 +87,19 @@ public final class FileGameStore implements GameStore {
             throw new IllegalStateException("Could not list the games in " + folder, e);
         }
         return entries;
+    }
+
+    /**
+     * Returns the names of the bundled scenarios, with the {@link TestScenario} last if this build has it.
+     *
+     * @return the names
+     */
+    private List<String> bundledNames() {
+        List<String> names = new ArrayList<>(bundled.names());
+        if (TestScenario.isIncluded()) {
+            names.add(TestScenario.NAME);
+        }
+        return names;
     }
 
     private boolean isSavedGame(String name) {
@@ -138,6 +151,9 @@ public final class FileGameStore implements GameStore {
         if (bundled.names().contains(name)) {
             return GameData.ofScenario(bundled.load(name));
         }
+        if (TestScenario.isIncluded() && name.equals(TestScenario.NAME)) {
+            return TestScenario.load(buildVersion);
+        }
         long startTime = System.currentTimeMillis();
         Path file = gameFile(name);
         try {
@@ -152,7 +168,7 @@ public final class FileGameStore implements GameStore {
     }
 
     private boolean isBundled(String name) {
-        return bundled.names().stream().anyMatch(name::equalsIgnoreCase);
+        return bundledNames().stream().anyMatch(name::equalsIgnoreCase);
     }
 
     /**

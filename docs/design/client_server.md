@@ -271,7 +271,7 @@ computer-controlled railroads (`Lobby.positionSeats`). The computer keeps the pl
 **The server console** (`client.view.game.ServerConsole`, from the Game menu and the
 launcher's lobby page) shows the seats and users of the server, lets everyone join, leave, take
 a seat, and rename, and lets the host release, kick, and see the statistics (uptime, users,
-seats, game ticks, memory). It is a view of `ServerViewModel`, which only uses the protocol,
+seats, game ticks, memory, and the [load](#measuring-the-load)). It is a view of `ServerViewModel`, which only uses the protocol,
 so it works the same for a local and a remote server. The memory is the Java heap in use in
 the server's process, and the most it may grow to. A server the launcher started runs inside
 the desktop application, so the launcher tells `ServerViewModel`, and the console says that the
@@ -328,6 +328,30 @@ Moves that the server sends are applied even when they are not applicable on the
 whether to resync instead is an
 [open question](open_questions.md#server-moves-that-are-not-applicable-on-the-client).
 
+## Measuring the load
+
+Server and client always measure how busy they are, over the last seconds
+(`util.concurrent.TimingWindow`). A `Connection` notes when each message arrived, before the
+message waits in the queue.
+
+- **Server** (`ServerLoad`, shown to the host in the server console through
+  `SetServerStatsCommandToClient.Load`): the messages from clients that wait at an update; the
+  reaction time, from the arrival of a client's move to its answer; the duration of an update; and
+  how far the simulation is behind its schedule (`GameSimulation.behindMillis`). A reaction time
+  and a delay of up to about one update interval (50 ms) are normal. The moves of the trains are
+  made by the server itself and never wait in a queue, so too many trains show in the last two
+  figures. When the game is more than a second behind, the server logs a warning, at most once a
+  minute.
+- **Client** (`ClientSession.measureLoad`, `MapFrameRenderer.load`, shown in the status bar if
+  the option is on): the lag, which is how long messages waited in the client until they were
+  applied; the round trip; and the time to render a frame of the map.
+
+The clocks of two computers cannot be compared, so the client cannot measure how old a message
+from the server is. Instead it sends a `PingCommandToServer` with its own time, which the server
+returns in a `PongCommandToClient`. Both take their turn among the other messages, so the round
+trip includes the wait for the next server update and in the client's queue. The client pings only
+while the diagnostics are shown, every two seconds, and not while a ping is unanswered.
+
 ## Train motion
 
 Only the server moves trains, and clients never simulate them. In each tick the server
@@ -369,7 +393,10 @@ Only the server's lock guards the server's world. The threads of the client are 
 - **Connection reader** ("Connection Inbound Message Reader", a daemon, one per
   connection, in `util.net.Connection`): reads and decodes the incoming messages and
   queues them; it touches no game state. The game thread takes the queued messages in
-  each tick, and the server in each update.
+  each tick, and the server in each update. While the queue is full, the reader waits. Each
+  move of the simulation is a message, so the queue of the client is larger
+  (`NetworkLimits.CLIENT_QUEUED_MESSAGES`) than that of the server: the client could not follow
+  more moves per second than its queue holds in each tick.
 - **Server threads** (daemons, in `ServerHost`): "Game Server" updates the server at a
   fixed interval; "Server Connection Acceptor" and "Server Connection Dispatcher" accept
   sockets and hand each to a virtual "Client Log-on" thread, which waits for the log-on

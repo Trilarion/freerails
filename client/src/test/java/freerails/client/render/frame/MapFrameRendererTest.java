@@ -40,6 +40,8 @@ import java.util.concurrent.CompletableFuture;
 public class MapFrameRendererTest extends TestCase {
 
     private MapFrameRenderer renderer;
+    /** The width of the map in pixels at the closest zoom level. */
+    private int mapWidth;
 
     /**
      * Creates the renderer of a fixture world.
@@ -50,6 +52,7 @@ public class MapFrameRendererTest extends TestCase {
     protected void setUp() throws Exception {
         super.setUp();
         World world = MapFixtureFactory2.getCopy();
+        mapWidth = world.getMapSize().x() * ZoomLevel.CLOSE.tileSize();
         TileSetGraphicsAssets assets = new TileSetGraphicsAssets(world);
         renderer = new MapFrameRenderer(world,
                 request -> new MapOverlay(request.cursor(), request.cursorMessage(), BuildMode.BUILD_TRACK, Map.of(),
@@ -76,7 +79,30 @@ public class MapFrameRendererTest extends TestCase {
      * @return the request
      */
     private static MapFrameRequest request(double width, ZoomLevel zoom) {
-        return new MapFrameRequest(zoom, new IntRectangle(0, 0, (int) width, 100), new IntPoint2D(1, 1), null, false, false);
+        return request(new IntRectangle(0, 0, (int) width, 100), zoom);
+    }
+
+    /**
+     * Returns a request for a part of the map.
+     *
+     * @param area the visible part
+     * @param zoom the zoom level
+     * @return the request
+     */
+    private static MapFrameRequest request(IntRectangle area, ZoomLevel zoom) {
+        return new MapFrameRequest(zoom, area, new IntPoint2D(1, 1), null, false, false);
+    }
+
+    /**
+     * Renders a part of the map at the closest zoom level.
+     *
+     * @param area the visible part
+     * @return the frame
+     */
+    private RenderedFrame render(IntRectangle area) {
+        CompletableFuture<RenderedFrame> frame = renderer.request(request(area, ZoomLevel.CLOSE));
+        renderer.renderPending();
+        return frame.join();
     }
 
     /** Tests that nothing is rendered without a request. */
@@ -92,11 +118,27 @@ public class MapFrameRendererTest extends TestCase {
         renderer.renderPending();
 
         RenderedFrame rendered = frame.join();
-        assertEquals(200, rendered.width());
-        assertEquals(100, rendered.height());
-        assertEquals(200 * 100, rendered.dynamicPixels().length);
+        // The margin of 128 pixels ends at the edges of the map.
+        assertEquals(0, rendered.x());
+        assertEquals(0, rendered.y());
+        assertEquals(328, rendered.width());
+        assertEquals(228, rendered.height());
+        assertEquals(328 * 228, rendered.dynamicPixels().length);
         assertNotNull(rendered.backgroundPixels());
         assertNotNull(rendered.overviewPixels());
+    }
+
+    /** Tests that the time of each frame is measured, apart for frames with a new background. */
+    public void testMeasuresFrames() {
+        assertEquals(FrameLoad.NONE, renderer.load());
+        render(new IntRectangle(0, 0, 200, 100));
+        render(new IntRectangle(0, 0, 200, 100));
+        render(new IntRectangle(0, 0, 200, 100));
+
+        assertEquals(1, renderer.load().withBackground().count());
+        assertEquals(2, renderer.load().withoutBackground().count());
+        assertEquals(3, renderer.load().all().count());
+        assertTrue(renderer.load().all().average() > 0);
     }
 
     /** Tests that a newer request replaces one that waits. */
@@ -107,7 +149,41 @@ public class MapFrameRendererTest extends TestCase {
         renderer.renderPending();
 
         assertTrue(older.isCancelled());
-        assertEquals(300, newer.join().width());
+        assertEquals(428, newer.join().width());
+    }
+
+    /** Tests that what moves has a margin on each side, but the visible part on the overview has none. */
+    public void testRendersAMargin() {
+        RenderedFrame frame = render(new IntRectangle(1000, 900, 200, 100));
+
+        assertEquals(1000 - 128, frame.x());
+        assertEquals(900 - 128, frame.y());
+        assertEquals(200 + 2 * 128, frame.width());
+        assertEquals(100 + 2 * 128, frame.height());
+        double scale = renderer.overviewScale() / ZoomLevel.CLOSE.tileSize();
+        assertEquals(1000 * scale, frame.viewportX(), 0.5);
+        assertEquals(200 * scale, frame.viewportWidth(), 0.5);
+    }
+
+    /** Tests that the background is rendered again before the view reaches its edge. */
+    public void testRendersTheNextBackgroundEarly() {
+        render(new IntRectangle(0, 0, 200, 100));
+
+        // The background ends 768 pixels beyond the visible part.
+        assertNull(render(new IntRectangle(384, 0, 200, 100)).backgroundPixels());
+        RenderedFrame next = render(new IntRectangle(385, 0, 200, 100));
+        assertNotNull(next.backgroundPixels());
+        assertEquals(0, next.backgroundX());
+        assertEquals(385 + 200 + 768, next.backgroundWidth());
+    }
+
+    /** Tests that the edge of the map does not count as the edge of the background. */
+    public void testKeepsBackgroundAtTheEdgeOfTheMap() {
+        int right = mapWidth - 200;
+        render(new IntRectangle(right - 300, 0, 200, 100));
+
+        assertNull(render(new IntRectangle(right, 0, 200, 100)).backgroundPixels());
+        assertNull(render(new IntRectangle(right, 0, 200, 100)).backgroundPixels());
     }
 
     /** Tests that the background and the overview are kept until tiles change. */

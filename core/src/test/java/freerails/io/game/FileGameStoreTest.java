@@ -45,7 +45,8 @@ import java.util.zip.ZipOutputStream;
 /** Tests the names, the places, and the checks of game files. */
 public class FileGameStoreTest extends TestCase {
 
-    private static final List<GameEntry> BUNDLED = new ClasspathScenarioSource().names().stream()
+    private static final List<GameEntry> BUNDLED = Stream.concat(new ClasspathScenarioSource().names().stream(),
+                    TestScenario.isIncluded() ? Stream.of(TestScenario.NAME) : Stream.empty())
             .map(name -> new GameEntry(name, false)).toList();
 
     private Path parent;

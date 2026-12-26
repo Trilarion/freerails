@@ -20,7 +20,9 @@ package freerails.client.session;
 
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.player.Player;
+import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
+import freerails.move.game.ChangeGameSpeedMove;
 import freerails.network.LogOnResponse;
 import freerails.network.AbstractFreerailsServerTestCase;
 import freerails.network.message.JoinGameCommandToServer;
@@ -83,6 +85,39 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         assertTrue(back.message(), back.success());
         assertTrue(again.isHost());
         again.disconnect();
+    }
+
+    /**
+     * Tests that the client measures the round trip of a ping and the wait of its messages, also
+     * without a game, and that the server measures how fast it answers a move.
+     * @throws Exception if waiting is interrupted
+     */
+    public void testLoadOfClientAndServer() throws Exception {
+        ClientSession host = new ClientSession("Host");
+        Recorder events = listen(host);
+        assertEquals("Without a connection there is no load.", SessionLoad.NONE, host.measureLoad());
+        assertTrue(host.connect(getIpAddress(), getPort(), null, HOST_TOKEN).success());
+        long start = System.nanoTime();
+        assertTrue(host.measureLoad().roundTripMillis().isEmpty());
+        updateUntil(() -> host.measureLoad().roundTripMillis().isPresent(), host);
+        double elapsed = (System.nanoTime() - start) / 1e6;
+        SessionLoad load = host.measureLoad();
+        assertTrue(load.roundTripMillis().getAsDouble() > 0 && load.roundTripMillis().getAsDouble() <= elapsed);
+        assertTrue(load.lagMillis().count() > 0);
+
+        host.sendCommand(new JoinGameCommandToServer(null));
+        updateUntil(() -> events.seats.size() == 1, host);
+        host.sendCommand(new NewGameCommandToServer(new ClasspathScenarioSource().names().getFirst()));
+        updateUntil(() -> host.getWorld() != null, host);
+        host.applyMove(new ChangeGameSpeedMove(host.getPlayer(), Speed.SLOW));
+        updateUntil(() -> {
+            host.sendCommand(new RequestServerStatsCommandToServer());
+            return events.stats != null && events.stats.load().answeredMoves() == 1;
+        }, host);
+        assertTrue(events.stats.load().reactionMillis() > 0);
+        assertTrue(events.stats.load().maxWaitingMessages() >= 1);
+        assertTrue(events.stats.load().updateMillis() > 0);
+        host.disconnect();
     }
 
     /**

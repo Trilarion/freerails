@@ -33,6 +33,8 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import org.tinylog.Logger;
+import org.tinylog.TaggedLogger;
 
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
@@ -52,6 +54,7 @@ import java.util.function.Supplier;
  */
 public final class MapViewModel {
 
+    private static final TaggedLogger LOGGER = Logger.tag("MapViewModel");
     private MapGeometry geometry;
     private final ConstructionService construction;
     private final Function<MapFrameRequest, CompletableFuture<RenderedFrame>> frames;
@@ -63,6 +66,7 @@ public final class MapViewModel {
     private final StringProperty cursorMessage = new SimpleStringProperty(this, "cursorMessage");
     private final ReadOnlyObjectWrapper<RenderedFrame> currentFrame = new ReadOnlyObjectWrapper<>(this, "currentFrame");
     private final ReadOnlyObjectWrapper<MapLabels> labels = new ReadOnlyObjectWrapper<>(this, "labels");
+    private final ReadOnlyObjectWrapper<ZoomLevel> zoom = new ReadOnlyObjectWrapper<>(this, "zoom");
     private Consumer<IntPoint2D> centerHandler = tile -> {};
     private BooleanSupplier stationMode = () -> false;
     private Runnable leaveStationMode = () -> {};
@@ -72,6 +76,7 @@ public final class MapViewModel {
     private boolean pressedInStationMode;
     private boolean pressedInStationModeBefore;
     private boolean rendering;
+    /** Whether the last frame failed, so that a lasting failure is reported once. */
     private boolean failed;
     private MapViewport pendingViewport;
 
@@ -91,6 +96,7 @@ public final class MapViewModel {
                         Supplier<CompletableFuture<MapLabels>> labelSource, GameOptions gameOptions,
                         UiExecutor ui, Consumer<String> errors) {
         this.geometry = Objects.requireNonNull(geometry, "geometry");
+        zoom.set(geometry.zoom());
         this.construction = Objects.requireNonNull(construction, "construction");
         this.frames = Objects.requireNonNull(frames, "frames");
         this.labelSource = Objects.requireNonNull(labelSource, "labelSource");
@@ -117,15 +123,25 @@ public final class MapViewModel {
      * Changes the zoom level. It does nothing while the primary mouse button is pressed on the map,
      * so that a drag plans track on one level.
      *
-     * @param zoom the zoom level
+     * @param level the zoom level
      * @return whether the level changed
      */
-    public boolean zoomTo(ZoomLevel zoom) {
-        if (dragStart != null || zoom == geometry.zoom()) {
+    public boolean zoomTo(ZoomLevel level) {
+        if (dragStart != null || level == geometry.zoom()) {
             return false;
         }
-        geometry = geometry.at(zoom);
+        geometry = geometry.at(level);
+        zoom.set(level);
         return true;
+    }
+
+    /**
+     * Returns the current zoom level.
+     *
+     * @return the property
+     */
+    public ReadOnlyObjectProperty<ZoomLevel> zoomProperty() {
+        return zoom.getReadOnlyProperty();
     }
 
     /**
@@ -340,16 +356,14 @@ public final class MapViewModel {
 
     /**
      * Asks for a frame of the visible part of the map. While a frame is rendered, only the last
-     * request is kept and rendered afterwards. Once rendering failed, no more frames are rendered; a
-     * frame that the renderer dropped, because the game ended, is ignored.
+     * request is kept and rendered afterwards. A frame that fails is left out, so the map keeps the
+     * last one, and the first of several failures in a row is reported. A frame that the renderer
+     * dropped, because the game ended, is ignored.
      *
      * @param viewport the visible part of the map
      */
     public void requestFrame(MapViewport viewport) {
         Objects.requireNonNull(viewport, "viewport");
-        if (failed) {
-            return;
-        }
         if (rendering) {
             pendingViewport = viewport;
             return;
@@ -360,16 +374,18 @@ public final class MapViewModel {
                 gameOptions.showCargoAtStationsProperty().get(), gameOptions.showStationBordersProperty().get());
         frames.apply(request).whenCompleteAsync((frame, error) -> {
             rendering = false;
-            if (error != null) {
-                if (!(error instanceof CancellationException || error.getCause() instanceof CancellationException)) {
-                    failed = true;
-                    errors.accept("Map rendering stopped: " + UiResults.message(error));
-                }
-                return;
-            }
-            currentFrame.set(frame);
             MapViewport pending = pendingViewport;
             pendingViewport = null;
+            if (error == null) {
+                failed = false;
+                currentFrame.set(frame);
+            } else if (error instanceof CancellationException || error.getCause() instanceof CancellationException) {
+                return;
+            } else if (!failed) {
+                failed = true;
+                LOGGER.error(error, "Could not draw a frame of the map.");
+                errors.accept("Could not draw the map: " + UiResults.message(error));
+            }
             if (pending != null) {
                 requestFrame(pending);
             }

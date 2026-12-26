@@ -249,6 +249,17 @@ A scenario and a saved game have the same format; a saved game is a scenario wit
 (`PlayerAccount`). A saved game can be continued, and a new game can start from either. The game
 simulation holds no state that needs saving.
 
+One bundled scenario, "Test Scenario (only for testing)", is a game in progress: a medium map with
+all kinds of terrain, track, and stations, and four railroads with 86 trains. It is **only for testing and
+must be removed from a build that is released**: delete
+`core/src/main/resources/freerails/data/scenario/test_scenario.freerails.zip`, and the scenario is not
+offered any more. `TestScenarioBuilder` in the tests of `core` builds it. After a change of
+`FORMAT_VERSION` or of the scenario definitions, `TestScenarioTest` fails until the file is written again:
+
+```shell
+.\gradlew.bat :core:test --tests freerails.io.game.TestScenarioTest -Dfreerails.updateTestScenario=true
+```
+
 `FileGameStore` offers the bundled scenarios, which cannot be replaced, and the files ending in
 `.freerails.zip` in the user's `FreeRails User Data` folder. The suffix is its own concern: the
 names it lists and accepts are plain game names, unique among scenarios and saved games, and the

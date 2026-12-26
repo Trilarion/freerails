@@ -45,6 +45,7 @@ public class StandardSimulation implements GameSimulation {
 
     private final Random random = new Random();
     private long nextTickDue;
+    private long behindMillis;
 
     /**
      * Creates a simulation whose first tick is due now.
@@ -64,6 +65,7 @@ public class StandardSimulation implements GameSimulation {
     @Override
     public void update(UnmodifiableWorld world, MoveReceiver moveReceiver, PlayerMessageReceiver messageReceiver) {
         long frameStartTime = System.currentTimeMillis();
+        behindMillis = world.getSpeed().getTicksPerSecond() > 0 ? Math.max(0, frameStartTime - nextTickDue) : 0;
 
         while (nextTickDue <= frameStartTime) {
             // Trains are built whether or not the game is paused.
@@ -99,6 +101,12 @@ public class StandardSimulation implements GameSimulation {
     @Override
     public void restart() {
         nextTickDue = System.currentTimeMillis();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public long behindMillis() {
+        return behindMillis;
     }
 
     /**

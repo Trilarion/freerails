@@ -33,6 +33,7 @@ import freerails.network.LogOnResponse;
 import freerails.client.service.game.StatusSnapshot;
 import freerails.client.viewmodel.map.GameOptions;
 import freerails.client.service.game.ServerCommands;
+import freerails.client.runtime.ClientLoad;
 import freerails.client.runtime.GameClient;
 import freerails.client.runtime.GameClientListener;
 import freerails.client.runtime.StartedGame;
@@ -65,6 +66,9 @@ public final class GameViewModel {
     private final GameFilesViewModel files;
     private final ServerViewModel server;
     private final ServerCommands serverCommands;
+    private final DiagnosticsViewModel diagnostics;
+    /** Whether the game was stopped, so that the game thread takes no more tasks. */
+    private volatile boolean stopped;
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "Freerails");
     private final ReadOnlyObjectWrapper<StatusMessage> statusMessage = new ReadOnlyObjectWrapper<>(this, "statusMessage",
             new StatusMessage("Waiting for the game to start...", null));
@@ -88,6 +92,9 @@ public final class GameViewModel {
         serverCommands = client.serverCommands();
         files = new GameFilesViewModel(serverCommands, client.messages(), ui, this::showError);
         server = new ServerViewModel(serverCommands, host.getReadOnlyProperty(), ui, this::showError);
+        diagnostics = new DiagnosticsViewModel(
+                () -> stopped ? CompletableFuture.completedFuture(ClientLoad.NONE) : client.measureLoad(),
+                gameOptions.showDiagnosticsProperty(), ui, this::showError);
         client.setListener(new ClientEvents());
         client.subscribeToSession(server, ui);
         client.subscribeToSession(new ServerEvents(), ui);
@@ -181,6 +188,15 @@ public final class GameViewModel {
     }
 
     /**
+     * Returns the diagnostics of the client, which outlive the games.
+     *
+     * @return the view model
+     */
+    public DiagnosticsViewModel diagnostics() {
+        return diagnostics;
+    }
+
+    /**
      * Returns the commands about the server's games.
      *
      * @return the commands
@@ -240,6 +256,8 @@ public final class GameViewModel {
      * game thread unless called there.
      */
     public void stop() {
+        // Updates may still wait for the user interface thread; they must not ask the game thread any more.
+        stopped = true;
         client.stop();
     }
 
@@ -300,7 +318,7 @@ public final class GameViewModel {
      */
     private void refresh() {
         GameViewModelSet current = viewModels.get();
-        if (current == null) {
+        if (current == null || stopped) {
             return;
         }
         UiResults.handle(queries.statusSnapshot(), ui, this::showStatus, this::showError);
@@ -327,7 +345,7 @@ public final class GameViewModel {
      */
     private void refreshLabels() {
         GameViewModelSet current = viewModels.get();
-        if (current != null) {
+        if (current != null && !stopped) {
             current.map().refreshLabels();
         }
     }
@@ -338,6 +356,9 @@ public final class GameViewModel {
      * @param game the game
      */
     private void showGame(StartedGame game) {
+        if (stopped) {
+            return;
+        }
         MapGeometry geometry = new MapGeometry(game.mapSize(), ZoomLevel.CLOSE, game.renderer().overviewScale());
         MapViewModel map = new MapViewModel(geometry, game.construction(), game.renderer()::request,
                 queries::mapLabels, gameOptions, ui, this::showError);

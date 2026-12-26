@@ -49,7 +49,9 @@ public class TrainRenderer {
     }
 
     /**
-     * Performs the paint train operation.
+     * Draws the engine and the wagons along the path of the train. A train that just got wagons at a
+     * station still has the path of its shorter past movement for up to a tick; the wagons that do
+     * not fit on it are left out.
      *
      * @param g the graphics context used for drawing
      * @param train the train parameter
@@ -72,7 +74,9 @@ public class TrainRenderer {
         // renderer wagons.
         for (int i = 0; i < train.getNumberOfWagons(); i++) {
             int wagonType = train.getWagonType(i);
-            renderWagon(g, pw, wagonType, false, zoom);
+            if (!renderWagon(g, pw, wagonType, false, zoom)) {
+                break;
+            }
         }
     }
 
@@ -83,8 +87,9 @@ public class TrainRenderer {
      * @param type the type
      * @param engine the engine
      * @param zoom the zoom level
+     * @return whether it was drawn; {@code false} if the path has ended before it
      */
-    private void renderWagon(Graphics g, PathWalker pathWalker, int type, boolean engine, ZoomLevel zoom) {
+    private boolean renderWagon(Graphics g, PathWalker pathWalker, int type, boolean engine, ZoomLevel zoom) {
         pathWalker.stepForward(TrainConstants.WAGON_LENGTH * 2.0 / 3.0);
 
         boolean firstIteration = true;
@@ -101,6 +106,9 @@ public class TrainRenderer {
             }
         }
 
+        if (line == null) {
+            return false;
+        }
         Segment wagon = new Segment(p, line.b());
 
         IntPoint2D pixelA = zoom.geometry().modelToPixel(wagon.a());
@@ -124,7 +132,8 @@ public class TrainRenderer {
         pathWalker.stepForward(TrainConstants.WAGON_LENGTH / 3.0);
 
         while (pathWalker.hasNext()) {
-            line = pathWalker.nextSegment();
+            pathWalker.nextSegment();
         }
+        return true;
     }
 }

@@ -127,6 +127,21 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
                 () -> game.connect(getIpAddress(), getPort(), null));
     }
 
+    /** Tests that updates that still wait when the game stops do not ask the ended game thread. */
+    public void testIgnoresWaitingUpdatesAfterStop() {
+        receive(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
+        GameViewModelSet shown = game.viewModelsProperty().get();
+        // The resynchronized world refreshes the names and the figures, and the new world shows a game.
+        session.processMessage(new ResyncWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
+        session.processMessage(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
+        assertFalse(uiTasks.isEmpty());
+
+        game.stop();
+        runUiTasks();
+
+        assertSame(shown, game.viewModelsProperty().get());
+    }
+
     /**
      * Passes a message to the session, as the server would, and runs the resulting tasks of the
      * user interface.

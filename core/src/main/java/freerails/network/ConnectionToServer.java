@@ -44,14 +44,15 @@ public final class ConnectionToServer extends MessageConnection<MessageToClient,
 
     /**
      * Connects to a server, with the limits for received messages
-     * ({@link NetworkLimits#MESSAGE_FILTER}).
+     * ({@link NetworkLimits#MESSAGE_FILTER} and {@link NetworkLimits#CLIENT_QUEUED_MESSAGES}).
      *
      * @param address the server's address
      * @return the connection
      * @throws IOException if the server cannot be reached
      */
     public static ConnectionToServer connect(InetSocketAddress address) throws IOException {
-        return new ConnectionToServer(Connection.make(address, NetworkLimits.MESSAGE_FILTER));
+        return new ConnectionToServer(Connection.make(address, NetworkLimits.MESSAGE_FILTER,
+                NetworkLimits.CLIENT_QUEUED_MESSAGES));
     }
 
     /**

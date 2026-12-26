@@ -25,8 +25,8 @@ import javafx.beans.property.SimpleBooleanProperty;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * What the map shows, whether sounds play, and whether the window fills the screen. The menu binds its toggles to these properties in
- * both directions. Confined to the user interface thread.
+ * What the map shows, whether the status bar shows diagnostics, whether sounds play, and whether the
+ * window fills the screen. The menu binds its toggles to these properties in both directions. Confined to the user interface thread.
  */
 public final class GameOptions {
 
@@ -36,6 +36,7 @@ public final class GameOptions {
     private final BooleanProperty showStationNames = new SimpleBooleanProperty(this, "showStationNames", true);
     private final BooleanProperty showCargoAtStations = new SimpleBooleanProperty(this, "showCargoAtStations", true);
     private final BooleanProperty showStationBorders = new SimpleBooleanProperty(this, "showStationBorders", true);
+    private final BooleanProperty showDiagnostics = new SimpleBooleanProperty(this, "showDiagnostics");
     private final BooleanProperty playSounds = new SimpleBooleanProperty(this, "playSounds", DEFAULT_PLAY_SOUNDS);
     private final BooleanProperty fullScreen = new SimpleBooleanProperty(this, "fullScreen");
 
@@ -84,6 +85,15 @@ public final class GameOptions {
      */
     public BooleanProperty showStationBordersProperty() {
         return showStationBorders;
+    }
+
+    /**
+     * Returns whether the status bar shows how busy the client is. It is off at every start.
+     *
+     * @return the property
+     */
+    public BooleanProperty showDiagnosticsProperty() {
+        return showDiagnostics;
     }
 
     /**

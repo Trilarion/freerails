@@ -22,15 +22,18 @@ import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.map.detail.DetailMapRenderer;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.WorldMapListener;
+import freerails.util.concurrent.TimingWindow;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.geometry.IntRectangle;
 import freerails.client.render.map.MapOverlay;
 import freerails.client.render.map.MapRenderer;
 
+import java.time.Duration;
 import java.util.function.Function;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
@@ -38,10 +41,11 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Renders frames of the detailed and the overview map on the game thread. The user interface
  * thread asks for a frame with {@link #request}; the next tick of the game loop renders the newest
- * request with {@link #renderPending()}, and a newer request replaces one that waits. It
- * keeps the background of a larger area than is visible, so scrolling a little does not render the
- * background again unless the zoom level changes, and renders the overview map only
- * when tiles changed.
+ * request with {@link #renderPending()}, and a newer request replaces one that waits. A frame
+ * covers more than the visible part, because the map scrolls on until the next frame is
+ * shown. The background has a large margin and is rendered again when half of it is used up, when tiles
+ * changed, or when the zoom level changes; what moves has a small margin and is rendered in
+ * every frame. The overview map is rendered only when tiles changed.
  * <p>
  * As a {@link WorldMapListener} it hears of changed tiles on the game thread. Apart from
  * {@link #request}, it is confined to the game thread.
@@ -50,12 +54,17 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
 
     /** The least margin of the background around the visible part, in pixels at the closest zoom level. */
     private static final int BACKGROUND_OVERSCAN = 768;
+    /** The margin of what moves around the visible part, in pixels: more than the map scrolls between two frames. */
+    private static final int DYNAMIC_OVERSCAN = 128;
+    private static final Duration LOAD_WINDOW = Duration.ofSeconds(5);
 
     private final UnmodifiableWorld world;
     private final Function<MapFrameRequest, MapOverlay> overlays;
     private final DetailMapRenderer mainRenderer;
     private final MapRenderer overviewRenderer;
     private final AtomicReference<PendingFrame> pending = new AtomicReference<>();
+    private final TimingWindow withBackground = new TimingWindow(LOAD_WINDOW);
+    private final TimingWindow withoutBackground = new TimingWindow(LOAD_WINDOW);
     private boolean backgroundDirty = true;
     private boolean overviewDirty = true;
     private Rectangle cachedBackgroundBounds;
@@ -111,10 +120,24 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
             return;
         }
         try {
-            frame.result().complete(renderFrame(frame.request()));
+            long start = System.nanoTime();
+            RenderedFrame rendered = renderFrame(frame.request());
+            long end = System.nanoTime();
+            (rendered.backgroundPixels() != null ? withBackground : withoutBackground).add((end - start) / 1e6, end);
+            frame.result().complete(rendered);
         } catch (RuntimeException exception) {
             frame.result().completeExceptionally(exception);
         }
+    }
+
+    /**
+     * Returns how long rendering took in the last seconds. Called on the game thread.
+     *
+     * @return the load
+     */
+    public FrameLoad load() {
+        long now = System.nanoTime();
+        return new FrameLoad(withBackground.summary(now), withoutBackground.summary(now));
     }
 
     /**
@@ -165,11 +188,12 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         int mapWidth = world.getMapSize().x() * zoom.tileSize();
         int mapHeight = world.getMapSize().y() * zoom.tileSize();
         IntRectangle area = request.visibleArea();
-        int x = area.x();
-        int y = area.y();
-        int width = area.width();
-        int height = area.height();
-        Rectangle visible = new Rectangle(x, y, width, height);
+        Rectangle map = new Rectangle(0, 0, mapWidth, mapHeight);
+        Rectangle visible = new Rectangle(area.x(), area.y(), area.width(), area.height());
+        // From farther away the same margin has more tiles, which take longer to paint.
+        int divisor = ZoomLevel.CLOSE.tileSize() / zoom.tileSize();
+        int marginX = Math.max(BACKGROUND_OVERSCAN, visible.width / 2) / divisor;
+        int marginY = Math.max(BACKGROUND_OVERSCAN, visible.height / 2) / divisor;
 
         int backgroundX = 0;
         int backgroundY = 0;
@@ -177,21 +201,15 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         int backgroundHeight = 0;
         int[] backgroundPixels = null;
         boolean rebuildBackground = backgroundDirty || zoom != cachedBackgroundZoom
-                || !cachedBackgroundBounds.contains(visible);
+                || !cachedBackgroundBounds.contains(grown(visible, marginX / 2, marginY / 2, map));
         backgroundDirty = false;
         if (rebuildBackground) {
-            // From farther away the same margin has more tiles, which take longer to paint.
-            int divisor = ZoomLevel.CLOSE.tileSize() / zoom.tileSize();
-            int marginX = Math.max(BACKGROUND_OVERSCAN, width / 2) / divisor;
-            int marginY = Math.max(BACKGROUND_OVERSCAN, height / 2) / divisor;
-            backgroundX = Math.max(0, x - marginX);
-            backgroundY = Math.max(0, y - marginY);
-            int right = Math.min(mapWidth, x + width + marginX);
-            int bottom = Math.min(mapHeight, y + height + marginY);
-            backgroundWidth = Math.max(1, right - backgroundX);
-            backgroundHeight = Math.max(1, bottom - backgroundY);
-            Rectangle backgroundBounds = new Rectangle(backgroundX, backgroundY, backgroundWidth, backgroundHeight);
-            BufferedImage background = new BufferedImage(backgroundWidth, backgroundHeight, BufferedImage.TYPE_INT_ARGB);
+            Rectangle backgroundBounds = grown(visible, marginX, marginY, map);
+            backgroundX = backgroundBounds.x;
+            backgroundY = backgroundBounds.y;
+            backgroundWidth = backgroundBounds.width;
+            backgroundHeight = backgroundBounds.height;
+            BufferedImage background = new BufferedImage(backgroundWidth, backgroundHeight, BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D backgroundGraphics = background.createGraphics();
             try {
                 backgroundGraphics.translate(-backgroundX, -backgroundY);
@@ -199,16 +217,18 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
             } finally {
                 backgroundGraphics.dispose();
             }
-            backgroundPixels = background.getRGB(0, 0, backgroundWidth, backgroundHeight, null, 0, backgroundWidth);
+            backgroundPixels = pixels(background);
             cachedBackgroundBounds = backgroundBounds;
             cachedBackgroundZoom = zoom;
         }
 
-        BufferedImage dynamicImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        MapOverlay overlay = overlays.apply(request);
+        Rectangle dynamic = grown(visible, DYNAMIC_OVERSCAN, DYNAMIC_OVERSCAN, map);
+        BufferedImage dynamicImage = new BufferedImage(dynamic.width, dynamic.height, BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D graphics = dynamicImage.createGraphics();
         try {
-            graphics.translate(-x, -y);
-            mainRenderer.paintDynamicRect(graphics, visible, overlays.apply(request), zoom);
+            graphics.translate(-dynamic.x, -dynamic.y);
+            mainRenderer.paintDynamicRect(graphics, dynamic, overlay, zoom);
         } finally {
             graphics.dispose();
         }
@@ -219,24 +239,50 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
         int[] overviewPixels = null;
         if (overviewDirty) {
             overviewDirty = false;
-            BufferedImage overview = new BufferedImage(overviewWidth, overviewHeight, BufferedImage.TYPE_INT_ARGB);
+            BufferedImage overview = new BufferedImage(overviewWidth, overviewHeight, BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D overviewGraphics = overview.createGraphics();
             try {
                 overviewRenderer.paintBackgroundRect(overviewGraphics, new Rectangle(0, 0, overviewWidth, overviewHeight));
             } finally {
                 overviewGraphics.dispose();
             }
-            overviewPixels = overview.getRGB(0, 0, overviewWidth, overviewHeight, null, 0, overviewWidth);
+            overviewPixels = pixels(overview);
         }
 
         double scaleX = overviewWidth / (double) mapWidth;
         double scaleY = overviewHeight / (double) mapHeight;
         return new RenderedFrame(
-                zoom, x, y, width, height,
+                zoom, dynamic.x, dynamic.y, dynamic.width, dynamic.height,
                 backgroundX, backgroundY, backgroundWidth, backgroundHeight, backgroundPixels,
-                dynamicImage.getRGB(0, 0, width, height, null, 0, width),
+                pixels(dynamicImage),
                 overviewWidth, overviewHeight, overviewPixels,
-                x * scaleX, y * scaleY, visible.getWidth() * scaleX, visible.getHeight() * scaleY);
+                visible.x * scaleX, visible.y * scaleY, visible.getWidth() * scaleX, visible.getHeight() * scaleY,
+                overlay.quickMessage(), overlay.permanentMessage());
+    }
+
+    /**
+     * Returns the pixels of an image without copying them. The image must not be drawn on afterwards.
+     *
+     * @param image an image with one integer per pixel
+     * @return the pixels, row by row
+     */
+    private static int[] pixels(BufferedImage image) {
+        return ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+    }
+
+    /**
+     * Returns an area with a margin on each side, as far as the map goes.
+     *
+     * @param area the area
+     * @param marginX the margin on the left and on the right
+     * @param marginY the margin at the top and at the bottom
+     * @param map the area of the map
+     * @return the larger area
+     */
+    private static Rectangle grown(Rectangle area, int marginX, int marginY, Rectangle map) {
+        Rectangle grown = new Rectangle(area);
+        grown.grow(marginX, marginY);
+        return grown.intersection(map);
     }
 
     /**

@@ -33,11 +33,12 @@ import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
-import javafx.geometry.Rectangle2D;
+import javafx.geometry.VPos;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelBuffer;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
@@ -52,14 +53,18 @@ import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
 
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
  * The detailed map in a scroll pane and the overview map. It shows the frames of the
- * {@link MapViewModel}, asks it for a new frame every 40 ms and whenever the map scrolls, pans
+ * {@link MapViewModel}, asks it for a new frame every 25 ms and whenever the map scrolls, pans
  * the map with the secondary mouse button, zooms it with the mouse wheel and the keys, and passes the mouse and the keys to the view model.
+ * <p>
+ * What a frame shows is placed where it belongs on the map and scrolls with it, so the map follows
+ * the mouse without waiting for the next frame. Only the messages to the player stay in place.
  */
 public final class MapView implements AutoCloseable {
 
@@ -76,6 +81,10 @@ public final class MapView implements AutoCloseable {
     private final ImageView mapImage = new ImageView();
     private final Pane cityLabels = new Pane();
     private final Pane stationLabels = new Pane();
+    /** The quick message at the top left of the visible part, one line under the other. */
+    private final Text quickMessage = new Text();
+    /** The permanent message in the middle of the visible part. */
+    private final Text permanentMessage = new Text();
     private final Pane overviewPane = new Pane();
     private final ImageView overviewImage = new ImageView();
     private final javafx.scene.shape.Rectangle overviewViewport = new javafx.scene.shape.Rectangle();
@@ -85,8 +94,11 @@ public final class MapView implements AutoCloseable {
     private final ChangeListener<Boolean> stationNamesListener;
     /** The visible pixels of the map. */
     private IntRectangle visibleArea = new IntRectangle(0, 0, 1, 1);
-    private double retainedViewportX;
-    private double retainedViewportY;
+    /**
+     * Whether the old picture stays in place on the screen, because the view jumped to a part of the
+     * map that is not rendered yet.
+     */
+    private boolean holding;
     private double panStartScreenX;
     private double panStartScreenY;
     private MapViewport panStart;
@@ -95,8 +107,8 @@ public final class MapView implements AutoCloseable {
     private boolean panned;
     /** How far the mouse wheel turned with control since the last zoom. */
     private double wheelDelta;
-    /** Whether the zoom level is changing, while the scroll pane reports positions that do not count. */
-    private boolean zooming;
+    /** Whether the view is being moved or zoomed, while the scroll pane reports positions that do not count. */
+    private boolean positioning;
     /** Whether the map was centered on the cursor once the view had a size. */
     private boolean centeredOnStart;
     private MapViewport viewport = new MapViewport(1, 1, 0, 0);
@@ -113,11 +125,20 @@ public final class MapView implements AutoCloseable {
         sizeMapContent();
         mapContent.setStyle("-fx-background-color: #303030;");
         backgroundImage.setMouseTransparent(true);
-        mapImage.setMouseTransparent(false);
-        mapImage.setPickOnBounds(true);
+        mapImage.setMouseTransparent(true);
         cityLabels.setMouseTransparent(true);
         stationLabels.setMouseTransparent(true);
-        mapContent.getChildren().setAll(backgroundImage, mapImage, cityLabels, stationLabels);
+        quickMessage.setFont(Font.font("Arial", 12));
+        quickMessage.setFill(Color.WHITE);
+        quickMessage.setLineSpacing(6);
+        permanentMessage.setFont(Font.font("Arial", 24));
+        permanentMessage.setFill(Color.LIGHTGRAY);
+        for (Text message : new Text[]{quickMessage, permanentMessage}) {
+            message.setTextOrigin(VPos.TOP);
+            message.setMouseTransparent(true);
+        }
+        mapContent.getChildren().setAll(backgroundImage, mapImage, cityLabels, stationLabels,
+                quickMessage, permanentMessage);
         // The holder fills the view, so that it centers a map that is smaller.
         scrollPane.setContent(new StackPane(mapContent));
         scrollPane.setPannable(false);
@@ -161,16 +182,16 @@ public final class MapView implements AutoCloseable {
         });
         scrollPane.addEventFilter(KeyEvent.KEY_PRESSED, this::handleKeyPressed);
         scrollPane.addEventFilter(ScrollEvent.SCROLL, this::handleScroll);
-        mapImage.setOnMousePressed(this::handleMousePressed);
-        mapImage.setOnMouseDragged(this::handleMouseDragged);
-        mapImage.setOnMouseReleased(this::handleMouseReleased);
+        mapContent.setOnMousePressed(this::handleMousePressed);
+        mapContent.setOnMouseDragged(this::handleMouseDragged);
+        mapContent.setOnMouseReleased(this::handleMouseReleased);
         // The click follows the release, so that the second click is over when a dialog opens.
-        mapImage.setOnMouseClicked(event -> {
+        mapContent.setOnMouseClicked(event -> {
             if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && event.isStillSincePress()) {
                 viewModel.doubleClick(mapPoint(event.getX(), event.getY()));
             }
         });
-        mapImage.setOnMouseMoved(event -> viewModel.hover(mapPoint(event.getX(), event.getY())));
+        mapContent.setOnMouseMoved(event -> viewModel.hover(mapPoint(event.getX(), event.getY())));
         overviewPane.setOnMouseClicked(event -> centerOnTile(viewModel.geometry().tileOnOverview(event.getX(), event.getY())));
 
         viewModel.setCenterHandler(this::centerOnTile);
@@ -180,7 +201,7 @@ public final class MapView implements AutoCloseable {
         gameOptions.showStationNamesProperty().addListener(stationNamesListener);
         stationLabels.setVisible(gameOptions.showStationNamesProperty().get());
         showLabels(viewModel.labelsProperty().get());
-        animation = new Timeline(new KeyFrame(Duration.millis(40), event -> viewModel.requestFrame(viewport)));
+        animation = new Timeline(new KeyFrame(Duration.millis(25), event -> viewModel.requestFrame(viewport)));
         animation.setCycleCount(Timeline.INDEFINITE);
         animation.play();
         captureViewport();
@@ -236,8 +257,16 @@ public final class MapView implements AutoCloseable {
      * @param target the viewport
      */
     private void scrollTo(MapViewport target) {
-        scrollPane.setHvalue(target.horizontalValue());
-        scrollPane.setVvalue(target.verticalValue());
+        boolean partOfChange = positioning;
+        positioning = true;
+        try {
+            scrollPane.setHvalue(target.horizontalValue());
+            scrollPane.setVvalue(target.verticalValue());
+        } finally {
+            positioning = partOfChange;
+        }
+        // Both directions count as one step, so that no frame is rendered for a place in between.
+        captureViewport();
     }
 
     /**
@@ -248,6 +277,15 @@ public final class MapView implements AutoCloseable {
         mapContent.setMinSize(pixels.x(), pixels.y());
         mapContent.setPrefSize(pixels.x(), pixels.y());
         mapContent.setMaxSize(pixels.x(), pixels.y());
+    }
+
+    /**
+     * Zooms by one level around the middle of the visible part of the map.
+     *
+     * @param step 1 to zoom in, -1 to zoom out
+     */
+    public void zoomAtCenter(int step) {
+        zoomAround(step, visibleArea.x() + visibleArea.width() / 2.0, visibleArea.y() + visibleArea.height() / 2.0);
     }
 
     /**
@@ -284,30 +322,27 @@ public final class MapView implements AutoCloseable {
         }
         MapGeometry geometry = viewModel.geometry();
         MapViewport target = viewport.zoomedAround(x, y, old.pixels(), geometry.pixels());
-        zooming = true;
+        positioning = true;
         try {
             sizeMapContent();
             // The scroll pane moves the content when its size changes, so scroll after the layout.
             scrollPane.layout();
             scrollTo(target);
         } finally {
-            zooming = false;
+            positioning = false;
         }
         double ratio = geometry.scale() / (double) old.scale();
         for (ImageView view : new ImageView[]{backgroundImage, mapImage}) {
             Bounds bounds = view.getBoundsInParent();
             fitTo(view, bounds.getWidth() * ratio, bounds.getHeight() * ratio);
             view.relocate(bounds.getMinX() * ratio, bounds.getMinY() * ratio);
-            view.setTranslateX(0);
-            view.setTranslateY(0);
         }
-        resetTranslation();
+        holdPicture(0, 0);
+        holding = false;
         showLabels(viewModel.labelsProperty().get());
         Bounds bounds = scrollPane.getViewportBounds();
         visibleArea = new MapViewport(bounds.getWidth(), bounds.getHeight(), target.horizontalValue(),
                 target.verticalValue()).visibleArea(geometry.pixels());
-        retainedViewportX = visibleArea.x();
-        retainedViewportY = visibleArea.y();
         captureViewport();
         return true;
     }
@@ -334,36 +369,67 @@ public final class MapView implements AutoCloseable {
     }
 
     /**
-     * Takes the scroll position and moves the shown images along until the next frame arrives.
+     * Takes the scroll position and asks for a frame of it. If the view jumped to a part of the map that is
+     * not rendered yet, the old picture stays in place until that frame arrives.
      */
     private void captureViewport() {
-        if (zooming) {
+        if (positioning) {
             return;
         }
         Bounds bounds = scrollPane.getViewportBounds();
         double width = Math.max(1, bounds.getWidth());
         double height = Math.max(1, bounds.getHeight());
         viewport = new MapViewport(width, height, scrollPane.getHvalue(), scrollPane.getVvalue());
+        IntRectangle old = visibleArea;
         visibleArea = viewport.visibleArea(viewModel.geometry().pixels());
-        retainDisplayedFrame(visibleArea.x(), visibleArea.y());
+        int deltaX = visibleArea.x() - old.x();
+        int deltaY = visibleArea.y() - old.y();
+        boolean jumped = Math.abs(deltaX) > visibleArea.width() / 2 || Math.abs(deltaY) > visibleArea.height() / 2;
+        holding = !backgroundCoversView() && (holding || jumped);
+        if (holding) {
+            holdPicture(backgroundImage.getTranslateX() + deltaX, backgroundImage.getTranslateY() + deltaY);
+        } else {
+            holdPicture(0, 0);
+        }
+        placeMessages();
         viewModel.requestFrame(viewport);
     }
 
     /**
-     * Moves the shown images so that they stay where they are on the map while it scrolls.
+     * Returns whether the shown background covers the visible part of the map.
      *
-     * @param x the left edge of the visible part
-     * @param y the top edge of the visible part
+     * @return whether no part of the view is without background
      */
-    private void retainDisplayedFrame(double x, double y) {
-        double deltaX = x - retainedViewportX;
-        double deltaY = y - retainedViewportY;
+    private boolean backgroundCoversView() {
+        Bounds size = backgroundImage.getLayoutBounds();
+        double x = backgroundImage.getLayoutX();
+        double y = backgroundImage.getLayoutY();
+        return x <= visibleArea.x() && y <= visibleArea.y()
+                && x + size.getWidth() >= visibleArea.x() + visibleArea.width()
+                && y + size.getHeight() >= visibleArea.y() + visibleArea.height();
+    }
+
+    /**
+     * Moves the shown images and names away from their place on the map.
+     *
+     * @param x how far to the right, in pixels; 0 for their place
+     * @param y how far down, in pixels; 0 for their place
+     */
+    private void holdPicture(double x, double y) {
         for (Node node : new Node[]{backgroundImage, mapImage, cityLabels, stationLabels}) {
-            node.setTranslateX(node.getTranslateX() + deltaX);
-            node.setTranslateY(node.getTranslateY() + deltaY);
+            node.setTranslateX(x);
+            node.setTranslateY(y);
         }
-        retainedViewportX = x;
-        retainedViewportY = y;
+    }
+
+    /**
+     * Places the messages to the player in the visible part of the map.
+     */
+    private void placeMessages() {
+        quickMessage.relocate(visibleArea.x() + 50, visibleArea.y() + 39);
+        Bounds size = permanentMessage.getLayoutBounds();
+        permanentMessage.relocate(Math.round(visibleArea.x() + (visibleArea.width() - size.getWidth()) / 2),
+                Math.round(visibleArea.y() + visibleArea.height() / 2.0 - size.getHeight()));
     }
 
     /**
@@ -433,55 +499,43 @@ public final class MapView implements AutoCloseable {
         if (frame.zoom() != viewModel.geometry().zoom()) {
             return;
         }
-        boolean currentViewport = frame.x() == visibleArea.x() && frame.y() == visibleArea.y();
-        boolean backgroundCoversViewport = frame.backgroundPixels() != null
-                && new Rectangle2D(frame.backgroundX(), frame.backgroundY(), frame.backgroundWidth(),
-                frame.backgroundHeight()).contains(visibleArea.x(), visibleArea.y(),
-                visibleArea.width(), visibleArea.height());
-        if (backgroundCoversViewport) {
+        // The view may have scrolled on since the request, but the frame still belongs to its place on the map.
+        if (frame.backgroundPixels() != null) {
             fitTo(backgroundImage, 0, 0);
             backgroundImage.setImage(image(frame.backgroundWidth(), frame.backgroundHeight(), frame.backgroundPixels()));
             backgroundImage.relocate(frame.backgroundX(), frame.backgroundY());
-            resetTranslation();
         }
-        if (currentViewport) {
-            resetTranslation();
-            fitTo(mapImage, 0, 0);
-            mapImage.setImage(image(frame.width(), frame.height(), frame.dynamicPixels()));
-            mapImage.relocate(frame.x(), frame.y());
-            mapImage.setTranslateX(0);
-            mapImage.setTranslateY(0);
-            overviewViewport.setX(frame.viewportX());
-            overviewViewport.setY(frame.viewportY());
-            overviewViewport.setWidth(frame.viewportWidth());
-            overviewViewport.setHeight(frame.viewportHeight());
-            retainedViewportX = frame.x();
-            retainedViewportY = frame.y();
+        fitTo(mapImage, 0, 0);
+        mapImage.setImage(image(frame.width(), frame.height(), frame.dynamicPixels()));
+        mapImage.relocate(frame.x(), frame.y());
+        holding = holding && !backgroundCoversView();
+        if (holding) {
+            // The frame was requested before the jump, so it is shown as if the view were still there.
+            IntPoint2D pixels = viewModel.geometry().pixels();
+            holdPicture(visibleArea.x() - Math.round(frame.viewportX() * pixels.x() / frame.overviewWidth()),
+                    visibleArea.y() - Math.round(frame.viewportY() * pixels.y() / frame.overviewHeight()));
+        } else {
+            holdPicture(0, 0);
         }
+        overviewViewport.setX(frame.viewportX());
+        overviewViewport.setY(frame.viewportY());
+        overviewViewport.setWidth(frame.viewportWidth());
+        overviewViewport.setHeight(frame.viewportHeight());
+        quickMessage.setText(Objects.requireNonNullElse(frame.quickMessage(), ""));
+        permanentMessage.setText(Objects.requireNonNullElse(frame.permanentMessage(), ""));
+        placeMessages();
     }
 
     /**
-     * Moves the background and the names back to where they belong on the map.
-     */
-    private void resetTranslation() {
-        for (Node node : new Node[]{backgroundImage, cityLabels, stationLabels}) {
-            node.setTranslateX(0);
-            node.setTranslateY(0);
-        }
-    }
-
-    /**
-     * Converts ARGB pixels to an image.
+     * Returns an image that shows pixels without copying them.
      *
      * @param width the width
      * @param height the height
-     * @param pixels the pixels
+     * @param pixels the premultiplied ARGB pixels, which must not change any more
      * @return the image
      */
     private static WritableImage image(int width, int height, int[] pixels) {
-        WritableImage image = new WritableImage(width, height);
-        image.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
-        return image;
+        return new WritableImage(new PixelBuffer<>(width, height, IntBuffer.wrap(pixels), PixelFormat.getIntArgbPreInstance()));
     }
 
     /**
@@ -590,14 +644,13 @@ public final class MapView implements AutoCloseable {
     }
 
     /**
-     * Converts a mouse position on the detailed map image to a tile.
+     * Converts a mouse position on the detailed map to a tile.
      *
-     * @param x the horizontal position on the image
-     * @param y the vertical position on the image
+     * @param x the horizontal position in map pixels
+     * @param y the vertical position in map pixels
      * @return the tile
      */
     private IntPoint2D mapPoint(double x, double y) {
-        Point2D onMap = mapImage.localToParent(x, y);
-        return viewModel.geometry().tileAt(onMap.getX(), onMap.getY());
+        return viewModel.geometry().tileAt(x, y);
     }
 }

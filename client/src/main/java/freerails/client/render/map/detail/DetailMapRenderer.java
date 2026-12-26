@@ -65,8 +65,7 @@ public class DetailMapRenderer {
                 new StationBorderRenderer(world),
                 new StationCargoRenderer(world, graphicsAssets, player),
                 new BuildTrackRenderer(graphicsAssets, world),
-                new CursorRenderer(graphicsAssets),
-                new MessageRenderer());
+                new CursorRenderer(graphicsAssets));
     }
 
     /**
@@ -103,7 +102,7 @@ public class DetailMapRenderer {
     }
 
     /**
-     * Paints the trains, stations, planned track, cursor, and messages over the background.
+     * Paints the trains, stations, planned track, and cursor over the background.
      *
      * @param g the graphics context used for drawing
      * @param visibleRect the visible area to render

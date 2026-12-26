@@ -1,18 +1,18 @@
 # Overview of Development
 
 This guide is the entry point for developing FreeRails. It describes the repository, the
-architecture in brief, the code style, the development environment, and the build. The
+architecture in brief, the development environment, and the build. The
 implementation and tests are the source of truth when older design notes differ from the current
 behavior.
 
 ## Design documents
 
 Together, these documents are the authoritative source for the design of FreeRails.
-`AGENTS.md` points here rather than duplicating their guidance.
+The guidelines for the development work itself are in [AGENTS.md](../../AGENTS.md). Each rule is in
+one place only.
 
 - `overview.md` (this document) — repository layout, the top-level packages and their
-  dependencies, library rules, development and code style, setting up the development
-  environment, and build guidance.
+  dependencies, library rules, setting up the development environment, and build guidance.
 - [architecture_core.md](architecture_core.md) — the packages of the `core` project, the
   persistence and game-state contracts, moves, and the track model.
 - [architecture_client.md](architecture_client.md) — the layers of the desktop client, their
@@ -140,56 +140,12 @@ architecture documents on the compiled classes of both projects with
 `util`, `model`, `move`, `server`, and `client`, the library rules, and the libraries `util`
 uses. Every type a class uses counts, also one that its source does not name. Compile-time
 constants and references in Javadoc are not found, as they leave no trace in the classes; the
-rules apply to them all the same. The test holds its own copy of these lists, so change both
-together, and fix new violations rather than extending the lists.
+rules apply to them all the same. The test holds its own copy of these lists.
 
 ## Development and code style
 
-### Code and tests
-
-- Follow the existing package structure and nearby code conventions, preserving the
-  architecture and package boundaries described in these documents.
-- Prefer `Math.clamp()` over nested `Math.max()`/`Math.min()` when constraining a value
-  to a range.
-- Add or update tests for behavior changes, especially game rules, moves,
-  and serialization.
-- Prefer applicable assertion helpers from `freerails.util.TestUtils` over
-  duplicating their logic in tests.
-- For now, do not test the JavaFX views themselves (for example with TestFX or a
-  headless JavaFX toolkit). Keep decisions out of the views instead, in the view models,
-  which tests can use without the JavaFX toolkit, and test those. The views
-  then only pass input on and display results.
-
-### Diagnostics and errors
-
-- Production source under `src/main/java` must not write directly to the
-  console. The only exception is the command line of the server: `ServerMain` and
-  `ServerRunner` may write to the console, solely to answer the user who runs them there,
-  such as with the usage, a failure to start, or the result of `--stop`. Use the project
-  logger for diagnostics, which are written to `freerails.log` in the user's
-  `FreeRails User Data` folder. Avoid swallowed errors. Logged
-  exception traces omit frames from configured Java runtime and
-  dependency package prefixes while keeping application frames, exception
-  messages, causes, and suppressed exceptions. The configured prefixes are
-  explicit; frames from other third-party packages remain in the trace.
-
-### Documentation
-
-- Add concise Javadoc to every class and every method, including private
-  classes and methods, in newly written or generated Java code. Add a brief
-  one-line comment before longer logical code sections when their purpose is
-  not obvious. Update relevant pages under `docs` when behavior or
-  architecture changes.
-- Keep Markdown prose wrapped to roughly 80-100 characters so the source stays
-  readable in editors, reviews, and git diffs.
-- Never use tables in Markdown documentation, with no exceptions. Use lists
-  instead, for example one item per row with the first column as the lead-in.
-  Long table rows cannot be wrapped, which makes them hard to read and to diff.
-
-### Scope
-
-- Keep changes focused and preserve existing behavior unless a change is
-  intentional.
+The guidelines for writing code, tests, and documentation are in
+[AGENTS.md](../../AGENTS.md). They apply to everyone who works on FreeRails, not only to agents.
 
 ## Development environment
 
@@ -258,6 +214,10 @@ by hand or in a vector editor: a `viewBox` of 0 0 24 24 and a single filled `<pa
 colors or transforms, in the style of the Material Design Icons (`Icons.drawn` shows them).
 
 ### Distributions
+
+Before a release, remove the test scenario, which is only for testing (see
+[architecture_core.md](architecture_core.md#persistence-and-game-state-contracts)). The build does not
+do this by itself.
 
 - **Headless server:** `.\gradlew.bat :core:distZip` builds `build/core/distributions/
   freerails-server-<version>.zip`. It holds the module jars and the start script

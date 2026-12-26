@@ -47,7 +47,8 @@ The classes named here are the main ones of each package, not a complete list.
   `viewmodel.launcher` holds the `LauncherViewModel` with its `LaunchForm`, `ServerChoice`,
   and `GameChoice`; `viewmodel.game` the `ServerViewModel` (lobby, seats, and
   server console), the
-  `GameViewModel`, the game window's view of a running client, and the
+  `GameViewModel`, the game window's view of a running client, the `DiagnosticsViewModel`
+  (the [load](client_server.md#measuring-the-load) of the client in the status bar), and the
   `GameViewModelSet` of each new game with the view models of the build panel, status
   bar, tile texts, train list, station list, station report, train report, and dialogs (building trains,
   engine shops, and industries, and saving and loading games); `viewmodel.map` the
@@ -72,11 +73,16 @@ The classes named here are the main ones of each package, not a complete list.
 - `client.render`: Java2D drawing of the maps. The root holds the `GraphicsAssets` of a
   game; `render.asset` loads images and holds the tile geometry of each `ZoomLevel`; `render.tile` and `render.track`
   draw single tiles and track pieces; `render.map` the layers and overlays of a map.
-  The detail map draws everything that is not part of the world, such as the cursor,
-  the planned track, and the messages, from one immutable `MapOverlay` per frame, so the
+  The detail map draws everything that is not part of the world, such as the cursor
+  and the planned track, from one immutable `MapOverlay` per frame, so the
   renderers read no client state of their own.
   `render.frame.MapFrameRenderer` renders whole frames of both maps on the game thread
   from a `MapFrameRequest` and returns their pixels as a `RenderedFrame`.
+  Scrolling does not wait for frames: `MapView` places each frame where it belongs on the map,
+  and the scroll pane moves it. A frame therefore covers more than the visible part. What moves,
+  such as trains and the cursor, may be some frames old while the map scrolls, but is at the
+  right place on the map. The texts of `MapMessages` come with the frame, and the view keeps them
+  in place.
 - `client.session`: the connection to the server and the local game: the
   `ClientSession`, which tells `SessionListener`s about new worlds, rejections,
   messages, game lists, and a lost connection; the `GameSession` that the services
@@ -136,7 +142,7 @@ Inside `viewmodel` and `view` the packages may use each other.
 ## Writing a view model
 
 A view model is a plain Java class that tests can create without the JavaFX toolkit (see
-[Code and tests](overview.md#code-and-tests)). It follows these rules:
+[Code and tests](../../AGENTS.md#code-and-tests)). It follows these rules:
 
 - **State.** It keeps its state in private `ReadOnly…Wrapper`s and exposes them as
   `ReadOnly…Property`s or unmodifiable observable lists, which the views bind to. Only

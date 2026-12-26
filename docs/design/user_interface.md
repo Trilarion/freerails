@@ -16,12 +16,16 @@ the column or the height of its space, keeping the map's aspect ratio, and is ce
 that space. It is drawn like a small atlas map: soft terrain colors, shaded hills and
 mountains, smooth coasts and rivers, and the track as dark lines; with enough room also
 stations, cities, villages, and markers for industries. The status bar at the bottom shows,
-from left to right, the date (year and month), the game speed, messages, and at its right end
-the current cash. The game speed is one compact control of fused icon buttons: Paused, Slow,
-Moderate, and Fast, whose names are tooltips. Only the host can
+from left to right, the date (year and month), the game speed, the zoom buttons of the world view,
+messages, the diagnostics if they are switched on, and at its right end the current cash. The game speed is one compact control of fused
+icon buttons: Paused, Slow, Moderate, and Fast, whose names are tooltips. Only the host can
 change the speed. A new or loaded game starts paused. Clicking Paused while the game is paused
 resumes it, like Ctrl+P: at the speed it had before the pause, or Slow if it has been paused
-since it started. The speed buttons do not take the keyboard focus.
+since it started. The zoom buttons are two fused icon buttons, minus and plus, for every player;
+a button is disabled when the world view cannot zoom further its way. The speed and zoom buttons
+do not take the keyboard focus. The diagnostics are one line that is updated every second: how
+far the client lags behind, the round trip to the server, the time to draw a frame, and the frames
+per second; its tooltip explains them and has further figures.
 
 Tab moves the keyboard focus in a cycle: from the world view to the first control of the
 selected tab, through the tab's controls, and after the last one back to the world view.
@@ -33,7 +37,8 @@ The menu bar contains:
 
 - **Game**: New Game, Load Game, Save Game, Server Console, Options, Exit Game. Only the host
   can start, save, and load games. Options switches the cargo, names, and influence of the
-  stations on the map, the sounds, and full screen on and off. Sounds and full screen are
+  stations on the map, the diagnostics, the sounds, and full screen on and off. The diagnostics are
+  off at every start. Sounds and full screen are
   remembered; Esc does not leave full screen, because it cancels the track preview.
 - **Help**: Controls, Cargo Chart
 
@@ -93,7 +98,8 @@ The world view can show the map at three zoom levels:
 
 Apart from that, all levels show the same content, and the player can build at each of them.
 Control and the mouse wheel zoom around the mouse pointer; **+** and **-** zoom around the
-cursor. The mouse wheel alone scrolls the map. The mini map is visible at every zoom level.
+cursor; the zoom buttons of the status bar zoom around the middle of the view. The mouse wheel
+alone scrolls the map. The mini map is visible at every zoom level.
 
 Dragging with the right mouse button scrolls the map, and **C** centers the view on the cursor.
 A click on the mini map centers the view on that point.
