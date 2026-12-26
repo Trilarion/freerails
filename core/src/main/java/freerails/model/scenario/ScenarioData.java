@@ -136,8 +136,7 @@ public record ScenarioData(SortedSet<Engine> engines, SortedSet<City> cities, So
 
     /**
      * Creates the world builder for this scenario's definitions and settings.
-     * Terrain tiles are applied after building so scenario map randomization
-     * remains the responsibility of the scenario initializer.
+     * The terrain tiles are set by the scenario initializer.
      */
     public World.Builder toWorldBuilder() {
         return new World.Builder()

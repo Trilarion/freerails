@@ -11,6 +11,8 @@ Next version, not released yet (only the map so far)
 
 - The terrain, towns, and industries of the main map are drawn as one continuous picture, in the
   style Natural or Vintage (Game > Options > Map style)
+- New games keep the terrain of the scenario instead of scattering farms, jungle, and desert at
+  random; the cities still get random tiles
 
 Jan 2, 2018, FreeRails 0.4.1
 

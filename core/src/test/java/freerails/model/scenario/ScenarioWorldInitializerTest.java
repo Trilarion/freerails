@@ -20,6 +20,7 @@ package freerails.model.scenario;
 
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.terrain.Terrain;
+import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
@@ -28,28 +29,38 @@ import junit.framework.TestCase;
 import java.io.IOException;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
- * Tests the terrain randomization and the terrain variants of {@link ScenarioWorldInitializer}.
+ * Tests the terrain and the terrain variants of the new worlds of {@link ScenarioWorldInitializer}.
  */
 public class ScenarioWorldInitializerTest extends TestCase {
 
     /**
-     * Tests protected terrain is never replaced behavior.
+     * Tests that a new world has the terrain of the scenario, except where a city got its tiles.
+     * @throws IOException if a scenario cannot be loaded
      */
-    public void testProtectedTerrainIsNeverReplaced() {
-        assertEquals(8, ScenarioWorldInitializer.randomizeTerrain(8, List.of(4, 7), List.of(8, 9)));
-    }
-
-    /**
-     * Tests unprotected terrain uses clear or one of the candidates behavior.
-     */
-    public void testUnprotectedTerrainUsesClearOrOneOfTheCandidates() {
-        List<Integer> candidates = List.of(7, 8, 9);
-
-        for (int i = 0; i < 100; i++) {
-            int result = ScenarioWorldInitializer.randomizeTerrain(6, candidates, List.of(10));
-            assertTrue(result == 4 || candidates.contains(result));
+    public void testKeepsTheTerrainOfTheScenario() throws IOException {
+        for (String name : List.of("South America", "Small South America")) {
+            ScenarioData scenario = new ClasspathScenarioSource().load(name);
+            World world = ScenarioWorldInitializer.createWorld(scenario);
+            int changed = 0;
+            for (int x = 0; x < scenario.terrainMap().getWidth(); x++) {
+                for (int y = 0; y < scenario.terrainMap().getHeight(); y++) {
+                    IntPoint2D location = new IntPoint2D(x, y);
+                    int terrain = world.getTile(location).terrainTypeId();
+                    if (terrain == scenario.terrainMap().get(x, y)) {
+                        continue;
+                    }
+                    changed++;
+                    assertTrue(location + " belongs to a city", scenario.cities().stream().anyMatch(city ->
+                            Math.abs(city.getLocation().x() - location.x()) <= 3
+                                    && Math.abs(city.getLocation().y() - location.y()) <= 3));
+                    assertTrue(location + " was built on", Set.of(TerrainCategory.URBAN, TerrainCategory.INDUSTRY,
+                            TerrainCategory.RESOURCE).contains(world.getTerrain(terrain).getCategory()));
+                }
+            }
+            assertTrue("The cities got tiles.", changed > 0);
         }
     }
 

@@ -281,6 +281,10 @@ companies, as the scenarios of *Railroad Tycoon II* do
 scenario editor, which builds a scenario from a library of parts (rules, engines, cargo, terrain
 types, maps and cities) and can export edited parts back into the library.
 
+A new game keeps the terrain of its scenario. The editor should be able to generate terrain, with
+a choice between clustered vegetation (large woods, deserts, and farmland, which looks better) and
+scattered vegetation (single tiles).
+
 See [issue #21](https://github.com/Trilarion/freerails/issues/21).
 
 ## Implementation gaps

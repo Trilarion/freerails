@@ -281,9 +281,9 @@ client never adds or strips a suffix. A game file is a zip file with these JSON 
 - `player_<id>.json` for each player: stations, engine shops, trains, and transactions. The
   balance is the sum of the transactions.
 
-Without `tiles.json`, a new game randomizes the terrain and sets up the cities
-(`ScenarioWorldInitializer`), as for the bundled scenarios. With it, the map stays exactly as it
-is.
+Without `tiles.json`, as for the bundled scenarios, a new game takes the terrain from `map.json`
+and gives each city random town, industry, and resource tiles (`ScenarioWorldInitializer`). With it,
+the map stays exactly as it is.
 
 All files are defined by records that mirror the JSON, not by the model classes: the scenario
 files by those in `DefinitionFiles`, which also convert the definitions, and the state files by
