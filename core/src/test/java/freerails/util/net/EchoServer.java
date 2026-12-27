@@ -67,7 +67,8 @@ public class EchoServer {
         }
 
         // setup a new ServerSocketAcceptor, which will start listening to new connections immediately
-        serverSocketAcceptor = new ServerSocketAcceptor(address, newlyConnectedSockets);
+        serverSocketAcceptor = new ServerSocketAcceptor(address, newlyConnectedSockets,
+                Throwable::printStackTrace);
 
         Thread thread = new Thread(() -> {
             running = true;

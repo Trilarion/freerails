@@ -23,14 +23,22 @@ import junit.framework.TestCase;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * Tests server socket acceptor behavior.
  */
 public class ServerSocketAcceptorTest extends TestCase {
+
+    /** Fails the accept thread if an acceptor reports a failure that no test expects. */
+    private static final Consumer<IOException> NO_FAILURE = failure -> {
+        throw new AssertionError(failure);
+    };
 
     /**
      * Tests it behavior.
@@ -42,7 +50,7 @@ public class ServerSocketAcceptorTest extends TestCase {
 
         // a new ServerSocketAcceptor
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
-        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, sockets);
+        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, sockets, NO_FAILURE);
         assertTrue(acceptor.isOpen());
 
         // the address for connection sockets on the client side
@@ -77,7 +85,7 @@ public class ServerSocketAcceptorTest extends TestCase {
     public void testFullQueueClosesExcessConnectionWithoutStoppingAcceptor() throws IOException {
         BlockingQueue<Socket> sockets = new LinkedBlockingQueue<>(1);
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
-        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, sockets);
+        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, sockets, NO_FAILURE);
         Socket firstClient = new Socket(InetAddress.getLoopbackAddress(), acceptor.getLocalPort());
         Socket secondClient = new Socket(InetAddress.getLoopbackAddress(), acceptor.getLocalPort());
         secondClient.setSoTimeout(2_000);
@@ -103,7 +111,7 @@ public class ServerSocketAcceptorTest extends TestCase {
      */
     public void testCloseInterruptedRestoresInterruptStatus() throws IOException {
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
-        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, new LinkedBlockingQueue<>());
+        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, new LinkedBlockingQueue<>(), NO_FAILURE);
 
         Thread.currentThread().interrupt();
         try {
@@ -118,5 +126,36 @@ public class ServerSocketAcceptorTest extends TestCase {
             Thread.interrupted();
             acceptor.close();
         }
+    }
+
+    /**
+     * Tests that an error while accepting is reported and closes the listener.
+     */
+    public void testReportsAnAcceptFailure() throws Exception {
+        IOException error = new IOException("accept failed");
+        ServerSocket serverSocket = new ServerSocket(0) {
+            @Override
+            public Socket accept() throws IOException {
+                throw error;
+            }
+        };
+        BlockingQueue<IOException> failures = new LinkedBlockingQueue<>();
+        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(serverSocket, new LinkedBlockingQueue<>(),
+                failures::add);
+        assertSame(error, failures.poll(5, TimeUnit.SECONDS));
+        assertFalse(acceptor.isOpen());
+        assertTrue(serverSocket.isClosed());
+        acceptor.close();
+    }
+
+    /**
+     * Tests that closing the acceptor is not reported as a failure.
+     */
+    public void testClosingIsNoFailure() throws Exception {
+        BlockingQueue<IOException> failures = new LinkedBlockingQueue<>();
+        ServerSocketAcceptor acceptor = new ServerSocketAcceptor(
+                new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), new LinkedBlockingQueue<>(), failures::add);
+        acceptor.close();
+        assertTrue(failures.isEmpty());
     }
 }

@@ -485,6 +485,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         ScheduleState schedule = new ScheduleState();
         schedule = schedule.addOrder(order0);
         schedule = schedule.addOrder(order1);
+        train.setSchedule(schedule);
 
         Train train4 = world.getTrain(player, 0);
         assertEquals(0, train4.getSchedule().getCurrentOrderIndex());
@@ -505,9 +506,9 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         world.removeStation(player, 2);
         world.addStation(player, stationWithNewDemand);
 
-        // The current auto-consist behavior schedules the next stop as station 2.
+        // The first order of the schedule is station 1.
         Train train3 = world.getTrain(player, 0);
-        assertEquals(2, train3.getSchedule().getNextStationId());
+        assertEquals(1, train3.getSchedule().getNextStationId());
 
         // Make train call at station 1.
         TilePosition tilePosition;
@@ -526,11 +527,10 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         Train train2 = world.getTrain(player, 0);
         assertEquals(2, train2.getSchedule().getNextStationId());
 
-        // Under the current behavior, the auto-consist logic does not carry the
-        // cargo into the train after the station visit.
-        assertEquals(new ArrayList<>(0), world.getTrain(player, 0).getConsist());
+        // Station 2 demands the waiting cargo, so the train got a wagon for it and loaded it.
+        assertEquals(List.of(0), world.getTrain(player, 0).getConsist());
         Train train1 = world.getTrain(player, 0);
-        assertEquals(0, train1.getCargoBatchBundle().getAmountOfType(0));
+        assertEquals(AMOUNT_OF_CARGO, train1.getCargoBatchBundle().getAmountOfType(0));
     }
 
     /**

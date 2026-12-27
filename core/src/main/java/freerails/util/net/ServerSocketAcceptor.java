@@ -19,12 +19,13 @@
 package freerails.util.net;
 
 
-import java.util.Objects;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
+import java.util.function.Consumer;
 
 /**
  * Accepts incoming sockets and offers them to a caller-provided queue.
@@ -35,21 +36,33 @@ public class ServerSocketAcceptor implements AutoCloseable {
     private final BlockingQueue<Socket> sockets;
     private final Thread acceptThread;
     private volatile boolean open;
-    private volatile IOException failure;
+    private final Consumer<IOException> onFailure;
 
     /**
      * Opens a listening socket and begins accepting connections into a queue.
      *
      * @param address local address to bind
      * @param sockets queue receiving accepted sockets
+     * @param onFailure told, on the accept thread, when accepting ends without {@link #close()}
      * @throws IOException if the server socket cannot be opened
-     * @throws NullPointerException if either argument is null
+     * @throws NullPointerException if an argument is null
      */
-    public ServerSocketAcceptor(InetSocketAddress address, BlockingQueue<Socket> sockets)
-            throws IOException {
+    public ServerSocketAcceptor(InetSocketAddress address, BlockingQueue<Socket> sockets,
+                                Consumer<IOException> onFailure) throws IOException {
+        this(new ServerSocket(address.getPort(), 0, address.getAddress()), sockets, onFailure);
+    }
+
+    /**
+     * Begins accepting connections of an open listening socket into a queue.
+     *
+     * @param serverSocket the listening socket, which this acceptor closes
+     * @param sockets queue receiving accepted sockets
+     * @param onFailure told, on the accept thread, when accepting ends without {@link #close()}
+     */
+    ServerSocketAcceptor(ServerSocket serverSocket, BlockingQueue<Socket> sockets, Consumer<IOException> onFailure) {
+        this.serverSocket = Objects.requireNonNull(serverSocket);
         this.sockets = Objects.requireNonNull(sockets);
-        Objects.requireNonNull(address);
-        serverSocket = new ServerSocket(address.getPort(), 0, address.getAddress());
+        this.onFailure = Objects.requireNonNull(onFailure);
         open = true;
         acceptThread = new Thread(this::acceptConnections, "Server Connection Acceptor");
         acceptThread.setDaemon(true);
@@ -57,9 +70,11 @@ public class ServerSocketAcceptor implements AutoCloseable {
     }
 
     /**
-     * Accepts sockets while the listener remains open and queues each one.
+     * Accepts sockets while the listener remains open and queues each one. Reports a failure once the
+     * listening socket is closed.
      */
     private void acceptConnections() {
+        IOException failure = null;
         try {
             while (open) {
                 Socket socket = serverSocket.accept();
@@ -84,6 +99,9 @@ public class ServerSocketAcceptor implements AutoCloseable {
                     }
                 }
             }
+            if (failure != null) {
+                onFailure.accept(failure);
+            }
         }
     }
 
@@ -103,15 +121,6 @@ public class ServerSocketAcceptor implements AutoCloseable {
      */
     public boolean isOpen() {
         return open;
-    }
-
-    /**
-     * Returns an unexpected accept failure, or {@code null} if none occurred.
-     *
-     * @return recorded accept failure, if any
-     */
-    public IOException getFailure() {
-        return failure;
     }
 
     /**

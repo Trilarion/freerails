@@ -93,7 +93,8 @@ public final class ServerHost implements AutoCloseable {
         if (acceptor != null) {
             acceptor.close();
         }
-        acceptor = new ServerSocketAcceptor(address, sockets);
+        acceptor = new ServerSocketAcceptor(address, sockets, failure ->
+                logger.error(failure, "The server stopped accepting connections because of an error."));
         listeningAddress = address;
         if (dispatcher == null) {
             dispatcher = startDaemon(this::dispatchConnections, "Server Connection Dispatcher");
