@@ -23,9 +23,11 @@ subprojects {
         sourceCompatibility = JavaVersion.VERSION_21
     }
 
-    // Compiles against the Java 21 API even when a newer JDK runs the build.
+    // Compiles against the Java 21 API even when a newer JDK runs the build. Raw types, unchecked
+    // operations, and all other warnings of the compiler are errors.
     tasks.withType(JavaCompile).configureEach {
         options.release = 21
+        options.compilerArgs += ['-Xlint:rawtypes,unchecked', '-Werror']
     }
 
     dependencies {
