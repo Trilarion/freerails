@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.TestGame;
 import freerails.client.viewmodel.game.StationReportViewModel.Amount;
 import freerails.client.viewmodel.game.StationReportViewModel.CargoRow;
@@ -76,7 +77,7 @@ public class StationReportViewModelTest extends TestCase {
             cursor = tile;
             report.refresh();
             assertFalse(report.stationShownProperty().get());
-            assertEquals(StationReportViewModel.NO_STATION, report.titleProperty().get());
+            assertEquals(Messages.text("station.no_station"), report.titleProperty().get());
             assertTrue(report.cargos().isEmpty());
             assertTrue(report.stops().isEmpty());
             report.buildEngineShop();

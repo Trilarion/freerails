@@ -19,6 +19,8 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.GameQueries;
 import freerails.client.viewmodel.UiResults;
 import freerails.model.cargo.Cargo;
@@ -105,14 +107,16 @@ public final class CargoChartViewModel {
      */
     static CargoBlock block(CargoChart.Entry entry) {
         List<SourceRow> sources = entry.sources().stream().map(source -> new SourceRow(
-                alternatives(source.rawMaterials()), placeName(source.terrain().getName()),
-                source.rawMaterials().isEmpty() ? carLoads(source.unitsPerYear()) : "as delivered")).toList();
+                alternatives(source.rawMaterials()), ScenarioNames.terrain(source.terrain().getName()),
+                source.rawMaterials().isEmpty() ? carLoads(source.unitsPerYear())
+                        : Messages.text("cargo_chart.as_delivered"))).toList();
         List<DemandRow> demands = entry.demands().stream().map(demand -> new DemandRow(
-                placeName(demand.terrain().getName()), Integer.toString(demand.tilesNeeded()),
+                ScenarioNames.terrain(demand.terrain().getName()), Integer.toString(demand.tilesNeeded()),
                 names(demand.products()))).toList();
-        return new CargoBlock(entry.cargo().getId(), entry.cargo().getName(),
-                sources.isEmpty() ? List.of(new SourceRow("", "not supplied", "")) : sources,
-                demands.isEmpty() ? List.of(new DemandRow("not demanded", "", "")) : demands);
+        return new CargoBlock(entry.cargo().getId(), ScenarioNames.cargo(entry.cargo().getName()),
+                sources.isEmpty() ? List.of(new SourceRow("", Messages.text("cargo_chart.not_supplied"), "")) : sources,
+                demands.isEmpty() ? List.of(new DemandRow(Messages.text("cargo_chart.not_demanded"), "", ""))
+                        : demands);
     }
 
     /**
@@ -122,7 +126,7 @@ public final class CargoChartViewModel {
      * @return the names, for example "Wood, Sugar"
      */
     private static String names(List<Cargo> cargos) {
-        return cargos.stream().map(Cargo::getName).collect(Collectors.joining(", "));
+        return cargos.stream().map(cargo -> ScenarioNames.cargo(cargo.getName())).collect(Collectors.joining(", "));
     }
 
     /**
@@ -135,18 +139,8 @@ public final class CargoChartViewModel {
         if (cargos.size() < 2) {
             return names(cargos);
         }
-        return names(cargos.subList(0, cargos.size() - 1)) + " or " + cargos.getLast().getName();
-    }
-
-    /**
-     * Makes the name of a terrain type readable.
-     *
-     * @param name the name in the scenario, for example "Sugar_Plant."
-     * @return the name with spaces and without a period at the end
-     */
-    private static String placeName(String name) {
-        String readable = name.replace('_', ' ');
-        return readable.endsWith(".") ? readable.substring(0, readable.length() - 1) : readable;
+        return Messages.text("cargo_chart.alternatives", names(cargos.subList(0, cargos.size() - 1)),
+                ScenarioNames.cargo(cargos.getLast().getName()));
     }
 
     /**

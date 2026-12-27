@@ -18,12 +18,16 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.util.geometry.IntPoint2D;
 import freerails.client.service.game.TileInfo;
 import freerails.client.format.MoneyFormatter;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -32,10 +36,8 @@ import java.util.Optional;
  */
 public final class TileInfoViewModel {
 
-    /** The terrain text without a tile. */
-    static final String NO_TERRAIN = "Move the map cursor over a tile to see terrain details.";
-
-    private final ReadOnlyStringWrapper terrainText = new ReadOnlyStringWrapper(this, "terrainText", NO_TERRAIN);
+    private final ReadOnlyStringWrapper terrainText = new ReadOnlyStringWrapper(this, "terrainText",
+            Messages.text("terrain.no_tile"));
 
     /** Creates the text for no tile. */
     public TileInfoViewModel() {}
@@ -56,24 +58,23 @@ public final class TileInfoViewModel {
      */
     public void show(Optional<TileInfo> info) {
         if (info.isEmpty()) {
-            terrainText.set(NO_TERRAIN);
+            terrainText.set(Messages.text("terrain.no_tile"));
             return;
         }
         TileInfo tile = info.get();
         IntPoint2D position = tile.position();
-        StringBuilder terrain = new StringBuilder()
-                .append(tile.terrainName()).append(" at ").append(position).append('\n')
-                .append("Right-of-way for track: ").append(MoneyFormatter.format(tile.trackCostPerMile())).append(" per mile.\n");
+        List<String> lines = new ArrayList<>();
+        lines.add(Messages.text("terrain.title", ScenarioNames.terrain(tile.terrainName()), position));
+        lines.add(Messages.text("terrain.track_cost", MoneyFormatter.format(tile.trackCostPerMile())));
         if (tile.industryCost() != null) {
-            terrain.append("Industry construction: ").append(MoneyFormatter.format(tile.industryCost())).append('\n');
+            lines.add(Messages.text("terrain.industry_cost", MoneyFormatter.format(tile.industryCost())));
         }
-        tile.supplies().forEach(supply -> terrain.append("Supplies ").append(supply.cargo())
-                .append(": ").append(supply.carLoadsPerYear()).append(" cars/year\n"));
-        tile.demands().forEach(demand -> terrain.append("Demands ").append(demand.cargo())
-                .append(" (").append(demand.tilesNeeded())
-                .append(demand.tilesNeeded() == 1 ? " tile" : " tiles").append(" needed)\n"));
-        tile.conversions().forEach(conversion -> terrain.append("Converts ").append(conversion.from())
-                .append(" to ").append(conversion.to()).append('\n'));
-        terrainText.set(terrain.toString());
+        tile.supplies().forEach(supply -> lines.add(Messages.text("terrain.supplies",
+                ScenarioNames.cargo(supply.cargo()), supply.carLoadsPerYear())));
+        tile.demands().forEach(demand -> lines.add(Messages.text("terrain.demands",
+                ScenarioNames.cargo(demand.cargo()), demand.tilesNeeded())));
+        tile.conversions().forEach(conversion -> lines.add(Messages.text("terrain.converts",
+                ScenarioNames.cargo(conversion.from()), ScenarioNames.cargo(conversion.to()))));
+        terrainText.set(String.join("\n", lines) + "\n");
     }
 }

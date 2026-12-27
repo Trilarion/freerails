@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.render.frame.FrameLoad;
 import freerails.client.runtime.ClientLoad;
 import freerails.client.session.SessionLoad;
@@ -120,10 +121,10 @@ public final class DiagnosticsViewModel {
     private static String line(ClientLoad load) {
         Summary lag = load.session().lagMillis();
         Summary frames = load.frames().all();
-        return "Lag " + (lag.count() == 0 ? UNKNOWN : String.format("%.0f ms (max %.0f)", lag.average(), lag.maximum()))
-                + " · Ping " + millis(load.session().roundTripMillis())
-                + " · Frame " + frameTime(frames)
-                + String.format(" · %.0f fps", frames.perSecond());
+        return Messages.text("diagnostics.line",
+                lag.count() == 0 ? UNKNOWN : Messages.text("diagnostics.time",
+                        String.format("%.0f", lag.average()), String.format("%.0f", lag.maximum())),
+                millis(load.session().roundTripMillis()), frameTime(frames), String.format("%.0f", frames.perSecond()));
     }
 
     /**
@@ -135,14 +136,8 @@ public final class DiagnosticsViewModel {
     private static String explanation(ClientLoad load) {
         SessionLoad session = load.session();
         FrameLoad frames = load.frames();
-        return String.format("""
-                The last 5 seconds:
-                Lag: how long changes from the server waited here before they were applied
-                Waiting changes: %.0f on average, %.0f at most
-                Ping: the way to the server and back, with the wait for its next update
-                Frame: the time to draw the map
-                Frames with a new background: %s
-                Other frames: %s""", session.waitingMessages().average(), session.waitingMessages().maximum(),
+        return Messages.text("diagnostics.details", String.format("%.0f", session.waitingMessages().average()),
+                String.format("%.0f", session.waitingMessages().maximum()),
                 frameTime(frames.withBackground()), frameTime(frames.withoutBackground()));
     }
 
@@ -154,7 +149,8 @@ public final class DiagnosticsViewModel {
      */
     private static String frameTime(Summary frames) {
         return frames.count() == 0 ? UNKNOWN
-                : String.format("%.1f ms (max %.0f)", frames.average(), frames.maximum());
+                : Messages.text("diagnostics.time", String.format("%.1f", frames.average()),
+                String.format("%.0f", frames.maximum()));
     }
 
     /**

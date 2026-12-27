@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.report;
 
 import freerails.client.format.MoneyFormatter;
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.report.ReportContent.Line;
 import freerails.client.viewmodel.report.ReportContent.Statement;
 import freerails.model.economy.Money;
@@ -35,9 +36,6 @@ import java.util.function.Function;
  */
 final class Statements {
 
-    private static final String TOTAL = "Total";
-    private static final String THIS_YEAR = "This year";
-
     private Statements() {
     }
 
@@ -49,19 +47,20 @@ final class Statements {
      */
     static Statement of(BalanceSheet sheet) {
         Builder<Statistics> lines = new Builder<>(sheet.total(), sheet.yearToDate());
-        lines.heading("Assets");
-        lines.figure("Operating funds", Statistics::getOperatingFunds);
-        lines.figure("Track", Statistics::getTrack);
-        lines.figure("Stations", Statistics::getStations);
-        lines.figure("Rolling stock", Statistics::getRollingStock);
-        lines.figure("Industries", Statistics::getIndustries);
-        lines.figure("Treasury stock", Statistics::getTreasuryStock);
-        lines.figure("Other railroads' stock", Statistics::getOtherRrStock);
-        lines.heading("Liabilities");
-        lines.figure("Outstanding loans", Statistics::getLoans);
-        lines.figure("Stockholders' equity", Statistics::getEquity);
-        lines.result("Profit", Statistics::getProfit);
-        return new Statement("Balance Sheet " + sheet.year(), TOTAL, THIS_YEAR, lines.lines());
+        lines.heading(Messages.text("statement.assets"));
+        lines.figure(Messages.text("statement.operating_funds"), Statistics::getOperatingFunds);
+        lines.figure(Messages.text("statement.track"), Statistics::getTrack);
+        lines.figure(Messages.text("statement.stations"), Statistics::getStations);
+        lines.figure(Messages.text("statement.rolling_stock"), Statistics::getRollingStock);
+        lines.figure(Messages.text("statement.industries"), Statistics::getIndustries);
+        lines.figure(Messages.text("statement.treasury_stock"), Statistics::getTreasuryStock);
+        lines.figure(Messages.text("statement.other_stock"), Statistics::getOtherRrStock);
+        lines.heading(Messages.text("statement.liabilities"));
+        lines.figure(Messages.text("statement.loans"), Statistics::getLoans);
+        lines.figure(Messages.text("statement.equity"), Statistics::getEquity);
+        lines.result(Messages.text("statement.profit"), Statistics::getProfit);
+        return new Statement(Messages.text("statement.balance_sheet", sheet.year()), Messages.text("statement.total"),
+                Messages.text("statement.this_year"), lines.lines());
     }
 
     /**
@@ -72,20 +71,21 @@ final class Statements {
      */
     static Statement of(IncomeStatement statement) {
         Builder<IncomeStatement.Figures> lines = new Builder<>(statement.yearToDate(), statement.total());
-        lines.heading("Revenues");
-        lines.figure("Mail", IncomeStatement.Figures::mail);
-        lines.figure("Passengers", IncomeStatement.Figures::passengers);
-        lines.figure("Fast freight", IncomeStatement.Figures::fastFreight);
-        lines.figure("Slow freight", IncomeStatement.Figures::slowFreight);
-        lines.figure("Bulk freight", IncomeStatement.Figures::bulkFreight);
-        lines.figure("Gains on shares sold", IncomeStatement.Figures::shareGains);
-        lines.heading("Expenses");
-        lines.figure("Interest and fees", IncomeStatement.Figures::interest);
-        lines.figure("Train maintenance", IncomeStatement.Figures::trainMaintenance);
-        lines.figure("Track maintenance", IncomeStatement.Figures::trackMaintenance);
-        lines.figure("Station maintenance", IncomeStatement.Figures::stationMaintenance);
-        lines.result("Profit", IncomeStatement.Figures::profit);
-        return new Statement("Income Statement " + statement.year(), THIS_YEAR, TOTAL, lines.lines());
+        lines.heading(Messages.text("statement.revenues"));
+        lines.figure(Messages.text("statement.mail"), IncomeStatement.Figures::mail);
+        lines.figure(Messages.text("statement.passengers"), IncomeStatement.Figures::passengers);
+        lines.figure(Messages.text("statement.fast_freight"), IncomeStatement.Figures::fastFreight);
+        lines.figure(Messages.text("statement.slow_freight"), IncomeStatement.Figures::slowFreight);
+        lines.figure(Messages.text("statement.bulk_freight"), IncomeStatement.Figures::bulkFreight);
+        lines.figure(Messages.text("statement.share_gains"), IncomeStatement.Figures::shareGains);
+        lines.heading(Messages.text("statement.expenses"));
+        lines.figure(Messages.text("statement.interest"), IncomeStatement.Figures::interest);
+        lines.figure(Messages.text("statement.train_maintenance"), IncomeStatement.Figures::trainMaintenance);
+        lines.figure(Messages.text("statement.track_maintenance"), IncomeStatement.Figures::trackMaintenance);
+        lines.figure(Messages.text("statement.station_maintenance"), IncomeStatement.Figures::stationMaintenance);
+        lines.result(Messages.text("statement.profit"), IncomeStatement.Figures::profit);
+        return new Statement(Messages.text("statement.income_statement", statement.year()),
+                Messages.text("statement.this_year"), Messages.text("statement.total"), lines.lines());
     }
 
     /**

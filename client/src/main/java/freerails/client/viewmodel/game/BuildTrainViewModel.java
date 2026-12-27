@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.viewmodel.UiResults;
@@ -71,9 +72,9 @@ public final class BuildTrainViewModel {
         consist.clear();
         UiResults.handle(queries.buildTrainOptions(), ui, options -> {
             if (options.shops().isEmpty()) {
-                errors.accept("Build an engine shop at a station before building trains.");
+                errors.accept(Messages.text("build_train.no_shop"));
             } else if (options.engines().isEmpty() || options.cargos().isEmpty()) {
-                errors.accept("This game has no available engine or wagon types.");
+                errors.accept(Messages.text("build_train.no_types"));
             } else {
                 choose.accept(options);
             }
@@ -95,7 +96,7 @@ public final class BuildTrainViewModel {
      * @return the text
      */
     public String wagonLimitText() {
-        return "Add up to " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons";
+        return Messages.text("build_train.wagon_limit", TrainConstants.MAX_NUMBER_OF_WAGONS);
     }
 
     /**
@@ -108,7 +109,7 @@ public final class BuildTrainViewModel {
             return;
         }
         if (!TrainConfiguration.canAddWagon(consist)) {
-            errors.accept("The maximum train length is " + TrainConstants.MAX_NUMBER_OF_WAGONS + " wagons.");
+            errors.accept(Messages.text("build_train.too_long", TrainConstants.MAX_NUMBER_OF_WAGONS));
             return;
         }
         consist.add(cargo);

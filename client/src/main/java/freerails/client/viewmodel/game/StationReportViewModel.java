@@ -20,6 +20,8 @@ package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.format.MoneyFormatter;
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.service.game.StationReport;
@@ -52,8 +54,6 @@ import java.util.stream.Collectors;
  */
 public final class StationReportViewModel {
 
-    /** The title without a station. */
-    static final String NO_STATION = "Move the map cursor over one of your stations to see its report.";
     /** The most wagon icons in a row. */
     static final int MAXIMUM_ICONS = 10;
 
@@ -62,7 +62,8 @@ public final class StationReportViewModel {
     private final Supplier<IntPoint2D> cursor;
     private final UiExecutor ui;
     private final Consumer<String> errors;
-    private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", NO_STATION);
+    private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title",
+            Messages.text("station.no_station"));
     private final ReadOnlyBooleanWrapper stationShown = new ReadOnlyBooleanWrapper(this, "stationShown");
     private final ReadOnlyBooleanWrapper engineShopBuilt = new ReadOnlyBooleanWrapper(this, "engineShopBuilt");
     private final ObservableList<CargoRow> cargos = FXCollections.observableArrayList();
@@ -87,7 +88,7 @@ public final class StationReportViewModel {
         static Amount of(int units) {
             int carLoads = WagonLoad.toCarLoads(units);
             if (carLoads == 0) {
-                return new Amount(0, units > 0 ? "less than 1" : "0");
+                return new Amount(0, units > 0 ? Messages.text("cargo.less_than_one") : "0");
             }
             return new Amount(Math.min(carLoads, MAXIMUM_ICONS), (carLoads > MAXIMUM_ICONS ? "… " : "") + carLoads);
         }
@@ -189,7 +190,8 @@ public final class StationReportViewModel {
      * @return the text with the price
      */
     public String buildEngineShopText() {
-        return "Build for " + MoneyFormatter.format(EconomyConstants.ENGINE_SHOP_BUILD_COST);
+        return Messages.text("station.engine_shop.build",
+                MoneyFormatter.format(EconomyConstants.ENGINE_SHOP_BUILD_COST));
     }
 
     /** Reads the report of the station under the cursor again. */
@@ -221,7 +223,7 @@ public final class StationReportViewModel {
         stationShown.set(shown.isPresent());
         if (shown.isEmpty()) {
             location = null;
-            title.set(NO_STATION);
+            title.set(Messages.text("station.no_station"));
             engineShopBuilt.set(false);
             cargos.clear();
             stops.clear();
@@ -229,7 +231,8 @@ public final class StationReportViewModel {
         }
         StationReport report = shown.get();
         location = report.location();
-        title.set(report.type().isEmpty() ? report.name() : report.name() + " (" + report.type() + ")");
+        title.set(report.type().isEmpty() ? report.name() : report.name() + " ("
+                + ScenarioNames.station(report.type()) + ")");
         engineShopBuilt.set(report.engineShop());
         update(cargos, report.cargos().stream().map(StationReportViewModel::cargoRow).toList());
         update(stops, report.stops().stream().map(stop -> stopRow(report, stop)).toList());
@@ -255,7 +258,8 @@ public final class StationReportViewModel {
      * @return the row
      */
     private static CargoRow cargoRow(StationCargoSummary.CargoLine line) {
-        return new CargoRow(line.cargo().getId(), line.cargo().getName(), line.demanded() ? "demanded" : "not demanded",
+        return new CargoRow(line.cargo().getId(), ScenarioNames.cargo(line.cargo().getName()),
+                Messages.text(line.demanded() ? "station.demanded" : "station.not_demanded"),
                 Amount.of(line.supplyPerYear()), Amount.of(line.waiting()));
     }
 
@@ -269,15 +273,16 @@ public final class StationReportViewModel {
     private static StopRow stopRow(StationReport report, StationStops.Stop stop) {
         TrainOrder order = stop.order();
         String picksUp = switch (order.getLoadingPolicy()) {
-            case KEEP_CONSIST -> "no change";
-            case AUTO_CONSIST -> "automatic";
+            case KEEP_CONSIST -> Messages.text("station.consist.keep");
+            case AUTO_CONSIST -> Messages.text("station.consist.auto");
             case SPECIFIED_CONSIST -> wagons(report, order.getConsist());
         };
         return new StopRow(stop.trainId(), stop.orderIndex(),
-                "Train " + stop.trainId() + (order.isOneShot() ? " (urgent)" : ""),
+                Messages.text(order.isOneShot() ? "station.train.urgent" : "station.train.name", stop.trainId()),
                 stationName(report, stop.previousStationId()),
-                stop.delivers().automatic() ? "automatic" : wagons(report, stop.delivers().cargoIds()),
-                picksUp + (order.isWaitUntilFull() ? ", wait until full" : ""),
+                stop.delivers().automatic() ? Messages.text("station.consist.auto")
+                        : wagons(report, stop.delivers().cargoIds()),
+                order.isWaitUntilFull() ? Messages.text("schedule.wait", picksUp) : picksUp,
                 stationName(report, stop.nextStationId()));
     }
 
@@ -289,7 +294,20 @@ public final class StationReportViewModel {
      * @return the name, or a dash for none
      */
     private static String stationName(StationReport report, int stationId) {
-        return stationId < 0 ? "–" : report.stationNames().getOrDefault(stationId, "Station " + stationId);
+        return stationId < 0 ? "–" : report.stationNames()
+                .getOrDefault(stationId, Messages.text("schedule.unknown_station", stationId));
+    }
+
+    /**
+     * Names a cargo type.
+     *
+     * @param report the report with the names
+     * @param cargoId the cargo type
+     * @return the name for display
+     */
+    private static String cargoName(StationReport report, int cargoId) {
+        String name = report.cargoNames().get(cargoId);
+        return name == null ? Messages.text("schedule.unknown_cargo", cargoId) : ScenarioNames.cargo(name);
     }
 
     /**
@@ -301,12 +319,12 @@ public final class StationReportViewModel {
      */
     private static String wagons(StationReport report, List<Integer> cargoIds) {
         if (cargoIds.isEmpty()) {
-            return "no wagons";
+            return Messages.text("station.consist.none");
         }
         Map<Integer, Integer> counts = new LinkedHashMap<>();
         cargoIds.forEach(id -> counts.merge(id, 1, Integer::sum));
         return counts.entrySet().stream()
-                .map(entry -> report.cargoNames().getOrDefault(entry.getKey(), "Cargo " + entry.getKey())
+                .map(entry -> cargoName(report, entry.getKey())
                         + " " + entry.getValue())
                 .collect(Collectors.joining(", "));
     }

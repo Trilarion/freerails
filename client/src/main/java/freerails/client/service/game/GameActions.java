@@ -19,6 +19,7 @@
 package freerails.client.service.game;
 
 import freerails.client.concurrent.GameExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.session.GameSession;
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
@@ -85,7 +86,7 @@ public final class GameActions {
         return executor.supply(() -> {
             Player player = session.getPlayer();
             if (!session.isHost()) {
-                return MoveStatus.fail("Only the host can change the game speed.");
+                return MoveStatus.fail(Messages.text("speed.host_only"));
             }
             if (speed == Speed.PAUSE) {
                 rememberSpeedBeforePause();
@@ -104,7 +105,7 @@ public final class GameActions {
         return executor.supply(() -> {
             Player player = session.getPlayer();
             if (!session.isHost()) {
-                return MoveStatus.fail("Only the host can pause the game.");
+                return MoveStatus.fail(Messages.text("speed.pause.host_only"));
             }
             Speed next = Speed.PAUSE;
             if (session.getWorld().getSpeed() == Speed.PAUSE) {

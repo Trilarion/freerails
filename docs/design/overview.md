@@ -24,6 +24,8 @@ one place only.
 - [specification.md](specification.md) — the game design: the game's rules and the player
   experience.
 - [user_interface.md](user_interface.md) — the intended design of the screens and controls.
+- [translation.md](translation.md) — the languages of the user interface, the files with the texts,
+  and how to translate.
 - [artwork.md](artwork.md) — the graphics and sounds, their origins, and their licenses.
 - [inspiration_railroad_tycoon_1.md](inspiration_railroad_tycoon_1.md) and
   [inspiration_railroad_tycoon_2.md](inspiration_railroad_tycoon_2.md) — descriptions of

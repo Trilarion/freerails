@@ -57,6 +57,15 @@ public class StationListViewModelTest extends TestCase {
         }
     }
 
+    /** The type and the waiting cargo of a station are shown with their names. */
+    public void testTypeAndWaitingTexts() {
+        StationSummary station = new StationSummary(1, "Lima", "Depot", new IntPoint2D(1, 1), 8,
+                List.of(new StationSummary.Waiting("Mail", 3), new StationSummary.Waiting("Coal", 5)),
+                StationRevenue.NONE);
+        assertEquals("Depot", StationListViewModel.typeText(station));
+        assertEquals("Mail 3, Coal 5", StationListViewModel.waitingText(station));
+    }
+
     /**
      * A delivery shows as money at the station it reached and at the one it came from.
      */
@@ -123,6 +132,6 @@ public class StationListViewModelTest extends TestCase {
      * @return the row
      */
     private static StationSummary summary(int id, IntPoint2D location) {
-        return new StationSummary(id, "Station " + id, "Terminal", location, 0, "", StationRevenue.NONE);
+        return new StationSummary(id, "Station " + id, "Terminal", location, 0, List.of(), StationRevenue.NONE);
     }
 }

@@ -18,6 +18,7 @@
 
 package freerails.client.view.dialog;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.GameFilesViewModel;
 import javafx.beans.binding.Bindings;
 import javafx.scene.Node;
@@ -45,16 +46,16 @@ public final class LoadGameDialog {
      * @param files the game files
      */
     public static void show(Stage owner, GameFilesViewModel files) {
-        ButtonType load = new ButtonType("Load", ButtonBar.ButtonData.OK_DONE);
+        ButtonType load = new ButtonType(Messages.text("load_game.load"), ButtonBar.ButtonData.OK_DONE);
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
-        dialog.setTitle("Load Game");
-        dialog.setHeaderText("Select a saved game to load");
+        dialog.setTitle(Messages.text("load_game.title"));
+        dialog.setHeaderText(Messages.text("load_game.header"));
         dialog.getDialogPane().getButtonTypes().setAll(load, ButtonType.CANCEL);
 
         ListView<String> savedGames = new ListView<>(files.savedGames());
         savedGames.setPrefSize(360, 240);
-        Button refresh = new Button("Refresh");
+        Button refresh = new Button(Messages.text("load_game.refresh"));
         refresh.setOnAction(event -> files.refresh());
         VBox content = new VBox(8, savedGames, refresh);
         VBox.setVgrow(savedGames, Priority.ALWAYS);

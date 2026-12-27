@@ -39,8 +39,9 @@ The menu bar contains:
   can start, save, and load games. Options chooses the map style
   (Natural or Vintage), and switches the cargo, names, and influence of the stations on the map, the
   diagnostics, the sounds, and full screen on and off. The diagnostics are off at every start. The
-  map style, sounds, and full screen are remembered; Esc does not leave full screen, because it
-  cancels the track preview.
+  map style, sounds, and full screen are remembered. Options also chooses the
+  [language](translation.md#the-language-setting), which takes effect after a restart. Esc
+  does not leave full screen, because it cancels the track preview.
 - **Help**: Manual, Controls, Cargo Chart. Manual opens the player manual of the installation in the
   system browser.
 
@@ -375,6 +376,9 @@ server:
   which is off at each start so that nobody opens a server without noticing, and the port.
 - **Another server** connects to a server that is already running. Its fields are the host name,
   the port, and optionally the host token, which makes the player the host.
+
+Below, the player chooses the language of the user interface. A note says that another choice takes
+effect after a restart.
 
 If a server of the same user already runs on this computer, "This computer" joins that one instead
 of starting another, has no fields, and says so:

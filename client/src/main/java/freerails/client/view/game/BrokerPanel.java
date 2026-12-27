@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.report.BrokerViewModel;
 import freerails.client.viewmodel.report.RailroadFigures;
 import freerails.client.viewmodel.report.RailroadChoice;
@@ -44,9 +45,9 @@ final class BrokerPanel {
 
     private final Label ownName = new Label();
     private final ComboBox<RailroadChoice> target = new ComboBox<>();
-    private final Label noOthers = new Label("There are no other railroads.");
-    private final Button issueBond = new Button("Issue bond");
-    private final Button repayBond = new Button("Repay bond");
+    private final Label noOthers = new Label(Messages.text("broker.no_others"));
+    private final Button issueBond = new Button(Messages.text("broker.issue_bond"));
+    private final Button repayBond = new Button(Messages.text("broker.repay_bond"));
     private final RailroadPart ownPart = new RailroadPart(issueBond, repayBond);
     private final RailroadPart targetPart = new RailroadPart();
     private final ScrollPane content;
@@ -60,7 +61,7 @@ final class BrokerPanel {
         ownName.setStyle("-fx-font-weight: bold;");
         target.setCellFactory(list -> railroadCell());
         target.setButtonCell(railroadCell());
-        HBox railroad = new HBox(8, new Label("Railroad:"), target);
+        HBox railroad = new HBox(8, new Label(Messages.text("broker.railroad")), target);
         railroad.setAlignment(Pos.CENTER_LEFT);
         railroad.managedProperty().bind(railroad.visibleProperty());
         railroad.visibleProperty().bind(noOthers.visibleProperty().not());

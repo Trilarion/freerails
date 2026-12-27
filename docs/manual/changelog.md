@@ -13,6 +13,7 @@ Next version, not released yet (only the map and the manual so far)
   style Natural or Vintage (Game > Options > Map style)
 - New games keep the terrain of the scenario instead of scattering farms, jungle, and desert at
   random; the cities still get random tiles
+- The game is available in English and German (Game > Options > Language, or in the launcher)
 - The manual comes with the game and opens in the system browser (Help > Manual)
 
 Jan 2, 2018, FreeRails 0.4.1

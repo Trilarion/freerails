@@ -18,6 +18,7 @@
 
 package freerails.client.view.dialog;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.ConstructionDialogsViewModel;
 import freerails.client.viewmodel.game.ChoiceLabels;
 import javafx.stage.Stage;
@@ -38,8 +39,9 @@ public final class ConstructionDialogs {
      * @param viewModel the construction dialogs
      */
     public static void showBuildEngineShop(Stage owner, ConstructionDialogsViewModel viewModel) {
-        viewModel.chooseEngineShopSite(sites -> Choices.choose(owner, "Build Engine Shop", viewModel.engineShopCost(),
-                "Choose a station:", sites, ChoiceLabels::of).ifPresent(viewModel::buildEngineShop));
+        viewModel.chooseEngineShopSite(sites -> Choices.choose(owner, Messages.text("build_engine_shop.title"),
+                viewModel.engineShopCost(), Messages.text("build_engine_shop.station"), sites,
+                ChoiceLabels::of).ifPresent(viewModel::buildEngineShop));
     }
 
     /**
@@ -49,8 +51,8 @@ public final class ConstructionDialogs {
      * @param viewModel the construction dialogs
      */
     public static void showBuildIndustry(Stage owner, ConstructionDialogsViewModel viewModel) {
-        viewModel.chooseIndustry(options -> Choices.choose(owner, "Build Industry",
-                "Choose an industry for the selected map tile", null, options, ChoiceLabels::of)
+        viewModel.chooseIndustry(options -> Choices.choose(owner, Messages.text("build_industry.title"),
+                Messages.text("build_industry.header"), null, options, ChoiceLabels::of)
                 .ifPresent(viewModel::buildIndustry));
     }
 }

@@ -18,7 +18,9 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.view.AppIcon;
+import freerails.client.viewmodel.game.SeatLabels;
 import freerails.client.viewmodel.game.ServerStatistic;
 import freerails.client.viewmodel.game.ServerViewModel;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
@@ -81,7 +83,7 @@ public final class ServerConsole {
         this.server = Objects.requireNonNull(server, "server");
         stage.initOwner(owner);
         AppIcon.addTo(stage);
-        stage.setTitle("Server console");
+        stage.setTitle(Messages.text("console.title"));
         stage.setScene(new Scene(content(), 760, 580));
         stage.setMinWidth(660);
         stage.setMinHeight(520);
@@ -137,13 +139,13 @@ public final class ServerConsole {
      */
     private HBox namePane() {
         TextField name = new TextField();
-        name.setPromptText("Your name");
+        name.setPromptText(Messages.text("console.name.prompt"));
         name.textProperty().set(server.ownNameProperty().get());
         server.ownNameProperty().addListener((observable, oldValue, newValue) -> name.setText(newValue));
-        Button rename = new Button("Change name");
+        Button rename = new Button(Messages.text("console.change_name"));
         rename.setOnAction(event -> server.rename(name.getText()));
         name.setOnAction(event -> server.rename(name.getText()));
-        HBox nameRow = new HBox(8, new Label("Your name:"), name, rename);
+        HBox nameRow = new HBox(8, new Label(Messages.text("console.name")), name, rename);
         nameRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(name, Priority.ALWAYS);
         return nameRow;
@@ -159,19 +161,19 @@ public final class ServerConsole {
         heading.textProperty().bind(Bindings.createStringBinding(this::seatsHeading,
                 server.phaseProperty(), server.preparedGameProperty()));
         seats.setItems(server.seats());
-        seats.setPlaceholder(new Label("Nobody has joined yet."));
+        seats.setPlaceholder(new Label(Messages.text("console.nobody_joined")));
         seats.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(Seat seat, boolean empty) {
                 super.updateItem(seat, empty);
-                setText(empty || seat == null ? null : describe(seat));
+                setText(empty || seat == null ? null : SeatLabels.of(seat));
             }
         });
         fillHeight(seats);
 
         Button join = new Button();
-        join.textProperty().bind(Bindings.when(server.joinedProperty()).then("Leave the game")
-                .otherwise("Join the game"));
+        join.textProperty().bind(Bindings.when(server.joinedProperty()).then(Messages.text("console.leave"))
+                .otherwise(Messages.text("console.join")));
         join.setOnAction(event -> {
             if (server.joinedProperty().get()) {
                 server.leave();
@@ -179,7 +181,7 @@ public final class ServerConsole {
                 server.join();
             }
         });
-        Button take = new Button("Take the selected seat");
+        Button take = new Button(Messages.text("console.take_seat"));
         take.setOnAction(event -> server.take(seats.getSelectionModel().getSelectedItem()));
         take.disableProperty().bind(Bindings.createBooleanBinding(() -> {
             Seat selected = seats.getSelectionModel().getSelectedItem();
@@ -187,9 +189,9 @@ public final class ServerConsole {
         }, seats.getSelectionModel().selectedItemProperty(), server.phaseProperty(), server.seats()));
         HBox userButtons = new HBox(8, join, take);
 
-        Button release = new Button("Release seat");
+        Button release = new Button(Messages.text("console.release"));
         release.setOnAction(event -> server.release(seats.getSelectionModel().getSelectedItem()));
-        Button kick = new Button("Kick from seat");
+        Button kick = new Button(Messages.text("console.kick"));
         kick.setOnAction(event -> server.kick(seats.getSelectionModel().getSelectedItem()));
         for (Button hostOnly : List.of(release, kick)) {
             hostOnly.disableProperty().bind(Bindings.createBooleanBinding(
@@ -197,7 +199,7 @@ public final class ServerConsole {
                             || !ServerViewModel.canRelease(seats.getSelectionModel().getSelectedItem()),
                     server.hostProperty(), seats.getSelectionModel().selectedItemProperty()));
         }
-        HBox hostButtons = new HBox(8, new Label("Host:"), release, kick);
+        HBox hostButtons = new HBox(8, new Label(Messages.text("console.host")), release, kick);
         hostButtons.setAlignment(Pos.CENTER_LEFT);
         showToHostOnly(hostButtons);
         return new VBox(8, heading, seats, userButtons, hostButtons);
@@ -215,13 +217,12 @@ public final class ServerConsole {
             protected void updateItem(String user, boolean empty) {
                 super.updateItem(user, empty);
                 setText(empty || user == null ? null
-                        : user.equalsIgnoreCase(Objects.requireNonNullElse(server.hostNameProperty().get(), ""))
-                        ? user + " (host)" : user);
+                        : SeatLabels.user(user, server.hostNameProperty().get()));
             }
         });
         server.hostNameProperty().addListener((observable, oldValue, newValue) -> users.refresh());
         fillHeight(users);
-        return new VBox(8, heading("Logged on"), users);
+        return new VBox(8, heading(Messages.text("console.logged_on")), users);
     }
 
     /**
@@ -231,17 +232,17 @@ public final class ServerConsole {
      * @return the pane, which never gets smaller than its content
      */
     private VBox serverPane() {
-        Button shutdown = new Button("Shut down server");
+        Button shutdown = new Button(Messages.text("console.shutdown"));
         shutdown.setOnAction(event -> {
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                    "Shut down the server? Everyone is disconnected and the game ends; save it first.",
+                    Messages.text("console.shutdown.question"),
                     ButtonType.OK, ButtonType.CANCEL);
             confirm.initOwner(stage);
             confirm.showAndWait().filter(button -> button == ButtonType.OK).ifPresent(button -> server.shutdownServer());
         });
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
-        HBox top = new HBox(8, heading("Server statistics"), gap, shutdown);
+        HBox top = new HBox(8, heading(Messages.text("console.statistics")), gap, shutdown);
         top.setAlignment(Pos.CENTER_LEFT);
 
         server.statisticsProperty().addListener((observable, oldValue, newValue) -> showStatistics(newValue));
@@ -262,7 +263,7 @@ public final class ServerConsole {
         for (int i = 0; i < values.size(); i++) {
             int column = i / STATISTICS_ROWS * 2;
             int row = i % STATISTICS_ROWS;
-            Label label = new Label(values.get(i).label() + ":");
+            Label label = new Label(Messages.text("console.statistic", values.get(i).label()));
             label.setMinWidth(Region.USE_PREF_SIZE);
             Label value = new Label(values.get(i).value());
             // Keeps the second pair of columns in place when the short values of the first change.
@@ -319,20 +320,9 @@ public final class ServerConsole {
 
     private String seatsHeading() {
         return switch (server.phaseProperty().get()) {
-            case ROSTER -> "Players of the next new game";
-            case PREPARED -> "Seats of " + server.preparedGameProperty().get();
-            case RUNNING -> "Seats of the running game";
-        };
-    }
-
-    private static String describe(Seat seat) {
-        return switch (seat.state()) {
-            case OPEN -> seat.playerName() + " — open";
-            case COMPUTER -> seat.playerName() + " — computer";
-            case HELD -> seat.holder() == null || seat.holder().equalsIgnoreCase(seat.playerName())
-                    ? seat.playerName() : seat.playerName() + " — held by " + seat.holder();
-            case RESERVED -> seat.playerName() + " — reserved for "
-                    + (seat.holder() == null ? "a user who is not connected" : seat.holder() + " (not connected)");
+            case ROSTER -> Messages.text("console.seats.next");
+            case PREPARED -> Messages.text("console.seats.prepared", server.preparedGameProperty().get());
+            case RUNNING -> Messages.text("console.seats.running");
         };
     }
 }

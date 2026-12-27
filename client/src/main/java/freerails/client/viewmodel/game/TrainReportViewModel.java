@@ -19,6 +19,8 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.service.game.TrainConsist;
@@ -177,16 +179,28 @@ public final class TrainReportViewModel {
      * @return the text
      */
     public String describe(TrainOrder order) {
-        String station = stationNames.getOrDefault(order.getStationId(), "Station " + order.getStationId());
+        String station = Objects.requireNonNullElseGet(stationNames.get(order.getStationId()),
+                () -> Messages.text("schedule.unknown_station", order.getStationId()));
         String wagons = switch (order.getLoadingPolicy()) {
-            case KEEP_CONSIST -> "keep consist";
-            case AUTO_CONSIST -> "select wagons automatically";
-            case SPECIFIED_CONSIST -> order.getConsist().isEmpty() ? "change consist to no wagons"
-                    : "change consist to " + order.getConsist().stream()
-                    .map(id -> cargoNames.getOrDefault(id, "Cargo " + id)).collect(Collectors.joining(", "));
+            case KEEP_CONSIST -> Messages.text("schedule.keep_consist");
+            case AUTO_CONSIST -> Messages.text("schedule.auto_consist");
+            case SPECIFIED_CONSIST -> order.getConsist().isEmpty() ? Messages.text("schedule.no_wagons")
+                    : Messages.text("schedule.change_consist",
+                    order.getConsist().stream().map(this::cargoName).collect(Collectors.joining(", ")));
         };
-        return (order.isOneShot() ? "Urgent: " : "") + station + " — " + wagons
-                + (order.isWaitUntilFull() ? ", wait until full" : "");
+        String stop = station + " — " + (order.isWaitUntilFull() ? Messages.text("schedule.wait", wagons) : wagons);
+        return order.isOneShot() ? Messages.text("schedule.urgent", stop) : stop;
+    }
+
+    /**
+     * Names a cargo type.
+     *
+     * @param cargoId the cargo type
+     * @return the name for display
+     */
+    private String cargoName(int cargoId) {
+        String name = cargoNames.get(cargoId);
+        return name == null ? Messages.text("schedule.unknown_cargo", cargoId) : ScenarioNames.cargo(name);
     }
 
     /**
@@ -241,8 +255,10 @@ public final class TrainReportViewModel {
         stationNames = report.stationNames();
         cargoNames = report.cargoNames();
         consist.set(report.consist());
-        cargoSummary.set(report.cargoOnBoard().isEmpty() ? "Empty" : report.cargoOnBoard().entrySet().stream()
-                .map(entry -> entry.getKey() + " (" + entry.getValue() + ")").collect(Collectors.joining("; ")));
+        cargoSummary.set(report.cargoOnBoard().isEmpty() ? Messages.text("train_report.empty")
+                : report.cargoOnBoard().entrySet().stream()
+                .map(entry -> ScenarioNames.cargo(entry.getKey()) + " (" + entry.getValue() + ")")
+                .collect(Collectors.joining("; ")));
         nextStopIndex.set(report.currentIndex());
         priority.set(report.priority());
         if (train != shownTrain || !orders.equals(report.orders())) {
@@ -284,7 +300,7 @@ public final class TrainReportViewModel {
         selectStation(index, SelectStationViewModel.Edit.CHANGE, station -> change(schedule -> {
             if (!before.equals(ordersOf(schedule))) {
                 throw new IllegalStateException(
-                        "The schedule changed while you selected a station. Please select the stop again.");
+                        Messages.text("train_report.schedule_changed"));
             }
             return schedule.setOrder(index, schedule.getOrder(index).withStation(station.id()));
         }), show);
@@ -303,7 +319,7 @@ public final class TrainReportViewModel {
         List<Integer> stops = orders.stream().map(TrainOrder::getStationId).toList();
         UiResults.handle(queries.stationMap(), ui, map -> {
             if (map.stations().isEmpty()) {
-                errors.accept("Build a station before editing a train schedule.");
+                errors.accept(Messages.text("train_report.no_station"));
             } else {
                 show.accept(new SelectStationViewModel(map, stops, index, edit, accept));
             }
@@ -327,7 +343,7 @@ public final class TrainReportViewModel {
      */
     public void chooseWagon(Consumer<List<CargoChoice>> choose) {
         if (requireSelection()) {
-            UiResults.offer(queries.cargoTypes(), ui, "This game has no wagon types.", choose, errors);
+            UiResults.offer(queries.cargoTypes(), ui, Messages.text("train_report.no_wagon_types"), choose, errors);
         }
     }
 
@@ -338,7 +354,7 @@ public final class TrainReportViewModel {
      */
     private boolean requireSelection() {
         if (selectedIndex.get() < 0) {
-            errors.accept("Select a train stop first.");
+            errors.accept(Messages.text("train_report.no_stop_selected"));
             return false;
         }
         return true;
@@ -419,7 +435,7 @@ public final class TrainReportViewModel {
         int index = selectedIndex.get();
         change(schedule -> {
             if (index >= schedule.getNumberOfOrders()) {
-                throw new IllegalStateException("The selected train stop no longer exists.");
+                throw new IllegalStateException(Messages.text("train_report.stop_gone"));
             }
             return update.apply(schedule, index);
         });

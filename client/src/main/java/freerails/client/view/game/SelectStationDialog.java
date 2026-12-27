@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.service.game.StationMap;
 import freerails.client.view.map.MapKeyBindings;
 import freerails.client.viewmodel.game.SelectStationViewModel;
@@ -77,9 +78,9 @@ final class SelectStationDialog {
      */
     static Dialog<ButtonType> create(SelectStationViewModel viewModel) {
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Select Station");
+        dialog.setTitle(Messages.text("select_station.title"));
         dialog.setHeaderText(viewModel.title());
-        ButtonType select = new ButtonType("Select", ButtonBar.ButtonData.OK_DONE);
+        ButtonType select = new ButtonType(Messages.text("select_station.select"), ButtonBar.ButtonData.OK_DONE);
 
         Pane map = new Pane();
         map.setMinSize(SelectStationViewModel.MAP_WIDTH, SelectStationViewModel.MAP_HEIGHT);
@@ -101,7 +102,8 @@ final class SelectStationDialog {
         name.setWrapText(true);
         Label waiting = new Label();
         Label demand = new Label();
-        VBox side = new VBox(4, name, heading("Waiting (car loads)"), waiting, heading("Demands"), demand);
+        VBox side = new VBox(4, name, heading(Messages.text("select_station.waiting")), waiting,
+                heading(Messages.text("select_station.demands")), demand);
         side.setPrefWidth(190);
         side.setMinWidth(190);
 

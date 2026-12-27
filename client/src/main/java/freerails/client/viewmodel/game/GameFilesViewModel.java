@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.service.notification.MapMessages;
 import freerails.client.service.game.ServerCommands;
@@ -105,10 +106,10 @@ public final class GameFilesViewModel {
     public void save(String name) {
         String trimmed = name == null ? "" : name.trim();
         if (trimmed.isEmpty()) {
-            errors.accept("Enter a name for the saved game.");
+            errors.accept(Messages.text("save_game.no_name"));
             return;
         }
-        messages.showQuickMessage("Saving game " + trimmed);
+        messages.showQuickMessage(Messages.text("save_game.saving", trimmed));
         UiResults.handle(commands.saveGame(trimmed), ui, ignored -> {}, errors);
     }
 
@@ -119,7 +120,7 @@ public final class GameFilesViewModel {
      */
     public void load(String name) {
         if (name == null) {
-            errors.accept("Select a saved game to load.");
+            errors.accept(Messages.text("load_game.none_selected"));
             return;
         }
         UiResults.handle(commands.loadGame(name), ui, ignored -> {}, errors);
@@ -132,7 +133,7 @@ public final class GameFilesViewModel {
      */
     public boolean requireScenarios() {
         if (scenarios.isEmpty()) {
-            errors.accept("No scenarios are available.");
+            errors.accept(Messages.text("new_game.no_scenarios"));
             return false;
         }
         return true;

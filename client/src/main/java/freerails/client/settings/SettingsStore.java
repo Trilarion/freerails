@@ -45,7 +45,8 @@ public final class SettingsStore {
             "serverHost", "IP",
             "serverPort", "PORT",
             "joinsOtherServer", "JOIN_OTHER_SERVER",
-            "mapStyle", "MAP_STYLE");
+            "mapStyle", "MAP_STYLE",
+            "language", "LANGUAGE");
 
     private static final FieldNamingStrategy NAMING =
             field -> Objects.requireNonNull(KEYS.get(field.getName()), field.getName());

@@ -95,14 +95,16 @@ The classes named here are the main ones of each package, not a complete list.
   `GameThread` of a game, and the `GameLoop` that updates the game on it every 25 ms.
 - `client.audio`: the `SoundService` and the `Sound`s.
 - `client.format`: the text formats of money and game dates.
-- `client.settings`: the user's `ClientSettings` and the `SettingsStore` that reads
-  and writes them as JSON.
+- `client.i18n`: the texts of the user interface in the chosen language (`Messages`) and the
+  translated names from the scenarios (`ScenarioNames`), see [translation.md](translation.md).
+- `client.settings`: the user's `ClientSettings` with the `Language`, and the `SettingsStore` that
+  reads and writes them as JSON.
 - the root package with the composition root `ClientApplication`, which loads the
-  settings, creates the launcher's view model and, for each connection, the
+  settings, sets the language, creates the launcher's view model and, for each connection, the
   `GameClient` and its `GameViewModel` with the `GameOptions`, which keep their changes in the
   settings, and starts the launcher.
 
-Each client layer uses only the layers below it, in the order `concurrent`,
+Each client layer uses only the layers below it, in the order `i18n`, `concurrent`,
 `settings`, `audio`, and `format`, then `session`, `service`, `render`, `runtime`,
 `viewmodel`, `view`, root.
 
@@ -110,14 +112,15 @@ Each client layer uses only the layers below it, in the order `concurrent`,
 
 Each layer may use only the layers listed for it, with their subpackages:
 
-- `client.concurrent`, `client.settings`, `client.audio`, and `client.format`: no other
-  client package.
-- `client.session`: `concurrent`.
+- `client.i18n`, `client.concurrent`, `client.settings`, and `client.audio`: no other client
+  package.
+- `client.format`: `i18n`.
+- `client.session`: `i18n`, `concurrent`.
 - `client.service` (root): package documentation only; nothing.
   - `service.host`: nothing.
-  - `service.construction`: `session`, `concurrent`, `format`.
-  - `service.game`: `session`, `concurrent`.
-  - `service.notification`: `session`, `concurrent`, `audio`, `format`.
+  - `service.construction`: `i18n`, `session`, `concurrent`, `format`.
+  - `service.game`: `i18n`, `session`, `concurrent`.
+  - `service.notification`: `i18n`, `session`, `concurrent`, `audio`, `format`.
 - `client.render`, whose packages each have their own rule:
   - `render.asset`: nothing.
   - `render.track` and `render.terrain`: `render.asset`.
@@ -127,14 +130,14 @@ Each layer may use only the layers listed for it, with their subpackages:
     `render.track`, `service.construction`.
   - `render.map.overview`: `render.map`.
   - `render.frame`: `render.asset`, `render.map`, `render.map.detail`.
-- `client.runtime`: `render`, `service`, `session`, `concurrent`, `audio`.
-- `client.viewmodel`: `runtime`, `service`, `render`, `session`, `concurrent`,
+- `client.runtime`: `i18n`, `render`, `service`, `session`, `concurrent`, `audio`.
+- `client.viewmodel`: `i18n`, `runtime`, `service`, `render`, `session`, `concurrent`,
   `settings`, `audio`, `format`, and its own packages. The view models reach the game
   through the `GameClient` and the services and use `render` for types, such as the
   `MapFrameRequest`. From `session` they use only the `SessionListener` interface and
   its types, to follow the server; they subscribe through the `GameClient`, which calls
   them on the JavaFX application thread, and never call the session.
-- `client.view`: `viewmodel`, the types of `service` and `render` (such as `BuildMode`
+- `client.view`: `i18n`, `viewmodel`, the types of `service` and `render` (such as `BuildMode`
   and `RenderedFrame`), `concurrent`, `settings`, `audio`, and its own packages; not
   `session`.
   Views reach the game only through view models.

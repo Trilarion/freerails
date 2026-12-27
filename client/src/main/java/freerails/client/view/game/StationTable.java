@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.service.game.StationSummary;
 import freerails.model.economy.Money;
 import freerails.model.operations.StationRevenue;
@@ -58,22 +59,24 @@ final class StationTable {
 
     /** Creates an empty table. */
     StationTable() {
-        nameColumn = textColumn("Name", StationSummary::name);
-        TableColumn<StationSummary, String> typeColumn = textColumn("Type", StationSummary::type);
-        TableColumn<StationSummary, StationSummary> waitingColumn = column("Waiting", StationSummary::waiting,
+        nameColumn = textColumn(Messages.text("stations.name"), StationSummary::name);
+        TableColumn<StationSummary, String> typeColumn = textColumn(Messages.text("stations.type"),
+                StationListViewModel::typeText);
+        TableColumn<StationSummary, StationSummary> waitingColumn = column(Messages.text("stations.waiting"),
+                StationListViewModel::waitingText,
                 Comparator.comparingInt(StationSummary::waitingCarLoads));
-        TableColumn<StationSummary, StationSummary> deliveredColumn = revenueColumn("Delivered",
-                "Revenue this year of the cargo delivered to the station",
+        TableColumn<StationSummary, StationSummary> deliveredColumn = revenueColumn(Messages.text("stations.delivered"),
+                Messages.text("stations.delivered.hint"),
                 StationListViewModel::deliveredText, StationRevenue::delivered);
-        TableColumn<StationSummary, StationSummary> pickedUpColumn = revenueColumn("Picked up",
-                "Revenue this year of the delivered cargo that came from the station",
+        TableColumn<StationSummary, StationSummary> pickedUpColumn = revenueColumn(Messages.text("stations.picked_up"),
+                Messages.text("stations.picked_up.hint"),
                 StationListViewModel::pickedUpText, StationRevenue::pickedUp);
-        nameColumn.setPrefWidth(130);
-        typeColumn.setPrefWidth(65);
-        waitingColumn.setPrefWidth(115);
+        nameColumn.setPrefWidth(120);
+        typeColumn.setPrefWidth(88);
+        waitingColumn.setPrefWidth(102);
         table.getColumns().setAll(List.of(nameColumn, typeColumn, waitingColumn, deliveredColumn, pickedUpColumn));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPlaceholder(new Label("No stations yet."));
+        table.setPlaceholder(new Label(Messages.text("stations.none")));
         table.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (viewModels != null && !selecting) {
                 viewModels.stations().selectedStationProperty().set(newValue == null ? null : newValue.id());

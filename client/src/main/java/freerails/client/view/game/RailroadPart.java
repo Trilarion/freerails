@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.report.BrokerViewModel;
 import freerails.client.viewmodel.report.RailroadFigures;
 import freerails.client.viewmodel.report.RailroadFigures.Holding;
@@ -43,8 +44,8 @@ final class RailroadPart {
 
     private final HBox overview = new HBox(12);
     private final GridPane holdings = FigureTable.create(1);
-    private final Button buy = tradeButton("Buy", BrokerViewModel.buyText());
-    private final Button sell = tradeButton("Sell", BrokerViewModel.sellText());
+    private final Button buy = tradeButton(Messages.text("broker.buy"), BrokerViewModel.buyText());
+    private final Button sell = tradeButton(Messages.text("broker.sell"), BrokerViewModel.sellText());
     private final HBox trade = new HBox(4, buy, sell);
     private final VBox content;
     /** The labels of the holdings that are shown, owner and shares. */
@@ -123,13 +124,13 @@ final class RailroadPart {
             portrait = Portrait.of(president);
         }
         GridPane finances = FigureTable.create(1);
-        FigureTable.addRow(finances, false, "Net worth", figures.netWorth());
-        FigureTable.addRow(finances, false, "Cash", figures.cash());
-        FigureTable.addRow(finances, false, "Loans", figures.loans());
+        FigureTable.addRow(finances, false, Messages.text("broker.net_worth"), figures.netWorth());
+        FigureTable.addRow(finances, false, Messages.text("broker.cash"), figures.cash());
+        FigureTable.addRow(finances, false, Messages.text("broker.loans"), figures.loans());
         if (showBonds) {
-            FigureTable.addRow(finances, false, "Outstanding bonds", Integer.toString(figures.bonds()));
+            FigureTable.addRow(finances, false, Messages.text("broker.bonds"), Integer.toString(figures.bonds()));
         }
-        FigureTable.addRow(finances, false, "Price per share", figures.sharePrice());
+        FigureTable.addRow(finances, false, Messages.text("broker.share_price"), figures.sharePrice());
         HBox.setHgrow(finances, Priority.ALWAYS);
         overview.getChildren().setAll(portrait, finances);
         showHoldings(figures.holdings());

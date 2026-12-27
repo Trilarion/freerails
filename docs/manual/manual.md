@@ -65,6 +65,9 @@ and later at the speed before the pause.
 the map shows at stations, whether sounds play, and whether the game fills the screen. FreeRails
 remembers the style, the sounds, and the full screen. Esc does not leave full screen.
 
+**Language** in the same menu chooses the language of the game: that of your system, English, or
+German (Deutsch). You can also choose it in the launcher. It takes effect when you start FreeRails again.
+
 **Show diagnostics** in the same menu helps when the game does not run smoothly. The status bar then
 shows how far your game lags behind the server, how long the way to the server and back takes
 (ping), how long drawing the map takes, and how many pictures per second are drawn. Point at the

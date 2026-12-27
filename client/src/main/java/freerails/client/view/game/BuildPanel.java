@@ -18,10 +18,12 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.BuildPanelViewModel;
 import freerails.client.service.game.TrackChoice;
+import freerails.client.viewmodel.game.ChoiceLabels;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -55,10 +57,12 @@ final class BuildPanel {
 
     private final ToggleGroup modeGroup = new ToggleGroup();
     private final Map<BuildMode, ToggleButton> modeButtons = new EnumMap<>(BuildMode.class);
-    private final TypeRow trackRow = new TypeRow("Track type", null, null);
-    private final TypeRow bridgeRow = new TypeRow("Bridge type", "no_bridges", "No bridges");
-    private final TypeRow tunnelRow = new TypeRow("Tunnel type", "no_tunnels", "No tunnels");
-    private final TypeRow stationRow = new TypeRow("Station type", null, null);
+    private final TypeRow trackRow = new TypeRow(Messages.text("build.track_type"), null, null);
+    private final TypeRow bridgeRow = new TypeRow(Messages.text("build.bridge_type"), "no_bridges",
+            Messages.text("build.no_bridges"));
+    private final TypeRow tunnelRow = new TypeRow(Messages.text("build.tunnel_type"), "no_tunnels",
+            Messages.text("build.no_tunnels"));
+    private final TypeRow stationRow = new TypeRow(Messages.text("build.station_type"), null, null);
     private final ChangeListener<BuildMode> modeListener = (observable, oldValue, newValue) -> showMode(newValue);
     private final VBox content;
     private BuildPanelViewModel viewModel;
@@ -73,28 +77,29 @@ final class BuildPanel {
     BuildPanel(Runnable buildTrain, Runnable buildEngineShop, Runnable buildIndustry) {
         HBox modes = new HBox(4,
                 // The icon font has no track, so the track modes have icons of our own.
-                modeButton(BuildMode.BUILD_TRACK, Icons.drawn("build_track", Icons.BUTTON_SIZE), "Build track",
+                modeButton(BuildMode.BUILD_TRACK, Icons.drawn("build_track", Icons.BUTTON_SIZE),
+                        Messages.text("build.mode.track"),
                         Command.BUILD_TRACK),
                 modeButton(BuildMode.UPGRADE_TRACK, Icons.drawn("upgrade_track", Icons.BUTTON_SIZE),
-                        "Upgrade track", Command.UPGRADE_TRACK),
+                        Messages.text("build.mode.upgrade"), Command.UPGRADE_TRACK),
                 modeButton(BuildMode.BUILD_STATION, Icons.drawn("build_station", Icons.BUTTON_SIZE),
-                        "Build a station", Command.BUILD_STATION),
+                        Messages.text("build.mode.station"), Command.BUILD_STATION),
                 modeButton(BuildMode.REMOVE_TRACK, Icons.icon(MaterialDesignB.BULLDOZER, Icons.BUTTON_SIZE),
-                        "Remove track", Command.REMOVE_TRACK),
+                        Messages.text("build.mode.remove"), Command.REMOVE_TRACK),
                 modeButton(BuildMode.INSPECT, Icons.icon(MaterialDesignE.EYE_OUTLINE, Icons.BUTTON_SIZE),
-                        "Inspect the map without building", Command.INSPECT));
+                        Messages.text("build.mode.inspect"), Command.INSPECT));
         modeButtons.get(BuildMode.BUILD_TRACK).setSelected(true);
-        Label help = new Label("Drag across the map to build, upgrade, or remove track. "
-                + "Choose a station type, then click a tile to build a station.");
+        Label help = new Label(Messages.text("build.help"));
         help.setWrapText(true);
-        content = new VBox(8, new Label("Map action"), modes,
+        content = new VBox(8, new Label(Messages.text("build.map_action")), modes,
                 trackRow.content(), bridgeRow.content(), tunnelRow.content(), stationRow.content(),
                 help,
-                actionButton("Build train...", Command.BUILD_TRAIN, "Choose a train to build at a station.", buildTrain),
-                actionButton("Build engine shop...", Command.BUILD_ENGINE_SHOP,
-                        "Choose a station at which to build an engine shop.", buildEngineShop),
-                actionButton("Build industry...", Command.BUILD_INDUSTRY,
-                        "Choose an industry to build on the cursor tile.", buildIndustry));
+                actionButton(Messages.text("build.train"), Command.BUILD_TRAIN, Messages.text("build.train.hint"),
+                        buildTrain),
+                actionButton(Messages.text("build.engine_shop"), Command.BUILD_ENGINE_SHOP,
+                        Messages.text("build.engine_shop.hint"), buildEngineShop),
+                actionButton(Messages.text("build.industry"), Command.BUILD_INDUSTRY,
+                        Messages.text("build.industry.hint"), buildIndustry));
         content.setPadding(new Insets(8));
     }
 
@@ -275,7 +280,8 @@ final class BuildPanel {
             group.getToggles().clear();
             buttons.getChildren().clear();
             for (TrackChoice type : types) {
-                addButton(Icons.drawn(type.name().replace(' ', '_'), Icons.BUTTON_SIZE), type.name(), type);
+                addButton(Icons.drawn(type.name().replace(' ', '_'), Icons.BUTTON_SIZE), ChoiceLabels.of(type),
+                        type);
             }
             if (noneIcon != null) {
                 addButton(Icons.drawn(noneIcon, Icons.BUTTON_SIZE), noneText, null);

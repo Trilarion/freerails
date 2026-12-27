@@ -18,6 +18,7 @@
 
 package freerails.client.service.construction;
 
+import freerails.client.i18n.Messages;
 import freerails.model.track.TrackType;
 import freerails.move.Move;
 import freerails.client.session.MoveExecutor;
@@ -89,7 +90,7 @@ public class StationBuilder {
     public MoveStatus tryBuildingStation(IntPoint2D location) {
         OptionalInt stationType = settings.stationType();
         if (stationType.isEmpty()) {
-            return MoveStatus.fail("Select a station type before building a station.");
+            return MoveStatus.fail(Messages.text("track.no_station_type"));
         }
         // The generated move checks every reason a station cannot be built: off the map, no
         // connected track, a station there that cannot be upgraded, overlap with another station, terrain,

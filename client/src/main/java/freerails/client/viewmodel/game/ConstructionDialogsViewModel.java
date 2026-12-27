@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.viewmodel.UiResults;
@@ -71,7 +72,8 @@ public final class ConstructionDialogsViewModel {
      * @return the text
      */
     public String engineShopCost() {
-        return "Construction cost: " + MoneyFormatter.format(EconomyConstants.ENGINE_SHOP_BUILD_COST);
+        return Messages.text("build_engine_shop.cost",
+                MoneyFormatter.format(EconomyConstants.ENGINE_SHOP_BUILD_COST));
     }
 
     /**
@@ -81,7 +83,7 @@ public final class ConstructionDialogsViewModel {
      */
     public void chooseEngineShopSite(Consumer<List<StationChoice>> choose) {
         UiResults.offer(queries.engineShopSites(), ui,
-                "Build a station first, or all stations already have an engine shop.", choose, errors);
+                Messages.text("build_engine_shop.no_site"), choose, errors);
     }
 
     /**
@@ -99,7 +101,7 @@ public final class ConstructionDialogsViewModel {
      * @param choose receives the industries, if any can be built
      */
     public void chooseIndustry(Consumer<List<IndustryChoice>> choose) {
-        UiResults.offer(queries.industryOptions(), ui, "No industries can be built in this game.", choose, errors);
+        UiResults.offer(queries.industryOptions(), ui, Messages.text("build_industry.none"), choose, errors);
     }
 
     /**

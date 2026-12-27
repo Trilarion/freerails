@@ -18,8 +18,11 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
+import freerails.client.settings.Language;
 import freerails.client.settings.MapStyle;
 import freerails.client.view.game.Shortcuts.Command;
+import freerails.client.viewmodel.LanguageLabels;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.map.GameOptions;
 import javafx.beans.property.BooleanProperty;
@@ -32,8 +35,10 @@ import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * The menu bar of the game window. Its items run the same actions as the shortcuts; the
@@ -73,19 +78,19 @@ final class GameMenus {
      */
     private static Menu gameMenu(GameViewModel game, Map<Command, Runnable> actions, Runnable renameRailroad,
                                  Runnable serverConsole) {
-        Menu menu = new Menu("Game");
+        Menu menu = new Menu(Messages.text("menu.game"));
         // The game speed is chosen in the status bar (SpeedControls).
-        MenuItem newGame = item("New Game...", Command.NEW_GAME, actions);
-        MenuItem loadGame = item("Load Game...", Command.LOAD_GAME, actions);
-        MenuItem saveGame = item("Save Game...", Command.SAVE_GAME, actions);
+        MenuItem newGame = item(Messages.text("menu.new_game"), Command.NEW_GAME, actions);
+        MenuItem loadGame = item(Messages.text("menu.load_game"), Command.LOAD_GAME, actions);
+        MenuItem saveGame = item(Messages.text("menu.save_game"), Command.SAVE_GAME, actions);
         // Only the host may start, load, and save games.
         for (MenuItem hostOnly : List.of(newGame, loadGame, saveGame)) {
             hostOnly.disableProperty().bind(game.hostProperty().not());
         }
-        MenuItem rename = new MenuItem("Rename railroad...");
+        MenuItem rename = new MenuItem(Messages.text("menu.rename_railroad"));
         rename.setOnAction(event -> renameRailroad.run());
         rename.disableProperty().bind(game.viewModelsProperty().isNull());
-        MenuItem console = new MenuItem("Server console...");
+        MenuItem console = new MenuItem(Messages.text("menu.server_console"));
         console.setOnAction(event -> serverConsole.run());
         menu.getItems().setAll(newGame, loadGame, saveGame,
                 new SeparatorMenuItem(),
@@ -93,29 +98,30 @@ final class GameMenus {
                 console,
                 optionsMenu(game.gameOptions()),
                 new SeparatorMenuItem(),
-                item("Exit Game...", Command.EXIT_GAME, actions));
+                item(Messages.text("menu.exit_game"), Command.EXIT_GAME, actions));
         return menu;
     }
 
     /**
      * Creates the menu of the options: what the map shows and how it looks, the diagnostics, the sounds,
-     * and full screen.
+     * full screen, and the language.
      *
      * @param options the options
      * @return the menu
      */
     private static Menu optionsMenu(GameOptions options) {
-        Menu menu = new Menu("Options");
-        CheckMenuItem fullScreen = toggle("Full screen", options.fullScreenProperty());
+        Menu menu = new Menu(Messages.text("menu.options"));
+        CheckMenuItem fullScreen = toggle(Messages.text("menu.full_screen"), options.fullScreenProperty());
         fullScreen.setAccelerator(Shortcuts.keys(Command.FULL_SCREEN));
         menu.getItems().setAll(
                 mapStyleMenu(options.mapStyleProperty()),
-                toggle("Show cargo at stations", options.showCargoAtStationsProperty()),
-                toggle("Show station names", options.showStationNamesProperty()),
-                toggle("Show station influence", options.showStationBordersProperty()),
-                toggle("Show diagnostics", options.showDiagnosticsProperty()),
-                toggle("Play sounds", options.playSoundsProperty()),
-                fullScreen);
+                toggle(Messages.text("menu.show_cargo"), options.showCargoAtStationsProperty()),
+                toggle(Messages.text("menu.show_station_names"), options.showStationNamesProperty()),
+                toggle(Messages.text("menu.show_station_influence"), options.showStationBordersProperty()),
+                toggle(Messages.text("menu.show_diagnostics"), options.showDiagnosticsProperty()),
+                toggle(Messages.text("menu.play_sounds"), options.playSoundsProperty()),
+                fullScreen,
+                languageMenu(options.languageProperty()));
         return menu;
     }
 
@@ -126,20 +132,51 @@ final class GameMenus {
      * @return the menu
      */
     private static Menu mapStyleMenu(ObjectProperty<MapStyle> option) {
-        Menu menu = new Menu("Map style");
-        ToggleGroup group = new ToggleGroup();
-        for (MapStyle style : MapStyle.values()) {
-            RadioMenuItem item = new RadioMenuItem(switch (style) {
-                case NATURAL -> "Natural";
-                case VINTAGE -> "Vintage";
-            });
-            item.setToggleGroup(group);
-            item.setSelected(option.get() == style);
-            item.setOnAction(event -> option.set(style));
-            option.addListener((observable, oldValue, newValue) -> item.setSelected(newValue == style));
-            menu.getItems().add(item);
-        }
+        Menu menu = new Menu(Messages.text("menu.map_style"));
+        menu.getItems().setAll(choices(option, MapStyle.values(), style -> switch (style) {
+            case NATURAL -> Messages.text("menu.map_style.natural");
+            case VINTAGE -> Messages.text("menu.map_style.vintage");
+        }));
         return menu;
+    }
+
+    /**
+     * Creates the menu of the languages, of which one is selected. The names are those of the languages
+     * themselves, so that a user who chose a wrong one finds the way back.
+     *
+     * @param option the option
+     * @return the menu
+     */
+    private static Menu languageMenu(ObjectProperty<Language> option) {
+        Menu menu = new Menu(Messages.text("menu.language"));
+        menu.getItems().setAll(choices(option, Language.values(), LanguageLabels::of));
+        MenuItem note = new MenuItem(Messages.text("language.restart"));
+        note.setDisable(true);
+        menu.getItems().addAll(new SeparatorMenuItem(), note);
+        return menu;
+    }
+
+    /**
+     * Creates an item for each value of an option, of which the one of the current value is selected.
+     *
+     * @param option the option
+     * @param values the values
+     * @param label describes a value
+     * @param <T> the type of the values
+     * @return the items
+     */
+    private static <T> List<MenuItem> choices(ObjectProperty<T> option, T[] values, Function<T, String> label) {
+        List<MenuItem> items = new ArrayList<>();
+        ToggleGroup group = new ToggleGroup();
+        for (T value : values) {
+            RadioMenuItem item = new RadioMenuItem(label.apply(value));
+            item.setToggleGroup(group);
+            item.setSelected(option.get() == value);
+            item.setOnAction(event -> option.set(value));
+            option.addListener((observable, oldValue, newValue) -> item.setSelected(newValue == value));
+            items.add(item);
+        }
+        return items;
     }
 
     /**
@@ -150,12 +187,12 @@ final class GameMenus {
      * @return the menu
      */
     private static Menu helpMenu(Map<Command, Runnable> actions, Runnable manual) {
-        Menu menu = new Menu("Help");
-        MenuItem manualItem = new MenuItem("Manual");
+        Menu menu = new Menu(Messages.text("menu.help"));
+        MenuItem manualItem = new MenuItem(Messages.text("menu.manual"));
         manualItem.setOnAction(event -> manual.run());
         menu.getItems().setAll(manualItem,
-                item("Controls", Command.CONTROLS, actions),
-                item("Cargo chart...", Command.CARGO_CHART, actions));
+                item(Messages.text("menu.controls"), Command.CONTROLS, actions),
+                item(Messages.text("menu.cargo_chart"), Command.CARGO_CHART, actions));
         return menu;
     }
 

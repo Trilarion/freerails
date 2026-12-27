@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.render.asset.ZoomLevel;
 import freerails.client.render.terrain.TerrainStyle;
 import freerails.client.settings.MapStyle;
@@ -73,7 +74,7 @@ public final class GameViewModel {
     private volatile boolean stopped;
     private final ReadOnlyStringWrapper title = new ReadOnlyStringWrapper(this, "title", "Freerails");
     private final ReadOnlyObjectWrapper<StatusMessage> statusMessage = new ReadOnlyObjectWrapper<>(this, "statusMessage",
-            new StatusMessage("Waiting for the game to start...", null));
+            new StatusMessage(Messages.text("game.waiting"), null));
     private final ReadOnlyObjectWrapper<GameViewModelSet> viewModels = new ReadOnlyObjectWrapper<>(this, "viewModels");
     private final ReadOnlyObjectWrapper<Speed> speed = new ReadOnlyObjectWrapper<>(this, "speed");
     private final ReadOnlyBooleanWrapper host = new ReadOnlyBooleanWrapper(this, "host");
@@ -306,7 +307,7 @@ public final class GameViewModel {
     public void showTrainReport(Consumer<TrainReportViewModel> show) {
         GameViewModelSet current = viewModels.get();
         if (current == null) {
-            showError("Select a train to view its report.");
+            showError(Messages.text("game.no_train_selected"));
             return;
         }
         current.showReportOfSelectedTrain(show);
@@ -319,7 +320,7 @@ public final class GameViewModel {
      */
     public void openManual(Consumer<String> browser) {
         Manual.find().ifPresentOrElse(page -> browser.accept(page.toString()),
-                () -> showError("The manual is missing in this installation."));
+                () -> showError(Messages.text("game.no_manual")));
     }
 
     /**
@@ -393,7 +394,7 @@ public final class GameViewModel {
             case GameEvent.ServerMessageEvent(String message) ->
                     statusMessage.set(new StatusMessage(message, Duration.ofSeconds(8)));
             case GameEvent.MoveRejectedEvent(String reason) ->
-                    statusMessage.set(new StatusMessage("Rejected by the server: " + reason, Duration.ofSeconds(6)));
+                    statusMessage.set(new StatusMessage(Messages.text("game.rejected", reason), Duration.ofSeconds(6)));
             default -> {
                 // shown elsewhere
             }
@@ -460,7 +461,7 @@ public final class GameViewModel {
 
         @Override
         public void connectionLost(IOException cause) {
-            showError("The connection to the server was lost: " + cause.getMessage());
+            showError(Messages.text("game.connection_lost", cause.getMessage()));
         }
     }
 

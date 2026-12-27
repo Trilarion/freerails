@@ -19,8 +19,10 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.format.MoneyFormatter;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.StationSummary;
 import freerails.util.geometry.IntPoint2D;
+import java.util.stream.Collectors;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -94,6 +96,27 @@ public final class StationListViewModel {
      */
     public static String pickedUpText(StationSummary station) {
         return MoneyFormatter.format(station.revenue().pickedUp());
+    }
+
+    /**
+     * Returns how the station list shows the type of a station.
+     *
+     * @param station the station
+     * @return the type, or an empty text if it has none
+     */
+    public static String typeText(StationSummary station) {
+        return ScenarioNames.station(station.type());
+    }
+
+    /**
+     * Returns how the station list shows the cargo waiting at a station.
+     *
+     * @param station the station
+     * @return the full car loads of each cargo type, for example "Mail 3, Coal 5", or an empty text
+     */
+    public static String waitingText(StationSummary station) {
+        return station.waiting().stream().map(cargo -> ScenarioNames.cargo(cargo.cargo()) + " " + cargo.carLoads())
+                .collect(Collectors.joining(", "));
     }
 
     /**

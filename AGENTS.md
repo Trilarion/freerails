@@ -31,6 +31,13 @@ place: how to work here, how the game is designed and built there.
   for temporary checks and not for the test suite. Open a real window only for what cannot be seen
   otherwise, such as the timing of the display or the keyboard focus of a window.
 
+## Texts of the user interface
+
+- Never write fixed texts for the user into the code of the client. Add them to
+  `messages.properties` and use `Messages.text(...)`, as described in
+  [docs/design/translation.md](docs/design/translation.md). Log messages and exceptions stay
+  English in the code.
+
 ## Diagnostics and errors
 
 - Production source under `src/main/java` must not write directly to the

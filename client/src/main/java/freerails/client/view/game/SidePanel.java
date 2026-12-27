@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.render.map.overview.OverviewMapRenderer;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.TrainListViewModel;
@@ -130,30 +131,33 @@ final class SidePanel {
                 event.consume();
             }
         });
-        Button trainReport = new Button("Train report");
+        Button trainReport = new Button(Messages.text("trains.report"));
         trainReport.setGraphic(Icons.icon(MaterialDesignT.TIMETABLE, Icons.BUTTON_SIZE));
-        trainReport.setTooltip(new Tooltip(Shortcuts.withKey("Show the report of the selected train.", Command.TRAIN_REPORT)));
+        trainReport.setTooltip(new Tooltip(Shortcuts.withKey(Messages.text("trains.report.hint"),
+                Command.TRAIN_REPORT)));
         trainReport.setMaxWidth(Double.MAX_VALUE);
         trainReport.setOnAction(event -> showTrainReport.run());
         VBox trainContent = new VBox(6, trainList, trainReport);
         VBox.setVgrow(trainList, Priority.ALWAYS);
-        terrainTab = tab("Terrain", Icons.icon(MaterialDesignT.TERRAIN, Icons.TAB_SIZE), terrainInfo,
+        terrainTab = tab(Messages.text("tab.terrain"), Icons.icon(MaterialDesignT.TERRAIN, Icons.TAB_SIZE), terrainInfo,
                 Command.TERRAIN_INFO);
         // The icon font has no railway station, so the tab has the station icon of our own.
         // The station list above the report of the station under the cursor.
         VBox stationContent = new VBox(6, stationTable.content(), stationReport.content());
         VBox.setVgrow(stationTable.content(), Priority.ALWAYS);
         VBox.setVgrow(stationReport.content(), Priority.ALWAYS);
-        stationTab = tab("Station", Icons.drawn("build_station", Icons.TAB_SIZE), stationContent,
+        stationTab = tab(Messages.text("tab.station"), Icons.drawn("build_station", Icons.TAB_SIZE), stationContent,
                 Command.STATION_INFO);
         // The build tab has no shortcut of its own; the build modes show it.
-        buildTab = new Tab("Build", buildPanel.content());
+        buildTab = new Tab(Messages.text("tab.build"), buildPanel.content());
         buildTab.setGraphic(Icons.icon(MaterialDesignH.HAMMER_WRENCH, Icons.TAB_SIZE));
-        trainTab = tab("Trains", Icons.icon(MaterialDesignT.TRAIN, Icons.TAB_SIZE), trainContent,
+        trainTab = tab(Messages.text("tab.trains"), Icons.icon(MaterialDesignT.TRAIN, Icons.TAB_SIZE), trainContent,
                 Command.TRAIN_LIST);
-        brokerTab = tab("Broker", Icons.icon(MaterialDesignB.BANK, Icons.TAB_SIZE), brokerPanel.content(),
+        brokerTab = tab(Messages.text("tab.broker"), Icons.icon(MaterialDesignB.BANK, Icons.TAB_SIZE),
+                brokerPanel.content(),
                 Command.BROKER);
-        reportsTab = tab("Reports", Icons.icon(MaterialDesignC.CHART_BAR, Icons.TAB_SIZE), reportsPanel.content(),
+        reportsTab = tab(Messages.text("tab.reports"), Icons.icon(MaterialDesignC.CHART_BAR, Icons.TAB_SIZE),
+                reportsPanel.content(),
                 Command.REPORTS);
         tabs.getTabs().setAll(terrainTab, stationTab, buildTab, trainTab, brokerTab, reportsTab);
         tabs.getTabs().forEach(tab -> tab.setClosable(false));
@@ -232,7 +236,7 @@ final class SidePanel {
         HBox texts = new HBox(8, new Label(train.title()));
         texts.setAlignment(Pos.CENTER_LEFT);
         if (train.priority()) {
-            Label priority = new Label("Priority");
+            Label priority = new Label(Messages.text("trains.priority"));
             priority.setStyle("-fx-font-weight: bold;");
             texts.getChildren().add(priority);
         }
@@ -240,10 +244,10 @@ final class SidePanel {
             ProgressBar speed = new ProgressBar(train.speed());
             speed.setPrefSize(60, 12);
             speed.setMinWidth(60);
-            Tooltip.install(speed, new Tooltip("Speed: " + Math.round(train.speed() * 100) + "% of the top speed"));
+            Tooltip.install(speed, new Tooltip(Messages.text("trains.speed", Math.round(train.speed() * 100))));
             texts.getChildren().add(speed);
         } else {
-            texts.getChildren().add(new Label("– " + train.standing()));
+            texts.getChildren().add(new Label(Messages.text("trains.standing", train.standing())));
         }
         return new VBox(2, consistView.pictureWithLoads(train, TRAIN_PICTURE_HEIGHT), texts);
     }

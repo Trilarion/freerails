@@ -19,9 +19,11 @@
 package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.service.host.LocalServer;
 import freerails.client.service.host.RunningServer;
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.Language;
 import freerails.client.settings.ServerTokens;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
@@ -112,6 +114,24 @@ public class LauncherViewModelTest extends TestCase {
 
         LauncherViewModel next = launcher(false, savedSettings.getLast());
         assertEquals(ServerChoice.OTHER_SERVER, next.form().serverChoiceProperty().get());
+    }
+
+    /** Tests that the language is remembered, and that the note about the restart follows the choice. */
+    public void testRemembersTheLanguage() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
+        assertEquals(Language.SYSTEM, launcher.form().languageProperty().get());
+        assertFalse(launcher.form().languageChangedBinding().get());
+
+        launcher.form().languageProperty().set(Language.GERMAN);
+        assertEquals(Language.GERMAN, savedSettings.getLast().language());
+        assertTrue(launcher.form().languageChangedBinding().get());
+
+        // Other changes keep the language.
+        launcher.form().playerNameProperty().set("Anna");
+        assertEquals(Language.GERMAN, savedSettings.getLast().language());
+
+        launcher.form().languageProperty().set(Language.SYSTEM);
+        assertFalse(launcher.form().languageChangedBinding().get());
     }
 
     /** Tests that a launcher without a server of this computer only offers another one. */
@@ -207,7 +227,7 @@ public class LauncherViewModelTest extends TestCase {
         launcher.form().serverPortProperty().set("70000");
 
         assertFalse(launcher.connectEnabledProperty().get());
-        assertEquals(LaunchForm.INVALID_PORT, launcher.statusProperty().get());
+        assertEquals(Messages.text("launcher.invalid_port"), launcher.statusProperty().get());
         assertEquals(MessageKind.ERROR, launcher.statusKindProperty().get());
         launcher.form().serverChoiceProperty().set(ServerChoice.OTHER_SERVER);
         assertTrue(launcher.connectEnabledProperty().get());

@@ -18,6 +18,7 @@
 
 package freerails.client.view.dialog;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.GameFilesViewModel;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.TextInputDialog;
@@ -41,9 +42,9 @@ public final class GameFileDialogs {
     public static void showSaveGame(Stage owner, GameFilesViewModel files, String defaultName) {
         TextInputDialog dialog = new TextInputDialog(defaultName);
         dialog.initOwner(owner);
-        dialog.setTitle("Save Game");
-        dialog.setHeaderText("Save the current game");
-        dialog.setContentText("Save game name:");
+        dialog.setTitle(Messages.text("save_game.title"));
+        dialog.setHeaderText(Messages.text("save_game.header"));
+        dialog.setContentText(Messages.text("save_game.name"));
         dialog.showAndWait().ifPresent(files::save);
     }
 
@@ -59,8 +60,8 @@ public final class GameFileDialogs {
         }
         ChoiceDialog<String> dialog = new ChoiceDialog<>(files.scenarios().getFirst(), files.scenarios());
         dialog.initOwner(owner);
-        dialog.setTitle("New Game");
-        dialog.setHeaderText("Choose a scenario for the new game");
+        dialog.setTitle(Messages.text("new_game.title"));
+        dialog.setHeaderText(Messages.text("new_game.header"));
         dialog.showAndWait().ifPresent(files::newGame);
     }
 }

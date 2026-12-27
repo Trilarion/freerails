@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.render.asset.ZoomLevel;
 import freerails.client.service.construction.BuildMode;
 import freerails.move.game.AdvanceClockMove;
@@ -198,7 +199,7 @@ public class GameViewModelsTest extends TestCase {
 
         assertEquals(Optional.empty(), game.queries.tileInfo(new IntPoint2D(-1, 0)).join());
         tileInfo.show(Optional.empty());
-        assertEquals(TileInfoViewModel.NO_TERRAIN, tileInfo.terrainTextProperty().get());
+        assertEquals(Messages.text("terrain.no_tile"), tileInfo.terrainTextProperty().get());
     }
 
     /** Tests that the train list keeps the selected train while it exists. */

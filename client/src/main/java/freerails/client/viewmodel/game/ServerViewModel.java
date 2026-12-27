@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.service.game.ServerCommands;
 import freerails.client.session.SessionListener;
 import freerails.client.viewmodel.UiResults;
@@ -271,7 +272,7 @@ public final class ServerViewModel implements SessionListener {
      */
     public void take(Seat seat) {
         if (seat == null || !seat.isOpen() || phase.get() == Phase.ROSTER) {
-            errors.accept("Select an open seat.");
+            errors.accept(Messages.text("console.no_seat_selected"));
             return;
         }
         UiResults.handle(commands.joinGame(seat.playerName()), ui, ignored -> {}, errors);
@@ -290,7 +291,7 @@ public final class ServerViewModel implements SessionListener {
     public void rename(String name) {
         String trimmed = name == null ? "" : name.strip();
         if (trimmed.isEmpty()) {
-            errors.accept("Please enter a name.");
+            errors.accept(Messages.text("console.no_name"));
             return;
         }
         UiResults.handle(commands.rename(trimmed), ui, ignored -> {}, errors);
@@ -364,7 +365,7 @@ public final class ServerViewModel implements SessionListener {
         } else if (scenario != null) {
             UiResults.handle(commands.newGame(scenario, extraSeats, computerRailroads), ui, ignored -> {}, errors);
         } else {
-            errors.accept("Select a scenario or saved game.");
+            errors.accept(Messages.text("console.no_game_selected"));
         }
     }
 

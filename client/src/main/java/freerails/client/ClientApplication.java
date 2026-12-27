@@ -18,7 +18,9 @@
 
 package freerails.client;
 
+import freerails.client.i18n.Messages;
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.Language;
 import freerails.client.settings.ServerTokens;
 import freerails.client.settings.SettingsStore;
 import freerails.client.service.host.LocalServer;
@@ -36,13 +38,14 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.tinylog.Logger;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Composition root of the client: loads the user's settings, starts the launcher, and saves
- * the settings when the client starts and stops.
+ * Composition root of the client: loads the user's settings, chooses the language, starts the launcher,
+ * and saves the settings when the client starts and stops.
  */
 public final class ClientApplication {
 
@@ -64,6 +67,7 @@ public final class ClientApplication {
                               boolean serverRole, Path settingsFile) {
         Objects.requireNonNull(settingsFile, "settingsFile");
         AtomicReference<ClientSettings> settings = new AtomicReference<>(SettingsStore.load(settingsFile));
+        useLanguage(settings.get().language());
         Runnable save = () -> SettingsStore.save(settingsFile, settings.get());
         ServerTokens tokens = ServerTokens.load(settingsFile.resolveSibling("server-tokens.json"));
         SoundService soundService = new ClipSoundService();
@@ -85,5 +89,19 @@ public final class ClientApplication {
                     soundService.close();
                     save.run();
                 });
+    }
+
+    /**
+     * Uses a language for the texts of the application and, before JavaFX starts, for its own texts,
+     * such as those of the buttons of dialogs, and for the formats of numbers.
+     *
+     * @param language the language the user chose
+     */
+    private static void useLanguage(Language language) {
+        Locale locale = language.localeFor(Locale.getDefault());
+        if (!locale.equals(Locale.getDefault())) {
+            Locale.setDefault(locale);
+        }
+        Messages.use(locale);
     }
 }

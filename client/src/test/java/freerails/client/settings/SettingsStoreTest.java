@@ -42,7 +42,8 @@ public class SettingsStoreTest {
     @Test
     public void savedSettingsLoadBackUnchanged() {
         Path file = folder.getRoot().toPath().resolve("sub").resolve("settings.options");
-        ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true, MapStyle.VINTAGE);
+        ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true, MapStyle.VINTAGE,
+                Language.GERMAN);
 
         SettingsStore.save(file, settings);
 
@@ -62,10 +63,12 @@ public class SettingsStoreTest {
     public void savesTheOldKeys() throws Exception {
         Path file = folder.getRoot().toPath().resolve("settings.options");
 
-        SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234, false, MapStyle.NATURAL));
+        SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234, false,
+                MapStyle.NATURAL, Language.SYSTEM));
 
         String json = Files.readString(file, StandardCharsets.UTF_8);
-        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT", "MAP_STYLE"}) {
+        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT", "MAP_STYLE",
+                "LANGUAGE"}) {
             assertTrue(key, json.contains('"' + key + '"'));
         }
     }
@@ -90,6 +93,7 @@ public class SettingsStoreTest {
         assertEquals(4000, settings.serverPort());
         assertFalse(settings.joinsOtherServer());
         assertEquals(MapStyle.NATURAL, settings.mapStyle());
+        assertEquals(Language.SYSTEM, settings.language());
     }
 
     /** A map style that this version does not know gives the natural one instead of an error. */
@@ -102,5 +106,17 @@ public class SettingsStoreTest {
 
         assertEquals("New", settings.playerName());
         assertEquals(MapStyle.NATURAL, settings.mapStyle());
+    }
+
+    /** A language that this version does not know gives that of the system instead of an error. */
+    @Test
+    public void loadsAnUnknownLanguage() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("settings.options");
+        Files.writeString(file, "{\"NAME\": \"New\", \"LANGUAGE\": \"KLINGON\"}", StandardCharsets.UTF_8);
+
+        ClientSettings settings = SettingsStore.load(file);
+
+        assertEquals("New", settings.playerName());
+        assertEquals(Language.SYSTEM, settings.language());
     }
 }

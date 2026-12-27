@@ -18,6 +18,7 @@
 
 package freerails.client.session;
 
+import freerails.client.i18n.Messages;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
@@ -160,7 +161,7 @@ public final class ClientSession implements GameSession {
             connectionLost = false;
             loadMeter = new SessionLoadMeter();
         } catch (IOException e) {
-            return LogOnResponse.failure(reason(e, "Could not connect to the server."));
+            return LogOnResponse.failure(reason(e, Messages.text("session.no_connection")));
         }
 
         try {
@@ -170,7 +171,7 @@ public final class ClientSession implements GameSession {
             return response;
         } catch (IOException | RuntimeException e) {
             connectionToServer.close();
-            return LogOnResponse.failure(reason(e, "Could not log on to the server."));
+            return LogOnResponse.failure(reason(e, Messages.text("session.no_log_on")));
         }
     }
 

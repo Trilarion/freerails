@@ -18,6 +18,8 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.StationChoice;
 import freerails.client.service.game.StationMap;
 import freerails.model.map.TileTransition;
@@ -102,10 +104,10 @@ public final class SelectStationViewModel {
      * @return the title, for example "Stop 3" or "Stop 4 (new)"
      */
     public String title() {
-        return "Stop " + (editedStop + 1) + switch (edit) {
-            case CHANGE -> "";
-            case ADD -> " (new)";
-            case URGENT -> " (urgent)";
+        return switch (edit) {
+            case CHANGE -> Messages.text("select_station.stop", editedStop + 1);
+            case ADD -> Messages.text("select_station.stop.new", editedStop + 1);
+            case URGENT -> Messages.text("select_station.stop.urgent", editedStop + 1);
         };
     }
 
@@ -190,8 +192,9 @@ public final class SelectStationViewModel {
      */
     public String waitingText() {
         return lines(selected.get().cargos().stream().filter(line -> line.waiting() > 0)
-                .map(line -> line.cargo().getName() + ": "
-                        + (line.waitingCarLoads() == 0 ? "less than 1" : line.waitingCarLoads())).toList());
+                .map(line -> ScenarioNames.cargo(line.cargo().getName()) + ": "
+                        + (line.waitingCarLoads() == 0 ? Messages.text("cargo.less_than_one")
+                        : line.waitingCarLoads())).toList());
     }
 
     /**
@@ -201,7 +204,7 @@ public final class SelectStationViewModel {
      */
     public String demandText() {
         return lines(selected.get().cargos().stream().filter(StationCargoSummary.CargoLine::demanded)
-                .map(line -> line.cargo().getName()).toList());
+                .map(line -> ScenarioNames.cargo(line.cargo().getName())).toList());
     }
 
     /**
@@ -211,7 +214,7 @@ public final class SelectStationViewModel {
      * @return the text, or "nothing" without lines
      */
     private static String lines(List<String> lines) {
-        return lines.isEmpty() ? "nothing" : String.join("\n", lines);
+        return lines.isEmpty() ? Messages.text("select_station.nothing") : String.join("\n", lines);
     }
 
     /**

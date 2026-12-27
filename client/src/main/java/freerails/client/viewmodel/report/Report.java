@@ -18,26 +18,28 @@
 
 package freerails.client.viewmodel.report;
 
+import freerails.client.i18n.Messages;
+
 /** The reports of the reports tab. */
 public enum Report {
     /** The balance sheet. */
-    BALANCE_SHEET("Balance Sheet"),
+    BALANCE_SHEET("report.balance_sheet"),
     /** The income statement. */
-    INCOME_STATEMENT("Income Statement"),
+    INCOME_STATEMENT("report.income_statement"),
     /** The railroads ranked by net worth. */
-    LEADERBOARD("Leaderboard"),
+    LEADERBOARD("report.leaderboard"),
     /** The yearly net worth of the railroads. */
-    NET_WORTH("Net Worth");
+    NET_WORTH("report.net_worth_graph");
 
-    private final String title;
+    private final String titleKey;
 
     /**
      * Creates a report.
      *
-     * @param title the title
+     * @param titleKey the key of the title
      */
-    Report(String title) {
-        this.title = title;
+    Report(String titleKey) {
+        this.titleKey = titleKey;
     }
 
     /**
@@ -46,6 +48,6 @@ public enum Report {
      * @return the text
      */
     public String title() {
-        return title;
+        return Messages.text(titleKey);
     }
 }

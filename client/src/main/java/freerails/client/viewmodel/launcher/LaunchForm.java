@@ -18,7 +18,10 @@
 
 package freerails.client.viewmodel.launcher;
 
+import freerails.client.i18n.Messages;
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.Language;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -36,9 +39,6 @@ import java.util.function.Consumer;
  */
 public final class LaunchForm {
 
-    /** The message for an invalid port. */
-    static final String INVALID_PORT = "A valid port value is between 0 and 65535.";
-
     private final boolean startsServer;
     private final boolean choiceOffered;
     private final Consumer<ClientSettings> settingsChanged;
@@ -50,6 +50,8 @@ public final class LaunchForm {
     private final StringProperty remoteHost = new SimpleStringProperty(this, "remoteHost");
     private final StringProperty remotePort = new SimpleStringProperty(this, "remotePort");
     private final BooleanProperty openToNetwork = new SimpleBooleanProperty(this, "openToNetwork");
+    private final ObjectProperty<Language> language = new SimpleObjectProperty<>(this, "language");
+    private final BooleanBinding languageChanged;
     private ClientSettings settings;
 
     /**
@@ -77,6 +79,10 @@ public final class LaunchForm {
         remoteHost.set(settings.serverHost());
         remotePort.set(String.valueOf(settings.serverPort()));
         this.openToNetwork.set(openToNetwork);
+        Language used = settings.language();
+        language.set(used);
+        languageChanged = language.isNotEqualTo(used);
+        language.addListener((observable, oldValue, newValue) -> persist());
         onChange(this::persist);
     }
 
@@ -158,6 +164,24 @@ public final class LaunchForm {
     }
 
     /**
+     * Returns the language of the user interface, which is used from the next start on.
+     *
+     * @return the property
+     */
+    public ObjectProperty<Language> languageProperty() {
+        return language;
+    }
+
+    /**
+     * Returns whether the chosen language is another one than that the application was started with.
+     *
+     * @return the binding
+     */
+    public BooleanBinding languageChangedBinding() {
+        return languageChanged;
+    }
+
+    /**
      * Returns what is wrong with the values the chosen server needs.
      *
      * @return the first message, or an empty string if the values are valid
@@ -165,21 +189,21 @@ public final class LaunchForm {
     String validationMessage() {
         String name = playerName.get();
         if (name == null || name.isBlank()) {
-            return "Please set a name for your player.";
+            return Messages.text("launcher.no_name");
         }
         if (serverChoice.get() == ServerChoice.THIS_COMPUTER) {
             return startsServer ? invalidPortMessage(serverPort.get()) : "";
         }
         String host = remoteHost.get();
         if (host == null || host.isBlank()) {
-            return "Please enter a host name.";
+            return Messages.text("launcher.no_host");
         }
         return invalidPortMessage(remotePort.get());
     }
 
     /** Takes the valid values into the settings and reports changed settings. */
     private void persist() {
-        ClientSettings changed = settings;
+        ClientSettings changed = settings.withLanguage(language.get());
         boolean other = serverChoice.get() == ServerChoice.OTHER_SERVER;
         if (choiceOffered) {
             changed = changed.withJoinsOtherServer(other);
@@ -213,7 +237,7 @@ public final class LaunchForm {
             parsePort(value);
             return "";
         } catch (IllegalArgumentException e) {
-            return INVALID_PORT;
+            return Messages.text("launcher.invalid_port");
         }
     }
 
@@ -229,10 +253,10 @@ public final class LaunchForm {
         try {
             port = Integer.parseInt(Objects.requireNonNullElse(value, ""));
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(INVALID_PORT);
+            throw new IllegalArgumentException(Messages.text("launcher.invalid_port"));
         }
         if (port < 0 || port > 65535) {
-            throw new IllegalArgumentException(INVALID_PORT);
+            throw new IllegalArgumentException(Messages.text("launcher.invalid_port"));
         }
         return port;
     }

@@ -18,6 +18,7 @@
 
 package freerails.client.view.dialog;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.BuildTrainViewModel;
 import freerails.client.service.game.CargoChoice;
 import freerails.client.viewmodel.game.ChoiceLabels;
@@ -50,9 +51,11 @@ public final class BuildTrainDialog {
      */
     public static void show(Stage owner, BuildTrainViewModel viewModel) {
         viewModel.chooseTrain(options -> Choices
-                .choose(owner, "Build Train", "Choose an engine shop", null, options.shops(), ChoiceLabels::of)
+                .choose(owner, Messages.text("build_train.title"), Messages.text("build_train.engine_shop"), null,
+                        options.shops(), ChoiceLabels::of)
                 .ifPresent(shop -> Choices
-                        .choose(owner, "Build Train", "Choose an engine", null, options.engines(), ChoiceLabels::of)
+                        .choose(owner, Messages.text("build_train.title"), Messages.text("build_train.engine"), null,
+                                options.engines(), ChoiceLabels::of)
                         .ifPresent(engine -> {
                             if (chooseWagons(owner, viewModel, options.cargos())) {
                                 viewModel.order(shop, engine);
@@ -71,9 +74,9 @@ public final class BuildTrainDialog {
     private static boolean chooseWagons(Stage owner, BuildTrainViewModel viewModel, java.util.List<CargoChoice> cargos) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
-        dialog.setTitle("Build Train");
+        dialog.setTitle(Messages.text("build_train.title"));
         dialog.setHeaderText(viewModel.wagonLimitText());
-        ButtonType build = new ButtonType("Queue Train", ButtonBar.ButtonData.OK_DONE);
+        ButtonType build = new ButtonType(Messages.text("build_train.queue"), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(build, ButtonType.CANCEL);
 
         ComboBox<CargoChoice> cargoSelector = new ComboBox<>(FXCollections.observableArrayList(cargos));
@@ -82,8 +85,8 @@ public final class BuildTrainDialog {
         ListView<CargoChoice> consist = new ListView<>(viewModel.consist());
         consist.setCellFactory(list -> choiceCell());
         consist.setPrefHeight(150);
-        Button add = new Button("Add wagon");
-        Button remove = new Button("Remove selected");
+        Button add = new Button(Messages.text("build_train.add_wagon"));
+        Button remove = new Button(Messages.text("build_train.remove_wagon"));
         add.setOnAction(event -> viewModel.addWagon(cargoSelector.getValue()));
         remove.setOnAction(event -> viewModel.removeWagon(consist.getSelectionModel().getSelectedIndex()));
         dialog.getDialogPane().setContent(new VBox(8, cargoSelector, consist, new HBox(8, add, remove)));

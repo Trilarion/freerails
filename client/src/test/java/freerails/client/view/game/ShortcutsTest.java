@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.view.game.Shortcuts.Shortcut;
 import javafx.scene.input.KeyCode;
@@ -91,9 +92,9 @@ public class ShortcutsTest extends TestCase {
             assertTrue(shortcut.description(), reference.contains(shortcut.description()));
             assertTrue(shortcut.description(), reference.contains(Shortcuts.keyName(shortcut.keys())));
         }
-        for (String line : Shortcuts.MAP_VIEW_KEYS) {
+        for (String line : Shortcuts.mapViewKeys()) {
             assertTrue(line, reference.contains(line));
         }
-        assertTrue(reference.contains(Shortcuts.FOCUS_KEYS));
+        assertTrue(reference.contains(Messages.text("controls.focus")));
     }
 }

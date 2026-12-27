@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
 import freerails.network.message.SetServerStatsCommandToClient.Load;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 
@@ -55,19 +56,25 @@ public record ServerStatistic(String label, String value) {
     static List<ServerStatistic> of(Stats stats, boolean insideApplication) {
         long seconds = stats.uptimeMillis() / 1000;
         String uptime = String.format("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
-        String game = stats.gameRunning() ? "in progress, " + stats.gameTicks() + " ticks" : "none";
+        String game = stats.gameRunning() ? Messages.text("statistic.game.running", stats.gameTicks())
+                : Messages.text("statistic.game.none");
         String seats = stats.gameRunning()
-                ? String.format("%d (%d held, %d reserved, %d open, %d computer)", stats.players(), stats.heldSeats(),
+                ? Messages.text("statistic.seats.value", stats.players(), stats.heldSeats(),
                         stats.reservedSeats(), stats.openSeats(), stats.computerSeats())
                 : UNKNOWN;
-        String memory = String.format("%d of %d MB", stats.usedMemoryBytes() / MEGABYTE,
-                stats.maxMemoryBytes() / MEGABYTE) + (insideApplication ? " (including this client)" : "");
+        long usedMemory = stats.usedMemoryBytes() / MEGABYTE;
+        long maxMemory = stats.maxMemoryBytes() / MEGABYTE;
+        String memory = insideApplication ? Messages.text("statistic.memory.with_client", usedMemory, maxMemory)
+                : Messages.text("statistic.memory.value", usedMemory, maxMemory);
         Load load = stats.load();
-        String messages = String.format("%.1f (max %d)", load.waitingMessages(), load.maxWaitingMessages());
+        String messages = Messages.text("statistic.messages.value", String.format("%.1f", load.waitingMessages()),
+                load.maxWaitingMessages());
         String reaction = load.answeredMoves() == 0 ? UNKNOWN
-                : String.format("%.0f ms (max %.0f)", load.reactionMillis(), load.maxReactionMillis());
-        String update = String.format("%.1f ms (max %.0f)", load.updateMillis(), load.maxUpdateMillis());
-        String behind = stats.gameRunning() ? "at most " + load.maxBehindMillis() + " ms" : UNKNOWN;
+                : Messages.text("diagnostics.time", String.format("%.0f", load.reactionMillis()),
+                        String.format("%.0f", load.maxReactionMillis()));
+        String update = Messages.text("diagnostics.time", String.format("%.1f", load.updateMillis()),
+                String.format("%.0f", load.maxUpdateMillis()));
+        String behind = stats.gameRunning() ? Messages.text("statistic.behind.value", load.maxBehindMillis()) : UNKNOWN;
         return list(uptime, String.valueOf(stats.users()), String.valueOf(stats.waitingUsers()),
                 String.valueOf(stats.openConnections()), messages, reaction, game, seats, memory, update, behind);
     }
@@ -91,16 +98,16 @@ public record ServerStatistic(String label, String value) {
     private static List<ServerStatistic> list(String uptime, String users, String waiting, String connections,
                                               String messages, String reaction, String game, String seats,
                                               String memory, String update, String behind) {
-        return List.of(new ServerStatistic("Uptime", uptime),
-                new ServerStatistic("Users logged on", users),
-                new ServerStatistic("Users not in the game", waiting),
-                new ServerStatistic("Connections", connections),
-                new ServerStatistic("Waiting messages", messages),
-                new ServerStatistic("Reaction to moves", reaction),
-                new ServerStatistic("Game", game),
-                new ServerStatistic("Seats", seats),
-                new ServerStatistic("Java memory", memory),
-                new ServerStatistic("Server update", update),
-                new ServerStatistic("Behind schedule", behind));
+        return List.of(new ServerStatistic(Messages.text("statistic.uptime"), uptime),
+                new ServerStatistic(Messages.text("statistic.users"), users),
+                new ServerStatistic(Messages.text("statistic.waiting_users"), waiting),
+                new ServerStatistic(Messages.text("statistic.connections"), connections),
+                new ServerStatistic(Messages.text("statistic.messages"), messages),
+                new ServerStatistic(Messages.text("statistic.reaction"), reaction),
+                new ServerStatistic(Messages.text("statistic.game"), game),
+                new ServerStatistic(Messages.text("statistic.seats"), seats),
+                new ServerStatistic(Messages.text("statistic.memory"), memory),
+                new ServerStatistic(Messages.text("statistic.update"), update),
+                new ServerStatistic(Messages.text("statistic.behind"), behind));
     }
 }

@@ -195,21 +195,22 @@ public class PackageDependencyTest extends TestCase {
         server.put("", List.of("storage", "simulation"));
         INNER_RULES.put("server", server);
 
-        List<String> clientLayers = List.of("concurrent", "settings", "audio", "format", "session", "service", "render", "runtime",
-                "viewmodel", "view");
+        List<String> clientLayers = List.of("i18n", "concurrent", "settings", "audio", "format", "session", "service",
+                "render", "runtime", "viewmodel", "view");
         // The composition root wires all layers.
         CLIENT_RULES.put("", clientLayers);
+        CLIENT_RULES.put("i18n", List.of());
         CLIENT_RULES.put("concurrent", List.of());
         CLIENT_RULES.put("audio", List.of());
-        CLIENT_RULES.put("format", List.of());
+        CLIENT_RULES.put("format", List.of("i18n"));
         CLIENT_RULES.put("settings", List.of());
-        CLIENT_RULES.put("session", List.of("concurrent"));
+        CLIENT_RULES.put("session", List.of("i18n", "concurrent"));
         // Root package: documentation only.
         CLIENT_RULES.put("service", List.of());
         CLIENT_RULES.put("service.host", List.of());
-        CLIENT_RULES.put("service.construction", List.of("concurrent", "session", "format"));
-        CLIENT_RULES.put("service.game", List.of("concurrent", "session"));
-        CLIENT_RULES.put("service.notification", List.of("concurrent", "session", "audio", "format"));
+        CLIENT_RULES.put("service.construction", List.of("i18n", "concurrent", "session", "format"));
+        CLIENT_RULES.put("service.game", List.of("i18n", "concurrent", "session"));
+        CLIENT_RULES.put("service.notification", List.of("i18n", "concurrent", "session", "audio", "format"));
         // The graphics of a game; "=" allows a package without its subpackages.
         CLIENT_RULES.put("render", List.of("render.asset", "render.track"));
         CLIENT_RULES.put("render.asset", List.of());
@@ -220,10 +221,12 @@ public class PackageDependencyTest extends TestCase {
                 "service.construction"));
         CLIENT_RULES.put("render.map.overview", List.of("=render.map"));
         CLIENT_RULES.put("render.frame", List.of("render.asset", "=render.map", "render.map.detail"));
-        CLIENT_RULES.put("runtime", List.of("concurrent", "audio", "session", "service", "render"));
-        CLIENT_RULES.put("viewmodel", List.of("runtime", "concurrent", "settings", "audio", "format", "session", "service", "render", "viewmodel"));
+        CLIENT_RULES.put("runtime", List.of("i18n", "concurrent", "audio", "session", "service", "render"));
+        CLIENT_RULES.put("viewmodel", List.of("i18n", "runtime", "concurrent", "settings", "audio", "format",
+                "session", "service", "render", "viewmodel"));
         // Views reach the game only through view models; they use service and render types.
-        CLIENT_RULES.put("view", List.of("concurrent", "settings", "audio", "service", "render", "viewmodel", "view"));
+        CLIENT_RULES.put("view",
+                List.of("i18n", "concurrent", "settings", "audio", "service", "render", "viewmodel", "view"));
     }
 
     /** The names of the classes {@code util} may use. */

@@ -358,4 +358,6 @@ These concern the [specification](specification.md).
 
 #### Interaction
 
-- **Localized help.** All texts are fixed English texts in the code.
+- **Localized messages of the core.** The client is [translated](translation.md), but the messages
+  that come from the `core` project, such as why a move or a log on is refused, are fixed English
+  texts in the code. The titles of the scenarios and the player manual are English, too.

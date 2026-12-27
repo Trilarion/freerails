@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.report;
 
 import freerails.client.format.MoneyFormatter;
+import freerails.client.i18n.Messages;
 import freerails.model.finance.reporting.BrokerReport;
 import freerails.model.player.Player;
 
@@ -99,8 +100,8 @@ public record RailroadFigures(String name, President president, String netWorth,
     static RailroadFigures of(List<RailroadChoice> railroads, int index, BrokerReport report, Player local) {
         NumberFormat count = NumberFormat.getIntegerInstance();
         List<Holding> holdings = new ArrayList<>();
-        holdings.add(new Holding("Public", count.format(report.publicShares()), false));
-        holdings.add(new Holding("Treasury", count.format(report.treasuryStock()),
+        holdings.add(new Holding(Messages.text("broker.public"), count.format(report.publicShares()), false));
+        holdings.add(new Holding(Messages.text("broker.treasury"), count.format(report.treasuryStock()),
                 railroads.get(index).player().equals(local)));
         for (int i = 0; i < railroads.size(); i++) {
             int shares = report.stockHeldInThisRailroad().get(i);

@@ -18,22 +18,22 @@
 
 package freerails.client.format;
 
+import freerails.client.i18n.Messages;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
 
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
  * Formats game dates for display, as an abbreviated month and the year, for example
- * {@code "Jan 1840"}.
+ * {@code "Jan 1840"}, in the language of the texts.
  */
 public final class GameDateFormatter {
 
-    private static final DateTimeFormatter DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("MMM uuuu", Locale.ENGLISH);
+    /** The month stands without a day, which some languages write differently. */
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("LLL uuuu");
 
     private GameDateFormatter() {
     }
@@ -58,6 +58,7 @@ public final class GameDateFormatter {
     public static String format(Clock clock, Time time) {
         Objects.requireNonNull(clock, "clock");
         Objects.requireNonNull(time, "time");
-        return YearMonth.of(clock.getYear(time), clock.getMonth(time) + 1).format(DATE_FORMATTER);
+        return YearMonth.of(clock.getYear(time), clock.getMonth(time) + 1)
+                .format(DATE_FORMATTER.withLocale(Messages.locale()));
     }
 }

@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.GameViewModelSet;
 import freerails.client.viewmodel.game.StationReportViewModel;
 import freerails.client.viewmodel.game.StationReportViewModel.Amount;
@@ -63,7 +64,7 @@ final class StationReportPanel {
     private final Label title = new Label();
     private final ListView<CargoRow> cargos = new ListView<>();
     private final TableView<StopRow> stops = new TableView<>();
-    private final Label engineShopBuilt = new Label("built");
+    private final Label engineShopBuilt = new Label(Messages.text("station.engine_shop.built"));
     private final Button buildEngineShop = new Button();
     private final TabPane tabs;
     private final VBox content;
@@ -74,7 +75,7 @@ final class StationReportPanel {
     StationReportPanel() {
         title.setStyle("-fx-font-weight: bold;");
         title.setWrapText(true);
-        cargos.setPlaceholder(new Label("This station has no cargo."));
+        cargos.setPlaceholder(new Label(Messages.text("station.no_cargo")));
         cargos.setCellFactory(list -> new ListCell<>() {
             @Override
             protected void updateItem(CargoRow cargo, boolean empty) {
@@ -83,12 +84,13 @@ final class StationReportPanel {
             }
         });
 
-        stops.getColumns().setAll(List.of(column("Train", 60, StopRow::train),
-                column("Coming from", 125, StopRow::comingFrom),
-                column("Delivers", 85, StopRow::delivers), column("Picks up", 85, StopRow::picksUp),
-                column("Going to", 125, StopRow::goingTo)));
+        stops.getColumns().setAll(List.of(column(Messages.text("station.train"), 60, StopRow::train),
+                column(Messages.text("station.coming_from"), 125, StopRow::comingFrom),
+                column(Messages.text("station.delivers"), 85, StopRow::delivers),
+                column(Messages.text("station.picks_up"), 85, StopRow::picksUp),
+                column(Messages.text("station.going_to"), 125, StopRow::goingTo)));
         stops.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        stops.setPlaceholder(new Label("No train is scheduled to stop here."));
+        stops.setPlaceholder(new Label(Messages.text("station.no_trains")));
         stops.setRowFactory(tableView -> {
             TableRow<StopRow> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
@@ -105,7 +107,7 @@ final class StationReportPanel {
             }
         });
 
-        buildEngineShop.setTooltip(new Tooltip("Build an engine shop at this station, where trains can be built."));
+        buildEngineShop.setTooltip(new Tooltip(Messages.text("station.engine_shop.hint")));
         buildEngineShop.setOnAction(event -> {
             if (viewModels != null) {
                 viewModels.stationReport().buildEngineShop();
@@ -113,12 +115,14 @@ final class StationReportPanel {
         });
         engineShopBuilt.managedProperty().bind(engineShopBuilt.visibleProperty());
         buildEngineShop.managedProperty().bind(buildEngineShop.visibleProperty());
-        HBox engineShop = new HBox(8, new Label("Engine shop:"), engineShopBuilt, buildEngineShop);
+        HBox engineShop = new HBox(8, new Label(Messages.text("station.engine_shop")), engineShopBuilt,
+                buildEngineShop);
         engineShop.setAlignment(Pos.CENTER_LEFT);
         engineShop.setPadding(new Insets(8));
 
-        tabs = new TabPane(new Tab("Supply and demand", cargos), new Tab("Trains", stops),
-                new Tab("Improvements", new VBox(engineShop)));
+        tabs = new TabPane(new Tab(Messages.text("station.tab.cargo"), cargos),
+                new Tab(Messages.text("station.tab.trains"), stops),
+                new Tab(Messages.text("station.tab.improvements"), new VBox(engineShop)));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         content = new VBox(4, title, tabs);
         VBox.setVgrow(tabs, Priority.ALWAYS);
@@ -189,8 +193,9 @@ final class StationReportPanel {
         name.setMinWidth(NAME_WIDTH);
         name.setMaxWidth(NAME_WIDTH);
         GridPane grid = new GridPane(8, 0);
-        grid.addRow(0, name, new Label("Supply per year"), amount(cargo.cargoId(), cargo.supply()));
-        grid.addRow(1, new Label(cargo.demand()), new Label("Waiting"), amount(cargo.cargoId(), cargo.waiting()));
+        grid.addRow(0, name, new Label(Messages.text("station.supply")), amount(cargo.cargoId(), cargo.supply()));
+        grid.addRow(1, new Label(cargo.demand()), new Label(Messages.text("station.waiting")),
+                amount(cargo.cargoId(), cargo.waiting()));
         return grid;
     }
 

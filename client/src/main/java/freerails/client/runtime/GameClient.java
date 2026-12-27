@@ -21,6 +21,7 @@ package freerails.client.runtime;
 import freerails.client.audio.SoundService;
 import freerails.client.concurrent.GameLoop;
 import freerails.client.concurrent.GameThread;
+import freerails.client.i18n.Messages;
 import freerails.client.render.GraphicsAssets;
 import freerails.client.render.SideOnImages;
 import freerails.client.render.TileSetGraphicsAssets;
@@ -119,7 +120,8 @@ public final class GameClient {
             listener.mapChanged();
         });
         loop = new GameLoop(gameThread, session::update,
-                exception -> listener.failed("The game update loop stopped: " + exception.getMessage()));
+                exception -> listener.failed(
+                        Messages.text("session.loop_stopped", exception.getMessage())));
         loop.addTickParticipant(this::tick);
     }
 
@@ -344,7 +346,7 @@ public final class GameClient {
                     trackTypes, StartTile.of(world, player), new SideOnImages(graphicsAssets)));
         } catch (IOException | RuntimeException exception) {
             LOGGER.error(exception, "Could not initialize the game for the new world.");
-            listener.failed("Could not initialize the game: " + exception.getMessage());
+            listener.failed(Messages.text("session.no_initialization", exception.getMessage()));
             loop.stop();
         }
     }

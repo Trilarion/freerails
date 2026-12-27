@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.map;
 
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.Language;
 import freerails.client.settings.MapStyle;
 import junit.framework.TestCase;
 
@@ -49,5 +50,8 @@ public class GameOptionsTest extends TestCase {
 
         options.mapStyleProperty().set(MapStyle.NATURAL);
         assertEquals(initial.withFullScreen(true).withPlaySounds(false).withMapStyle(MapStyle.NATURAL), settings.get());
+
+        options.languageProperty().set(Language.GERMAN);
+        assertEquals(Language.GERMAN, settings.get().language());
     }
 }

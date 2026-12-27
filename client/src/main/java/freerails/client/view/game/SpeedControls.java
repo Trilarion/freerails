@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.model.simulation.Speed;
@@ -149,10 +150,10 @@ final class SpeedControls {
      */
     private static String tooltipText(Speed speed) {
         return switch (speed) {
-            case PAUSE -> Shortcuts.withKey("Pause or resume", Command.PAUSE);
-            case SLOW -> "Slow";
-            case MODERATE -> "Moderate";
-            case FAST -> "Fast";
+            case PAUSE -> Shortcuts.withKey(Messages.text("speed.pause"), Command.PAUSE);
+            case SLOW -> Messages.text("speed.slow");
+            case MODERATE -> Messages.text("speed.moderate");
+            case FAST -> Messages.text("speed.fast");
         };
     }
 }

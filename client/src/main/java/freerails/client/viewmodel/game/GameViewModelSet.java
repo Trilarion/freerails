@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.render.SideOnImages;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.service.construction.ConstructionService;
@@ -248,7 +249,7 @@ public final class GameViewModelSet {
     public void showReportOfSelectedTrain(Consumer<TrainReportViewModel> show) {
         Integer selected = trains.selectedTrainProperty().get();
         if (selected == null) {
-            errors.accept("Select a train to view its report.");
+            errors.accept(Messages.text("game.no_train_selected"));
             return;
         }
         openOrders = new TrainReportViewModel(selected, actions, queries, ui, errors);

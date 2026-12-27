@@ -18,6 +18,8 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.TrainConsist;
 import freerails.client.view.dialog.Choices;
 import freerails.client.viewmodel.game.ChoiceLabels;
@@ -70,7 +72,7 @@ final class TrainReportDialog {
     static void show(Stage owner, TrainReportViewModel viewModel, ConsistView consists, Runnable showTrainList) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
-        dialog.setTitle("Train Report");
+        dialog.setTitle(Messages.text("train_report.title"));
 
         ScrollPane picture = new ScrollPane();
         picture.setFitToHeight(true);
@@ -81,14 +83,15 @@ final class TrainReportDialog {
         ChangeListener<TrainConsist> consistListener = (observable, oldValue, newValue) -> {
             if (newValue != null && !newValue.equals(oldValue)) {
                 picture.setContent(consists.picture(newValue, PICTURE_HEIGHT));
-                dialog.setHeaderText("Train " + newValue.trainId() + " – " + newValue.engineName());
+                dialog.setHeaderText(Messages.text("train_report.header.engine", newValue.trainId(),
+                        ScenarioNames.engine(newValue.engineName())));
             }
         };
         viewModel.consistProperty().addListener(consistListener);
-        dialog.setHeaderText("Train " + viewModel.trainId());
+        dialog.setHeaderText(Messages.text("train_report.header", viewModel.trainId()));
 
-        CheckBox priority = new CheckBox("Priority service");
-        priority.setTooltip(new Tooltip("The train goes before others when they need the same track"));
+        CheckBox priority = new CheckBox(Messages.text("train_report.priority"));
+        priority.setTooltip(new Tooltip(Messages.text("train_report.priority.hint")));
         priority.selectedProperty().bindBidirectional(viewModel.priorityProperty());
         priority.setOnAction(event -> viewModel.applyPriority());
 
@@ -116,36 +119,37 @@ final class TrainReportDialog {
                 (observable, oldValue, newValue) -> viewModel.selectedIndexProperty().set(newValue.intValue()));
 
         VBox actions = new VBox(6,
-                new Label("Stops"),
-                button("Add stop", () -> viewModel.selectStationForNewStop(false,
+                new Label(Messages.text("train_report.stops")),
+                button(Messages.text("train_report.add_stop"), () -> viewModel.selectStationForNewStop(false,
                         choice -> SelectStationDialog.show(owner, choice))),
-                button("Urgent stop", () -> viewModel.selectStationForNewStop(true,
+                button(Messages.text("train_report.urgent_stop"), () -> viewModel.selectStationForNewStop(true,
                         choice -> SelectStationDialog.show(owner, choice))),
-                button("Go to now", viewModel::goTo),
-                button("Change station", () -> viewModel.selectStationForSelectedStop(
+                button(Messages.text("train_report.go_to"), viewModel::goTo),
+                button(Messages.text("train_report.change_station"), () -> viewModel.selectStationForSelectedStop(
                         choice -> SelectStationDialog.show(owner, choice))),
-                button("Remove stop", viewModel::removeStop),
-                button("Move up", viewModel::moveUp),
-                button("Move down", viewModel::moveDown),
+                button(Messages.text("train_report.remove_stop"), viewModel::removeStop),
+                button(Messages.text("train_report.move_up"), viewModel::moveUp),
+                button(Messages.text("train_report.move_down"), viewModel::moveDown),
                 new Separator(),
-                new Label("Consist"),
-                button("Keep consist", viewModel::keepConsist),
-                button("Auto consist", viewModel::autoConsist),
-                button("Toggle wait until full", viewModel::toggleWait),
-                button("Add wagon", () -> viewModel.chooseWagon(cargos -> Choices
-                        .choose(owner, "Add Wagon", "Choose a wagon type", null, cargos, ChoiceLabels::of)
+                new Label(Messages.text("train_report.consist")),
+                button(Messages.text("train_report.keep_consist"), viewModel::keepConsist),
+                button(Messages.text("train_report.auto_consist"), viewModel::autoConsist),
+                button(Messages.text("train_report.toggle_wait"), viewModel::toggleWait),
+                button(Messages.text("train_report.add_wagon"), () -> viewModel.chooseWagon(cargos -> Choices
+                        .choose(owner, Messages.text("train_report.add_wagon.title"),
+                                Messages.text("train_report.add_wagon.header"), null, cargos, ChoiceLabels::of)
                         .ifPresent(viewModel::addWagon))),
-                button("Remove last wagon", viewModel::removeLastWagon));
+                button(Messages.text("train_report.remove_wagon"), viewModel::removeLastWagon));
         ScrollPane actionPane = new ScrollPane(actions);
         actionPane.setFitToWidth(true);
         actionPane.setPrefWidth(185);
 
         boolean[] openTrainList = {false};
-        Button last = button("Last", viewModel::last);
+        Button last = button(Messages.text("train_report.last"), viewModel::last);
         last.setGraphic(Icons.icon(MaterialDesignC.CHEVRON_LEFT, Icons.TAB_SIZE));
-        Button next = button("Next", viewModel::next);
+        Button next = button(Messages.text("train_report.next"), viewModel::next);
         next.setGraphic(Icons.icon(MaterialDesignC.CHEVRON_RIGHT, Icons.TAB_SIZE));
-        Button trainList = button("Train list", () -> {
+        Button trainList = button(Messages.text("train_report.train_list"), () -> {
             openTrainList[0] = true;
             dialog.setResult(ButtonType.CLOSE);
             dialog.close();

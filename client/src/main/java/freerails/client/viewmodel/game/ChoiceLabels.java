@@ -19,11 +19,14 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.format.MoneyFormatter;
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.CargoChoice;
 import freerails.client.service.game.EngineChoice;
 import freerails.client.service.game.IndustryChoice;
 import freerails.client.service.game.ShopChoice;
 import freerails.client.service.game.StationChoice;
+import freerails.client.service.game.TrackChoice;
 import freerails.util.geometry.IntPoint2D;
 
 /**
@@ -42,7 +45,7 @@ public final class ChoiceLabels {
      * @return the text
      */
     public static String of(ShopChoice shop) {
-        return "Engine Shop " + shop.id() + " at " + tile(shop.location());
+        return Messages.text("choice.engine_shop", shop.id(), tile(shop.location()));
     }
 
     /**
@@ -52,7 +55,7 @@ public final class ChoiceLabels {
      * @return the text
      */
     public static String of(EngineChoice engine) {
-        return engine.name() + " (" + MoneyFormatter.format(engine.price()) + ")";
+        return ScenarioNames.engine(engine.name()) + " (" + MoneyFormatter.format(engine.price()) + ")";
     }
 
     /**
@@ -62,7 +65,17 @@ public final class ChoiceLabels {
      * @return the text
      */
     public static String of(CargoChoice cargo) {
-        return cargo.name();
+        return ScenarioNames.cargo(cargo.name());
+    }
+
+    /**
+     * Returns the text of a type of track, bridge, tunnel, or station.
+     *
+     * @param type the type
+     * @return the text
+     */
+    public static String of(TrackChoice type) {
+        return ScenarioNames.track(type.name());
     }
 
     /**
@@ -82,7 +95,8 @@ public final class ChoiceLabels {
      * @return the text
      */
     public static String of(IndustryChoice industry) {
-        return "Build " + industry.name() + " (" + MoneyFormatter.format(industry.cost()) + ")";
+        return Messages.text("choice.industry", ScenarioNames.terrain(industry.name()),
+                MoneyFormatter.format(industry.cost()));
     }
 
     /**

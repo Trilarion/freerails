@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.report.Report;
 import freerails.client.viewmodel.report.ReportContent;
 import freerails.client.viewmodel.report.ReportViewModel;
@@ -158,7 +159,8 @@ final class ReportsPanel {
      */
     private static Node ranking(ReportContent.Ranking ranking) {
         GridPane table = FigureTable.create(2);
-        FigureTable.addRow(table, true, "Railroad", "Net worth", "Stations");
+        FigureTable.addRow(table, true, Messages.text("report.railroad"), Messages.text("report.net_worth"),
+                Messages.text("report.stations"));
         int rank = 1;
         for (ReportContent.Place place : ranking.places()) {
             FigureTable.addRow(table, false, rank++ + ". " + place.railroad(), place.netWorth(), place.stations());
@@ -188,8 +190,8 @@ final class ReportsPanel {
             }
         });
         NumberAxis yAxis = new NumberAxis();
-        xAxis.setLabel("Year");
-        yAxis.setLabel("Net worth");
+        xAxis.setLabel(Messages.text("report.year"));
+        yAxis.setLabel(Messages.text("report.net_worth"));
         LineChart<Number, Number> chart = new LineChart<>(xAxis, yAxis);
         // The graph is drawn again whenever it changes, and must not start over each time.
         chart.setAnimated(false);

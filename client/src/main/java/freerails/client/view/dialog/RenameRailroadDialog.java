@@ -18,6 +18,7 @@
 
 package freerails.client.view.dialog;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.RailroadNameViewModel;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
@@ -49,8 +50,8 @@ public final class RenameRailroadDialog {
     private static void showDialog(Stage owner, RailroadNameViewModel viewModel) {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(owner);
-        dialog.setTitle("Rename Railroad");
-        dialog.setHeaderText("Give your railroad another name");
+        dialog.setTitle(Messages.text("rename_railroad.title"));
+        dialog.setHeaderText(Messages.text("rename_railroad.header"));
         TextField name = new TextField();
         name.setPrefColumnCount(24);
         name.textProperty().bindBidirectional(viewModel.nameProperty());

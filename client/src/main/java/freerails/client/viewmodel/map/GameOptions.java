@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.map;
 
 import freerails.client.settings.ClientSettings;
+import freerails.client.settings.Language;
 import freerails.client.settings.MapStyle;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -29,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * What the map shows and how it looks, whether the status bar shows diagnostics, whether sounds play,
- * and whether the window fills the screen. The menu binds its items to these properties in both
+ * whether the window fills the screen, and the language. The menu binds its items to these properties in both
  * directions. Confined to the user interface thread.
  */
 public final class GameOptions {
@@ -44,6 +45,7 @@ public final class GameOptions {
     private final BooleanProperty playSounds = new SimpleBooleanProperty(this, "playSounds", DEFAULT_PLAY_SOUNDS);
     private final BooleanProperty fullScreen = new SimpleBooleanProperty(this, "fullScreen");
     private final ObjectProperty<MapStyle> mapStyle = new SimpleObjectProperty<>(this, "mapStyle", MapStyle.NATURAL);
+    private final ObjectProperty<Language> language = new SimpleObjectProperty<>(this, "language", Language.SYSTEM);
 
     /** Creates the options with their defaults. */
     public GameOptions() {}
@@ -59,12 +61,15 @@ public final class GameOptions {
         options.playSounds.set(settings.get().playSounds());
         options.fullScreen.set(settings.get().fullScreen());
         options.mapStyle.set(settings.get().mapStyle());
+        options.language.set(settings.get().language());
         options.playSounds.addListener((observable, oldValue, newValue) ->
                 settings.updateAndGet(old -> old.withPlaySounds(newValue)));
         options.fullScreen.addListener((observable, oldValue, newValue) ->
                 settings.updateAndGet(old -> old.withFullScreen(newValue)));
         options.mapStyle.addListener((observable, oldValue, newValue) ->
                 settings.updateAndGet(old -> old.withMapStyle(newValue)));
+        options.language.addListener((observable, oldValue, newValue) ->
+                settings.updateAndGet(old -> old.withLanguage(newValue)));
         return options;
     }
 
@@ -129,5 +134,14 @@ public final class GameOptions {
      */
     public ObjectProperty<MapStyle> mapStyleProperty() {
         return mapStyle;
+    }
+
+    /**
+     * Returns the language of the user interface, which is used from the next start on.
+     *
+     * @return the property
+     */
+    public ObjectProperty<Language> languageProperty() {
+        return language;
     }
 }

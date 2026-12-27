@@ -21,6 +21,7 @@
  */
 package freerails.client.session;
 
+import freerails.client.i18n.Messages;
 import freerails.move.Move;
 import freerails.move.MoveGenerator;
 import freerails.move.MoveStatus;
@@ -199,7 +200,8 @@ public class MovePrecommitter {
                 logger.info("Move rejected by server: " + status.getMessage());
                 outOfSync = true;
                 String reason = status.getMessage();
-                rejectionListener.accept(reason == null || reason.isBlank() ? "No reason given." : reason);
+                rejectionListener.accept(reason == null || reason.isBlank() ? Messages.text("session.no_reason")
+                        : reason);
             }
             return;
         }

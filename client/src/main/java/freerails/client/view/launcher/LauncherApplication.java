@@ -18,10 +18,14 @@
 
 package freerails.client.view.launcher;
 
+import freerails.client.i18n.Messages;
+import freerails.client.settings.Language;
 import freerails.client.view.AppIcon;
 import freerails.client.view.game.GameWindow;
 import freerails.client.view.game.ServerConsole;
+import freerails.client.viewmodel.LanguageLabels;
 import freerails.client.viewmodel.game.GameViewModel;
+import freerails.client.viewmodel.game.SeatLabels;
 import freerails.client.viewmodel.game.ServerViewModel;
 import freerails.client.viewmodel.launcher.GameChoice;
 import freerails.client.viewmodel.launcher.LauncherViewModel;
@@ -36,6 +40,7 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -46,6 +51,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -67,6 +73,7 @@ import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.util.List;
 import java.util.Map;
@@ -85,12 +92,12 @@ public final class LauncherApplication extends Application {
     private final StackPane pageContainer = new StackPane();
     private final Label statusLabel = new Label();
     private final TreeView<String> games = new TreeView<>();
-    private final TreeItem<String> newGames = new TreeItem<>("New game");
-    private final TreeItem<String> savedGames = new TreeItem<>("Saved games");
+    private final TreeItem<String> newGames = new TreeItem<>(Messages.text("launcher.new_games"));
+    private final TreeItem<String> savedGames = new TreeItem<>(Messages.text("launcher.saved_games"));
     private final ListView<Seat> seats = new ListView<>();
     private final Label seatsHeading = heading("");
     private final Label withoutSeat = new Label();
-    private final Button takeSeat = new Button("Take seat");
+    private final Button takeSeat = new Button(Messages.text("launcher.take_seat"));
     private final Spinner<Integer> extraSeats = new Spinner<>(0, 9, 0);
     private final Spinner<Integer> computerRailroads =
             new Spinner<>(0, NewGameCommandToServer.MAX_COMPUTER_RAILROADS, 0);
@@ -128,7 +135,7 @@ public final class LauncherApplication extends Application {
         LaunchRequest request = Objects.requireNonNull(launchRequest, "launchRequest");
         stage = primaryStage;
         viewModel = request.launcher().get();
-        Button connect = new Button("Connect");
+        Button connect = new Button(Messages.text("launcher.connect"));
         pages = Map.of(Step.CONNECT, connectPage(connect), Step.LOBBY, lobbyPage());
         bindWindow();
 
@@ -140,7 +147,7 @@ public final class LauncherApplication extends Application {
 
         AppIcon.addTo(stage);
         AppIcon.showInDock();
-        stage.setTitle("Freerails Launcher");
+        stage.setTitle(Messages.text("launcher.title"));
         stage.setMinWidth(640);
         stage.setMinHeight(480);
         stage.setScene(new Scene(root, 720, 540));
@@ -259,10 +266,10 @@ public final class LauncherApplication extends Application {
         if (warning.isEmpty()) {
             return true;
         }
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Do you want to continue?",
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, Messages.text("launcher.continue"),
                 ButtonType.YES, ButtonType.NO);
         alert.initOwner(stage);
-        alert.setTitle("Freerails Launcher");
+        alert.setTitle(Messages.text("launcher.title"));
         alert.setHeaderText(warning);
         return alert.showAndWait().filter(button -> button == ButtonType.YES).isPresent();
     }
@@ -278,23 +285,52 @@ public final class LauncherApplication extends Application {
     private Node connectPage(Button connect) {
         TextField playerName = new TextField();
         playerName.textProperty().bindBidirectional(viewModel.form().playerNameProperty());
-        HBox nameRow = new HBox(8, new Label("Your name:"), playerName);
+        HBox nameRow = new HBox(8, new Label(Messages.text("launcher.your_name")), playerName);
         nameRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(playerName, Priority.ALWAYS);
 
         ToggleGroup servers = new ToggleGroup();
-        VBox thisComputer = serverBox("This computer", ServerChoice.THIS_COMPUTER, servers, thisComputerFields());
-        VBox otherServer = serverBox("Another server", ServerChoice.OTHER_SERVER, servers, otherServerFields());
+        VBox thisComputer = serverBox(Messages.text("launcher.this_computer"), ServerChoice.THIS_COMPUTER, servers,
+                thisComputerFields());
+        VBox otherServer = serverBox(Messages.text("launcher.another_server"), ServerChoice.OTHER_SERVER, servers,
+                otherServerFields());
 
         connect.setDefaultButton(true);
         connect.disableProperty().bind(viewModel.connectEnabledProperty().not());
         connect.setOnAction(event -> viewModel.connect());
-        HBox buttons = new HBox(8, connect);
-        buttons.setAlignment(Pos.CENTER_RIGHT);
+        HBox buttons = new HBox(8, languageRow(), gap(), connect);
+        buttons.setAlignment(Pos.CENTER_LEFT);
 
         VBox page = new VBox(12, nameRow, thisComputer, otherServer, gap(), buttons);
         page.setPadding(new Insets(8));
         return page;
+    }
+
+    /**
+     * Creates the choice of the language, with a note once the user has chosen another one than the
+     * application uses.
+     *
+     * @return the row
+     */
+    private Node languageRow() {
+        ComboBox<Language> language = new ComboBox<>(FXCollections.observableArrayList(Language.values()));
+        language.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Language value) {
+                return value == null ? "" : LanguageLabels.of(value);
+            }
+
+            @Override
+            public Language fromString(String text) {
+                throw new UnsupportedOperationException("The language is not typed.");
+            }
+        });
+        language.valueProperty().bindBidirectional(viewModel.form().languageProperty());
+        Label note = new Label(Messages.text("language.restart"));
+        note.visibleProperty().bind(viewModel.form().languageChangedBinding());
+        HBox row = new HBox(8, new Label(Messages.text("launcher.language")), language, note);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
     /**
@@ -339,10 +375,10 @@ public final class LauncherApplication extends Application {
         if (!viewModel.startsServer()) {
             return new VBox(text);
         }
-        CheckBox openToNetwork = new CheckBox("Let other computers join");
+        CheckBox openToNetwork = new CheckBox(Messages.text("launcher.open_to_network"));
         openToNetwork.selectedProperty().bindBidirectional(viewModel.form().openToNetworkProperty());
         TextField port = portField(viewModel.form().serverPortProperty());
-        HBox row = new HBox(8, openToNetwork, gap(), new Label("Port:"), port);
+        HBox row = new HBox(8, openToNetwork, gap(), new Label(Messages.text("launcher.port")), port);
         row.setAlignment(Pos.CENTER_LEFT);
         return new VBox(8, text, row);
     }
@@ -357,11 +393,11 @@ public final class LauncherApplication extends Application {
         host.textProperty().bindBidirectional(viewModel.form().remoteHostProperty());
         PasswordField hostToken = new PasswordField();
         hostToken.textProperty().bindBidirectional(viewModel.form().hostTokenProperty());
-        hostToken.setPromptText("Optional, only to control that server");
+        hostToken.setPromptText(Messages.text("launcher.host_token.hint"));
         GridPane grid = new GridPane(8, 8);
-        grid.addRow(0, new Label("Host name:"), host, new Label("Port:"),
+        grid.addRow(0, new Label(Messages.text("launcher.host_name")), host, new Label(Messages.text("launcher.port")),
                 portField(viewModel.form().remotePortProperty()));
-        grid.addRow(1, new Label("Host token:"), hostToken);
+        grid.addRow(1, new Label(Messages.text("launcher.host_token")), hostToken);
         GridPane.setColumnSpan(hostToken, 3);
         GridPane.setHgrow(host, Priority.ALWAYS);
         return grid;
@@ -401,20 +437,20 @@ public final class LauncherApplication extends Application {
         columns.getRowConstraints().add(row);
         VBox.setVgrow(columns, Priority.ALWAYS);
 
-        Button disconnect = new Button("Disconnect");
+        Button disconnect = new Button(Messages.text("launcher.disconnect"));
         disconnect.setOnAction(event -> {
             if (confirm(viewModel.disconnectWarning())) {
                 viewModel.disconnect();
             }
         });
-        Button console = new Button("Server console...");
+        Button console = new Button(Messages.text("launcher.server_console"));
         console.setOnAction(event -> {
             if (serverConsole == null) {
                 serverConsole = new ServerConsole(stage, viewModel.lobby());
             }
             serverConsole.show();
         });
-        Button start = new Button("Start game");
+        Button start = new Button(Messages.text("launcher.start"));
         start.setDefaultButton(true);
         start.disableProperty().bind(viewModel.startEnabledProperty().not());
         showToHostOnly(start);
@@ -423,9 +459,9 @@ public final class LauncherApplication extends Application {
                 viewModel.startGame();
             }
         });
-        Button startAsNew = new Button("Start as new game");
-        startAsNew.setTooltip(new Tooltip("Starts a new game from the position of the saved game. "
-                + "Those who play now take over its railroads, whoever owned them."));
+        Button startAsNew = new Button(Messages.text("launcher.start_as_new"));
+        startAsNew.setTooltip(new Tooltip(
+                Messages.text("launcher.start_as_new.hint")));
         startAsNew.disableProperty().bind(viewModel.startAsNewEnabledProperty().not());
         showToHostOnly(startAsNew);
         startAsNew.setOnAction(event -> {
@@ -467,7 +503,7 @@ public final class LauncherApplication extends Application {
                 property.set(newValue);
             }
         });
-        HBox extraSeatsRow = new HBox(8, new Label("Open seats for latecomers:"), extraSeats);
+        HBox extraSeatsRow = new HBox(8, new Label(Messages.text("launcher.extra_seats")), extraSeats);
         extraSeatsRow.setAlignment(Pos.CENTER_LEFT);
         // A saved game that is continued has the seats it was saved with; only a new game gets more.
         extraSeatsRow.disableProperty().bind(viewModel.choice().selectedScenarioProperty().isNull()
@@ -481,11 +517,11 @@ public final class LauncherApplication extends Application {
                 property.set(newValue);
             }
         });
-        HBox computerRow = new HBox(8, new Label("Computer-controlled railroads:"), computerRailroads);
+        HBox computerRow = new HBox(8, new Label(Messages.text("launcher.computer_railroads")), computerRailroads);
         computerRow.setAlignment(Pos.CENTER_LEFT);
         computerRow.disableProperty().bind(extraSeatsRow.disableProperty());
         showToHostOnly(computerRow);
-        return new VBox(8, heading("Game"), text, games, extraSeatsRow, computerRow);
+        return new VBox(8, heading(Messages.text("launcher.game")), text, games, extraSeatsRow, computerRow);
     }
 
     /**
@@ -550,12 +586,12 @@ public final class LauncherApplication extends Application {
      * @return the pane
      */
     private VBox playersPane() {
-        seats.setPlaceholder(new Label("Nobody plays yet."));
+        seats.setPlaceholder(new Label(Messages.text("launcher.nobody_plays")));
         VBox.setVgrow(seats, Priority.ALWAYS);
         withoutSeat.setWrapText(true);
         withoutSeat.setMinHeight(Region.USE_PREF_SIZE);
 
-        CheckBox playing = new CheckBox("I'm playing");
+        CheckBox playing = new CheckBox(Messages.text("launcher.playing"));
         playing.setSelected(viewModel.playingProperty().get());
         viewModel.playingProperty().addListener((observable, oldValue, newValue) -> playing.setSelected(newValue));
         playing.setOnAction(event -> {
@@ -583,54 +619,23 @@ public final class LauncherApplication extends Application {
             @Override
             protected void updateItem(Seat seat, boolean empty) {
                 super.updateItem(seat, empty);
-                setText(empty || seat == null ? null : describe(seat, lobby.hostNameProperty().get()));
+                setText(empty || seat == null ? null : SeatLabels.of(seat, lobby.hostNameProperty().get()));
             }
         });
         lobby.hostNameProperty().addListener((observable, oldValue, newValue) -> seats.refresh());
         seatsHeading.textProperty().bind(Bindings.createStringBinding(() -> switch (lobby.phaseProperty().get()) {
-            case ROSTER -> "Players";
-            case PREPARED -> "Players of \"" + lobby.preparedGameProperty().get() + '"';
-            case RUNNING -> "Players of the running game";
+            case ROSTER -> Messages.text("launcher.players");
+            case PREPARED -> Messages.text("launcher.players.prepared", lobby.preparedGameProperty().get());
+            case RUNNING -> Messages.text("launcher.players.running");
         }, lobby.phaseProperty(), lobby.preparedGameProperty()));
         withoutSeat.textProperty().bind(Bindings.createStringBinding(() -> lobby.usersWithoutSeat().isEmpty() ? ""
-                        : "Logged on, not playing: " + String.join(", ", lobby.usersWithoutSeat().stream()
-                        .map(user -> withHostMark(user, user, lobby.hostNameProperty().get())).toList()),
+                        : Messages.text("launcher.without_seat", String.join(", ", lobby.usersWithoutSeat().stream()
+                        .map(user -> SeatLabels.user(user, lobby.hostNameProperty().get())).toList())),
                 lobby.usersWithoutSeat(), lobby.hostNameProperty()));
         takeSeat.disableProperty().bind(Bindings.createBooleanBinding(() -> {
             Seat selected = seats.getSelectionModel().getSelectedItem();
             return selected == null || !selected.isOpen() || lobby.phaseProperty().get() == Phase.ROSTER;
         }, seats.getSelectionModel().selectedItemProperty(), lobby.phaseProperty(), lobby.seats()));
-    }
-
-    /**
-     * Describes a seat for the list.
-     *
-     * @param seat the seat
-     * @param hostName the name of the host, or {@code null}
-     * @return the text
-     */
-    private static String describe(Seat seat, String hostName) {
-        String text = switch (seat.state()) {
-            case OPEN -> seat.playerName() + " — open";
-            case COMPUTER -> seat.playerName() + " — computer";
-            case HELD -> seat.holder() == null || seat.holder().equalsIgnoreCase(seat.playerName())
-                    ? seat.playerName() : seat.playerName() + " — held by " + seat.holder();
-            case RESERVED -> seat.playerName() + " — reserved for "
-                    + (seat.holder() == null ? "a user who is not connected" : seat.holder() + " (not connected)");
-        };
-        return withHostMark(text, seat.holder(), hostName);
-    }
-
-    /**
-     * Marks the host in a text about a user.
-     *
-     * @param text the text
-     * @param user the user's name, or {@code null}
-     * @param hostName the name of the host, or {@code null}
-     * @return the text, with a mark if the user is the host
-     */
-    private static String withHostMark(String text, String user, String hostName) {
-        return user != null && user.equalsIgnoreCase(hostName) ? text + " (host)" : text;
     }
 
     // ---- Helpers ----

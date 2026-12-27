@@ -18,6 +18,7 @@
 
 package freerails.client.viewmodel.map;
 
+import freerails.client.i18n.Messages;
 import freerails.client.render.asset.ZoomLevel;
 import freerails.client.concurrent.UiExecutor;
 import freerails.client.service.construction.ConstructionService;
@@ -384,7 +385,7 @@ public final class MapViewModel {
             } else if (!failed) {
                 failed = true;
                 LOGGER.error(error, "Could not draw a frame of the map.");
-                errors.accept("Could not draw the map: " + UiResults.message(error));
+                errors.accept(Messages.text("map.draw_failed", UiResults.message(error)));
             }
             if (pending != null) {
                 requestFrame(pending);

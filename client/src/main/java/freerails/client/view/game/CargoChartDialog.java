@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.game.CargoChartViewModel;
 import freerails.client.viewmodel.game.CargoChartViewModel.CargoBlock;
 import freerails.client.viewmodel.game.CargoChartViewModel.DemandRow;
@@ -86,8 +87,8 @@ final class CargoChartDialog {
      */
     static Dialog<ButtonType> create(List<CargoBlock> cargos, ConsistView consists) {
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Cargo Chart");
-        dialog.setHeaderText("Where cargo is supplied and demanded");
+        dialog.setTitle(Messages.text("cargo_chart.title"));
+        dialog.setHeaderText(Messages.text("cargo_chart.header"));
         dialog.setResizable(true);
         ScrollPane scrollPane = new ScrollPane(chart(cargos, consists));
         scrollPane.setFitToWidth(true);
@@ -99,7 +100,7 @@ final class CargoChartDialog {
         problem.managedProperty().bind(problem.textProperty().isNotEmpty());
         dialog.getDialogPane().setContent(new VBox(6, scrollPane, problem));
 
-        ButtonType print = new ButtonType("Print...", ButtonBar.ButtonData.LEFT);
+        ButtonType print = new ButtonType(Messages.text("cargo_chart.print"), ButtonBar.ButtonData.LEFT);
         dialog.getDialogPane().getButtonTypes().setAll(print, ButtonType.CLOSE);
         dialog.getDialogPane().lookupButton(print).addEventFilter(ActionEvent.ACTION, event -> {
             // The chart stays open.
@@ -121,10 +122,10 @@ final class CargoChartDialog {
     private static String print(Dialog<?> dialog, Region chart) {
         PrinterJob job = PrinterJob.createPrinterJob();
         if (job == null) {
-            return "There is no printer.";
+            return Messages.text("cargo_chart.no_printer");
         }
         Printer printer = job.getPrinter();
-        job.getJobSettings().setJobName("FreeRails cargo chart");
+        job.getJobSettings().setJobName(Messages.text("cargo_chart.print_job"));
         job.getJobSettings().setPageLayout(printer.createPageLayout(printer.getDefaultPageLayout().getPaper(),
                 PageOrientation.LANDSCAPE, Printer.MarginType.DEFAULT));
         if (!job.showPrintDialog(dialog.getDialogPane().getScene().getWindow())) {
@@ -138,7 +139,7 @@ final class CargoChartDialog {
             return "";
         }
         job.cancelJob();
-        return "The cargo chart could not be printed.";
+        return Messages.text("cargo_chart.print_failed");
     }
 
     /**
@@ -171,8 +172,10 @@ final class CargoChartDialog {
         GridPane grid = new GridPane(16, 2);
         grid.setPadding(new Insets(8));
         grid.setStyle("-fx-background-color: white;");
-        String[] titles = {"Raw materials", "Supplied by", "Cars per year\nand tile", "Cargo", "Demanded by",
-                "Tiles\nneeded", "To produce"};
+        String[] titles = {Messages.text("cargo_chart.raw_materials"), Messages.text("cargo_chart.supplied_by"),
+                Messages.text("cargo_chart.rate"), Messages.text("cargo_chart.cargo"),
+                Messages.text("cargo_chart.demanded_by"), Messages.text("cargo_chart.tiles"),
+                Messages.text("cargo_chart.products")};
         for (int column = 0; column < COLUMNS; column++) {
             grid.add(label(titles[column], true), column, 0);
         }

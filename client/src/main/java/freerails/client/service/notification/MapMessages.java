@@ -18,6 +18,8 @@
 
 package freerails.client.service.notification;
 
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.model.simulation.Speed;
 import freerails.util.concurrent.Listeners;
 import freerails.util.concurrent.Subscription;
@@ -118,18 +120,18 @@ public final class MapMessages {
             }
             case GameEvent.SpeedChangedEvent(Speed speed) -> {
                 if (speed == Speed.PAUSE) {
-                    setPermanentMessage("Game is paused.");
+                    setPermanentMessage(Messages.text("map.paused"));
                     // It looks silly if it says "Game is paused." and "Game speed: fast" at the
                     // same time.
                     showQuickMessage(null);
                 } else {
                     setPermanentMessage(null);
-                    showQuickMessage("Game speed: " + switch (speed) {
-                        case SLOW -> "Slow";
-                        case MODERATE -> "Moderate";
-                        case FAST -> "Fast";
+                    showQuickMessage(Messages.text("map.speed", switch (speed) {
+                        case SLOW -> Messages.text("speed.slow");
+                        case MODERATE -> Messages.text("speed.moderate");
+                        case FAST -> Messages.text("speed.fast");
                         case PAUSE -> throw new IllegalStateException("Paused speed was handled above.");
-                    });
+                    }));
                 }
             }
             default -> {
@@ -146,12 +148,12 @@ public final class MapMessages {
      */
     private static String text(GameEvent.Delivery delivery) {
         StringBuilder message = new StringBuilder();
-        message.append("Train ").append(delivery.trainId()).append(" delivers at ")
-                .append(delivery.stationName().orElse("station " + delivery.stationId())).append('\n');
+        message.append(Messages.text("map.delivery", delivery.trainId(), delivery.stationName()
+                .orElseGet(() -> Messages.text("map.unknown_station", delivery.stationId())))).append('\n');
         for (GameEvent.CargoQuantity cargo : delivery.cargos()) {
-            message.append(cargo.quantity()).append(' ').append(cargo.cargo()).append('\n');
+            message.append(cargo.quantity()).append(' ').append(ScenarioNames.cargo(cargo.cargo())).append('\n');
         }
-        message.append("Revenue ").append(MoneyFormatter.format(delivery.revenue()));
+        message.append(Messages.text("map.revenue", MoneyFormatter.format(delivery.revenue())));
         return message.toString();
     }
 

@@ -18,6 +18,7 @@
 
 package freerails.client.service.construction;
 
+import freerails.client.i18n.Messages;
 import freerails.util.graph.PathFinderStatus;
 import freerails.util.graph.PathNotFoundException;
 import freerails.client.format.MoneyFormatter;
@@ -249,7 +250,7 @@ public class TrackPlanner {
 
         // Check whether there is already track at every point.
         if (piecesOfNewTrack == 0) {
-            MoveStatus moveFailed = MoveStatus.fail("Track already here");
+            MoveStatus moveFailed = MoveStatus.fail(Messages.text("track.exists"));
             setCursorMessage(moveFailed.getMessage());
 
             return moveFailed;
@@ -309,10 +310,11 @@ public class TrackPlanner {
     private void showPrice() {
         long total = plannedPrice.total().amount();
         String message = total < 0
-                ? "Refund: " + MoneyFormatter.format(Money.opposite(plannedPrice.total()))
-                : "Cost: " + MoneyFormatter.format(plannedPrice.total());
+                ? Messages.text("track.refund", MoneyFormatter.format(Money.opposite(plannedPrice.total())))
+                : Messages.text("track.cost", MoneyFormatter.format(plannedPrice.total()));
         if (!plannedPrice.rightOfWay().equals(Money.ZERO)) {
-            message += " (right-of-way " + MoneyFormatter.format(plannedPrice.rightOfWay()) + ")";
+            message = Messages.text("track.with_right_of_way", message,
+                    MoneyFormatter.format(plannedPrice.rightOfWay()));
         }
         setCursorMessage(message);
         priceShown = true;
@@ -493,7 +495,7 @@ public class TrackPlanner {
     private void updateSearch() {
         PathFinderStatus result = buildNewTrack ? trackPathFinder.search(100) : pathOnTrackFinder.search(100);
         if (result == PathFinderStatus.PATH_NOT_FOUND) {
-            setCursorMessage("Path not found.");
+            setCursorMessage(Messages.text("track.no_path"));
             return;
         }
 

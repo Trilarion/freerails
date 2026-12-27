@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.render.asset.ZoomLevel;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Pos;
@@ -36,8 +37,9 @@ import java.util.function.IntConsumer;
  */
 final class ZoomControls {
 
-    private final Button zoomOut = button(MaterialDesignM.MAGNIFY_MINUS_OUTLINE, "Zoom out (-)", "left-pill");
-    private final Button zoomIn = button(MaterialDesignM.MAGNIFY_PLUS_OUTLINE, "Zoom in (+)", "right-pill");
+    private final Button zoomOut = button(MaterialDesignM.MAGNIFY_MINUS_OUTLINE, Messages.text("zoom.out"),
+            "left-pill");
+    private final Button zoomIn = button(MaterialDesignM.MAGNIFY_PLUS_OUTLINE, Messages.text("zoom.in"), "right-pill");
     /** The buttons touch, so that they look like one control. */
     private final HBox content = new HBox(0, zoomOut, zoomIn);
 

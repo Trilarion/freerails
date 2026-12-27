@@ -409,15 +409,15 @@ public final class GameQueries {
             List<StationSummary> summaries = new ArrayList<>();
             for (Station station : world.getStations(player)) {
                 int carLoads = 0;
-                List<String> waiting = new ArrayList<>();
+                List<StationSummary.Waiting> waiting = new ArrayList<>();
                 for (StationCargoSummary.CargoLine line : StationCargoSummary.of(world, station).cargos()) {
                     if (line.waitingCarLoads() > 0) {
                         carLoads += line.waitingCarLoads();
-                        waiting.add(line.cargo().getName() + " " + line.waitingCarLoads());
+                        waiting.add(new StationSummary.Waiting(line.cargo().getName(), line.waitingCarLoads()));
                     }
                 }
                 summaries.add(new StationSummary(station.getId(), station.getStationName(), stationType(world, station),
-                        station.getLocation(), carLoads, String.join(", ", waiting),
+                        station.getLocation(), carLoads, waiting,
                         revenue.getOrDefault(station.getId(), StationRevenue.NONE)));
             }
             return summaries;

@@ -21,6 +21,7 @@ package freerails.client.service.game;
 import freerails.model.operations.StationRevenue;
 import freerails.util.geometry.IntPoint2D;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -32,11 +33,20 @@ import java.util.Objects;
  * @param type the station's type, such as "Depot", "Station", or "Terminal"
  * @param location the station's tile
  * @param waitingCarLoads the full car loads of all cargo waiting at the station
- * @param waiting the waiting cargo by name, for example "Mail 3, Coal 5", or empty
+ * @param waiting the waiting cargo by name, for example 3 of mail and 5 of coal; empty for none
  * @param revenue the revenue this year of the cargo delivered to and picked up at the station
  */
 public record StationSummary(int id, String name, String type, IntPoint2D location, int waitingCarLoads,
-                             String waiting, StationRevenue revenue) {
+                             List<Waiting> waiting, StationRevenue revenue) {
+
+    /**
+     * Cargo that waits at a station.
+     *
+     * @param cargo the name of the cargo type
+     * @param carLoads the full car loads, at least one
+     */
+    public record Waiting(String cargo, int carLoads) {
+    }
 
     /**
      * Checks the summary.
@@ -53,7 +63,7 @@ public record StationSummary(int id, String name, String type, IntPoint2D locati
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(location, "location");
-        Objects.requireNonNull(waiting, "waiting");
+        waiting = List.copyOf(waiting);
         Objects.requireNonNull(revenue, "revenue");
     }
 }

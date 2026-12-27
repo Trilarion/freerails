@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.report;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.service.game.GameActions;
 import freerails.client.service.game.GameQueries;
 import freerails.client.viewmodel.UiResults;
@@ -269,7 +270,7 @@ public final class BrokerViewModel {
      * @return the text, with the number of shares traded at once
      */
     public static String buyText() {
-        return "Buy " + bundle() + " shares";
+        return Messages.text("broker.buy.hint", bundle());
     }
 
     /**
@@ -278,7 +279,7 @@ public final class BrokerViewModel {
      * @return the text, with the number of shares traded at once
      */
     public static String sellText() {
-        return "Sell " + bundle() + " shares";
+        return Messages.text("broker.sell.hint", bundle());
     }
 
     /**
@@ -287,7 +288,7 @@ public final class BrokerViewModel {
      * @return the text, with the number of shares traded at once
      */
     public static String sharesHeading() {
-        return "Shares (traded in bundles of " + bundle() + ")";
+        return Messages.text("broker.shares", bundle());
     }
 
     /**
@@ -339,7 +340,7 @@ public final class BrokerViewModel {
     private void trade(int quantity) {
         RailroadChoice selected = target.get();
         if (selected == null) {
-            errors.accept("Select a railroad before trading shares.");
+            errors.accept(Messages.text("broker.no_target"));
             return;
         }
         report(actions.tradeShares(selected.player().getId(), quantity));

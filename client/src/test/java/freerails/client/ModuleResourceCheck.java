@@ -18,12 +18,14 @@
 
 package freerails.client;
 
+import freerails.client.i18n.Messages;
 import freerails.client.render.TileSetGraphicsAssets;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.world.World;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Run by {@link ModulePathClientTest} inside the module {@code freerails.client} on the module
@@ -35,7 +37,7 @@ public final class ModuleResourceCheck {
     private ModuleResourceCheck() {}
 
     /**
-     * Loads the graphics and the terrain colors of the client.
+     * Loads the graphics, the terrain colors, and the texts of the client.
      *
      * @param args not used
      * @throws Exception if a resource cannot be read
@@ -48,6 +50,15 @@ public final class ModuleResourceCheck {
             TileSetGraphicsAssets assets = new TileSetGraphicsAssets(world);
             if (assets.getTerrainColors().isEmpty()) {
                 throw new IllegalStateException("No terrain colors for " + scenario);
+            }
+        }
+        // The texts, also where the operating system has another language than the chosen one.
+        Locale.setDefault(Locale.GERMANY);
+        for (Locale locale : List.of(Locale.GERMANY, Locale.US)) {
+            Messages.use(locale);
+            String expected = locale.equals(Locale.US) ? "Connect" : "Verbinden";
+            if (!Messages.text("launcher.connect").equals(expected)) {
+                throw new IllegalStateException("Wrong texts for " + locale);
             }
         }
         System.out.println("Resources found.");

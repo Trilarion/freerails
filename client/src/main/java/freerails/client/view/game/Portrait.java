@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.viewmodel.report.RailroadFigures.President;
 import javafx.geometry.VPos;
 import javafx.scene.Group;
@@ -77,7 +78,7 @@ final class Portrait {
         frame.setStrokeWidth(3);
 
         Group portrait = new Group(background, silhouette, initials, frame);
-        portrait.setAccessibleText("Portrait of " + president.name());
+        portrait.setAccessibleText(Messages.text("broker.portrait", president.name()));
         return portrait;
     }
 }

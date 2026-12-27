@@ -19,6 +19,7 @@
 package freerails.client.viewmodel.launcher;
 
 import freerails.client.concurrent.UiExecutor;
+import freerails.client.i18n.Messages;
 import freerails.client.service.host.LocalServer;
 import freerails.client.service.host.RunningServer;
 import freerails.client.settings.ClientSettings;
@@ -368,15 +369,13 @@ public final class LauncherViewModel {
         }
         runningServer = runningServerLookup == null ? null : runningServerLookup.get().orElse(null);
         if (localServer != null) {
-            thisComputerText.set("Starts your own server. Play alone, or let others join.");
+            thisComputerText.set(Messages.text("launcher.server.start"));
         } else if (runningServer == null) {
-            thisComputerText.set("Another FreeRails window is open, but it hosts no game yet. Start one there first.");
+            thisComputerText.set(Messages.text("launcher.server.no_game"));
         } else if (runningServer.insideApplication()) {
-            thisComputerText.set("Another FreeRails window runs your server on port " + runningServer.port()
-                    + ". You join it as an additional player with a name of your own.");
+            thisComputerText.set(Messages.text("launcher.server.other_window", runningServer.port()));
         } else {
-            thisComputerText.set("Your server is already running on port " + runningServer.port()
-                    + ". You join it as its host.");
+            thisComputerText.set(Messages.text("launcher.server.running", runningServer.port()));
         }
         refresh();
     }
@@ -425,7 +424,8 @@ public final class LauncherViewModel {
      */
     private void startServer(String name) {
         int requestedPort = LaunchForm.parsePort(form.serverPortProperty().get());
-        run("Starting your server...", () -> localServer.start(requestedPort, form.openToNetworkProperty().get())
+        run(Messages.text("launcher.starting"),
+                () -> localServer.start(requestedPort, form.openToNetworkProperty().get())
                 .thenComposeAsync(started -> join(name, THIS_COMPUTER, started.port(), started.hostToken(), tokens)
                         .exceptionallyCompose(this::stopUnusedServer), ui),
                 connected -> {
@@ -465,7 +465,8 @@ public final class LauncherViewModel {
      * @param usedTokens the tokens that tell the server who the user is
      */
     private void joinServer(String name, String host, int port, String hostToken, ServerTokens usedTokens) {
-        run("Connecting to the server...", () -> join(name, host, port, hostToken, usedTokens), this::enterLobby);
+        run(Messages.text("launcher.connecting"), () -> join(name, host, port, hostToken, usedTokens),
+                this::enterLobby);
     }
 
     /**
@@ -515,7 +516,7 @@ public final class LauncherViewModel {
         clearStatus();
         if (serverStarted) {
             serverStarted = false;
-            run("Stopping your server...", localServer::stop, stopped -> {
+            run(Messages.text("launcher.stopping"), localServer::stop, stopped -> {
                 clearStatus();
                 lookForServer();
             });
@@ -535,10 +536,9 @@ public final class LauncherViewModel {
         }
         int others = lobby.users().size() - 1;
         if (others > 0) {
-            return "This stops your server and disconnects "
-                    + (others == 1 ? "another user." : others + " other users.");
+            return Messages.text("launcher.disconnect.others", others);
         }
-        return gameRunning ? "This stops your server and ends the running game." : "";
+        return gameRunning ? Messages.text("launcher.disconnect.game") : "";
     }
 
     /**
@@ -613,8 +613,8 @@ public final class LauncherViewModel {
                     lobby.join();
                 } else {
                     showStatus(isLobbyHost()
-                            ? "This game has no open seat for you. Release one in the server console."
-                            : "This game has no open seat for you. The host can release one.", MessageKind.WARNING);
+                            ? Messages.text("launcher.no_seat.host")
+                            : Messages.text("launcher.no_seat"), MessageKind.WARNING);
                 }
             }
         }
@@ -704,7 +704,7 @@ public final class LauncherViewModel {
      * @return the warning, or an empty string if nothing is lost
      */
     public String startWarning() {
-        return gameRunning ? "A game is already running. Starting another one ends it for everybody." : "";
+        return gameRunning ? Messages.text("launcher.start.ends_game") : "";
     }
 
     /**
@@ -727,17 +727,17 @@ public final class LauncherViewModel {
         }
         if (isLobbyHost()) {
             if (!gameRunning) {
-                return "Choose a game and start it when everybody is there.";
+                return Messages.text("launcher.lobby.choose");
             }
-            return serverStarted ? "The game is running. Closing this window stops your server."
-                    : "The game is running.";
+            return serverStarted ? Messages.text("launcher.lobby.running.own_server")
+                    : Messages.text("launcher.lobby.running");
         }
         if (lobby.phaseProperty().get() == Phase.RUNNING) {
-            return "A game is running. Tick \"I'm playing\" to take an open seat.";
+            return Messages.text("launcher.lobby.take_seat", Messages.text("launcher.playing"));
         }
         String hostName = lobby.hostNameProperty().get();
-        return hostName == null ? "Waiting for a host to log on and start a game."
-                : "Waiting for " + hostName + " to start the game.";
+        return hostName == null ? Messages.text("launcher.lobby.no_host")
+                : Messages.text("launcher.lobby.waiting", hostName);
     }
 
     // ---- Operations and status ----

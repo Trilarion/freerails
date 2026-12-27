@@ -18,6 +18,8 @@
 
 package freerails.client.viewmodel.game;
 
+import freerails.client.i18n.Messages;
+import freerails.client.i18n.ScenarioNames;
 import freerails.client.service.game.TrainConsist;
 import freerails.client.service.game.TrainSummary;
 import freerails.model.cargo.WagonLoad;
@@ -55,13 +57,14 @@ public record TrainRow(TrainConsist consist, List<Wagon> wagons, String title, b
     static TrainRow of(TrainSummary train) {
         int capacity = WagonLoad.UNITS_OF_CARGO_PER_WAGON;
         List<Wagon> wagons = train.wagons().stream().map(wagon -> new Wagon(wagon.load() / (double) capacity,
-                wagon.cargoName() + ": " + wagon.load() + " of " + capacity)).toList();
-        String title = "Train " + train.consist().trainId()
-                + (train.destination() == null ? " (no destination)" : " → " + train.destination());
+                Messages.text("trains.wagon", ScenarioNames.cargo(wagon.cargoName()), wagon.load(),
+                        capacity))).toList();
+        String title = train.destination() == null ? Messages.text("trains.title.none", train.consist().trainId())
+                : Messages.text("trains.title", train.consist().trainId(), train.destination());
         String standing = switch (train.status()) {
             case MOVING -> "";
-            case STOPPED -> "stopped";
-            case WAITING_FOR_FULL_LOAD -> "waiting for full load";
+            case STOPPED -> Messages.text("trains.stopped");
+            case WAITING_FOR_FULL_LOAD -> Messages.text("trains.waiting");
         };
         // Steps, so that a row changes only when the player can see it.
         return new TrainRow(train.consist(), wagons, title, train.priority(), standing,

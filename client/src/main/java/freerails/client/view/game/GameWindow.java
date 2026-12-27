@@ -18,6 +18,7 @@
 
 package freerails.client.view.game;
 
+import freerails.client.i18n.Messages;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.view.AppIcon;
 import freerails.client.view.dialog.BuildTrainDialog;
@@ -384,8 +385,8 @@ public final class GameWindow {
     private void showControls() {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.initOwner(stage);
-        alert.setTitle("Controls");
-        alert.setHeaderText("Keyboard shortcuts");
+        alert.setTitle(Messages.text("controls.title"));
+        alert.setHeaderText(Messages.text("controls.header"));
         TextArea text = new TextArea(Shortcuts.reference());
         text.setEditable(false);
         text.setStyle("-fx-font-family: monospace;");
@@ -398,10 +399,11 @@ public final class GameWindow {
      * Asks before closing the game.
      */
     private void confirmExit() {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Exit the current game?", ButtonType.YES, ButtonType.NO);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, Messages.text("exit.question"), ButtonType.YES,
+                ButtonType.NO);
         alert.initOwner(stage);
-        alert.setTitle("Exit Game");
-        alert.setHeaderText("Do you want to exit?");
+        alert.setTitle(Messages.text("exit.title"));
+        alert.setHeaderText(Messages.text("exit.header"));
         alert.showAndWait().filter(button -> button == ButtonType.YES).ifPresent(button -> {
             closing = true;
             stage.setOnCloseRequest(null);
