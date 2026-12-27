@@ -52,6 +52,8 @@ import junit.framework.TestCase;
 
 import java.util.List;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests representative move serialization behavior.
  */
@@ -99,11 +101,11 @@ public class RepresentativeMoveSerializationTest extends TestCase {
             assertSurvivesSerialization(move);
         }
 
-        assertFalse(cargoMove.equals(new ChangeStationCargoMove(player, 10, cargo)));
+        assertNotEquals(cargoMove, new ChangeStationCargoMove(player, 10, cargo));
 
         CargoBatchBundle differentCargo = new CargoBatchBundle();
         differentCargo.addCargo(new CargoBatch(1, new IntPoint2D(8, 9), new Time(42), 9), 5);
-        assertFalse(cargoMove.equals(new ChangeStationCargoMove(player, 9, differentCargo)));
+        assertNotEquals(cargoMove, new ChangeStationCargoMove(player, 9, differentCargo));
     }
 
     /**

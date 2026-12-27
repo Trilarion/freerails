@@ -19,7 +19,7 @@
 package freerails.model.routing;
 
 import freerails.util.graph.Graph;
-import junit.framework.Assert;
+import org.junit.Assert;
 
 /**
  * Checks the estimates of track explorers.

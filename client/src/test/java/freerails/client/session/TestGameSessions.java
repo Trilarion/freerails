@@ -22,8 +22,6 @@ import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.network.message.CommandToServer;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Creates game sessions for tests that apply moves directly to a local world and keep the
@@ -46,11 +44,9 @@ public final class TestGameSessions {
     }
 
     /**
-     * A game session that applies applicable moves directly to a world and keeps the commands.
+     * A game session that applies applicable moves directly to a world and ignores the commands.
      */
     public static final class LocalGameSession extends SimpleMoveExecutor implements GameSession {
-
-        private final List<CommandToServer> commands = new ArrayList<>();
 
         /**
          * Creates the session.
@@ -63,13 +59,12 @@ public final class TestGameSessions {
         }
 
         /**
-         * Keeps the command.
+         * Ignores the command.
          *
          * @param message the command
          */
         @Override
         public void sendCommand(CommandToServer message) {
-            commands.add(message);
         }
 
         /**
@@ -80,15 +75,6 @@ public final class TestGameSessions {
         @Override
         public boolean isHost() {
             return true;
-        }
-
-        /**
-         * Returns the commands sent so far.
-         *
-         * @return the commands
-         */
-        public List<CommandToServer> commands() {
-            return commands;
         }
     }
 }

@@ -107,15 +107,6 @@ public class PathOnTrackFinder implements IncrementalPathFinder {
     }
 
     /**
-     * Returns the completed path as encoded positions on track.
-     *
-     * @return encoded path positions in traversal order
-     */
-    public List<Integer> pathAsInts() {
-        return pathFinder.retrievePath();
-    }
-
-    /**
      * {@inheritDoc}
      *
      * @param maxDuration maximum duration of this search call in milliseconds,

@@ -74,8 +74,7 @@ public class ServerRunnerTest extends TestCase {
      */
     public void testNoServerStartsAfterClose() throws IOException {
         Path folder = Files.createTempDirectory("runner");
-        ServerRunner runner = new ServerRunner(new InMemoryGameStore(), folder, true);
-        try {
+        try (ServerRunner runner = new ServerRunner(new InMemoryGameStore(), folder, true)) {
             runner.start(0, false);
             runner.stop();
             runner.start(0, false);
@@ -89,7 +88,6 @@ public class ServerRunnerTest extends TestCase {
             }
             assertFalse(Files.exists(RunningServerFile.fileIn(folder)));
         } finally {
-            runner.close();
             Files.deleteIfExists(folder);
         }
     }

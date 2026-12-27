@@ -88,7 +88,6 @@ public final class MapView implements AutoCloseable {
     private final Pane overviewPane = new Pane();
     private final ImageView overviewImage = new ImageView();
     private final javafx.scene.shape.Rectangle overviewViewport = new javafx.scene.shape.Rectangle();
-    private final javafx.scene.shape.Rectangle overviewViewportOutline = new javafx.scene.shape.Rectangle();
     private final javafx.scene.shape.Rectangle overviewBorder = new javafx.scene.shape.Rectangle();
     private final Timeline animation;
     private final ChangeListener<Boolean> stationNamesListener;
@@ -154,6 +153,7 @@ public final class MapView implements AutoCloseable {
         overviewViewport.setStroke(Color.WHITE);
         overviewViewport.setStrokeWidth(1);
         // A dark line around the white rectangle, so that it shows on light land, too.
+        javafx.scene.shape.Rectangle overviewViewportOutline = new javafx.scene.shape.Rectangle();
         overviewViewportOutline.setFill(Color.TRANSPARENT);
         overviewViewportOutline.setStroke(Color.rgb(0x22, 0x22, 0x22, 0.7));
         overviewViewportOutline.setStrokeWidth(3);

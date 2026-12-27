@@ -234,7 +234,7 @@ public class PackageDependencyTest extends TestCase {
      * Tests that every dependency between FreeRails packages follows the package rules.
      */
     public void testPackageDependenciesFollowTheRules() {
-        classes().should(new ArchCondition<JavaClass>("follow the package dependency rules") {
+        classes().should(new ArchCondition<>("follow the package dependency rules") {
             @Override
             public void check(JavaClass source, ConditionEvents events) {
                 for (Dependency dependency : source.getDirectDependenciesFromSelf()) {
@@ -545,7 +545,7 @@ public class PackageDependencyTest extends TestCase {
                 return cycle;
             }
         }
-        path.remove(path.size() - 1);
+        path.removeLast();
         done.add(node);
         return List.of();
     }

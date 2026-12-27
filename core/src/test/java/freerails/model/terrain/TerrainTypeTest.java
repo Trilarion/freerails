@@ -30,8 +30,6 @@ import junit.framework.TestCase;
 
 import java.util.Objects;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -47,9 +45,9 @@ public class TerrainTypeTest extends TestCase {
         List<CargoConsumption> consumptions = asList(new CargoConsumption(4, 4), new CargoConsumption(4, 5));
         List<CargoConversion> conversions1 = asList(new CargoConversion(50, 30, 1));
 
-        TestUtils.assertCloneBySerializationBehavesWell(productions.get(0));
-        TestUtils.assertCloneBySerializationBehavesWell(consumptions.get(0));
-        TestUtils.assertCloneBySerializationBehavesWell(conversions1.get(0));
+        TestUtils.assertCloneBySerializationBehavesWell(productions.getFirst());
+        TestUtils.assertCloneBySerializationBehavesWell(consumptions.getFirst());
+        TestUtils.assertCloneBySerializationBehavesWell(conversions1.getFirst());
 
         Terrain terrainType1 = new Terrain(1, "Grassland", TerrainCategory.COUNTRY, new Money(100), new Money(10), productions, conversions1, consumptions);
 
@@ -123,7 +121,7 @@ public class TerrainTypeTest extends TestCase {
     @SafeVarargs
     public static <E> List<E> asList(E... e) {
         Objects.requireNonNull(e);
-        return Collections.unmodifiableList(Arrays.asList(e));
+        return List.of(e);
     }
 
 

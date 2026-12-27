@@ -24,6 +24,8 @@ import junit.framework.TestCase;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests train order behavior.
  */
@@ -81,7 +83,7 @@ public class TrainOrderTest extends TestCase {
 
         assertEquals(List.of(), unchanged.getConsist());
         assertEquals(List.of(), explicitlyEmpty.getConsist());
-        assertFalse(unchanged.equals(explicitlyEmpty));
+        assertNotEquals(unchanged, explicitlyEmpty);
         assertFalse(unchanged.orderHasWagons());
         assertFalse(explicitlyEmpty.orderHasWagons());
     }

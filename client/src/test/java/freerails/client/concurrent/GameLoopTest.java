@@ -118,7 +118,7 @@ public class GameLoopTest extends TestCase {
         public ScheduledFuture<?> scheduleAtFixedRate(Runnable command, long initialDelay, long period, TimeUnit unit) {
             task = command;
             periodNanos = unit.toNanos(period);
-            return new ScheduledFuture<Object>() {
+            return new ScheduledFuture<>() {
                 @Override
                 public long getDelay(TimeUnit timeUnit) {
                     return 0;

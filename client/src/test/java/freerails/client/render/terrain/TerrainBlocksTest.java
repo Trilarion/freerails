@@ -127,7 +127,7 @@ public class TerrainBlocksTest extends TestCase {
 
         List<Rectangle> areas = drawAll();
 
-        assertEquals(visible, areas.get(0));
+        assertEquals(visible, areas.getFirst());
         // The map has 50 x 50 tiles: four blocks from far away, each 1536 pixels at this level.
         for (int i = 1; i <= 4; i++) {
             assertEquals(1536, areas.get(i).width);
@@ -261,7 +261,7 @@ public class TerrainBlocksTest extends TestCase {
         terrain.close();
         List<Runnable> started = new ArrayList<>(tasks);
         tasks.clear();
-        started.get(0).run();
+        started.getFirst().run();
 
         assertTrue(terrain.collectFinished().isEmpty());
         terrain.show(ONE_BLOCK, new Rectangle(0, 0, 1000, 1000), ZoomLevel.CLOSE);

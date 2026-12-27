@@ -33,7 +33,7 @@ import java.util.List;
  * actions, in the keyboard's blocks of four (F1-F4 look, F5-F8 map mode, F9-F12
  * business); Shift gives a related variant. Control and a letter handle the game itself.
  * F11 switches full screen, as in other programs, and F10 (menu bar) stays free. Plain letters are only used inside a
- * context, such as the map view or the train report (see {@link MapKeyBindings}).
+ * context, such as the map view or the train report (see {@link freerails.client.view.map.MapKeyBindings}).
  */
 final class Shortcuts {
 
@@ -122,7 +122,7 @@ final class Shortcuts {
             control(Command.PAUSE, KeyCode.P, "Pause or resume the game (host only)"),
             control(Command.EXIT_GAME, KeyCode.Q, "Exit game"));
 
-    /** The keys of the map view, for the controls reference (see {@link MapKeyBindings}). */
+    /** The keys of the map view, for the controls reference (see {@link freerails.client.view.map.MapKeyBindings}). */
     static final List<String> MAP_VIEW_KEYS = List.of(
             "Number pad: move the cursor and build track",
             "Ctrl+Arrow keys: move the cursor",

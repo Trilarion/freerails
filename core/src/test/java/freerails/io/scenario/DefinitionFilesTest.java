@@ -39,7 +39,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -92,7 +91,7 @@ public class DefinitionFilesTest extends TestCase {
             for (String property : parse(file.getKey()).getAsJsonObject().keySet()) {
                 JsonObject incomplete = parse(file.getKey()).getAsJsonObject();
                 incomplete.remove(property);
-                assertMissing(property, () -> ScenarioJson.load(stream(incomplete), (Type) file.getValue()));
+                assertMissing(property, () -> ScenarioJson.load(stream(incomplete), file.getValue()));
             }
         }
         assertMissing("currentTime", () -> ScenarioJson.load(

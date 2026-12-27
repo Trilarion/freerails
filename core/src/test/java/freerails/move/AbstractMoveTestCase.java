@@ -44,20 +44,6 @@ public abstract class AbstractMoveTestCase extends TestCase {
     private boolean hasSetupBeenCalled = false;
 
     /**
-     * Creates a abstract move test case.
-     */
-    public AbstractMoveTestCase() {
-    }
-
-    /**
-     * Creates an instance of abstract move test case.
-     * @param str the str to use in the test.
-     */
-    public AbstractMoveTestCase(String str) {
-        super(str);
-    }
-
-    /**
      * Asserts move apply is ok.
      * @param move the move under test.
      */
@@ -135,7 +121,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
 
         MoveStatus status = move.applicable(world);
         assertNotNull(status);
-        assertTrue("Move went through when it should have failed", !status.isSuccess());
+        assertFalse("Move went through when it should have failed", status.isSuccess());
     }
 
     /**

@@ -35,7 +35,6 @@ import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
 
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
@@ -190,7 +189,7 @@ public class OverviewMapRendererTest extends TestCase {
         BufferedImage image = new BufferedImage(size.x(), size.y(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         try {
-            renderer.paintBackgroundRect(g, new Rectangle(0, 0, size.x(), size.y()));
+            renderer.paintBackgroundRect(g);
         } finally {
             g.dispose();
         }

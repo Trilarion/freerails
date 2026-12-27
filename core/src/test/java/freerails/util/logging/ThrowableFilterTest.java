@@ -64,9 +64,9 @@ public class ThrowableFilterTest {
         assertEquals(List.of(frame("freerails.Server", "start")),
                 filtered.getCause().getStackTrace());
         assertEquals(1, filtered.getSuppressed().size());
-        assertEquals("suppressed", filtered.getSuppressed().get(0).getMessage());
+        assertEquals("suppressed", filtered.getSuppressed().getFirst().getMessage());
         assertEquals(List.of(frame("freerails.Client", "close")),
-                filtered.getSuppressed().get(0).getStackTrace());
+                filtered.getSuppressed().getFirst().getStackTrace());
         assertEquals(RuntimeException.class.getName(), filtered.getClassName());
     }
 
@@ -84,7 +84,7 @@ public class ThrowableFilterTest {
         List<ThrowableFilter> filters =
                 new ServiceLoader<>(ThrowableFilter.class, String.class).createList(configuration);
         assertEquals(1, filters.size());
-        return filters.get(0).filter(new ThrowableWrapper(throwable));
+        return filters.getFirst().filter(new ThrowableWrapper(throwable));
     }
 
     /** Creates a stack-trace frame for a test class and method. */

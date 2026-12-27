@@ -34,7 +34,8 @@ import freerails.model.track.TrackPiece;
 import freerails.move.TestConstruction;
 import junit.framework.TestCase;
 
-import java.util.Arrays;
+
+import static org.junit.Assert.assertArrayEquals;
 
 /**
  * Tests track building behavior.
@@ -75,13 +76,13 @@ public class TrackBuildingTest extends TestCase {
         // Check there is no track before we build it.
         for (int x = 5; x <= 10; x++) {
             TrackPiece trackPiece = world.getTile(new IntPoint2D(x, 5)).trackPiece();
-            assertEquals(null, trackPiece);
+            assertNull(trackPiece);
         }
         pathFinder.setupSearch(from, to, bts);
         pathFinder.search(-1);
-        assertEquals(pathFinder.getStatus(), PathFinderStatus.PATH_FOUND);
+        assertEquals(PathFinderStatus.PATH_FOUND, pathFinder.getStatus());
         TileTransition[] path = pathFinder.pathAsVectors();
-        assertEquals(path.length, 5);
+        assertEquals(5, path.length);
         for (int i = 0; i < 5; i++) {
             assertEquals(TileTransition.EAST, path[i]);
         }
@@ -104,16 +105,16 @@ public class TrackBuildingTest extends TestCase {
         // Check there is no track before we build it.
 
         TrackPiece tp1 = world.getTile(new IntPoint2D(5, 5)).trackPiece();
-        assertEquals(null, tp1);
+        assertNull(tp1);
 
         TrackPiece tp2 = world.getTile(new IntPoint2D(6, 5)).trackPiece();
-        assertEquals(null, tp2);
+        assertNull(tp2);
 
         pathFinder.setupSearch(from, to, bts);
         pathFinder.search(-1);
-        assertEquals(pathFinder.getStatus(), PathFinderStatus.PATH_FOUND);
+        assertEquals(PathFinderStatus.PATH_FOUND, pathFinder.getStatus());
         TileTransition[] path = pathFinder.pathAsVectors();
-        assertEquals(path.length, 1);
+        assertEquals(1, path.length);
 
         assertEquals(TileTransition.EAST, path[0]);
 
@@ -170,7 +171,7 @@ public class TrackBuildingTest extends TestCase {
         path = pathFinder.pathAsVectors();
         assertEquals(2, path.length);
         TileTransition[] expectedPath = {TileTransition.EAST, TileTransition.EAST};
-        assertTrue(Arrays.equals(expectedPath, path));
+        assertArrayEquals(expectedPath, path);
     }
 
     /**
@@ -192,7 +193,7 @@ public class TrackBuildingTest extends TestCase {
         pathFinder.search(-1);
         TileTransition[] path = pathFinder.pathAsVectors();
         TileTransition[] expectedPath = {TileTransition.EAST};
-        assertTrue(Arrays.equals(expectedPath, path));
+        assertArrayEquals(expectedPath, path);
         MoveStatus status = producer.buildTrack(a, path);
         assertTrue(status.isSuccess());
 
@@ -205,7 +206,7 @@ public class TrackBuildingTest extends TestCase {
         assertEquals(1, path.length);
 
         expectedPath = new TileTransition[]{TileTransition.SOUTH_EAST};
-        assertTrue(Arrays.equals(expectedPath, path));
+        assertArrayEquals(expectedPath, path);
     }
 
     /**

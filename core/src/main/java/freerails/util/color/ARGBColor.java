@@ -23,7 +23,7 @@ package freerails.util.color;
  */
 public class ARGBColor {
 
-    private int argb;
+    private final int argb;
 
     /**
      * Creates a color from its packed alpha-red-green-blue integer value.

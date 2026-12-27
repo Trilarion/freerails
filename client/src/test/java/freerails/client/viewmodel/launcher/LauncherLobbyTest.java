@@ -234,7 +234,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         host.choice().selectedScenarioProperty().set(host.choice().scenarios().getFirst());
         host.startGame();
         pumpUntil(() -> host.finishedProperty().get());
-        assertEquals(List.of("Alice"), host.lobby().seats().stream().map(seat -> seat.playerName()).limit(1).toList());
+        assertEquals(List.of("Alice"), host.lobby().seats().stream().map(Seat::playerName).limit(1).toList());
     }
 
     /** Tests that the host starts a new game from the position of a saved game, with more seats. */
@@ -255,7 +255,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         pumpUntil(() -> host.lobby().phaseProperty().get() == Phase.RUNNING);
 
         assertEquals(List.of("Alice", "Open seat 1", "Open seat 2"),
-                host.lobby().seats().stream().map(seat -> seat.playerName()).toList());
+                host.lobby().seats().stream().map(Seat::playerName).toList());
         assertTrue(host.playingProperty().get());
     }
 

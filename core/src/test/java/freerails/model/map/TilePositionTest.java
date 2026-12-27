@@ -22,6 +22,8 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Test for TilePosition.
  */
@@ -70,7 +72,7 @@ public class TilePositionTest extends TestCase {
 
         int i = p1.toInt();
         TilePosition p2 = new TilePosition(new IntPoint2D(60, 70), TileTransition.EAST);
-        assertTrue(!p1.equals(p2));
+        assertNotEquals(p1, p2);
         p2.setValuesFromInt(i);
 
         assertEquals(p1, p2);
@@ -78,6 +80,8 @@ public class TilePositionTest extends TestCase {
         TileTransition v = TileTransition.getInstance(7); // 7 is the maximum vector number.
 
         p1 = new TilePosition(new IntPoint2D(TilePosition.MAX_COORDINATE, TilePosition.MAX_COORDINATE), v);
+        p2.setValuesFromInt(p1.toInt());
+        assertEquals(p1, p2);
     }
 
     /**
@@ -91,7 +95,7 @@ public class TilePositionTest extends TestCase {
         p1 = new TilePosition(new IntPoint2D(10, 50), TileTransition.NORTH);
         p2 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
 
-        assertTrue(!p1.equals(p2));
+        assertFalse(p1.equals(p2));
     }
 
 }

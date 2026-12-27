@@ -49,7 +49,7 @@ public class StationListViewModelTest extends TestCase {
         TestGame game = new TestGame();
         List<StationSummary> summaries = game.queries.stationSummaries().join();
         assertEquals(3, summaries.size());
-        assertEquals(new IntPoint2D(10, 10), summaries.get(0).location());
+        assertEquals(new IntPoint2D(10, 10), summaries.getFirst().location());
         for (StationSummary station : summaries) {
             assertEquals("Terminal", station.type());
             assertEquals(StationRevenue.NONE, station.revenue());

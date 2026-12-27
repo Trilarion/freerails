@@ -37,12 +37,12 @@ public class MoneyTest extends TestCase {
             Locale.setDefault(Locale.US);
             Money amount = new Money(1_234_567);
             assertEquals("1234567", amount.toString());
-            assertEquals(amount, new Money(1_234_567));
+            assertEquals(new Money(1_234_567), amount);
             assertEquals(new Money(1_234_568), Money.add(amount, new Money(1)));
 
             Locale.setDefault(Locale.GERMANY);
             assertEquals("1234567", amount.toString());
-            assertEquals(amount, new Money(1_234_567));
+            assertEquals(new Money(1_234_567), amount);
             assertEquals(new Money(1_234_568), Money.add(amount, new Money(1)));
         } finally {
             Locale.setDefault(originalLocale);

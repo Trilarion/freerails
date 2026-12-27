@@ -36,7 +36,7 @@ import java.util.concurrent.LinkedBlockingQueue;
  */
 public class EchoServer {
 
-    private static long UPDATE_DURATION = 10; // not more than every 50 ms
+    private static final long UPDATE_DURATION = 10; // not more than every 50 ms
     private volatile boolean running = false;
     private ServerSocketAcceptor serverSocketAcceptor;
     private final BlockingQueue<Socket> newlyConnectedSockets = new LinkedBlockingQueue<>();
@@ -78,7 +78,7 @@ public class EchoServer {
                 // check for new connections
                 for (Socket socket: newlyConnectedSockets) {
                     newlyConnectedSockets.remove(socket);
-                    Connection newConnection = null;
+                    Connection newConnection;
                     try {
                         newConnection = Connection.make(socket, NetworkLimits.MESSAGE_FILTER);
                     } catch (IOException e) {

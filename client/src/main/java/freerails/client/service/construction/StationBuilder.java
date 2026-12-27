@@ -121,9 +121,10 @@ public class StationBuilder {
      * @return success, or the reason it was not built
      */
     public MoveStatus buildStation(IntPoint2D location) {
+        OptionalInt stationType = settings.stationType();
         MoveStatus status = tryBuildingStation(location);
-        if (status.isSuccess()) {
-            status = executor.applyMoveGenerator(generator(location, settings.stationType().getAsInt()));
+        if (stationType.isPresent() && status.isSuccess()) {
+            status = executor.applyMoveGenerator(generator(location, stationType.getAsInt()));
         }
         if (!status.isSuccess()) {
             logger.debug(status.getMessage());

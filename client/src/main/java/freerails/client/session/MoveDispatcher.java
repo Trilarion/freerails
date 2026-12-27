@@ -77,15 +77,6 @@ public class MoveDispatcher implements MoveReceiver {
     }
 
     /**
-     * Removes a map listener.
-     *
-     * @param listener listener to remove
-     */
-    public void removeMapListener(WorldMapListener listener) {
-        mapListeners.remove(listener);
-    }
-
-    /**
      * Tells the map listeners that every tile may have changed, because the world was replaced
      * rather than changed by moves.
      *

@@ -46,7 +46,7 @@ public class RunningServerFileTest {
 
     /** Holds the file of a test. */
     @Rule
-    public TemporaryFolder folder = new TemporaryFolder();
+    public final TemporaryFolder folder = new TemporaryFolder();
 
     /** Tokens are long, hexadecimal, and different every time. */
     @Test

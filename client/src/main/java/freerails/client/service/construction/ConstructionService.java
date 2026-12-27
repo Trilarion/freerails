@@ -115,15 +115,6 @@ public final class ConstructionService {
     }
 
     /**
-     * Returns whether the game has track types, so track and stations can be built.
-     *
-     * @return whether building is available
-     */
-    public boolean isAvailable() {
-        return trackBuilder != null;
-    }
-
-    /**
      * Selects the track types to build with: one for track, and optionally one for bridges and
      * one for tunnels.
      *
@@ -147,7 +138,7 @@ public final class ConstructionService {
     public CompletableFuture<Void> planTo(IntPoint2D from, IntPoint2D to) {
         return executor.run(() -> {
             if (trackBuilder != null && settings.mode().hasTrackPreview() && !from.equals(to)) {
-                planner.setProposedTrack(from, to, trackBuilder);
+                planner.setProposedTrack(from, to);
             }
         });
     }

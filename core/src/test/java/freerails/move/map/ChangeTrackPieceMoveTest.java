@@ -30,7 +30,6 @@ import freerails.model.track.TrackType;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
-import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.game.Rules;
@@ -88,7 +87,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
         move = new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, oldTrackPiece, newTrackPiece, IntPoint2D.ZERO);
         status = move.applicable(getWorld());
         assertNotNull(status);
-        assertEquals(true, status.isSuccess());
+        assertTrue(status.isSuccess());
 
         // As above but with newTrackPiece and oldTrackPiece in the wrong order,
         // should fail.
@@ -147,7 +146,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
 
         move = new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, oldTrackPiece, newTrackPiece, IntPoint2D.ZERO);
         status = move.applicable(getWorld());
-        assertEquals(true, status.isSuccess());
+        assertTrue(status.isSuccess());
         move.apply(getWorld());
         TrackConfiguration actual = getWorld().getTile(IntPoint2D.ZERO)
                 .trackPiece().trackConfiguration();

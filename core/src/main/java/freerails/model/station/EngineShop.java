@@ -50,17 +50,6 @@ public class EngineShop extends Identifiable {
     }
 
     /**
-     * Creates a copy including the queued train templates.
-     *
-     * @param other shop to copy
-     */
-    public EngineShop(@NotNull EngineShop other) {
-        super(other.getId());
-        location = new IntPoint2D(other.location);
-        production.addAll(other.production);
-    }
-
-    /**
      * Returns the shop's map location.
      *
      * @return the shop location

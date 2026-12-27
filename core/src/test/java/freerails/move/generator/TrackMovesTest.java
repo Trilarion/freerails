@@ -82,10 +82,10 @@ public class TrackMovesTest extends AbstractMoveTestCase {
         // Remove only track piece built.
         assertRemoveTrackSucceeds(new IntPoint2D(0, 5), TileTransition.EAST);
         TrackPiece trackPiece = getWorld().getTile(new IntPoint2D(0, 5)).trackPiece();
-        assertEquals(null, trackPiece);
+        assertNull(trackPiece);
 
         trackPiece = getWorld().getTile(new IntPoint2D(1, 5)).trackPiece();
-        assertEquals(null, trackPiece);
+        assertNull(trackPiece);
     }
 
     /**
@@ -180,9 +180,8 @@ public class TrackMovesTest extends AbstractMoveTestCase {
 
     /**
      * Tests construction and removal keep adjacent connections symmetric behavior.
-     * @throws Exception if the test construction and removal keep adjacent connections symmetric operation fails.
      */
-    public void testConstructionAndRemovalKeepAdjacentConnectionsSymmetric() throws Exception {
+    public void testConstructionAndRemovalKeepAdjacentConnectionsSymmetric() {
         setWorld(createWorld(new Rules(false, false)));
         TrackType trackType = world.getTrackType(0);
 
@@ -250,13 +249,12 @@ public class TrackMovesTest extends AbstractMoveTestCase {
                 TrackPiece oldPiece = oldTile.trackPiece();
                 otherTrackWorld.setTile(sharedTile, new TerrainTile(oldTile.terrainTypeId(),
                         new TrackPiece(oldPiece.trackConfiguration(), oldPiece.trackType(), 999)));
-                boolean canBuildOnOtherTrack = canConnectToOtherPlayers;
-                assertBuild(otherTrackWorld, sharedTile, TileTransition.EAST, trackType, canBuildOnOtherTrack);
-                assertEquals(canBuildOnOtherTrack,
+                assertBuild(otherTrackWorld, sharedTile, TileTransition.EAST, trackType, canConnectToOtherPlayers);
+                assertEquals(canConnectToOtherPlayers,
                         otherTrackWorld.getTile(new IntPoint2D(2, 5)).trackPiece() != null);
                 // Connecting to another player's track never changes its owner.
                 assertEquals(999, otherTrackWorld.getTile(sharedTile).trackPiece().playerId());
-                if (canBuildOnOtherTrack) {
+                if (canConnectToOtherPlayers) {
                     assertEquals(WorldGenerator.TEST_PLAYER.getId(),
                             otherTrackWorld.getTile(new IntPoint2D(2, 5)).trackPiece().playerId());
                 }
@@ -274,9 +272,8 @@ public class TrackMovesTest extends AbstractMoveTestCase {
 
     /**
      * Tests that other-player track removal follows its independent game rule.
-     * @throws Exception if a generated removal move cannot be constructed
      */
-    public void testOtherPlayerTrackRemovalRule() throws Exception {
+    public void testOtherPlayerTrackRemovalRule() {
         TrackType trackType;
         IntPoint2D first = new IntPoint2D(0, 5);
         IntPoint2D second = new IntPoint2D(1, 5);
@@ -310,9 +307,8 @@ public class TrackMovesTest extends AbstractMoveTestCase {
 
     /**
      * Tests that partial removal of another player's track is restricted.
-     * @throws Exception if a generated removal move cannot be constructed
      */
-    public void testOtherPlayerPartialTrackRemovalRule() throws Exception {
+    public void testOtherPlayerPartialTrackRemovalRule() {
         World testWorld = createWorld(new Rules(true, false, false));
         TrackType trackType = testWorld.getTrackType(0);
         IntPoint2D first = new IntPoint2D(0, 5);
@@ -537,7 +533,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
 
         Move move1 = TrackCharges.addTo(move, getWorld(), WorldGenerator.TEST_PLAYER);
         MoveStatus status = move1.applicable(getWorld());
-        assertEquals(status.getMessage(), true, status.isSuccess());
+        assertTrue(status.getMessage(), status.isSuccess());
         move1.apply(getWorld());
     }
 
@@ -551,7 +547,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
             CompositeMove move = TrackMoves
                     .removeTrack(p, v, getWorld(), WorldGenerator.TEST_PLAYER);
             MoveStatus status = move.applicable(getWorld());
-            assertEquals(true, status.isSuccess());
+            assertTrue(status.isSuccess());
             move.apply(getWorld());
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -560,9 +556,8 @@ public class TrackMovesTest extends AbstractMoveTestCase {
 
     /**
      * Tests move behavior.
-     * @throws Exception if the test move operation fails.
      */
-    public void testMove() throws Exception {
+    public void testMove() {
         IntPoint2D pointA = IntPoint2D.ZERO;
         TrackType trackType = getWorld().getTrackType(0);
 

@@ -32,7 +32,7 @@ public class ItemsTransactionAggregator extends TransactionAggregator {
     private static final int ANY_VALUE = Integer.MIN_VALUE;
     private int type = ANY_VALUE;
     private TransactionCategory category = null;
-    private int[] quantities;
+    private final int[] quantities;
 
     /**
      * Creates an item aggregator over the world's complete transaction history

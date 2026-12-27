@@ -32,7 +32,6 @@ import java.util.NoSuchElementException;
  */
 public class TestPathIterator implements PathIterator {
 
-    private static final long serialVersionUID = 1L;
     private final boolean forwards;
     private final List<IntPoint2D> points;
     private int position;
@@ -85,17 +84,15 @@ public class TestPathIterator implements PathIterator {
             throw new NoSuchElementException();
         }
         IntPoint2D a;
-        IntPoint2D b;
 
         if (forwards) {
             position++;
             a = points.get(position - 1);
-            b = points.get(position);
         } else {
             position--;
             a = points.get(position + 1);
-            b = points.get(position);
         }
+        IntPoint2D b = points.get(position);
 
         return new Segment(a, b);
     }

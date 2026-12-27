@@ -23,6 +23,7 @@ import junit.framework.TestCase;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Optional;
 
 /**
@@ -58,6 +59,24 @@ public class ServerTokensTest extends TestCase {
         } finally {
             Files.deleteIfExists(file);
             Files.deleteIfExists(file.getParent());
+            Files.deleteIfExists(folder);
+        }
+    }
+
+    /**
+     * Tests that only the owner can read the file, where the file system has such permissions.
+     * @throws IOException if the temporary file fails
+     */
+    public void testOnlyTheOwnerCanReadTheFile() throws IOException {
+        Path folder = Files.createTempDirectory("tokens");
+        Path file = folder.resolve("server-tokens.json");
+        try {
+            ServerTokens.load(file).put("localhost", 1234, "secret");
+            if (file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+            }
+        } finally {
+            Files.deleteIfExists(file);
             Files.deleteIfExists(folder);
         }
     }

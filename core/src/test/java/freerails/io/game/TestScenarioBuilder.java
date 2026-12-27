@@ -32,6 +32,7 @@ import freerails.model.simulation.Speed;
 import freerails.model.station.Station;
 import freerails.model.terrain.Terrain;
 import freerails.model.track.TrackCategory;
+import freerails.model.train.Engine;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.world.TerrainTile;
@@ -328,7 +329,7 @@ final class TestScenarioBuilder {
      */
     private void trains(Player player, int count) {
         List<Station> stations = List.copyOf(world.getStations(player));
-        List<Integer> engines = world.getEngines().stream().map(engine -> engine.getId()).toList();
+        List<Integer> engines = world.getEngines().stream().map(Engine::getId).toList();
         int cargos = world.getCargos().size();
         for (int i = 0; i < count; i++) {
             Station start = stations.get(i % stations.size());

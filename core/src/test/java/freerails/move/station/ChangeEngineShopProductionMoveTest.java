@@ -38,7 +38,7 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
 
     private List<TrainTemplate> after;
     private int engineType;
-    private List<Integer> wagons = new ArrayList<>();
+    private final List<Integer> wagons = new ArrayList<>();
 
     /**
      * Initializes the fixture before each test.
@@ -51,7 +51,7 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
 
         engineType = getWorld().getEngines().iterator().next().getId();
         int wagonType = getWorld().getCargos().iterator().next().getId();
-        after = Arrays.asList(new TrainTemplate(engineType, Arrays.asList(wagonType, wagonType)));
+        after = List.of(new TrainTemplate(engineType, Arrays.asList(wagonType, wagonType)));
     }
 
     /**

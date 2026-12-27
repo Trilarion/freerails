@@ -28,9 +28,11 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.move.TestConstruction;
+import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
-import java.util.Arrays;
+
+import static org.junit.Assert.assertArrayEquals;
 
 /**
  * Tests path on track finder behavior.
@@ -64,7 +66,7 @@ public class PathOnTrackFinderTest extends TestCase {
             pathFinder.search(-1);
             assertEquals(PathFinderStatus.PATH_FOUND, pathFinder.getStatus());
             TileTransition[] pathFound = pathFinder.pathAsVectors();
-            assertTrue(Arrays.equals(path, pathFound));
+            assertArrayEquals(path, pathFound);
         } catch (PathNotFoundException e) {
             fail();
         }
@@ -83,7 +85,7 @@ public class PathOnTrackFinderTest extends TestCase {
             pathFinder.search(-1);
             assertEquals(PathFinderStatus.PATH_FOUND, pathFinder.getStatus());
             TileTransition[] pathFound = pathFinder.pathAsVectors();
-            assertTrue(Arrays.equals(path, pathFound));
+            assertArrayEquals(path, pathFound);
         } catch (PathNotFoundException e) {
             fail();
         }
@@ -102,15 +104,10 @@ public class PathOnTrackFinderTest extends TestCase {
         } catch (PathNotFoundException e) {
             fail("Track at both of the points so no exception should be thrown");
         }
-        try {
-            pathFinder.setupSearch(start, new IntPoint2D(10, 10));
-            fail("No track at one of the points so an exception should be thrown");
-        } catch (PathNotFoundException e) {
-        }
-        try {
-            pathFinder.setupSearch(new IntPoint2D(10, 10), end);
-            fail("No track at one of the points so an exception should be thrown");
-        } catch (PathNotFoundException e) {
-        }
+        // Without track at one of the points there is nothing to search.
+        TestUtils.assertThrows(PathNotFoundException.class,
+                () -> pathFinder.setupSearch(start, new IntPoint2D(10, 10)));
+        TestUtils.assertThrows(PathNotFoundException.class,
+                () -> pathFinder.setupSearch(new IntPoint2D(10, 10), end));
     }
 }

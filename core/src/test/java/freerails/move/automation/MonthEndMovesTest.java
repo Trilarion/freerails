@@ -87,10 +87,10 @@ public class MonthEndMovesTest extends TestCase {
         MonthEndMoves.updateCargoPolicies(world, moves::add);
 
         assertEquals(1, moves.size());
-        assertTrue(moves.get(0) instanceof UpdateStationCargoPolicyMove);
+        assertTrue(moves.getFirst() instanceof UpdateStationCargoPolicyMove);
         assertSame("The world must only change through the move.", supplyBefore, station.getSupply());
 
-        moves.get(0).apply(world);
+        moves.getFirst().apply(world);
         assertNotSame(supplyBefore, station.getSupply());
 
         moves.clear();

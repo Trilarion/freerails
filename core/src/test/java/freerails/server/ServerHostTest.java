@@ -81,14 +81,11 @@ public class ServerHostTest extends TestCase {
         int port = host.listen(ANY_LOOPBACK_PORT);
         assertEquals("The same address keeps its socket.", port, host.listen(ANY_LOOPBACK_PORT));
 
-        Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
-                NetworkLimits.MESSAGE_FILTER);
-        try {
+        try (Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+                NetworkLimits.MESSAGE_FILTER)) {
             client.sendObject(new LogOnRequest("Name"));
             assertTrue(((LogOnResponse) client.receiveObject()).success());
             assertEquals(List.of("Name"), server.getConnectedPlayerNames());
-        } finally {
-            client.close();
         }
     }
 
@@ -122,12 +119,9 @@ public class ServerHostTest extends TestCase {
                     }
                 });
         updatingServer.newGame(new ClasspathScenarioSource().names().getFirst());
-        ServerHost updatingHost = new ServerHost(updatingServer);
-        try {
+        try (ServerHost updatingHost = new ServerHost(updatingServer)) {
             updatingHost.startUpdates();
             assertTrue("The server is updated.", updated.await(2, TimeUnit.SECONDS));
-        } finally {
-            updatingHost.close();
         }
     }
 
@@ -137,9 +131,8 @@ public class ServerHostTest extends TestCase {
      */
     public void testCloseDisconnectsTheClients() throws Exception {
         int port = host.listen(ANY_LOOPBACK_PORT);
-        Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
-                NetworkLimits.MESSAGE_FILTER);
-        try {
+        try (Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+                NetworkLimits.MESSAGE_FILTER)) {
             client.sendObject(new LogOnRequest("Name"));
             assertTrue(((LogOnResponse) client.receiveObject()).success());
 
@@ -151,8 +144,6 @@ public class ServerHostTest extends TestCase {
             }
             assertFalse("The client is disconnected.", client.isOpen());
             assertEquals(0, server.getNumberOpenConnections());
-        } finally {
-            client.close();
         }
     }
 

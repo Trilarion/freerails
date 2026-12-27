@@ -85,9 +85,8 @@ public class TrackMovesDemolishStationTest extends TestCase {
     /**
      * Removing a station only updates schedules of trains owned by the station owner, even when
      * another player uses the same station and train identifiers.
-     * @throws Exception if the track removal move cannot be generated.
      */
-    public void testRemovingStationTrackOnlyUpdatesOwnersSchedules() throws Exception {
+    public void testRemovingStationTrackOnlyUpdatesOwnersSchedules() {
         int otherOnlyStationId = stationId + 5;
         world.addStation(other, new Station(stationId, new IntPoint2D(30, 30), "Other", CargoBatchBundle.EMPTY));
         world.addStation(other, new Station(otherOnlyStationId, new IntPoint2D(31, 30), "Other 2",

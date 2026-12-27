@@ -73,7 +73,7 @@ public class ContainerMoveTest extends TestCase {
     /**
      * A container other than a composite move, which may also be nested.
      *
-     * @param getMoves the components
+     * @param moves the components
      */
     private record TestContainer(@NotNull List<Move> moves) implements ContainerMove {
 

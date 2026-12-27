@@ -30,7 +30,7 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * Adds a player to the world, with the starting finances of a new player (see {@link PlayerSetup#addPlayer}).
+ * Adds a player to the world, with the starting finances of a new player (see {@link PlayerSetup}).
  * <p>
  * This is not a record: {@link Player} equality compares only the identifier, but two moves
  * that add players with different names are different moves.

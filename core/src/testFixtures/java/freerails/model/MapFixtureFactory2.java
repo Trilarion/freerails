@@ -49,7 +49,7 @@ public class MapFixtureFactory2 {
         if (null == world) {
             world = createWorld(null);
         }
-        /**
+        /*
          * Returns a copy of this world object - making changes to this copy will
          * not change this object.
          */

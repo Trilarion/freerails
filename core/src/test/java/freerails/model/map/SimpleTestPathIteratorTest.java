@@ -38,7 +38,7 @@ public class SimpleTestPathIteratorTest extends TestCase {
         PathIterator pathIterator = new SimplePathIteratorImpl(Arrays.asList(points));
         assertTrue(pathIterator.hasNext());
         pathIterator.nextSegment();
-        assertTrue(!pathIterator.hasNext());
+        assertFalse(pathIterator.hasNext());
     }
 
     /**
@@ -55,7 +55,7 @@ public class SimpleTestPathIteratorTest extends TestCase {
         assertTrue(pathIterator.hasNext());
         segment = pathIterator.nextSegment();
         TestUtils.assertLineSegmentEquals(points[1], points[2], segment);
-        assertTrue(!pathIterator.hasNext());
+        assertFalse(pathIterator.hasNext());
     }
 
 }

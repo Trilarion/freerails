@@ -38,6 +38,8 @@ import junit.framework.TestCase;
 import java.text.NumberFormat;
 import java.util.List;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests {@link BrokerViewModel}.
  */
@@ -104,7 +106,7 @@ public class BrokerViewModelTest extends TestCase {
         assertTrue(game.errors.toString(), game.errors.isEmpty());
         RailroadFigures.Holding holding = broker.targetFiguresProperty().get().holdings().getLast();
         assertEquals(label(game.player), holding.owner());
-        assertFalse("0".equals(holding.shares()));
+        assertNotEquals("0", holding.shares());
         assertTrue(broker.canSellProperty().get());
         assertEquals(label(game.player), broker.ownProperty().get().name());
     }

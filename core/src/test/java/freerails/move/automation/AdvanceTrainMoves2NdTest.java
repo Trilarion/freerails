@@ -53,6 +53,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Unit test for AdvanceTrainMoves, tests stopping at stations.
  */
@@ -104,9 +106,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
 
         // Build track.
         TileTransition[] track = new TileTransition[20];
-        for (int i = 0; i < track.length; i++) {
-            track[i] = TileTransition.EAST;
-        }
+        Arrays.fill(track, TileTransition.EAST);
         IntPoint2D station0Location = new IntPoint2D(10, 10);
 
         MoveStatus status1 = TestConstruction.buildTrack(world, world.getPlayer(0), station0Location, track);
@@ -307,7 +307,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         // The train should be heading for station 0.
         Train train1 = world.getTrain(player, 0);
         UnmodifiableSchedule schedule2 = train1.getSchedule();
-        assertFalse(schedule2.equals(schedule1));
+        assertNotEquals(schedule2, schedule1);
         assertEquals(1, schedule2.getCurrentOrderIndex());
         assertEquals(0, schedule2.getNextStationId());
 

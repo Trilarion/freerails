@@ -26,7 +26,6 @@ import java.awt.image.DataBufferInt;
  */
 final class Ground {
 
-    private static final int TILE = BlockFrame.TILE;
     /** How far from the coast the lines on the sea of an old map run, in units, by zoom level. */
     private static final double[] COAST_LINES = {4, 9, 15.5, 23.5, 33.5, 46};
     private static final double[] FEWER_COAST_LINES = {6, 15.5, 30};

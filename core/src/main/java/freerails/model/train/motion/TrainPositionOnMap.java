@@ -128,6 +128,7 @@ public class TrainPositionOnMap implements Serializable {
      *
      * @param path path iterator containing at least one segment
      * @return position assembled from the path's points
+     * @throws IllegalArgumentException if the path has no segments
      * @throws IllegalStateException if more than 10,000 points are encountered
      */
     public static TrainPositionOnMap createInSameDirectionAsPath(PathIterator path) {
@@ -145,6 +146,9 @@ public class TrainPositionOnMap implements Serializable {
             }
         }
 
+        if (line == null) {
+            throw new IllegalArgumentException("The path has no segments.");
+        }
         points.add(i, line.b());
 
         return new TrainPositionOnMap(points, 0.0d, 0.0d, TrainState.READY);
@@ -156,6 +160,7 @@ public class TrainPositionOnMap implements Serializable {
      * @param acceleration acceleration at the represented position
      * @param activity train lifecycle state
      * @return position with the path points in the opposite order to the iterator traversal
+     * @throws IllegalArgumentException if fewer than two points are expected
      * @throws IllegalStateException if the point count exceeds 10,000 or the iterator
      *         yields fewer segments than the supplied count
      */
@@ -165,6 +170,9 @@ public class TrainPositionOnMap implements Serializable {
         PathIterator pathIt = path.a();
         int pathSize = path.b();
 
+        if (pathSize < 2) {
+            throw new IllegalArgumentException("The path has no segments.");
+        }
         if (pathSize > 10000) {
             throw new IllegalStateException("The TrainPosition has more than 10,000 points, which suggests that something is wrong.");
         }
@@ -272,8 +280,8 @@ public class TrainPositionOnMap implements Serializable {
             if (thisLength == otherLength) {
                 PathIterator path1;
                 PathIterator path2;
-                Segment line1 = null;
-                Segment line2 = null;
+                Segment line1;
+                Segment line2;
 
                 path1 = other.path();
                 path2 = path();
@@ -381,10 +389,9 @@ public class TrainPositionOnMap implements Serializable {
         if (headsAreEqual(this, b)) {
             PathIterator path = b.path();
             int i = 0;
-            Segment line = null;
 
             while (path.hasNext()) {
-                line = path.nextSegment();
+                Segment line = path.nextSegment();
 
                 if (!getP(i).equals(line.a())) {
                     return false;

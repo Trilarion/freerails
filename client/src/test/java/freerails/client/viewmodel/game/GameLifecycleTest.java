@@ -80,7 +80,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a resynchronization keeps the view models and a new world replaces them. */
-    public void testResynchronizationKeepsTheViewModels() throws Exception {
+    public void testResynchronizationKeepsTheViewModels() {
         receive(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
         GameViewModelSet first = game.viewModelsProperty().get();
         assertNotNull(first);

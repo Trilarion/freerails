@@ -215,25 +215,6 @@ public final class GameViewModel {
     }
 
     /**
-     * Returns the commands about the server's games.
-     *
-     * @return the commands
-     */
-    public ServerCommands serverCommands() {
-        return serverCommands;
-    }
-
-    /**
-     * Adds a listener of what the server says, run on the user interface thread. Added before
-     * {@link #start()}, it misses nothing.
-     *
-     * @param listener the listener
-     */
-    public void subscribeToSession(SessionListener listener) {
-        client.subscribeToSession(listener, ui);
-    }
-
-    /**
      * Connects to a server on the game thread and logs on with the player's name.
      *
      * @param serverHost the server's host name or address

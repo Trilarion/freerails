@@ -75,7 +75,6 @@ public class GameEventNotifierTest extends TestCase {
 
     private World world;
     private Player player;
-    private GameSession gameSession;
     private GameEventNotifier generator;
     private final List<Sound> sounds = new ArrayList<>();
     private final List<GameEvent> events = new ArrayList<>();
@@ -92,7 +91,7 @@ public class GameEventNotifierTest extends TestCase {
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
-        gameSession = TestGameSessions.create(world, player);
+        GameSession gameSession = TestGameSessions.create(world, player);
 
         // Build the track and the stations.
         TrackBuilder trackBuilder = new TrackBuilder(moveExecutor, BuildSettings.forWorld(world));

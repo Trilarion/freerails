@@ -38,19 +38,19 @@ public class RecordCustomBehaviorTest extends TestCase {
      */
     public void testRecordGeneratedEqualityUsesAllComponents() {
         Rules rules = new Rules(true, false, true);
-        assertEquals(rules, new Rules(true, false, true));
+        assertEquals(new Rules(true, false, true), rules);
         assertEquals(rules.hashCode(), new Rules(true, false, true).hashCode());
         assertFalse(rules.equals(new Rules(true, false, false)));
         assertTrue(new Rules(true, false).canRemoveOtherPlayersTracks());
         assertFalse(new Rules(false, false).canRemoveOtherPlayersTracks());
 
         CargoProduction production = new CargoProduction(2, 1.5);
-        assertEquals(production, new CargoProduction(2, 1.5));
+        assertEquals(new CargoProduction(2, 1.5), production);
         assertFalse(production.equals(new CargoProduction(3, 1.5)));
         assertFalse(production.equals(new CargoProduction(2, 2.5)));
 
         CargoConversion conversion = new CargoConversion(2, 3, 1.5);
-        assertEquals(conversion, new CargoConversion(2, 3, 1.5));
+        assertEquals(new CargoConversion(2, 3, 1.5), conversion);
         assertFalse(conversion.equals(new CargoConversion(4, 3, 1.5)));
         assertFalse(conversion.equals(new CargoConversion(2, 4, 1.5)));
         assertFalse(conversion.equals(new CargoConversion(2, 3, 2.5)));
@@ -62,11 +62,11 @@ public class RecordCustomBehaviorTest extends TestCase {
     public void testCargoRatesNormalizeNegativeZero() {
         CargoProduction production = new CargoProduction(2, -0.0);
         assertEquals(0L, Double.doubleToRawLongBits(production.rate()));
-        assertEquals(production, new CargoProduction(2, 0.0));
+        assertEquals(new CargoProduction(2, 0.0), production);
 
         CargoConversion conversion = new CargoConversion(2, 3, -0.0);
         assertEquals(0L, Double.doubleToRawLongBits(conversion.conversionRate()));
-        assertEquals(conversion, new CargoConversion(2, 3, 0.0));
+        assertEquals(new CargoConversion(2, 3, 0.0), conversion);
     }
 
     /**

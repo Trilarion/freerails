@@ -263,7 +263,7 @@ public final class MapFrameRenderer implements WorldMapListener, AutoCloseable {
             BufferedImage overview = new BufferedImage(overviewWidth, overviewHeight, BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D overviewGraphics = overview.createGraphics();
             try {
-                overviewRenderer.paintBackgroundRect(overviewGraphics, new Rectangle(0, 0, overviewWidth, overviewHeight));
+                overviewRenderer.paintBackgroundRect(overviewGraphics);
             } finally {
                 overviewGraphics.dispose();
             }

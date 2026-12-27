@@ -29,10 +29,13 @@ import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -46,6 +49,7 @@ public final class ServerTokens {
 
     private static final Type MAP_TYPE = new TypeToken<TreeMap<String, String>>() { }.getType();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
 
     private final Path file;
     private final Map<String, String> tokens = new TreeMap<>();
@@ -118,11 +122,7 @@ public final class ServerTokens {
                 Files.createDirectories(folder);
             }
             if (!Files.exists(file)) {
-                Files.createFile(file);
-                file.toFile().setReadable(false, false);
-                file.toFile().setReadable(true, true);
-                file.toFile().setWritable(false, false);
-                file.toFile().setWritable(true, true);
+                createForOwner(file);
             }
             JsonFiles.save(GSON, file.toFile(), tokens);
         } catch (IOException e) {
@@ -132,5 +132,20 @@ public final class ServerTokens {
 
     private static String key(String host, int port) {
         return host.strip().toLowerCase(Locale.ROOT) + ':' + port;
+    }
+
+    /**
+     * Creates an empty file that only its owner can read and write, where the file system has such
+     * permissions.
+     *
+     * @param file the file
+     * @throws IOException if the file cannot be created
+     */
+    private static void createForOwner(Path file) throws IOException {
+        if (file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            Files.createFile(file, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+        } else {
+            Files.createFile(file);
+        }
     }
 }

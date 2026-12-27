@@ -18,6 +18,7 @@
 
 package freerails.model.world;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -25,6 +26,7 @@ import java.io.Serializable;
  */
 public class TestState implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /** The value used to test world-state serialization and equality. */
@@ -47,10 +49,8 @@ public class TestState implements Serializable {
     public boolean equals(Object obj) {
         if (this == obj)
             return true;
-        if (!(obj instanceof TestState))
+        if (!(obj instanceof TestState testState))
             return false;
-
-        final TestState testState = (TestState) obj;
 
         return x == testState.x;
     }

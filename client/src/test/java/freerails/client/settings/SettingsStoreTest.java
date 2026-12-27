@@ -36,11 +36,11 @@ public class SettingsStoreTest {
 
     /** Holds the settings files of a test. */
     @Rule
-    public TemporaryFolder folder = new TemporaryFolder();
+    public final TemporaryFolder folder = new TemporaryFolder();
 
     /** Saved settings load back unchanged. */
     @Test
-    public void savedSettingsLoadBackUnchanged() throws Exception {
+    public void savedSettingsLoadBackUnchanged() {
         Path file = folder.getRoot().toPath().resolve("sub").resolve("settings.options");
         ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true, MapStyle.VINTAGE);
 

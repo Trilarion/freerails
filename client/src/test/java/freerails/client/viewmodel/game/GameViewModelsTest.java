@@ -50,6 +50,8 @@ import java.util.OptionalInt;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests the view models of the side panel and the status bar: the build panel, the tile texts,
  * the train list, and the date and cash.
@@ -131,7 +133,7 @@ public class GameViewModelsTest extends TestCase {
 
         panel.buildModeProperty().set(BuildMode.UPGRADE_TRACK);
         map.hover(empty);
-        assertFalse("The cursor follows the mouse only in the station mode.", empty.equals(map.cursorProperty().get()));
+        assertNotEquals("The cursor follows the mouse only in the station mode.", empty, map.cursorProperty().get());
         panel.buildModeProperty().set(BuildMode.BUILD_STATION);
         map.hover(empty);
         assertEquals(empty, map.cursorProperty().get());

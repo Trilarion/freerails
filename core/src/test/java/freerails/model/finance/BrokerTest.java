@@ -168,7 +168,7 @@ public class BrokerTest extends TestCase {
         List<Transaction> transactions = Broker.startingTransactions(3, time);
 
         assertEquals(2, transactions.size());
-        BondItemTransaction bond = (BondItemTransaction) transactions.get(0);
+        BondItemTransaction bond = (BondItemTransaction) transactions.getFirst();
         assertEquals(TransactionCategory.BOND, bond.getCategory());
         assertEquals(EconomyConstants.BOND_VALUE_ISSUE, bond.getAmount());
         assertEquals(EconomyConstants.INITIAL_BOND_INTEREST_RATE, bond.getInterestRate());

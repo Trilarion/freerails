@@ -96,10 +96,9 @@ public class TrackPlannerTest extends TestCase {
      * Tests build track behavior.
      */
     public void testBuildTrack() {
-        IntPoint2D from = new IntPoint2D(10, 10);
-        cursor = from;
+        cursor = new IntPoint2D(10, 10);
         IntPoint2D to = new IntPoint2D(20, 10);
-        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
+        trackPlanner.setProposedTrack(cursor, to);
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
@@ -126,7 +125,7 @@ public class TrackPlannerTest extends TestCase {
         cursor = new IntPoint2D(10, 10);
         IntPoint2D to = new IntPoint2D(20, 10);
 
-        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
+        trackPlanner.setProposedTrack(cursor, to);
         completeSearch();
         String shown = cursorMessage;
         assertTrue(shown, shown.contains(" (right-of-way "));
@@ -138,7 +137,7 @@ public class TrackPlannerTest extends TestCase {
         assertEquals("", cursorMessage);
 
         settings.setMode(BuildMode.REMOVE_TRACK);
-        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
+        trackPlanner.setProposedTrack(cursor, to);
         completeSearch();
         shown = cursorMessage;
         before = world.getCurrentBalance(player).amount();
@@ -151,7 +150,7 @@ public class TrackPlannerTest extends TestCase {
     /** Tests that dropping the plan removes its price from the cursor. */
     public void testPriceDisappearsWithThePlan() {
         cursor = new IntPoint2D(10, 10);
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(13, 10), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(13, 10));
         completeSearch();
         assertTrue(cursorMessage, cursorMessage.startsWith("Cost: "));
         trackPlanner.hide();
@@ -178,7 +177,7 @@ public class TrackPlannerTest extends TestCase {
 
         // Upgrade part of the track.
         cursor = new IntPoint2D(15, 10);
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10));
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
@@ -205,7 +204,7 @@ public class TrackPlannerTest extends TestCase {
         settings.setMode(BuildMode.UPGRADE_TRACK);
         cursor = new IntPoint2D(15, 10);
 
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10));
         completeSearch();
 
         Map<IntPoint2D, TrackPiece> proposed = trackPlanner.proposedTrack();
@@ -225,11 +224,10 @@ public class TrackPlannerTest extends TestCase {
 
         // Then remove some of it.
         settings.setMode(BuildMode.REMOVE_TRACK);
-        IntPoint2D from = new IntPoint2D(15, 10);
-        cursor = from;
+        cursor = new IntPoint2D(15, 10);
 
         IntPoint2D to = new IntPoint2D(20, 10);
-        trackPlanner.setProposedTrack(cursor, to, trackBuilder);
+        trackPlanner.setProposedTrack(cursor, to);
 
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
@@ -244,7 +242,7 @@ public class TrackPlannerTest extends TestCase {
      */
     public void testPreviewBuildsOnEarlierStepsWithoutChangingTheWorld() {
         cursor = new IntPoint2D(10, 10);
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10));
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 
@@ -274,7 +272,7 @@ public class TrackPlannerTest extends TestCase {
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), TileTransition.EAST).isSuccess());
 
         cursor = new IntPoint2D(30, 30);
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(33, 30), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(33, 30));
         // The refused step abandons the search, which must then be over.
         completeSearch();
 
@@ -291,7 +289,7 @@ public class TrackPlannerTest extends TestCase {
         // There is no track to follow, so a removal preview finds no path.
         settings.setMode(BuildMode.REMOVE_TRACK);
         cursor = new IntPoint2D(10, 10);
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10));
         completeSearch();
 
         assertFalse(trackPlanner.isBuildTrackSuccessful());
@@ -313,7 +311,7 @@ public class TrackPlannerTest extends TestCase {
 
         settings.setMode(BuildMode.REMOVE_TRACK);
         cursor = new IntPoint2D(14, 10);
-        trackPlanner.setProposedTrack(cursor, new IntPoint2D(16, 10), trackBuilder);
+        trackPlanner.setProposedTrack(cursor, new IntPoint2D(16, 10));
         completeSearch();
         assertTrue(trackPlanner.isBuildTrackSuccessful());
 

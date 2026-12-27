@@ -39,7 +39,6 @@ import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
 import freerails.model.train.Engine;
 import freerails.model.world.World;
-import freerails.io.scenario.ClasspathScenarioSource;
 
 import java.util.*;
 

@@ -30,7 +30,6 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.map.TileTransition;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
-import freerails.model.world.TerrainTile;
 import freerails.model.track.TrackType;
 import freerails.model.world.*;
 import freerails.move.map.ChangeTrackPieceMove;

@@ -255,7 +255,7 @@ public class MapViewModelTest extends TestCase {
     public void testRenderingGoesOnAfterAFailedFrame() {
         map.requestFrame(new MapViewport(100, 100, 0, 0));
         map.requestFrame(new MapViewport(200, 100, 0, 0));
-        frames.get(0).completeExceptionally(new IllegalStateException("broken"));
+        frames.getFirst().completeExceptionally(new IllegalStateException("broken"));
 
         assertEquals(List.of("Could not draw the map: broken"), errors);
         assertEquals("the waiting request is rendered", 2, requests.size());

@@ -19,6 +19,7 @@
 package freerails.move.station;
 
 import freerails.model.WorldGenerator;
+import freerails.model.cargo.Cargo;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.model.station.Station;
 import freerails.model.station.StationDemand;
@@ -50,7 +51,7 @@ public class UpdateStationCargoPolicyMoveTest extends AbstractMoveTestCase {
         getWorld().addStation(WorldGenerator.TEST_PLAYER,
                 new Station(STATION_ID, location, "Central", CargoBatchBundle.EMPTY));
         cargoId = getWorld().getCargos().iterator().next().getId();
-        unknownCargoId = getWorld().getCargos().stream().mapToInt(cargo -> cargo.getId()).max().orElse(0) + 1;
+        unknownCargoId = getWorld().getCargos().stream().mapToInt(Cargo::getId).max().orElse(0) + 1;
     }
 
     /**

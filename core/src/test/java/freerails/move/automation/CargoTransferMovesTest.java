@@ -25,7 +25,6 @@ import freerails.model.simulation.Time;
 import freerails.model.train.Train;
 import freerails.model.train.TrainTemplate;
 import freerails.model.station.EngineShop;
-import freerails.model.cargo.CargoConversion;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.Transaction;
 import freerails.move.map.ChangeTrackPieceMove;
@@ -44,13 +43,11 @@ import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.WorldGenerator;
-import freerails.util.TestUtils;
 import junit.framework.TestCase;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**

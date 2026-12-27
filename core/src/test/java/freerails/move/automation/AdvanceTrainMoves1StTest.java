@@ -46,6 +46,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Test for AdvanceTrainMoves, tests moving round a loop of track.
  */
@@ -169,7 +171,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         move.apply(world);
 
         TrainMotion tm2 = train.findCurrentMotion(3);
-        assertFalse(trainMotion.equals(tm2));
+        assertNotEquals(trainMotion, tm2);
 
         expected = new PathOnTiles(new IntPoint2D(5, 5), List.of(TileTransition.SOUTH_WEST, TileTransition.NORTH_EAST));
         assertEquals(expected, tm2.getPath());
@@ -179,10 +181,13 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         // stepping thu code in debugger.
         assertTrackHere(tm2.getTiles(tm2.getDuration()));
 
+        // The second step leads back to the start.
         tilePosition = tm2.getFinalPosition();
-        assertEquals(4, x);
-        assertEquals(6, y);
-        // assertEquals(SOUTH, pot.facing());
+        x = tilePosition.getLocation().x();
+        assertEquals(5, x);
+        y = tilePosition.getLocation().y();
+        assertEquals(5, y);
+        assertEquals(TileTransition.NORTH_EAST, tilePosition.getFacingTo());
 
         assertTrackHere(x, y);
 
@@ -195,7 +200,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         move.apply(world);
 
         TrainMotion tm3 = train.findCurrentMotion(100);
-        assertFalse(tm3.equals(tm2));
+        assertNotEquals(tm3, tm2);
         expected = new PathOnTiles(new IntPoint2D(4, 6), List.of(TileTransition.NORTH_EAST, TileTransition.EAST));
         assertEquals(expected, tm3.getPath());
 
@@ -279,7 +284,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
                 TrainMovement.nextSegmentMotion(world, player, 0, step, detailedAcceleration));
         TrainMotion other = before.continueWith(step,
                 TrainMovement.nextSegmentMotion(world, player, 0, step, !detailedAcceleration));
-        assertFalse("the two speed profiles must differ for this test", expected.equals(other));
+        assertNotEquals("the two speed profiles must differ for this test", expected, other);
 
         AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world),
                 fidelity);

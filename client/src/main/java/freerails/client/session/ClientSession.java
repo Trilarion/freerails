@@ -111,17 +111,6 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Connects this session to a server and logs on as an ordinary, new user.
-     *
-     * @param address the server's host name or address
-     * @return the server's answer, or a failure that says why the log-on did not happen
-     * @see #connect(String, int, String, String)
-     */
-    public LogOnResponse connect(String address, int port) {
-        return connect(address, port, null, null);
-    }
-
-    /**
      * Connects this session to a server and logs on as an ordinary user with a token.
      *
      * @param address the server's host name or address
@@ -554,30 +543,12 @@ public final class ClientSession implements GameSession {
     }
 
     /**
-     * Removes a receiver of complete moves.
-     *
-     * @param receiver the receiver
-     */
-    public void removeCompleteMoveReceiver(MoveReceiver receiver) {
-        moveDispatcher.removeCompleteMoveReceiver(receiver);
-    }
-
-    /**
      * Adds a listener for changed map tiles.
      *
      * @param listener the listener
      */
     public void addMapListener(WorldMapListener listener) {
         moveDispatcher.addMapListener(listener);
-    }
-
-    /**
-     * Removes a listener for changed map tiles.
-     *
-     * @param listener the listener
-     */
-    public void removeMapListener(WorldMapListener listener) {
-        moveDispatcher.removeMapListener(listener);
     }
 
     /**

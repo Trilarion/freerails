@@ -30,9 +30,9 @@ public class TileTransitionTest extends TestCase {
      */
     public void testGetDirection() {
         double d = 0;
-        assertTrue(d == TileTransition.NORTH.getDirection());
+        assertEquals(TileTransition.NORTH.getDirection(), d);
         d = 2 * Math.PI / 8 * 1;
-        assertTrue(d == TileTransition.NORTH_EAST.getDirection());
+        assertEquals(TileTransition.NORTH_EAST.getDirection(), d);
     }
 
     /**
@@ -73,8 +73,8 @@ public class TileTransitionTest extends TestCase {
      * Tests get new template number behavior.
      */
     public void testGetNewTemplateNumber() {
-        assertEquals(TileTransition.NORTH.get8bitTemplate(), 1);
-        assertEquals(TileTransition.NORTH_EAST.get8bitTemplate(), 2);
-        assertEquals(TileTransition.EAST.get8bitTemplate(), 4);
+        assertEquals(1, TileTransition.NORTH.get8bitTemplate());
+        assertEquals(2, TileTransition.NORTH_EAST.get8bitTemplate());
+        assertEquals(4, TileTransition.EAST.get8bitTemplate());
     }
 }

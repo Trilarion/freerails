@@ -54,18 +54,17 @@ public class PathWalkerImplTest extends TestCase {
         while (pathWalker.hasNext()) {
             pathWalker.nextSegment();
         }
-        assertTrue(!pathWalker.canStepForward());
+        assertFalse(pathWalker.canStepForward());
 
         // A shorter step should stop in the middle of the first segment and then resume.
         setup();
         assertTrue(pathWalker.canStepForward());
         pathWalker.stepForward(10);
         assertTrue(pathWalker.canStepForward());
-        Segment line = null;
         assertTrue(pathWalker.hasNext());
-        line = pathWalker.nextSegment();
+        Segment line = pathWalker.nextSegment();
         TestUtils.assertLineSegmentEquals(IntPoint2D.ZERO, new IntPoint2D(10, 0), line);
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
         assertTrue(pathWalker.canStepForward());
         pathWalker.stepForward(500); // The path length is 200;
         assertTrue(pathWalker.hasNext());
@@ -74,27 +73,26 @@ public class PathWalkerImplTest extends TestCase {
         assertTrue(pathWalker.hasNext());
         line = pathWalker.nextSegment();
         TestUtils.assertLineSegmentEquals(new IntPoint2D(100, 0), new IntPoint2D(100, 100), line);
-        assertTrue(!pathWalker.canStepForward());
+        assertFalse(pathWalker.canStepForward());
     }
 
     /**
      * Verifies that the walker reports whether another path segment is available.
      */
     public void testHasNext() {
-        Segment line = null;
 
         // An untouched walker should not claim any segment until a step is queued.
         setup();
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
         pathWalker.stepForward(10);
         assertTrue(pathWalker.hasNext());
-        line = pathWalker.nextSegment();
+        Segment line = pathWalker.nextSegment();
         TestUtils.assertLineSegmentEquals(IntPoint2D.ZERO, new IntPoint2D(10, 0), line);
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
 
         // Advancing across a segment boundary should expose the remaining portion of the next line.
         setup();
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
         pathWalker.stepForward(110);
         assertTrue(pathWalker.hasNext());
         line = pathWalker.nextSegment();
@@ -102,7 +100,7 @@ public class PathWalkerImplTest extends TestCase {
         assertTrue(pathWalker.hasNext());
         line = pathWalker.nextSegment();
         TestUtils.assertLineSegmentEquals(new IntPoint2D(100, 0), new IntPoint2D(100, 10), line);
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
 
         /*
          * Now test with underlying pathIterators with few elements.
@@ -119,11 +117,11 @@ public class PathWalkerImplTest extends TestCase {
         PathIterator it2 = TestPathIterator.forwardsIterator(points);
         assertTrue(it2.hasNext());
         pathWalker = new PathWalkerImpl(it2);
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
         pathWalker.stepForward(1000);
         assertTrue(pathWalker.hasNext());
-        line = pathWalker.nextSegment();
-        assertTrue(!pathWalker.hasNext());
+        pathWalker.nextSegment();
+        assertFalse(pathWalker.hasNext());
     }
 
     /**
@@ -132,9 +130,9 @@ public class PathWalkerImplTest extends TestCase {
      */
     private void assertHasNextEqualsFalse(ArrayList<IntPoint2D> points) {
         PathIterator pathIterator = TestPathIterator.forwardsIterator(points);
-        assertTrue(!pathIterator.hasNext());
+        assertFalse(pathIterator.hasNext());
         pathWalker = new PathWalkerImpl(pathIterator);
         pathWalker.stepForward(100);
-        assertTrue(!pathWalker.hasNext());
+        assertFalse(pathWalker.hasNext());
     }
 }

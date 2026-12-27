@@ -34,6 +34,7 @@ import freerails.network.message.SetSeatsCommandToClient.Seat;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -461,8 +462,9 @@ public final class LauncherApplication extends Application {
 
         extraSeats.setPrefWidth(70);
         extraSeats.valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue != null && viewModel.extraSeatsProperty() != null) {
-                viewModel.extraSeatsProperty().set(newValue);
+            IntegerProperty property = viewModel.extraSeatsProperty();
+            if (newValue != null && property != null) {
+                property.set(newValue);
             }
         });
         HBox extraSeatsRow = new HBox(8, new Label("Open seats for latecomers:"), extraSeats);
@@ -474,8 +476,9 @@ public final class LauncherApplication extends Application {
 
         computerRailroads.setPrefWidth(70);
         computerRailroads.valueProperty().addListener((observable, oldValue, newValue) -> {
-            if (newValue != null && viewModel.computerRailroadsProperty() != null) {
-                viewModel.computerRailroadsProperty().set(newValue);
+            IntegerProperty property = viewModel.computerRailroadsProperty();
+            if (newValue != null && property != null) {
+                property.set(newValue);
             }
         });
         HBox computerRow = new HBox(8, new Label("Computer-controlled railroads:"), computerRailroads);

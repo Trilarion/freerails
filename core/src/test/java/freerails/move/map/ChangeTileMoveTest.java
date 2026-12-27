@@ -48,7 +48,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
         assertTrue(status.getMessage(), status.isSuccess());
         move.apply(world);
         tile = world.getTile(p);
-        assertTrue(tile.terrainTypeId() == 5);
+        assertEquals(5, tile.terrainTypeId());
     }
 
     /**

@@ -275,8 +275,7 @@ public class ConnectionTest extends TestCase {
                 Future<Connection> serverConnectionFuture = executor.submit(() ->
                         Connection.make(listener.accept(), NetworkLimits.MESSAGE_FILTER));
                 try (Socket raw = new Socket(InetAddress.getLoopbackAddress(), listener.getLocalPort())) {
-                    Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS);
-                    try {
+                    try (Connection serverConnection = serverConnectionFuture.get(2, TimeUnit.SECONDS)) {
                         DataOutputStream out = new DataOutputStream(
                                 new DeflaterOutputStream(raw.getOutputStream(), true));
                         out.writeInt(length);
@@ -285,8 +284,6 @@ public class ConnectionTest extends TestCase {
                         awaitConnectionClose(serverConnection);
                         assertTrue("Length " + length,
                                 serverConnection.getReaderFailure() instanceof InvalidObjectException);
-                    } finally {
-                        serverConnection.close();
                     }
                 } finally {
                     executor.shutdownNow();

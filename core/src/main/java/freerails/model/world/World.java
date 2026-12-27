@@ -55,12 +55,12 @@ public class World implements UnmodifiableWorld {
 
     @Serial
     private static final long serialVersionUID = 1L;
-    private Map<Integer, List<Transaction>> transactions = new HashMap<>();
-    private Map<Integer, Money> currentBalance = new HashMap<>();
+    private final Map<Integer, List<Transaction>> transactions = new HashMap<>();
+    private final Map<Integer, Money> currentBalance = new HashMap<>();
 
     // single instances
     private final Clock clock;
-    private boolean cityGrowthEnabled = true;
+    private boolean cityGrowthEnabled;
     private Speed speed = Speed.MODERATE;
     private final Rules rules;
     private final IntPoint2D mapSize;
@@ -97,7 +97,7 @@ public class World implements UnmodifiableWorld {
     private transient Map<Integer, Map<Integer, Station>> stationByIdByPlayer;
     private transient Map<Integer, Map<Integer, EngineShop>> engineShopByIdByPlayer;
 
-    private int currentSentimentId = 2;
+    private int currentSentimentId;
 
     // Player-specific assets are initialized by game setup, not scenario definitions.
     /**
@@ -114,9 +114,6 @@ public class World implements UnmodifiableWorld {
         private SortedSet<Terrain> terrainTypes = new TreeSet<>();
         private SortedSet<TrackType> trackTypes = new TreeSet<>();
         private SortedSet<Sentiment> sentiments = new TreeSet<>();
-        private Map<Integer, List<Train>> trains = new HashMap<>();
-        private Map<Integer, SortedSet<Station>> stations = new HashMap<>();
-        private Map<Integer, SortedSet<EngineShop>> engineShops = new HashMap<>();
         private Rules rules = null;
         private IntPoint2D mapSize = null;
         private Clock clock = new Clock(1840, 1200, new Time(0));
@@ -296,9 +293,9 @@ public class World implements UnmodifiableWorld {
             throw new IllegalArgumentException("Terrain definitions must include terrain ID 0.");
         }
         trackTypes = new TreeSet<>(builder.trackTypes);
-        trains = new HashMap<>(builder.trains);
-        stations = new HashMap<>(builder.stations);
-        engineShops = new HashMap<>(builder.engineShops);
+        trains = new HashMap<>();
+        stations = new HashMap<>();
+        engineShops = new HashMap<>();
         rules = builder.rules;
         sentiments = new TreeSet<>(builder.sentiments);
         railroadNames = builder.railroadNames;

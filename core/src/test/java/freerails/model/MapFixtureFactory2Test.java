@@ -62,16 +62,16 @@ public class MapFixtureFactory2Test extends TestCase {
      */
     public void testLists() {
 
-        assertTrue(world.getCargos().size() > 0);
-        assertTrue(world.getTrackTypes().size() > 0);
-        assertTrue(world.getTerrains().size() > 0);
+        assertFalse(world.getCargos().isEmpty());
+        assertFalse(world.getTrackTypes().isEmpty());
+        assertFalse(world.getTerrains().isEmpty());
     }
 
     /**
      * Tests map behavior.
      */
     public void testMap() {
-        assertEquals(world.getMapSize(), new IntPoint2D(200, 200));
+        assertEquals(new IntPoint2D(200, 200), world.getMapSize());
     }
 
     /**

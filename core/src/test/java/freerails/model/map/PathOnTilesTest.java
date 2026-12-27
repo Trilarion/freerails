@@ -159,9 +159,8 @@ public class PathOnTilesTest extends TestCase {
         tileTransitions = new TileTransition[]{TileTransition.SOUTH_WEST};
         pathOnTiles = new PathOnTiles(p1, List.of(tileTransitions));
         pathIt = pathOnTiles.subPath(60, 80);
-        Segment line = null;
         assertTrue(pathIt.a().hasNext());
-        line = pathIt.a().nextSegment();
+        Segment line = pathIt.a().nextSegment();
         assertEquals("The length of the train.", 80, line.getLength(), 1.0d);
         assertFalse(pathIt.a().hasNext());
 
@@ -189,10 +188,9 @@ public class PathOnTilesTest extends TestCase {
      * @param expected the expected value.
      */
     private void checkPath(PathIterator pathIterator, IntPoint2D[] expected) {
-        Segment segment = null;
         for (int i = 0; i < expected.length - 1; i++) {
             assertTrue(pathIterator.hasNext());
-            segment = pathIterator.nextSegment();
+            Segment segment = pathIterator.nextSegment();
             assertEquals(expected[i], segment.a());
             assertEquals(expected[i + 1], segment.b());
         }

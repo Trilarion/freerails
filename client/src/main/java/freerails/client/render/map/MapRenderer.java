@@ -21,7 +21,6 @@ package freerails.client.render.map;
 import freerails.util.geometry.IntPoint2D;
 
 import java.awt.Graphics;
-import java.awt.Rectangle;
 
 /**
  * A whole map as the map view sees it: something it can measure, paint and
@@ -31,7 +30,7 @@ import java.awt.Rectangle;
  * between pixels and tiles.</li>
  * <li>Cache invalidation: {@link #refreshTile(IntPoint2D)} and
  * {@link #refreshAll()} are called when the world changes.</li>
- * <li>Painting: {@link #paintBackgroundRect(Graphics, Rectangle)} paints the
+ * <li>Painting: {@link #paintBackgroundRect(Graphics)} paints the
  * cached imagery. The detail map also paints the animated overlays on top of it
  * ({@code DetailMapRenderer.paintDynamicRect}).</li>
  * </ul>
@@ -43,9 +42,8 @@ public interface MapRenderer {
      * are animated.
      *
      * @param g graphics context
-     * @param visibleRect visible map area
      */
-    void paintBackgroundRect(Graphics g, Rectangle visibleRect);
+    void paintBackgroundRect(Graphics g);
 
     /**
      * Marks one tile as changed so that it is repainted from the world.

@@ -44,7 +44,6 @@ final class BrokerPanel {
 
     private final Label ownName = new Label();
     private final ComboBox<RailroadChoice> target = new ComboBox<>();
-    private final HBox railroad = new HBox(8, new Label("Railroad:"), target);
     private final Label noOthers = new Label("There are no other railroads.");
     private final Button issueBond = new Button("Issue bond");
     private final Button repayBond = new Button("Repay bond");
@@ -61,6 +60,7 @@ final class BrokerPanel {
         ownName.setStyle("-fx-font-weight: bold;");
         target.setCellFactory(list -> railroadCell());
         target.setButtonCell(railroadCell());
+        HBox railroad = new HBox(8, new Label("Railroad:"), target);
         railroad.setAlignment(Pos.CENTER_LEFT);
         railroad.managedProperty().bind(railroad.visibleProperty());
         railroad.visibleProperty().bind(noOthers.visibleProperty().not());

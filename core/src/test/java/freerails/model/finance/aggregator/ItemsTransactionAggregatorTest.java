@@ -31,7 +31,8 @@ import freerails.model.WorldGenerator;
 import freerails.model.economy.Money;
 import junit.framework.TestCase;
 
-import java.util.Arrays;
+
+import static org.junit.Assert.assertArrayEquals;
 
 /**
  * Tests {@link ItemsTransactionAggregator}.
@@ -64,19 +65,19 @@ public class ItemsTransactionAggregatorTest extends TestCase {
          * MapFixtureFactory.TEST_PLAYER, 0);
          */
         expected = new int[]{0, 0, 0}; // No track has been built yet.
-        assertTrue(Arrays.equals(expected, actual));
+        assertArrayEquals(expected, actual);
 
         addTrack(0, 10);
 
         actual = calculateNumOfEachTrackType();
         expected = new int[]{10, 0, 0};
-        assertTrue(Arrays.equals(expected, actual));
+        assertArrayEquals(expected, actual);
 
         addTrack(2, 20);
 
         actual = calculateNumOfEachTrackType();
         expected = new int[]{10, 0, 20};
-        assertTrue(Arrays.equals(expected, actual));
+        assertArrayEquals(expected, actual);
     }
 
     /**
@@ -98,7 +99,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
         trackAggregator.setType(0);
         trackAggregator.aggregate();
         Money[] expectedTrackValues = {new Money(30), new Money(30), Money.ZERO};
-        assertTrue(Arrays.equals(expectedTrackValues, trackAggregator.getValues()));
+        assertArrayEquals(expectedTrackValues, trackAggregator.getValues());
         assertEquals(3, trackAggregator.calculateQuantity());
 
         ItemsTransactionAggregator trainAggregator = new ItemsTransactionAggregator(world, WorldGenerator.TEST_PLAYER, times);
@@ -106,7 +107,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
         trainAggregator.setType(0);
         trainAggregator.aggregate();
         Money[] expectedTrainValues = {new Money(100), Money.ZERO, new Money(40)};
-        assertTrue(Arrays.equals(expectedTrainValues, trainAggregator.getValues()));
+        assertArrayEquals(expectedTrainValues, trainAggregator.getValues());
     }
 
     /**
@@ -150,8 +151,8 @@ public class ItemsTransactionAggregatorTest extends TestCase {
         aggregator.setCategory(TransactionCategory.TRACK);
         aggregator.setType(0);
         aggregator.aggregate();
-        assertTrue(Arrays.equals(new Money[]{new Money(20), new Money(70), new Money(10)},
-                aggregator.getValues()));
+        assertArrayEquals(new Money[]{new Money(20), new Money(70), new Money(10)},
+                aggregator.getValues());
     }
 
     /**

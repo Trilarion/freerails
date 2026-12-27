@@ -34,7 +34,7 @@ public class PlayerAccountTest extends TestCase {
 
         assertEquals("player", account.toString());
         assertFalse(account.toString().contains("hash"));
-        assertEquals(account, new PlayerAccount("player", "hash"));
+        assertEquals(new PlayerAccount("player", "hash"), account);
         assertFalse(account.equals(new PlayerAccount("player", "different")));
     }
 

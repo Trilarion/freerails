@@ -48,6 +48,8 @@ import java.util.stream.IntStream;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests reading and writing scenario files.
  */
@@ -148,8 +150,8 @@ public class ScenarioFilesTest extends TestCase {
         assertEquals(1, world.getPlayer(1).getId());
         assertEquals("Bert", world.getPlayer(1).getName());
         assertTrue(world.getRailroadNames().contains(world.getRailroadName(world.getPlayer(0))));
-        assertFalse("Each railroad has its own name.",
-                world.getRailroadName(world.getPlayer(0)).equals(world.getRailroadName(world.getPlayer(1))));
+        assertNotEquals("Each railroad has its own name.",
+                world.getRailroadName(world.getPlayer(0)), world.getRailroadName(world.getPlayer(1)));
         assertFalse("New players start with their starting transactions.",
                 world.getTransactions(world.getPlayer(1)).isEmpty());
 

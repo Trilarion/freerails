@@ -59,42 +59,8 @@ public class TileTransition implements TransitionMask {
             this.configurationBit = configurationBit;
         }
 
-        public static TileDirection fromDelta(int dx, int dy) {
-            for (TileDirection direction : values()) {
-                if (direction.deltaX == dx && direction.deltaY == dy) {
-                    return direction;
-                }
-            }
-            throw new IllegalArgumentException("No tile direction for delta (" + dx + ", " + dy + ")");
-        }
-
         public static TileDirection fromCompassIndex(int index) {
             return COMPASS_ORDER[index];
-        }
-
-        public TileDirection getOpposite() {
-            return switch (this) {
-                case NORTH -> SOUTH;
-                case NORTH_EAST -> SOUTH_WEST;
-                case EAST -> WEST;
-                case SOUTH_EAST -> NORTH_WEST;
-                case SOUTH -> NORTH;
-                case SOUTH_WEST -> NORTH_EAST;
-                case WEST -> EAST;
-                case NORTH_WEST -> SOUTH_EAST;
-            };
-        }
-
-        public int getDeltaX() {
-            return deltaX;
-        }
-
-        public int getDeltaY() {
-            return deltaY;
-        }
-
-        public int getConfigurationBit() {
-            return configurationBit;
         }
     }
 
@@ -160,10 +126,8 @@ public class TileTransition implements TransitionMask {
     public final int deltaY;
     private final int configurationBit;
     private final double length;
-    private final TileDirection direction;
 
     private TileTransition(TileDirection direction) {
-        this.direction = direction;
         deltaX = direction.deltaX;
         deltaY = direction.deltaY;
         configurationBit = direction.configurationBit;
@@ -191,10 +155,6 @@ public class TileTransition implements TransitionMask {
      */
     public static TileTransition getInstance(int number) {
         return list[number];
-    }
-
-    public TileDirection getTileDirection() {
-        return direction;
     }
 
     /**
@@ -411,15 +371,5 @@ public class TileTransition implements TransitionMask {
     @Override
     public int get8bitTemplate() {
         return configurationBit;
-    }
-
-    /**
-     * Checks whether a track configuration consists of exactly this direction.
-     *
-     * @param configuration track configuration to inspect
-     * @return {@code true} if its directional mask matches this transition
-     */
-    public boolean contains(TransitionMask configuration) {
-        return configuration.get8bitTemplate() == configurationBit;
     }
 }

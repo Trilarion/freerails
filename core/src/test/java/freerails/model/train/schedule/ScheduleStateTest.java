@@ -26,6 +26,8 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.List;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests {@link ScheduleState}.
  */
@@ -77,7 +79,7 @@ public class ScheduleStateTest extends TestCase {
         assertEquals(10, schedule.getNextStationId());
         assertEquals(schedule, scheduleWithOrders(10, 20));
         assertEquals(schedule.hashCode(), scheduleWithOrders(10, 20).hashCode());
-        assertFalse(schedule.equals(scheduleWithOrders(10, 30)));
+        assertNotEquals(schedule, scheduleWithOrders(10, 30));
         assertFalse(schedule.hashCode() == scheduleWithOrders(10, 30).hashCode());
     }
 
@@ -238,7 +240,7 @@ public class ScheduleStateTest extends TestCase {
 
     /**
      * Performs order.
-     * @param stationId the station identifier.
+     * @param stationIds the station identifiers.
      * @return the train order for the specified station.
      */
     private static ScheduleState scheduleWithOrders(int... stationIds) {
@@ -273,7 +275,7 @@ public class ScheduleStateTest extends TestCase {
 
         assertTrue(changed.stream().allMatch(ScheduleState::isPriority));
         assertFalse(new ScheduleState().isPriority());
-        assertFalse(schedule.withPriority(false).equals(schedule));
+        assertNotEquals(schedule, schedule.withPriority(false));
         assertEquals(schedule, schedule.withPriority(false).withPriority(true));
     }
 }

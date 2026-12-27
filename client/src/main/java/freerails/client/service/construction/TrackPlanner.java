@@ -384,9 +384,8 @@ public class TrackPlanner {
      *
      * @param from the tile the track starts at, usually the cursor tile
      * @param to the tile the track goes to
-     * @param trackBuilder the track builder, whose build mode selects what is planned
      */
-    public void setProposedTrack(IntPoint2D from, IntPoint2D to, TrackBuilder trackBuilder) {
+    public void setProposedTrack(IntPoint2D from, IntPoint2D to) {
 
         assert settings.mode() != BuildMode.INSPECT;
         assert settings.mode() != BuildMode.BUILD_STATION;

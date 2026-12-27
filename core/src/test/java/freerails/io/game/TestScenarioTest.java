@@ -24,6 +24,8 @@ import freerails.model.player.Player;
 import freerails.model.scenario.ScenarioData;
 import freerails.model.simulation.Speed;
 import freerails.model.simulation.Time;
+import freerails.model.terrain.Terrain;
+import freerails.model.track.TrackType;
 import freerails.model.train.Train;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
@@ -32,6 +34,7 @@ import freerails.server.GameServerInspector;
 import freerails.server.simulation.StandardSimulation;
 import freerails.server.storage.GameData;
 import freerails.server.storage.GameEntry;
+import freerails.server.storage.PlayerAccount;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
 import junit.framework.TestCase;
@@ -119,11 +122,11 @@ public class TestScenarioTest extends TestCase {
         }
         // The terrain type Terminal is not used by any scenario.
         assertEquals(world.getTerrains().stream().filter(type -> !type.getName().equals("Terminal"))
-                .map(type -> type.getId()).collect(Collectors.toCollection(TreeSet::new)), terrains);
-        assertEquals(world.getTrackTypes().stream().map(type -> type.getId())
+                .map(Terrain::getId).collect(Collectors.toCollection(TreeSet::new)), terrains);
+        assertEquals(world.getTrackTypes().stream().map(TrackType::getId)
                 .collect(Collectors.toCollection(TreeSet::new)), trackTypes);
 
-        assertEquals(2, game.accounts().stream().filter(account -> account.computer()).count());
+        assertEquals(2, game.accounts().stream().filter(PlayerAccount::computer).count());
         Set<TransactionCategory> transactions = EnumSet.noneOf(TransactionCategory.class);
         int trains = 0;
         int stations = 0;
@@ -141,7 +144,7 @@ public class TestScenarioTest extends TestCase {
     }
 
     /** Tests that a new game starts from the position, and that most trains then move. */
-    public void testNewGameRuns() throws Exception {
+    public void testNewGameRuns() {
         GameServer server = new GameServer(store, new StandardSimulation(), "token");
         server.newGame(TestScenario.NAME);
         World world = (World) GameServerInspector.world(server);

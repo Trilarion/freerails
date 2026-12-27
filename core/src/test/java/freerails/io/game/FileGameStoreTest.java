@@ -35,12 +35,13 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+
+import static org.junit.Assert.assertArrayEquals;
 
 /** Tests the names, the places, and the checks of game files. */
 public class FileGameStoreTest extends TestCase {
@@ -127,7 +128,7 @@ public class FileGameStoreTest extends TestCase {
 
         TestUtils.assertThrows(IllegalStateException.class, () -> store.save("game", failing));
 
-        assertTrue(Arrays.equals(previous, Files.readAllBytes(folder.resolve("game.freerails.zip"))));
+        assertArrayEquals(previous, Files.readAllBytes(folder.resolve("game.freerails.zip")));
         assertEquals(List.of("game.freerails.zip"), fileNames());
     }
 

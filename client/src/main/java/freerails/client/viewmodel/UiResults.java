@@ -80,19 +80,6 @@ public final class UiResults {
     }
 
     /**
-     * Returns a future that completes on the user interface thread.
-     *
-     * @param future the future
-     * @param ui the user interface thread
-     * @param <T> the result type
-     * @return the future that completes with the same result on the user interface thread
-     */
-    public static <T> CompletableFuture<T> onUi(CompletableFuture<T> future, UiExecutor ui) {
-        return future.whenCompleteAsync((result, error) -> {
-        }, ui);
-    }
-
-    /**
      * Returns the message of a failure, unwrapping the exceptions of futures.
      *
      * @param error the failure

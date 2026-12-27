@@ -33,20 +33,12 @@ import java.util.Arrays;
 public class TrainPositionOnMapTest extends TestCase {
 
     private final IntPoint2D p1 = new IntPoint2D(10, 11);
-    private final IntPoint2D p2 = new IntPoint2D(10, 20);
-    private final IntPoint2D p3 = new IntPoint2D(10, 30);
 
-    private final IntPoint2D p4 = new IntPoint2D(11, 22);
-    private final IntPoint2D p5 = new IntPoint2D(11, 33);
 
-    private final IntPoint2D p6 = new IntPoint2D(20, 30);
     private final IntPoint2D p7 = new IntPoint2D(20, 22);
 
-    private final IntPoint2D p8 = new IntPoint2D(22, 33);
 
     private final IntPoint2D p9 = new IntPoint2D(30, 33);
-    private final IntPoint2D p10 = new IntPoint2D(30, 40);
-    private final IntPoint2D p11 = new IntPoint2D(33, 44);
 
     private final IntPoint2D p12 = new IntPoint2D(40, 44);
     private final IntPoint2D p13 = new IntPoint2D(48, 49);
@@ -79,10 +71,9 @@ public class TrainPositionOnMapTest extends TestCase {
         TrainPositionOnMap trainPositionOnMap = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7, p9, p12));
 
         PathIterator pathIterator = trainPositionOnMap.path();
-        Segment segment = null;
         assertTrue(pathIterator.hasNext());
 
-        segment = pathIterator.nextSegment();
+        Segment segment = pathIterator.nextSegment();
         TestUtils.assertLineSegmentEquals(p1, p7,segment);
         assertTrue(pathIterator.hasNext());
 
@@ -92,7 +83,7 @@ public class TrainPositionOnMapTest extends TestCase {
 
         segment = pathIterator.nextSegment();
         TestUtils.assertLineSegmentEquals(p9, p12, segment);
-        assertTrue(!pathIterator.hasNext());
+        assertFalse(pathIterator.hasNext());
     }
 
     /**
@@ -102,10 +93,9 @@ public class TrainPositionOnMapTest extends TestCase {
         TrainPositionOnMap trainPositionOnMap = TrainPositionOnMap.createInstance(Arrays.asList(p12, p9, p7, p1));
 
         PathIterator pathIterator = trainPositionOnMap.reversePath();
-        Segment segment = null;
         assertTrue(pathIterator.hasNext());
 
-        segment = pathIterator.nextSegment();
+        Segment segment = pathIterator.nextSegment();
         TestUtils.assertLineSegmentEquals(p1, p7,segment);
         assertTrue(pathIterator.hasNext());
 
@@ -115,7 +105,7 @@ public class TrainPositionOnMapTest extends TestCase {
 
         segment = pathIterator.nextSegment();
         TestUtils.assertLineSegmentEquals(p9, p12,segment);
-        assertTrue(!pathIterator.hasNext());
+        assertFalse(pathIterator.hasNext());
     }
 
     /**
@@ -157,13 +147,13 @@ public class TrainPositionOnMapTest extends TestCase {
         c = TrainPositionOnMap.createInstance(Arrays.asList(p9, p12));
 
         assertTrue(b.canAddToHead(a));
-        assertTrue(!a.canAddToHead(b));
+        assertFalse(a.canAddToHead(b));
 
         assertTrue(c.canAddToHead(b));
-        assertTrue(!b.canAddToHead(c));
+        assertFalse(b.canAddToHead(c));
 
-        assertTrue(!c.canAddToHead(a));
-        assertTrue(!a.canAddToHead(c));
+        assertFalse(c.canAddToHead(a));
+        assertFalse(a.canAddToHead(c));
     }
 
     /**
@@ -203,14 +193,14 @@ public class TrainPositionOnMapTest extends TestCase {
         b = TrainPositionOnMap.createInstance(Arrays.asList(p7, p9));
         c = TrainPositionOnMap.createInstance(Arrays.asList(p9, p12));
 
-        assertTrue(!b.canAddToTail(a));
+        assertFalse(b.canAddToTail(a));
         assertTrue(a.canAddToTail(b));
 
-        assertTrue(!c.canAddToTail(b));
+        assertFalse(c.canAddToTail(b));
         assertTrue(b.canAddToTail(c));
 
-        assertTrue(!c.canAddToTail(a));
-        assertTrue(!a.canAddToTail(c));
+        assertFalse(c.canAddToTail(a));
+        assertFalse(a.canAddToTail(c));
     }
 
     /**
@@ -224,14 +214,14 @@ public class TrainPositionOnMapTest extends TestCase {
         b = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7, p9));
         c = TrainPositionOnMap.createInstance(Arrays.asList(p1, p12, p14));
 
-        assertTrue(!b.canRemoveFromHead(a));
+        assertFalse(b.canRemoveFromHead(a));
         assertTrue(a.canRemoveFromHead(b));
 
-        assertTrue(!c.canRemoveFromHead(b));
-        assertTrue(!b.canRemoveFromHead(c));
+        assertFalse(c.canRemoveFromHead(b));
+        assertFalse(b.canRemoveFromHead(c));
 
-        assertTrue(!c.canRemoveFromHead(a));
-        assertTrue(!a.canRemoveFromHead(c));
+        assertFalse(c.canRemoveFromHead(a));
+        assertFalse(a.canRemoveFromHead(c));
     }
 
     /**
@@ -261,13 +251,13 @@ public class TrainPositionOnMapTest extends TestCase {
         b = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7, p9));
         c = TrainPositionOnMap.createInstance(Arrays.asList(p9, p12, p14));
 
-        assertTrue(!b.canRemoveFromTail(a));
-        assertTrue(!a.canRemoveFromTail(b));
+        assertFalse(b.canRemoveFromTail(a));
+        assertFalse(a.canRemoveFromTail(b));
 
-        assertTrue(!c.canRemoveFromTail(b));
-        assertTrue(!b.canRemoveFromTail(c));
+        assertFalse(c.canRemoveFromTail(b));
+        assertFalse(b.canRemoveFromTail(c));
 
-        assertTrue(!c.canRemoveFromTail(a));
+        assertFalse(c.canRemoveFromTail(a));
         assertTrue(a.canRemoveFromTail(c));
     }
 
@@ -282,12 +272,12 @@ public class TrainPositionOnMapTest extends TestCase {
         b = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7));
         c = TrainPositionOnMap.createInstance(Arrays.asList(p9, p12));
 
-        assertTrue(a != null);
-        assertTrue(!a.equals(new Object()));
+        assertNotNull(a);
+        assertFalse(a.equals(new Object()));
         //noinspection EqualsWithItself
         assertTrue(a.equals(a));
         assertTrue(a.equals(b));
-        assertTrue(!a.equals(c));
+        assertFalse(a.equals(c));
     }
 
     /**
@@ -298,7 +288,7 @@ public class TrainPositionOnMapTest extends TestCase {
         TrainPositionOnMap a = TrainPositionOnMap
                 .createInSameDirectionAsPath(path);
 
-        assertEquals(a.getLength(), 4);
+        assertEquals(4, a.getLength());
 
         assertEquals(a.getP(0), p12);
         assertEquals(a.getP(1), p9);
@@ -313,7 +303,7 @@ public class TrainPositionOnMapTest extends TestCase {
         PathIterator path = new SimplePathIteratorImpl(Arrays.asList(p12, p9, p7, p1));
         TrainPositionOnMap a = TrainPositionOnMap.createInSameDirectionAsPath(path).reverse();
 
-        assertEquals(a.getLength(), 4);
+        assertEquals(4, a.getLength());
 
         assertEquals(a.getP(3), p12);
         assertEquals(a.getP(2), p9);

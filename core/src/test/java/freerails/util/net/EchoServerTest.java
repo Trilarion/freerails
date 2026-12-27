@@ -54,12 +54,12 @@ public class EchoServerTest extends TestCase {
         assertEquals(word, object);
 
         c.close();
-        assertTrue(!c.isOpen());
+        assertFalse(c.isOpen());
         awaitActiveConnections(server, 0);
 
 
         server.stopRunning();
-        assertTrue(!server.isRunning());
+        assertFalse(server.isRunning());
     }
 
     /**

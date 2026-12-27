@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -35,7 +36,7 @@ public class InstanceLockTest {
 
     /** Holds the lock files of a test. */
     @Rule
-    public TemporaryFolder folder = new TemporaryFolder();
+    public final TemporaryFolder folder = new TemporaryFolder();
 
     /** A held lock cannot be taken again, and can be taken once it is released. */
     @Test
@@ -58,7 +59,7 @@ public class InstanceLockTest {
 
         try (InstanceLock first = InstanceLock.tryAcquire(root.resolve("a.lock")).orElseThrow();
              InstanceLock second = InstanceLock.tryAcquire(root.resolve("b.lock")).orElseThrow()) {
-            assertTrue(first != second);
+            assertNotSame(first, second);
         }
     }
 }

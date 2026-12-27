@@ -35,9 +35,8 @@ public class ImageLoaderTest extends TestCase {
 
     /**
      * Tests rejects parent directory and invalid scale behavior.
-     * @throws Exception if the test rejects parent directory and invalid scale operation fails.
      */
-    public void testRejectsParentDirectoryAndInvalidScale() throws Exception {
+    public void testRejectsParentDirectoryAndInvalidScale() {
         ImageLoader manager = new ImageLoader("");
 
         assertFalse(ImageLoader.isValid("../image.png"));
@@ -74,9 +73,8 @@ public class ImageLoaderTest extends TestCase {
 
     /**
      * Tests rejects missing images and invalid image arguments behavior.
-     * @throws Exception if the test rejects missing images and invalid image arguments operation fails.
      */
-    public void testRejectsMissingImagesAndInvalidImageArguments() throws Exception {
+    public void testRejectsMissingImagesAndInvalidImageArguments() {
         ImageLoader manager = new ImageLoader("/freerails/client/graphics/");
 
         TestUtils.assertThrows(java.io.IOException.class, () -> manager.getImage("missing.png"));

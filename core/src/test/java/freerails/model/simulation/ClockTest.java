@@ -94,7 +94,7 @@ public class ClockTest extends TestCase {
         Time newTime = new Time(clock.getCurrentTime(), 100);
         clock.advanceTimeTo(newTime);
         assertEquals(newTime, clock.getCurrentTime());
-        assertTrue(newTime.compareTo(clock.getCurrentTime())== 0);
+        assertEquals(0, newTime.compareTo(clock.getCurrentTime()));
     }
 
     /**

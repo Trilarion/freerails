@@ -33,7 +33,6 @@ final class CityTilePositioner {
     private final Random random;
     private final List<Terrain> urbanTerrainTypes = new ArrayList<>();
     private final List<Terrain> resourceTerrainTypes = new ArrayList<>();
-    private final List<Terrain> industryTerrainTypes = new ArrayList<>();
 
     /**
      * Creates a city tile positioner from the supplied values.
@@ -48,9 +47,6 @@ final class CityTilePositioner {
             switch (terrainType.getCategory()) {
                 case URBAN:
                     urbanTerrainTypes.add(terrainType);
-                    break;
-                case INDUSTRY:
-                    industryTerrainTypes.add(terrainType);
                     break;
                 case RESOURCE:
                     resourceTerrainTypes.add(terrainType);

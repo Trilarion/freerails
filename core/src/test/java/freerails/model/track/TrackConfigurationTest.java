@@ -30,6 +30,8 @@ import junit.framework.TestCase;
 
 import java.util.HashSet;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Tests track configuration behavior.
  */
@@ -42,7 +44,7 @@ public class TrackConfigurationTest extends TestCase {
         TrackConfiguration a = TrackConfiguration.from8bitTemplate(0);
         TrackConfiguration b = TrackConfiguration.add(a, TileTransition.NORTH_WEST);
         assertEquals(TrackConfiguration.getFlatInstance("10000000"), b);
-        assertFalse(a.equals(b));
+        assertNotEquals(a, b);
     }
 
     /**

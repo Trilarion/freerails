@@ -176,8 +176,8 @@ public class StandardSimulationTest extends TestCase {
         IntPoint2D location = new IntPoint2D(10, 10);
         TileTransition[] track = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST,
                 TileTransition.EAST, TileTransition.EAST};
-        assertTrue(TestConstruction.buildTrack(world, world.getPlayer(0), location, track).isSuccess());
-        assertTrue(TestConstruction.buildTerminal(world, world.getPlayer(0), location).isSuccess());
+        assertTrue(TestConstruction.buildTrack(world, player, location, track).isSuccess());
+        assertTrue(TestConstruction.buildTerminal(world, player, location).isSuccess());
         return location;
     }
 }

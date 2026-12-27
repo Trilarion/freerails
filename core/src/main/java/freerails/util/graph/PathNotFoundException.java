@@ -30,23 +30,6 @@ public class PathNotFoundException extends Exception {
     private static final long serialVersionUID = 1L;
 
     /**
-     * @param message message
-     * @param cause   cause
-     */
-    public PathNotFoundException(String message, Throwable cause) {
-        super(message, cause);
-    }
-
-    /**
-     * Creates an exception wrapping the underlying failure.
-     *
-     * @param cause underlying cause
-     */
-    public PathNotFoundException(Throwable cause) {
-        super(cause);
-    }
-
-    /**
      * Creates an exception with a detail message.
      *
      * @param message explanation of why the path could not be found

@@ -673,12 +673,14 @@ public final class LauncherViewModel {
      * world arrives; otherwise the lobby stays.
      */
     public void startGame() {
-        if (!startEnabled.get()) {
+        GameViewModel connected = game.get();
+        if (connected == null || !startEnabled.get()) {
             return;
         }
         clearStatus();
         lobby.start(choice.selectedScenarioProperty().get(), choice.selectedSavedGameProperty().get(),
-                Math.max(0, extraSeatsProperty().get()), computerRailroadsProperty().get());
+                Math.max(0, connected.files().extraSeatsProperty().get()),
+                connected.files().computerRailroadsProperty().get());
     }
 
     /**
@@ -686,12 +688,14 @@ public final class LauncherViewModel {
      * players, whoever owned them.
      */
     public void startAsNewGame() {
-        if (!startAsNewEnabled.get()) {
+        GameViewModel connected = game.get();
+        if (connected == null || !startAsNewEnabled.get()) {
             return;
         }
         clearStatus();
         lobby.startAsNewGame(choice.selectedSavedGameProperty().get(),
-                Math.max(0, extraSeatsProperty().get()), computerRailroadsProperty().get());
+                Math.max(0, connected.files().extraSeatsProperty().get()),
+                connected.files().computerRailroadsProperty().get());
     }
 
     /**

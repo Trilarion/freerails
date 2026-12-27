@@ -189,10 +189,9 @@ public class OverviewMapRenderer implements MapRenderer {
      * Paints the whole overview image; the overview has no dynamic overlays.
      *
      * @param g the graphics to paint on
-     * @param visibleRect ignored: the whole image is painted
      */
     @Override
-    public void paintBackgroundRect(Graphics g, Rectangle visibleRect) {
+    public void paintBackgroundRect(Graphics g) {
         if (dirty != null) {
             draw(dirty);
             dirty = null;
@@ -628,7 +627,6 @@ public class OverviewMapRenderer implements MapRenderer {
     private static float height(Terrain terrain) {
         return switch (terrain.getCategory()) {
             case OCEAN -> 0f;
-            case RIVER -> 1f;
             case HILL -> switch (terrain.getName()) {
                 case "Foothills" -> 1.5f;
                 case "Mountain" -> 3.2f;

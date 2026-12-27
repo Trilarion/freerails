@@ -99,7 +99,7 @@ public class WorldDeterminismTest extends TestCase {
             assertEquals(expectedSections, sections);
             sections.clear();
             assertEquals(expectedSections, train.occupiedTrackSection(currentTime));
-            assertEquals(4, train.getCargoBatchBundle().getAmountOfType(train.getConsist().get(0)));
+            assertEquals(4, train.getCargoBatchBundle().getAmountOfType(train.getConsist().getFirst()));
             assertEquals(expectedBalance, world.getCurrentBalance(player));
 
             var report = BalanceSheet.of(world, player);

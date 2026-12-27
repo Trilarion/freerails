@@ -29,6 +29,8 @@ import junit.framework.TestCase;
 
 import java.io.Serializable;
 
+import static org.junit.Assert.assertNotEquals;
+
 /**
  * Test for CargoBatchBundle
  */
@@ -118,7 +120,7 @@ public class CargoBatchBundleTest extends TestCase {
         differentBatchIdentity.setAmount(new CargoBatch(1, new IntPoint2D(3, 4), new Time(4), 5), 12);
         differentBatchIdentity.setAmount(secondBatch, 30);
         differentBatchIdentity.setAmount(otherType, 4);
-        assertFalse(source.equals(differentBatchIdentity));
+        assertNotEquals(source, differentBatchIdentity);
 
         source.setAmount(firstBatch, 0);
         source.addCargo(secondBatch, 1);
@@ -130,7 +132,7 @@ public class CargoBatchBundleTest extends TestCase {
         assertTrue(copy.getCargoBatches().contains(secondBatch));
         assertTrue(copy.getCargoBatches().contains(otherType));
         assertNotSame(source, copy);
-        assertFalse(source.equals(copy));
+        assertNotEquals(source, copy);
     }
 
     /**
@@ -161,7 +163,7 @@ public class CargoBatchBundleTest extends TestCase {
         CargoBatch batch = new CargoBatch(1, IntPoint2D.ZERO, creationTime, 3);
 
         assertEquals(creationTime, batch.creationTime());
-        assertFalse(batch.equals(new CargoBatch(1, IntPoint2D.ZERO, new Time(43), 3)));
+        assertNotEquals(batch, new CargoBatch(1, IntPoint2D.ZERO, new Time(43), 3));
         assertTrue(batch.compareTo(new CargoBatch(1, IntPoint2D.ZERO, new Time(43), 3)) < 0);
     }
 
@@ -266,12 +268,12 @@ public class CargoBatchBundleTest extends TestCase {
 
         // not equal with immutable bundles
         assertFalse(bundle1.equals(bundle2));
-        assertFalse(((UnmodifiableCargoBatchBundle) bundle2).equals(bundle1));
+        assertFalse(bundle2.equals(bundle1));
 
         assertFalse(bundle2.equals(bundle1));
-        assertFalse(((UnmodifiableCargoBatchBundle) bundle1).equals(bundle2));
+        assertFalse(bundle1.equals(bundle2));
 
-        assertFalse(((UnmodifiableCargoBatchBundle) bundle2).equals(bundle1));
-        assertFalse(((UnmodifiableCargoBatchBundle) bundle1).equals(bundle2));
+        assertFalse(bundle2.equals(bundle1));
+        assertFalse(bundle1.equals(bundle2));
     }
 }

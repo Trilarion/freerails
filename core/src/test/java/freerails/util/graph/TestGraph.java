@@ -21,6 +21,7 @@ package freerails.util.graph;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -205,7 +206,7 @@ final class TestGraph implements Graph {
      */
     long shortestCost(int[] starts, int[] targets) {
         Map<Integer, Long> distance = new HashMap<>();
-        PriorityQueue<long[]> queue = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+        PriorityQueue<long[]> queue = new PriorityQueue<>(Comparator.comparingLong(entry -> entry[0]));
         for (int start : starts) {
             distance.put(start, 0L);
             queue.add(new long[]{0, start});

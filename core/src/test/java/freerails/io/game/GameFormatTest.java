@@ -44,6 +44,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -158,7 +159,7 @@ public class GameFormatTest extends TestCase {
 
     /** Returns the fields of a type that Gson writes, sorted by name. */
     private static List<Field> writtenFields(Class<?> type) {
-        return List.of(type.getDeclaredFields()).stream()
+        return Stream.of(type.getDeclaredFields())
                 .filter(field -> !field.isSynthetic() && !Modifier.isStatic(field.getModifiers())
                         && !Modifier.isTransient(field.getModifiers()))
                 .sorted(Comparator.comparing(Field::getName)).toList();

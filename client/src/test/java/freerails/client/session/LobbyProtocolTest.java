@@ -63,9 +63,8 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that a wrong host token refuses the log-on, that a second host is refused, and that
      * the host who logs on again with their token replaces their own connection.
-     * @throws Exception if waiting is interrupted
      */
-    public void testHostTokens() throws Exception {
+    public void testHostTokens() {
         ClientSession wrong = new ClientSession("Impostor");
         var refused = wrong.connect(getIpAddress(), getPort(), null, "wrong-token");
         assertFalse(refused.success());

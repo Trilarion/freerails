@@ -119,11 +119,6 @@ public class TilePosition {
         return comingFrom.getOpposite();
     }
 
-    /** Replaces the tile location. */
-    public void setLocation(IntPoint2D location) {
-        this.location = location;
-    }
-
     /** Returns the tile location. */
     public IntPoint2D getLocation() {
         return location;
@@ -137,11 +132,6 @@ public class TilePosition {
         result = 29 * result + comingFrom.hashCode();
 
         return result;
-    }
-
-    /** Sets the direction from which this position was entered. */
-    public void setComingFrom(TileTransition v) {
-        comingFrom = v;
     }
 
     /**

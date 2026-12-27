@@ -32,7 +32,6 @@ import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 
-import java.io.IOException;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.TreeSet;
@@ -50,9 +49,8 @@ public final class CityGrowthTestWorlds {
      * @param cityGrowthEnabled the city growth enabled to use in the test.
      * @param citiesOnMap the cities of the world.
      * @return the world.
-     * @throws IOException if the world cannot be created.
      */
-    public static World worldWithClearCities(boolean cityGrowthEnabled, City... citiesOnMap) throws IOException {
+    public static World worldWithClearCities(boolean cityGrowthEnabled, City... citiesOnMap) {
         TreeSet<City> cities = new TreeSet<>(Set.of(citiesOnMap));
         World template = WorldGenerator.testWorld(true, cities);
         World world = new World.Builder()

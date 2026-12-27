@@ -368,7 +368,7 @@ final class Lobby {
             roster.add(userId);
             return;
         }
-        int seat = -1;
+        int seat;
         if (playerName == null) {
             seat = firstFreeSeat(table, user);
             if (seat < 0) {

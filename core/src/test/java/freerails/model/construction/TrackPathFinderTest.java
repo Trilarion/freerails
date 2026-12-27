@@ -74,24 +74,21 @@ public class TrackPathFinderTest extends TestCase {
 
     /**
      * Tests generate path behavior.
+     *
+     * @throws PathNotFoundException if no path is found
      */
-    public void testGeneratePath() {
-        try {
-            BuildTrackStrategy buildTrackStrategy = BuildTrackStrategy.getSingleRuleInstance(0, world);
+    public void testGeneratePath() throws PathNotFoundException {
+        BuildTrackStrategy buildTrackStrategy = BuildTrackStrategy.getSingleRuleInstance(0, world);
 
-            TrackPathFinder pathFinder = new TrackPathFinder(world, testPlayer);
-            List<IntPoint2D> path = pathFinder.generatePath(IntPoint2D.ZERO, new IntPoint2D(0,5), buildTrackStrategy);
-            assertEquals(5, path.size());
+        TrackPathFinder pathFinder = new TrackPathFinder(world, testPlayer);
+        List<IntPoint2D> path = pathFinder.generatePath(IntPoint2D.ZERO, new IntPoint2D(0,5), buildTrackStrategy);
+        assertEquals(5, path.size());
 
-            List<IntPoint2D> path2 = pathFinder.generatePath(new IntPoint2D(5, 5),new IntPoint2D(5, 10), buildTrackStrategy);
-            assertEquals(5, path2.size());
+        List<IntPoint2D> path2 = pathFinder.generatePath(new IntPoint2D(5, 5),new IntPoint2D(5, 10), buildTrackStrategy);
+        assertEquals(5, path2.size());
 
-            path2 = pathFinder.generatePath(new IntPoint2D(5, 10), new IntPoint2D(5,5), buildTrackStrategy);
-            assertEquals(5, path2.size());
-        } catch (PathNotFoundException e) {
-            e.printStackTrace();
-            fail();
-        }
+        path2 = pathFinder.generatePath(new IntPoint2D(5, 10), new IntPoint2D(5,5), buildTrackStrategy);
+        assertEquals(5, path2.size());
     }
 
     /**

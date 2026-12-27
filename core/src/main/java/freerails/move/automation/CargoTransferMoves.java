@@ -20,7 +20,6 @@ package freerails.move.automation;
 
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.cargo.CargoBatchBundle;
-import freerails.model.cargo.ImmutableCargoBatchBundle;
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.station.Station;
 import freerails.model.train.TrainConfiguration;
@@ -48,11 +47,11 @@ class CargoTransferMoves {
     private final Player player;
     private final boolean waitingForFullLoad;
     private final boolean autoConsist;
-    private CargoBatchBundle stationAfter;
-    private CargoBatchBundle trainAfter;
-    private CargoBatchBundle trainBefore;
-    private List<Move> moves;
-    private List<Integer> consist;
+    private final CargoBatchBundle stationAfter;
+    private final CargoBatchBundle trainAfter;
+    private final CargoBatchBundle trainBefore;
+    private final List<Move> moves;
+    private final List<Integer> consist;
 
     /**
      * Creates a generator for transferring cargo between a train and station.
@@ -152,24 +151,6 @@ class CargoTransferMoves {
         }
 
         return CompositeMove.of(moves);
-    }
-
-    /**
-     * Returns the consist resulting from the planned transfer.
-     *
-     * @return an immutable snapshot of the resulting wagon type identifiers
-     */
-    public List<Integer> getResultingConsist() {
-        return List.copyOf(consist);
-    }
-
-    /**
-     * Returns the cargo resulting from the planned transfer.
-     *
-     * @return an immutable copy of the resulting train cargo
-     */
-    public UnmodifiableCargoBatchBundle getResultingTrainCargo() {
-        return new ImmutableCargoBatchBundle(trainAfter);
     }
 
 }

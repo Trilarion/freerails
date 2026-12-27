@@ -31,7 +31,6 @@ import freerails.model.simulation.Time;
 import freerails.model.station.Station;
 import freerails.model.station.StationDemand;
 import freerails.model.train.TrainConfiguration;
-import freerails.model.train.Train;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
@@ -92,21 +91,6 @@ public final class CargoHandling {
      */
     public record CargoTransferPlan(CargoBatchBundle stationAfter, CargoBatchBundle trainAfter,
                                   List<Integer> consist, CargoBatchBundle cargoDroppedOff) {
-    }
-
-    /**
-     * Prepares the full cargo state transition for a train stopping at a station.
-     *
-     * @param world world providing cargo, train, and terrain definitions
-     * @param train train arriving at the station
-     * @param station station being serviced
-     * @param autoConsist whether the train's consist may be updated automatically
-     * @return the prepared cargo state after the stop
-     */
-    public static CargoTransferPlan prepareCargoTransfer(UnmodifiableWorld world, Player player, Train train,
-                                                        Station station, boolean autoConsist) {
-        return prepareCargoTransfer(world, player, train.getSchedule(), train.getCargoBatchBundle(),
-                train.getConfiguration(), station, autoConsist);
     }
 
     /**
