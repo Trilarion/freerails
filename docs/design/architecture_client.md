@@ -48,7 +48,8 @@ The classes named here are the main ones of each package, not a complete list.
   and `GameChoice`; `viewmodel.game` the `ServerViewModel` (lobby, seats, and
   server console), the
   `GameViewModel`, the game window's view of a running client, the `DiagnosticsViewModel`
-  (the [load](client_server.md#measuring-the-load) of the client in the status bar), and the
+  (the [load](client_server.md#measuring-the-load) of the client in the status bar), `Manual`,
+  which finds the player manual next to the jars, and the
   `GameViewModelSet` of each new game with the view models of the build panel, status
   bar, tile texts, train list, station list, station report, train report, and dialogs (building trains,
   engine shops, and industries, and saving and loading games); `viewmodel.map` the
@@ -254,8 +255,11 @@ world is guarded by the server's lock (see the
   (`concurrent.GameThread`). The session, its world, the pre-committed moves, the services,
   the network sends, and the renderers are confined to it, so the client needs no lock. A
   task submitted on the game thread itself runs at once.
-- **Terrain threads** ("FreeRails terrain", up to four with a low priority): draw the blocks of the
-  terrain for `TerrainBlocks`. They never touch the world: the game thread gives them unchangeable
+- **Terrain threads** ("FreeRails terrain", up to four): draw the blocks of the terrain for
+  `TerrainBlocks`. They have the normal priority: with a low one they get no processor time while
+  other programs are busy and cannot reach a safepoint, for which the whole virtual machine waits. In
+  December 2026 that stopped the game for 2 to 5 seconds at a time, compared with at most
+  0.12 s with the normal one. They never touch the world: the game thread gives them unchangeable
   copies of the tiles (`TerrainSnapshot`) and takes the finished pictures from a queue in each tick.
   `GameClient` creates them and ends them with the game.
 - **Connection reader:** reads and queues the incoming messages (see the

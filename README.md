@@ -13,15 +13,15 @@ than realistic simulation, and for rules and presentation that make the complexi
 
 The project is written in Java and includes a desktop client and game server; development is ongoing.
 
-The project continues a long-running series of FreeRails and Railz projects. Read the [project history](docs/user/history.md)
+The project continues a long-running series of FreeRails and Railz projects. Read the [project history](docs/manual/history.md)
 for background.
 
 ## Documentation
 
-- [Player manual](https://freerails.readthedocs.io/en/latest/)
+- [Player manual](docs/manual/manual.md), also in the game under Help > Manual
 - [Game Design specification](docs/design/specification.md)
 - [Development guide](docs/design/overview.md)
-- [Project history](docs/user/history.md)
+- [Project history](docs/manual/history.md)
 - [Release downloads](https://github.com/Trilarion/freerails/releases)
 
 ## Contributing

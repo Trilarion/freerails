@@ -124,6 +124,19 @@ The right-of-way costs of the terrains (`trackConstructionCostPerMile` in `terra
 are first estimates, between 1000 on clear land and 10000 on mountains, next to 10000 for a tile
 of standard track. They still have to be balanced.
 
+### Resources and jungle in new games
+
+Since new games keep the terrain of their scenario, they also have the villages and resources drawn on
+the map, in addition to the random tiles of the cities. *South America* has 132 oil wells and 88
+lumber mills this way, many of them far from any city. It also has large connected areas of jungle,
+where the right-of-way costs 4000 instead of 1000 on clear land, so that a tile of standard track
+costs about a quarter more. Before, the random terrain replaced nearly all of this. After some games
+it has to be decided:
+
+- whether the resources drawn on the maps stay, or whether a new game leaves them out;
+- whether the start is still affordable for railroads in or near the jungle (see [Balancing
+  right-of-way costs](#balancing-right-of-way-costs)).
+
 ## Presentation
 
 ### Visual identity of players
@@ -228,6 +241,17 @@ style of the other track type icons (`IconsTest` checks that every track type ha
 terrain type; we want to use them later, at least as a model, as the main map no longer consists of
 images. Open is whether slums become a terrain type of their own, with its own production and
 demand, or another look of the city.
+
+### Terrain look
+
+The main map draws the terrain as described in [Terrain](architecture_client.md#terrain). Open are:
+
+- **Mini map.** It looks the same in both map styles. It could follow the vintage style.
+- **Single desert tiles in the vintage style** are hardly visible, because the soft border takes up
+  most of the tile. Larger deserts are fine.
+- **Terrain variants.** The server still chooses a variant for each tile and the game files store
+  it, but nothing shows it any more. Either the look uses it or it is removed, which changes the
+  file format.
 
 ## Network and multiplayer
 

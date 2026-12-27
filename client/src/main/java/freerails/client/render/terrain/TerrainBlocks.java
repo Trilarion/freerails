@@ -228,7 +228,10 @@ public final class TerrainBlocks implements AutoCloseable {
     }
 
     /**
-     * Creates the threads for drawing. They have a low priority and do not keep the program running.
+     * Creates the threads for drawing. They do not keep the program running.
+     * <p>
+     * They must not have a low priority: while other programs use all processors, such a thread gets no
+     * time, not even to reach a safepoint, and then the whole virtual machine waits for it for seconds.
      *
      * @return the threads, which the caller shuts down
      */
@@ -237,7 +240,7 @@ public final class TerrainBlocks implements AutoCloseable {
         return Executors.newFixedThreadPool(threadCount(), task -> {
             Thread thread = new Thread(task, "FreeRails terrain " + number.incrementAndGet());
             thread.setDaemon(true);
-            thread.setPriority(Thread.MIN_PRIORITY);
+            thread.setPriority(Thread.NORM_PRIORITY);
             return thread;
         });
     }

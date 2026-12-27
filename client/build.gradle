@@ -46,6 +46,49 @@ tasks.named('distZip') {
     archiveClassifier = osName
 }
 
+// The player manual: docs/manual/build.py builds it with Sphinx. The distributions hold it next to
+// the jars, in lib/manual. They only check that it was built, so that they do not need Python.
+def manualFolder = layout.buildDirectory.dir('manual/html')
+
+tasks.register('buildManual', Exec) {
+    group = 'documentation'
+    description = 'Builds the player manual as HTML with Sphinx; -Ppython=<command> chooses the Python.'
+    def source = rootProject.layout.projectDirectory.dir('docs/manual')
+    inputs.dir(source)
+    outputs.dir(manualFolder)
+    commandLine project.findProperty('python') ?: (isWindows ? 'py' : 'python3'), source.file('build.py').asFile.path
+}
+
+tasks.register('checkManual') {
+    description = 'Fails if the player manual was not built.'
+    mustRunAfter tasks.named('buildManual')
+    def page = manualFolder.map { it.file('index.html').asFile }
+    doLast {
+        if (!page.get().isFile()) {
+            throw new GradleException("The player manual is missing: ${page.get()}. " +
+                    "Build it first with 'gradlew :client:buildManual'.")
+        }
+    }
+}
+
+distributions.main.contents {
+    from(manualFolder) {
+        into 'lib/manual'
+    }
+}
+
+['installDist', 'distZip', 'distTar'].each { name ->
+    tasks.named(name) {
+        dependsOn tasks.named('checkManual')
+        mustRunAfter tasks.named('buildManual')
+    }
+}
+
+// Started by Gradle, the application does not run from the distribution.
+tasks.named('run') {
+    systemProperty 'freerails.manual', manualFolder.get().asFile.path
+}
+
 test {
     // ModulePathClientTest runs the client as a module on the module path (see build.gradle for
     // freerails.modulePath) and needs the test classes for it.
@@ -104,6 +147,18 @@ def jpackageExecutable = file("${System.getProperty('java.home')}/bin/jpackage${
 def packageVersion = project.version.toString().replaceAll(/[^0-9.].*/, '')
 def packageIcon = file("src/jpackage/FreeRails.${isWindows ? 'ico' : isMac ? 'icns' : 'png'}")
 def installDistLib = layout.buildDirectory.dir('install/freerails/lib')
+// The files of the packages besides the modules: the manual. The jars become part of the runtime, so
+// the application gets the place of the manual as a system property; jpackage replaces $APPDIR.
+def jpackageInput = layout.buildDirectory.dir('jpackage/input')
+
+tasks.register('jpackageInput', Sync) {
+    description = 'Collects the files of the native packages besides the modules.'
+    dependsOn tasks.named('installDist')
+    from(installDistLib.map { it.dir('manual') }) {
+        into 'manual'
+    }
+    into jpackageInput
+}
 
 def jpackageArguments = { String type, File destination ->
     def arguments = [
@@ -116,6 +171,8 @@ def jpackageArguments = { String type, File destination ->
             '--icon', packageIcon.absolutePath,
             '--module-path', installDistLib.get().asFile.absolutePath,
             '--module', 'freerails.client/freerails.desktop.Start',
+            '--input', jpackageInput.get().asFile.absolutePath,
+            '--java-options', '-Dfreerails.manual=$APPDIR/manual',
             '--dest', destination.absolutePath,
     ]
     if (type != 'app-image') {
@@ -136,7 +193,7 @@ def jpackageArguments = { String type, File destination ->
 tasks.register('jpackageImage', Exec) {
     group = 'distribution'
     description = 'Builds the application with its own runtime as a folder, with jpackage.'
-    dependsOn tasks.named('installDist')
+    dependsOn tasks.named('installDist'), tasks.named('jpackageInput')
     def destination = layout.buildDirectory.dir('jpackage/image').get().asFile
     inputs.dir(installDistLib)
     inputs.file(packageIcon)
@@ -151,7 +208,7 @@ tasks.register('jpackageImage', Exec) {
 tasks.register('jpackageInstaller', Exec) {
     group = 'distribution'
     description = 'Builds a native installer with its own runtime, with jpackage.'
-    dependsOn tasks.named('installDist')
+    dependsOn tasks.named('installDist'), tasks.named('jpackageInput')
     def destination = layout.buildDirectory.dir('jpackage/installer').get().asFile
     inputs.dir(installDistLib)
     inputs.file(packageIcon)

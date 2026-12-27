@@ -4,7 +4,7 @@ build/
 /gradle.properties
 
 # sphinx (documentation)
-/docs/user/_build
+/docs/manual/_build
 
 # idea
 /.idea

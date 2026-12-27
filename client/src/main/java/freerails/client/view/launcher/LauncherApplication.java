@@ -217,7 +217,7 @@ public final class LauncherApplication extends Application {
         if (serverConsole != null) {
             serverConsole.close();
         }
-        new GameWindow(game).show();
+        new GameWindow(game, getHostServices()::showDocument).show();
         stage.close();
     }
 

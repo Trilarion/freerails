@@ -41,7 +41,8 @@ The menu bar contains:
   diagnostics, the sounds, and full screen on and off. The diagnostics are off at every start. The
   map style, sounds, and full screen are remembered; Esc does not leave full screen, because it
   cancels the track preview.
-- **Help**: Controls, Cargo Chart
+- **Help**: Manual, Controls, Cargo Chart. Manual opens the player manual of the installation in the
+  system browser.
 
 The tab pane has the tabs Terrain, Station, Build, Trains, Broker, and Reports.
 They are opened there or with their shortcuts, not from the menu bar. Each tab header shows an

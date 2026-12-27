@@ -47,12 +47,9 @@ import freerails.client.session.ClientSession;
 import freerails.client.session.SessionListener;
 import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
-import freerails.model.world.WorldMapListener;
 import freerails.network.LogOnResponse;
 import freerails.util.concurrent.DirectExecutor;
 import freerails.util.concurrent.Subscription;
-import freerails.util.geometry.IntPoint2D;
-import freerails.util.geometry.IntRectangle;
 import org.tinylog.Logger;
 import org.tinylog.TaggedLogger;
 

@@ -19,6 +19,13 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the player manual
+        run: |
+          python -m pip install -r docs/manual/requirements.txt
+          ./gradlew :client:buildManual -Ppython=python
       - name: Install the WiX Toolset (Windows installer)
         if: runner.os == 'Windows'
         run: choco install wixtoolset --no-progress -y

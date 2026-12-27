@@ -52,11 +52,11 @@ and each is a Java module (`module-info.java`):
 - `client/src/tools` — tools that generate resources, such as the track tiles.
 - `client/src/jpackage` — the application icon of the native packages.
 - `docs/design` — the design documents listed above; the Sphinx player manual is in
-  `docs/user`.
+  `docs/manual`.
 - `build.gradle`, `settings.gradle`, `core/build.gradle`, `client/build.gradle`, and `gradle` —
   Gradle build configuration and the Gradle wrapper; the versions of the libraries and
   plugins are in `gradle/libs.versions.toml`.
-- `docs/user/history.md` — project history.
+- `docs/manual/history.md` — project history.
 
 A package belongs to exactly one module, so the `freerails.app` package, which the headless
 server uses, is in `core` and the desktop application has its own package, `freerails.desktop`.
@@ -175,8 +175,9 @@ Only for some tasks:
   for `-PinstallerType=rpm`. macOS needs nothing more for the `dmg` or `pkg`.
 - **Xvfb** (Linux without a display), to run the tests and builds under `xvfb-run -a`, as the
   workflow does.
-- **Python 3** with the packages in `docs/user/requirements.txt`, to build the player manual
-  with Sphinx; see `docs/README.md`.
+- **Python 3** with the packages in `docs/manual/requirements.txt`, to build the player
+  manual with Sphinx, which the distributions of the desktop application need; see
+  `docs/README.md`.
 
 ## Build and run
 
@@ -218,6 +219,15 @@ colors or transforms, in the style of the Material Design Icons (`Icons.drawn` s
 No distribution contains the [test scenario](architecture_core.md#persistence-and-game-state-contracts),
 which is only for testing: the build leaves it out by itself. The game has it when it is started with
 `run` or from an IDE that uses the resource folders.
+
+The desktop application and its native packages contain the player manual as HTML pages, which
+Help > Manual opens in the system browser. Build it first with `.\gradlew.bat :client:buildManual`,
+which runs `docs/manual/build.py`; `-Ppython=<command>` chooses the Python (`py` on Windows and
+`python3` elsewhere by default). The tasks that build the distributions and packages, and so also
+`assemble` and `build`, do not build the manual: they only check that it is there and fail
+otherwise. The manual is next to the jars, in `lib/manual`, and not in them. In a native package,
+whose jars are part of the runtime, it is in the application folder, and the system property
+`freerails.manual` names its place, as it does for `:client:run`.
 
 - **Headless server:** `.\gradlew.bat :core:distZip` builds `build/core/distributions/
   freerails-server-<version>.zip`. It holds the module jars and the start script

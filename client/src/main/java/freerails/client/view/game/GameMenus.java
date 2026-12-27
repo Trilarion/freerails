@@ -51,12 +51,13 @@ final class GameMenus {
      * @param actions the action of each command
      * @param renameRailroad opens the dialog that renames the player's railroad
      * @param serverConsole shows the server console
+     * @param manual opens the player manual
      * @return the menu bar
      */
     static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Runnable renameRailroad,
-                          Runnable serverConsole) {
+                          Runnable serverConsole, Runnable manual) {
         MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(gameMenu(game, actions, renameRailroad, serverConsole), helpMenu(actions));
+        menuBar.getMenus().setAll(gameMenu(game, actions, renameRailroad, serverConsole), helpMenu(actions, manual));
         return menuBar;
     }
 
@@ -145,11 +146,15 @@ final class GameMenus {
      * Creates the help menu.
      *
      * @param actions the actions
+     * @param manual opens the player manual
      * @return the menu
      */
-    private static Menu helpMenu(Map<Command, Runnable> actions) {
+    private static Menu helpMenu(Map<Command, Runnable> actions, Runnable manual) {
         Menu menu = new Menu("Help");
-        menu.getItems().setAll(item("Controls", Command.CONTROLS, actions),
+        MenuItem manualItem = new MenuItem("Manual");
+        manualItem.setOnAction(event -> manual.run());
+        menu.getItems().setAll(manualItem,
+                item("Controls", Command.CONTROLS, actions),
                 item("Cargo chart...", Command.CARGO_CHART, actions));
         return menu;
     }

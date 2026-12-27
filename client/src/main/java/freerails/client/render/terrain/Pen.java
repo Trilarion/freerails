@@ -32,24 +32,21 @@ import java.awt.geom.RoundRectangle2D;
  * Draws simple shapes and the parts of buildings in the way of a look: with shadows, or with ink
  * lines like on an old map.
  */
-final class Pen {
+record Pen(Graphics2D graphics, Palette palette) {
 
-    /** The color of shadows. */
+    /**
+     * The color of shadows.
+     */
     static final int SHADOW = 0x1e2420;
     private static final float INK_WIDTH = 0.8f;
-
-    private final Graphics2D graphics;
-    private final Palette palette;
 
     /**
      * Creates a pen.
      *
      * @param graphics draws the shapes
-     * @param palette the colors of the look
+     * @param palette  the colors of the look
      */
-    Pen(Graphics2D graphics, Palette palette) {
-        this.graphics = graphics;
-        this.palette = palette;
+    Pen {
     }
 
     /**
@@ -69,7 +66,8 @@ final class Pen {
      *
      * @return the context
      */
-    Graphics2D graphics() {
+    @Override
+    public Graphics2D graphics() {
         return graphics;
     }
 
@@ -78,15 +76,16 @@ final class Pen {
      *
      * @return the palette
      */
-    Palette palette() {
+    @Override
+    public Palette palette() {
         return palette;
     }
 
     /**
      * Fills a shape.
      *
-     * @param shape the shape
-     * @param color its color
+     * @param shape   the shape
+     * @param color   its color
      * @param opacity how much it covers
      */
     void fill(Shape shape, int color, double opacity) {
@@ -97,9 +96,9 @@ final class Pen {
     /**
      * Draws the outline of a shape.
      *
-     * @param shape the shape
-     * @param width the width of the line
-     * @param color its color
+     * @param shape   the shape
+     * @param width   the width of the line
+     * @param color   its color
      * @param opacity how much it covers
      */
     void draw(Shape shape, double width, int color, double opacity) {
@@ -111,9 +110,9 @@ final class Pen {
     /**
      * Draws a shape's outline with round ends.
      *
-     * @param shape the shape
-     * @param width the width of the line
-     * @param color its color
+     * @param shape   the shape
+     * @param width   the width of the line
+     * @param color   its color
      * @param opacity how much it covers
      */
     void drawRound(Shape shape, double width, int color, double opacity) {
@@ -136,10 +135,10 @@ final class Pen {
     /**
      * Fills a circle.
      *
-     * @param x the center
-     * @param y the center
-     * @param radius the radius
-     * @param color its color
+     * @param x       the center
+     * @param y       the center
+     * @param radius  the radius
+     * @param color   its color
      * @param opacity how much it covers
      */
     void dot(double x, double y, double radius, int color, double opacity) {
@@ -149,10 +148,10 @@ final class Pen {
     /**
      * Draws lines from point to point.
      *
-     * @param width the width of the lines
-     * @param color their color
+     * @param width   the width of the lines
+     * @param color   their color
      * @param opacity how much they cover
-     * @param points the horizontal and vertical positions in turn
+     * @param points  the horizontal and vertical positions in turn
      */
     void line(double width, int color, double opacity, double... points) {
         drawRound(path(false, points), width, color, opacity);
@@ -190,8 +189,8 @@ final class Pen {
     /**
      * Returns a circle.
      *
-     * @param x the center
-     * @param y the center
+     * @param x      the center
+     * @param y      the center
      * @param radius the radius
      * @return the circle
      */
@@ -202,11 +201,11 @@ final class Pen {
     /**
      * Draws a building seen from above.
      *
-     * @param x the left edge
-     * @param y the upper edge
-     * @param width the width
-     * @param depth the depth
-     * @param color the color of the roof
+     * @param x      the left edge
+     * @param y      the upper edge
+     * @param width  the width
+     * @param depth  the depth
+     * @param color  the color of the roof
      * @param height the length of the shadow
      * @param gabled whether the roof has a ridge along the longer side, or else is flat
      */
@@ -221,7 +220,7 @@ final class Pen {
         boolean wide = width >= depth;
         if (gabled) {
             fill(wide ? new Rectangle2D.Double(x, y + depth / 2, width, depth / 2)
-                    : new Rectangle2D.Double(x + width / 2, y, width / 2, depth),
+                            : new Rectangle2D.Double(x + width / 2, y, width / 2, depth),
                     Colors.scale(color, vintage ? 0.86 : 0.78), 1);
             if (!vintage) {
                 draw(wide ? new Line2D.Double(x, y + depth / 2, x + width, y + depth / 2)
@@ -236,10 +235,10 @@ final class Pen {
     /**
      * Draws a round tank, silo, or chimney seen from above.
      *
-     * @param x the center
-     * @param y the center
+     * @param x      the center
+     * @param y      the center
      * @param radius the radius
-     * @param color the color
+     * @param color  the color
      * @param height the length of the shadow
      */
     void tank(double x, double y, double radius, int color, double height) {
@@ -254,9 +253,9 @@ final class Pen {
     /**
      * Draws the worked ground below buildings, around the origin.
      *
-     * @param color the color
+     * @param color   the color
      * @param opacity how much it covers
-     * @param size half the width and height
+     * @param size    half the width and height
      */
     void yard(int color, double opacity, double size) {
         if (palette.vintage()) {
@@ -274,7 +273,7 @@ final class Pen {
      * Returns a square around the origin with round corners.
      *
      * @param size half the width and height
-     * @param arc the diameter of the corners
+     * @param arc  the diameter of the corners
      * @return the shape
      */
     private static Shape rounded(double size, double arc) {

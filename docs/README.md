@@ -15,19 +15,23 @@ FreeRails documentation
 - `design/inspiration_railroad_tycoon_1.md` and `design/inspiration_railroad_tycoon_2.md` —
   descriptions of *Railroad Tycoon* (1990) and *Railroad Tycoon II* (1998) used as
   inspiration; not binding for FreeRails.
-- `user` — the player manual.
+- `manual` — the player manual.
 
-The user manual pages are written in Markdown and built with Sphinx into HTML using
+The player manual pages are written in Markdown and built with Sphinx into HTML using
 MyST. The development documents are also written in Markdown but not intended to be
 converted. Keep Markdown source wrapped to roughly 80-100 characters so it remains
 easy to read in editors and diff views.
 
-Install the documentation dependencies with:
+Install the documentation dependencies from the root of the repository with:
 
-    python -m pip install -r requirements.txt
+    python -m pip install -r docs/manual/requirements.txt
 
-Build the HTML documentation from the docs/user directory with:
+Build the player manual into `build/client/manual/html` with one of:
 
-    python -m sphinx -M html . _build
+    python docs/manual/build.py
+    ./gradlew :client:buildManual
+
+The distributions of the desktop application contain the result; see
+[Distributions](design/overview.md#distributions).
 
 The project dictionary for spell checkers is spelling.dic in this folder.

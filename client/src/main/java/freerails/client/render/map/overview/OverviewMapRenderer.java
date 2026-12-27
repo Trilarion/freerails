@@ -38,7 +38,6 @@ import freerails.model.map.TileTransition;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.track.TrackPiece;
-import freerails.model.world.TerrainTile;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.color.ARGBColor;
 import freerails.util.geometry.IntPoint2D;

@@ -7,12 +7,13 @@ From 2017 on this change log describes the publication date and changes of every
 
 ## FreeRails continuation (2017-2026)
 
-Next version, not released yet (only the map so far)
+Next version, not released yet (only the map and the manual so far)
 
 - The terrain, towns, and industries of the main map are drawn as one continuous picture, in the
   style Natural or Vintage (Game > Options > Map style)
 - New games keep the terrain of the scenario instead of scattering farms, jungle, and desert at
   random; the cities still get random tiles
+- The manual comes with the game and opens in the system browser (Help > Manual)
 
 Jan 2, 2018, FreeRails 0.4.1
 

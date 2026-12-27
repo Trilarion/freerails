@@ -29,6 +29,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 
 /**
  * Tests when the blocks of the terrain are drawn. The drawing runs when a test wants it to.
@@ -234,6 +235,24 @@ public class TerrainBlocksTest extends TestCase {
         // vintage paper is much more red than green land
         int color = tile(3, 3, ZoomLevel.CLOSE).getRGB(24, 24);
         assertTrue((color >> 16 & 255) > (color >> 8 & 255));
+    }
+
+    /**
+     * Tests that the threads have the normal priority, also if a thread with a low one creates them.
+     * With a low priority the whole game stands still while other programs use all processors.
+     *
+     * @throws Exception if the thread fails
+     */
+    public void testThreadsHaveNormalPriority() throws Exception {
+        int before = Thread.currentThread().getPriority();
+        Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
+        ExecutorService threads = TerrainBlocks.newThreads();
+        try {
+            assertEquals(Thread.NORM_PRIORITY, (int) threads.submit(() -> Thread.currentThread().getPriority()).get());
+        } finally {
+            Thread.currentThread().setPriority(before);
+            threads.shutdownNow();
+        }
     }
 
     /** Tests that a closed terrain draws nothing more. */

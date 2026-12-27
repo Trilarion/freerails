@@ -84,15 +84,18 @@ public final class GameWindow {
      * Creates the game window on the JavaFX application thread.
      *
      * @param game the game the window shows
+     * @param browser shows the page with an address in the system browser
      */
-    public GameWindow(GameViewModel game) {
+    public GameWindow(GameViewModel game, Consumer<String> browser) {
         this.game = Objects.requireNonNull(game, "game");
+        Objects.requireNonNull(browser, "browser");
         buildPanel = new BuildPanel(this::showBuildTrain, this::showBuildEngineShop, this::showBuildIndustry);
         sidePanel = new SidePanel(buildPanel, this::showTrainReport);
         Map<Command, Runnable> actions = commandActions();
 
         BorderPane root = new BorderPane();
-        root.setTop(GameMenus.create(game, actions, this::showRenameRailroad, this::showServerConsole));
+        root.setTop(GameMenus.create(game, actions, this::showRenameRailroad, this::showServerConsole,
+                () -> game.openManual(browser)));
         root.setCenter(gameplayLayout());
 
         statusLabel.setMaxWidth(Double.MAX_VALUE);
