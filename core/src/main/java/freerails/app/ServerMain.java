@@ -84,7 +84,7 @@ public final class ServerMain {
                 UserDataFolder.FOLDER, false);
         CountDownLatch shutdownRequested = new CountDownLatch(1);
         runner.setShutdownHandler(shutdownRequested::countDown);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> ApplicationLog.closeAfter(() -> {
             runner.close();
             try {
                 lock.close();
@@ -92,7 +92,7 @@ public final class ServerMain {
                 Logger.tag("Server").warn(e, "Could not release the server lock.");
             }
             Logger.tag("Server").info("Server stopped.");
-        }, "FreeRails shutdown"));
+        }), "FreeRails shutdown"));
         ServerRunner.Started started;
         try {
             started = runner.start(options.port(), options.openToNetwork());

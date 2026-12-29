@@ -117,6 +117,11 @@ public class ModulePathServerTest extends TestCase {
             assertEquals(0, process.exitValue());
             assertFalse("The shutdown removed the file.",
                     RunningServerFile.read(home.resolve("FreeRails User Data")).isPresent());
+            // The log is closed only after the last entry.
+            String log = Files.readString(home.resolve("FreeRails User Data").resolve("freerails.log"));
+            assertTrue(log, log.contains("Server stopped."));
+            String lastOutput = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertFalse(lastOutput, lastOutput.contains("LOGGER ERROR"));
         } finally {
             if (connection != null) {
                 connection.close();

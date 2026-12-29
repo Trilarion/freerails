@@ -18,6 +18,7 @@
 
 package freerails.desktop;
 
+import freerails.app.ApplicationLog;
 import freerails.app.InstanceLock;
 import freerails.app.RunningServerFile;
 import freerails.app.ServerRunner;
@@ -85,8 +86,10 @@ public final class Start {
         EmbeddedLocalServer embedded = localServer;
         Supplier<Optional<RunningServer>> lookup = runningServer;
         Runnable stopServer = once(() -> stopServer(embedded, serverLock));
-        // For a program that is stopped from outside, for example with Ctrl+C.
-        Runtime.getRuntime().addShutdownHook(new Thread(stopServer, "FreeRails shutdown"));
+        // Stops the server of a program that is stopped from outside, for example with Ctrl+C, and always
+        // closes the log at the very end.
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(() -> ApplicationLog.closeAfter(stopServer), "FreeRails shutdown"));
 
         int status = runThenStop(() -> {
             ClientApplication.launch(embedded, lookup, role == Role.SERVER, UserDataFolder.SETTINGS_FILE);
