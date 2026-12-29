@@ -59,8 +59,11 @@ and each is a Java module (`module-info.java`):
 - `build.gradle`, `settings.gradle`, `core/build.gradle`, `client/build.gradle`, and `gradle` —
   Gradle build configuration and the Gradle wrapper; the versions of the libraries and
   plugins are in `gradle/libs.versions.toml`.
+- `docs/images` — images for the documents, such as the screenshot in the `README.md`.
 - `docs/manual/history.md` — project history.
 - `docs/manual/credits.md` — credits for the artwork, shown to the players.
+- `CREDITS.md` — authors and licenses of the libraries and tools by others.
+- `.editorconfig` and `.gitattributes` — basic formatting for all editors, and line endings.
 
 A package belongs to exactly one module, so the `freerails.app` package, which the headless
 server uses, is in `core` and the desktop application has its own package, `freerails.desktop`.

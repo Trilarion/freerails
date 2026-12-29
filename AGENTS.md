@@ -69,5 +69,7 @@ place only.
 
 ## Git
 
-- For now, commit directly to the `master` branch; feature branches are not
-  required.
+- Always use short-lived feature branches, one for each topic, and delete them after merging. Do
+  not commit directly to `master`.
+- An agent creates the branch before its first commit of a topic and merges it only when the user
+  agrees.

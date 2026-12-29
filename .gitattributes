@@ -1,0 +1,15 @@
+# Text files are stored with LF and get the line endings of the platform.
+* text=auto
+
+# The Gradle wrapper scripts and other batch files need fixed line endings.
+gradlew text eol=lf
+*.bat text eol=crlf
+
+# Artwork and archives
+*.icns binary
+*.ico binary
+*.jar binary
+*.jpg binary
+*.png binary
+*.wav binary
+*.zip binary

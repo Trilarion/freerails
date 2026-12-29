@@ -16,6 +16,19 @@ The project is written in Java and includes a desktop client and game server; de
 The project continues a long-running series of FreeRails and Railz projects. Read the [project history](docs/manual/history.md)
 for background.
 
+![FreeRails with a railroad on the map and the list of its trains](docs/images/screenshot.png)
+
+## Build and run
+
+Install a JDK, version 21 or newer, and run this in the folder of the repository:
+
+```shell
+./gradlew :client:run
+```
+
+On Windows, use `.\gradlew.bat :client:run`. The [development guide](docs/design/overview.md#build-and-run)
+describes everything else, such as the tests and the packages.
+
 ## Documentation
 
 - [Player manual](docs/manual/manual.md), also in the game under Help > Manual
@@ -31,4 +44,6 @@ Contributions are welcome via [pull requests](https://github.com/Trilarion/freer
 
 ## License
 
-FreeRails is distributed under the [GNU General Public License, version 3 or later](LICENSE.txt).
+The code of FreeRails is distributed under the
+[GNU General Public License, version 3 or later](LICENSE.txt). The graphics and sounds have their own
+licenses, see [Artwork](docs/design/artwork.md). The [credits](CREDITS.md) list the libraries by others.

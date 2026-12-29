@@ -1,0 +1,14 @@
+# Basic formatting for all editors, see https://editorconfig.org/ and docs/design/style.md.
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.{java,gradle}]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+[*.md]
+max_line_length = 100

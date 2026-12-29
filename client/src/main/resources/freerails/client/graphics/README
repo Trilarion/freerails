@@ -8,7 +8,8 @@ Fast Freight:	yellow
 Slow Freight:	dark red/brown
 Bulk freight: 	black/grey
 
-The cargo types and their categories are defined in /freerails/data/cargo_and_terrain.xml
+The cargo types and their categories are defined in cargo_types.json, and the terrain types in terrain_types.json, both in
+/freerails/data/scenario of the core project.
 
 Overhead Train Graphics
 trains/overhead has one image for each engine and cargo type, with the same name as the side view in trains/sideon.
