@@ -2,6 +2,7 @@
 [versions]
 tinylog = "2.8.1"
 ikonli = "12.4.0"
+javafx = "21.0.6"
 
 [libraries]
 tinylog-api = { module = "org.tinylog:tinylog-api", version.ref = "tinylog" }
