@@ -1,20 +1,21 @@
 # FreeRails agent guide
 
-This file holds the guidelines for the development work: code, tests, documentation, and git. For
-the project architecture, design principles, repository layout, and build guidance, start with
+This file holds the guidelines for the development work, such as for tests, errors, and git. The
+style of code, comments, and documentation is described in
+[docs/design/style.md](docs/design/style.md); read it before writing any of them. For the project
+architecture, design principles, repository layout, and build guidance, start with
 [docs/design/overview.md](docs/design/overview.md). It and the documents it lists are the
 authoritative source for the design; read the ones that concern your task. Keep each rule in one
-place: how to work here, how the game is designed and built there.
+place only.
 
 ## Code and tests
 
-- Follow the existing package structure and nearby code conventions, preserving the
-  architecture and package boundaries described in the design documents.
+- Follow the code and comment style in [docs/design/style.md](docs/design/style.md).
+- Follow the existing package structure, preserving the architecture and package boundaries
+  described in the design documents.
 - `freerails.PackageDependencyTest` checks the package and library rules and holds its own copy of
   the lists in the design documents. Change both together, and fix new violations rather than
   extending the lists.
-- Prefer `Math.clamp()` over nested `Math.max()`/`Math.min()` when constraining a value
-  to a range.
 - Add or update tests for behavior changes, especially game rules, moves,
   and serialization.
 - Prefer applicable assertion helpers from `freerails.util.TestUtils` over
@@ -53,16 +54,8 @@ place: how to work here, how the game is designed and built there.
 
 ## Documentation
 
-- Add concise Javadoc to every class and every method, including private
-  classes and methods, in newly written or generated Java code. Add a brief
-  one-line comment before longer logical code sections when their purpose is
-  not obvious. Update relevant pages under `docs` when behavior or
-  architecture changes.
-- Keep Markdown prose wrapped to roughly 80-100 characters so the source stays
-  readable in editors, reviews, and git diffs.
-- Never use tables in Markdown documentation, with no exceptions. Use lists
-  instead, for example one item per row with the first column as the lead-in.
-  Long table rows cannot be wrapped, which makes them hard to read and to diff.
+- Follow the documentation style in [docs/design/style.md](docs/design/style.md#documentation).
+- Update relevant pages under `docs` when behavior or architecture changes.
 
 ## Scope
 

@@ -8,11 +8,12 @@ behavior.
 ## Design documents
 
 Together, these documents are the authoritative source for the design of FreeRails.
-The guidelines for the development work itself are in [AGENTS.md](../../AGENTS.md). Each rule is in
+The other guidelines for the development work are in [AGENTS.md](../../AGENTS.md). Each rule is in
 one place only.
 
 - `overview.md` (this document) — repository layout, the top-level packages and their
   dependencies, library rules, setting up the development environment, and build guidance.
+- [style.md](style.md) — the style of code, comments, and documentation.
 - [architecture_core.md](architecture_core.md) — the packages of the `core` project, the
   persistence and game-state contracts, moves, and the track model.
 - [architecture_client.md](architecture_client.md) — the layers of the desktop client, their
@@ -146,8 +147,9 @@ rules apply to them all the same. The test holds its own copy of these lists.
 
 ## Development and code style
 
-The guidelines for writing code, tests, and documentation are in
-[AGENTS.md](../../AGENTS.md). They apply to everyone who works on FreeRails, not only to agents.
+The style of code, comments, and documentation is described in [style.md](style.md). The other
+guidelines for the development work, such as for tests, errors, and git, are in
+[AGENTS.md](../../AGENTS.md). Both apply to everyone who works on FreeRails, not only to agents.
 
 ## Development environment
 
