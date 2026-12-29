@@ -22,6 +22,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
+import freerails.util.io.FileUtils;
 import freerails.util.json.JsonFiles;
 import org.tinylog.Logger;
 
@@ -124,7 +125,7 @@ public final class ServerTokens {
             if (!Files.exists(file)) {
                 createForOwner(file);
             }
-            JsonFiles.save(GSON, file.toFile(), tokens);
+            FileUtils.writeReplacing(file, temporary -> JsonFiles.save(GSON, temporary.toFile(), tokens));
         } catch (IOException e) {
             Logger.tag("ServerTokens").warn(e, "Could not write the server tokens.");
         }

@@ -98,7 +98,9 @@ The classes named here are the main ones of each package, not a complete list.
 - `client.i18n`: the texts of the user interface in the chosen language (`Messages`) and the
   translated names from the scenarios (`ScenarioNames`), see [translation.md](translation.md).
 - `client.settings`: the user's `ClientSettings` with the `Language`, and the `SettingsStore` that
-  reads and writes them as JSON.
+  reads and writes them as JSON. If the settings file is damaged when the application starts, the
+  defaults are used and the file is renamed (`Freerails.options.damaged`). A file that cannot be read or
+  renamed is left alone, and the settings are not saved in that session. The launcher tells the user.
 - the root package with the composition root `ClientApplication`, which loads the
   settings, sets the language, creates the launcher's view model and, for each connection, the
   `GameClient` and its `GameViewModel` with the `GameOptions`, which keep their changes in the

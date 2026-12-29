@@ -66,19 +66,29 @@ public final class ClientApplication {
     public static void launch(LocalServer localServer, Supplier<Optional<RunningServer>> runningServer,
                               boolean serverRole, Path settingsFile) {
         Objects.requireNonNull(settingsFile, "settingsFile");
-        AtomicReference<ClientSettings> settings = new AtomicReference<>(SettingsStore.load(settingsFile));
+        SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(settingsFile);
+        AtomicReference<ClientSettings> settings = new AtomicReference<>(loaded.settings());
         useLanguage(settings.get().language());
-        Runnable save = () -> SettingsStore.save(settingsFile, settings.get());
+        Runnable save = () -> {
+            if (loaded.canSave()) {
+                SettingsStore.save(settingsFile, settings.get());
+            }
+        };
         ServerTokens tokens = ServerTokens.load(settingsFile.resolveSibling("server-tokens.json"));
         SoundService soundService = new ClipSoundService();
         Function<String, GameViewModel> games = playerName -> new GameViewModel(
                 new GameClient(playerName, soundService), GameOptions.keptIn(settings), FxUiExecutor.INSTANCE);
         LauncherApplication.launch(
-                () -> new LauncherViewModel(localServer, runningServer, tokens, serverRole, settings.get(),
-                        // The launcher does not change the choices of the game's options menu.
-                        changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())
-                                .withFullScreen(old.fullScreen()).withMapStyle(old.mapStyle())),
-                        games, FxUiExecutor.INSTANCE),
+                () -> {
+                    LauncherViewModel launcher = new LauncherViewModel(localServer, runningServer, tokens, serverRole,
+                            settings.get(),
+                            // The launcher does not change the choices of the game's options menu.
+                            changed -> settings.updateAndGet(old -> changed.withPlaySounds(old.playSounds())
+                                    .withFullScreen(old.fullScreen()).withMapStyle(old.mapStyle())),
+                            games, FxUiExecutor.INSTANCE);
+                    launcher.reportSettingsProblem(loaded);
+                    return launcher;
+                },
                 () -> {
                     if (!serverRole) {
                         Logger.tag("ClientApplication").info("Client started.");

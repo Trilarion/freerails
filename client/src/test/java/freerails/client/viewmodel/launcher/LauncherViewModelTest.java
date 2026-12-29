@@ -25,6 +25,7 @@ import freerails.client.service.host.RunningServer;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.Language;
 import freerails.client.settings.ServerTokens;
+import freerails.client.settings.SettingsStore;
 import freerails.client.viewmodel.launcher.LauncherViewModel.MessageKind;
 import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.util.TestUtils;
@@ -104,6 +105,29 @@ public class LauncherViewModelTest extends TestCase {
         assertTrue(launcher.connectEnabledProperty().get());
         assertNull(launcher.lobby());
         assertEquals("", launcher.disconnectWarning());
+    }
+
+    /** Tests that the user is told about a settings file that could not be used, and can still connect. */
+    public void testReportsAProblemWithTheSettings() {
+        LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
+
+        launcher.reportSettingsProblem(
+                new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.NONE, null));
+        assertNull(launcher.statusKindProperty().get());
+
+        launcher.reportSettingsProblem(
+                new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.DAMAGED, "old.damaged"));
+        assertEquals(MessageKind.WARNING, launcher.statusKindProperty().get());
+        assertTrue(launcher.statusProperty().get().contains("old.damaged"));
+        assertTrue(launcher.connectEnabledProperty().get());
+
+        // The view looks for the server whenever its window gets the focus; that keeps the message.
+        launcher.lookForServer();
+        assertEquals(MessageKind.WARNING, launcher.statusKindProperty().get());
+
+        launcher.reportSettingsProblem(
+                new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.UNUSABLE, null));
+        assertEquals(Messages.text("launcher.settings.unusable"), launcher.statusProperty().get());
     }
 
     /** Tests that the choice of the server is remembered. */

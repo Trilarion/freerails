@@ -96,6 +96,58 @@ public class SettingsStoreTest {
         assertEquals(Language.SYSTEM, settings.language());
     }
 
+    /** At the start, a usable file and a missing one are no problem. */
+    @Test
+    public void startsWithoutAProblem() {
+        Path file = folder.getRoot().toPath().resolve("settings.options");
+        assertEquals(new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.NONE, null),
+                SettingsStore.loadOrDefaults(file));
+
+        ClientSettings settings = ClientSettings.defaults().withPlayerName("Anna");
+        SettingsStore.save(file, settings);
+        SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(file);
+        assertEquals(settings, loaded.settings());
+        assertTrue(loaded.canSave());
+    }
+
+    /**
+     * Damaged files of every kind give the defaults and are kept under new names, so that none replaces
+     * an earlier one.
+     */
+    @Test
+    public void keepsDamagedFiles() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("settings.options");
+        // Broken syntax, an empty file, no object, a wrong type, and a port out of range.
+        String[] contents = {"{ \"NAME\": broken", "", "[1]", "{\"PORT\": \"many\"}", "{\"PORT\": 99999}"};
+        for (int i = 0; i < contents.length; i++) {
+            Files.writeString(file, contents[i], StandardCharsets.UTF_8);
+
+            SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(file);
+
+            assertEquals(ClientSettings.defaults(), loaded.settings());
+            assertEquals(SettingsStore.Problem.DAMAGED, loaded.problem());
+            assertTrue(loaded.canSave());
+            assertEquals("settings.options.damaged" + (i == 0 ? "" : i + 1), loaded.keptAs());
+            assertFalse(Files.exists(file));
+        }
+        for (int i = 0; i < contents.length; i++) {
+            Path kept = file.resolveSibling("settings.options.damaged" + (i == 0 ? "" : i + 1));
+            assertEquals(contents[i], Files.readString(kept, StandardCharsets.UTF_8));
+        }
+    }
+
+    /** A file that cannot be read, here a folder, stays where it is and must not be overwritten. */
+    @Test
+    public void leavesAnUnreadableFileAlone() throws Exception {
+        Path file = folder.newFolder("settings.options").toPath();
+
+        SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(file);
+
+        assertEquals(new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.UNUSABLE, null), loaded);
+        assertFalse(loaded.canSave());
+        assertTrue(Files.isDirectory(file));
+    }
+
     /** A map style that this version does not know gives the natural one instead of an error. */
     @Test
     public void loadsAnUnknownMapStyle() throws Exception {

@@ -24,6 +24,7 @@ import freerails.client.service.host.LocalServer;
 import freerails.client.service.host.RunningServer;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.ServerTokens;
+import freerails.client.settings.SettingsStore;
 import freerails.client.viewmodel.UiResults;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.game.ServerViewModel;
@@ -741,6 +742,20 @@ public final class LauncherViewModel {
     }
 
     // ---- Operations and status ----
+
+    /**
+     * Tells the user if the settings file could not be used, in the status message.
+     *
+     * @param loaded the result of loading the settings
+     */
+    public void reportSettingsProblem(SettingsStore.Loaded loaded) {
+        switch (loaded.problem()) {
+            case NONE -> { }
+            case DAMAGED -> showStatus(Messages.text("launcher.settings.damaged", loaded.keptAs()),
+                    MessageKind.WARNING);
+            case UNUSABLE -> showStatus(Messages.text("launcher.settings.unusable"), MessageKind.WARNING);
+        }
+    }
 
     /**
      * Runs an operation; while it runs, the launcher is busy.

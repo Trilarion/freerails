@@ -15,6 +15,8 @@ Next version, not released yet (only the map and the manual so far)
   random; the cities still get random tiles
 - The game is available in English and German (Game > Options > Language, or in the launcher)
 - The manual comes with the game and opens in the system browser (Help > Manual)
+- The game also starts if the settings file is damaged: it uses the defaults, says so, and keeps the
+  old file under another name
 
 Jan 2, 2018, FreeRails 0.4.1
 
