@@ -11,6 +11,7 @@ introduction
 manual
 multiplayer
 history
+credits
 changelog
 ```
 

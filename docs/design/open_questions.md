@@ -16,8 +16,8 @@ Train crashes are not modelled yet. Trains currently pass through each other, wh
 ([inspiration_railroad_tycoon_1.md](inspiration_railroad_tycoon_1.md)). Collisions belong to
 dispatcher operation, where trains obey block signals, so crashes depend on signals being
 implemented first. `TrainState.CRASHED` exists (and is part of the savegame format) but is never
-set. The explosion frames (`graphics/explosion/explode1.png` to `explode15.png`) and the sound
-`sounds/traincrash.wav` are kept as resources but are not loaded by any code.
+set. The sound `sounds/traincrash.wav` is there but is not loaded by any code. Images of an explosion
+are missing; new ones need a known origin and license (see [artwork.md](artwork.md)).
 
 A crash feature needs:
 
@@ -34,7 +34,7 @@ A crash feature needs:
   repaint rate.
 - **One-time sound.** Play the crash sound once per crash event, for example when the client
   receives the move, not from the paint loop.
-- **Rendering.** A crash painter in `TrainRenderer` that loads the explosion frames through
+- **Rendering.** A crash painter in `TrainRenderer` that loads frames of an explosion through
   `GraphicsAssets` and draws them along the train's position.
 - **Consequences.** Decide what happens to a crashed train afterwards (removal, lost cargo,
   costs, a newspaper headline) and how players are notified.
@@ -167,8 +167,6 @@ The broker tab shows every president as a silhouette with initials. To be done:
 - **Let players choose one** next to the name of their company. The choice has to be part of the
   game, so that the other players see it and saved games keep it.
 - **Give the moguls** of the computer-controlled railroads suitable ones.
-
-The unused `tycoon_.png` shows a single man, and its origin is unclear.
 
 ### Whole-map view
 
