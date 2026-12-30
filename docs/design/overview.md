@@ -224,6 +224,18 @@ The interface icons that the Material Design Icons lack are SVG files in `graphi
 by hand or in a vector editor: a `viewBox` of 0 0 24 24 and a single filled `<path>` without
 colors or transforms, in the style of the Material Design Icons (`Icons.drawn` shows them).
 
+### Version and log
+
+The version of the program is only written in `build.gradle` in the root of the repository. The
+build puts it into `freerails.app.Version` and the manual. The launcher, Help > About, saved games,
+and the first entry of the log show it. Before a release, also check the [protocol
+version](client_server.md#protocol-version).
+
+The log is `freerails.log` in `FreeRails User Data` in the user's home folder. `ApplicationLog`
+starts it with an entry about the versions of FreeRails and Java and the operating system. The
+option `--debug` of the game and the server also logs debug messages. Do not log tokens, and names
+or addresses of users only where they are needed.
+
 ### Distributions
 
 No distribution contains the [test scenario](architecture_core.md#persistence-and-game-state-contracts),
@@ -241,7 +253,7 @@ whose jars are part of the runtime, it is in the application folder, and the sys
 
 - **Headless server:** `.\gradlew.bat :core:distZip` builds `build/core/distributions/
   freerails-server-<version>.zip`. It holds the module jars and the start script
-  `bin/freerails-server [--port <port>] [--local-only]`, needs a Java 21 runtime but no
+  `bin/freerails-server [--port <port>] [--local-only] [--debug]`, needs a Java 21 runtime but no
   JavaFX, and runs on any operating system. The server is open to the network unless
   `--local-only` is given, and writes its host token to the file `running-server` in
   `FreeRails User Data` in the user's home folder. It runs until Ctrl+C or `kill`, until the
@@ -251,7 +263,7 @@ whose jars are part of the runtime, it is in the application folder, and the sys
   server, removes that file, and releases the lock.
 - **Desktop application:** `.\gradlew.bat :client:distZip` builds
   `build/client/distributions/freerails-<version>-<os>.zip` with the start script
-  `bin/freerails [--both|--client|--server]`. The zip contains the JavaFX natives of the
+  `bin/freerails [--both|--client|--server] [--debug]`. The zip contains the JavaFX natives of the
   operating system that built it, so build it on each operating system. It needs a Java 21
   runtime.
 - **Native package:** `.\gradlew.bat :client:jpackageImage` builds a folder with the

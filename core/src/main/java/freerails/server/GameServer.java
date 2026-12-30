@@ -34,6 +34,7 @@ import freerails.move.game.RenamePlayerMove;
 import freerails.network.ConnectionToClient;
 import freerails.network.LogOnRequest;
 import freerails.network.LogOnResponse;
+import freerails.network.NetworkLimits;
 import freerails.network.message.*;
 import freerails.server.simulation.GameSimulation;
 import freerails.server.storage.GameData;
@@ -240,9 +241,13 @@ public class GameServer {
             return;
         }
         List<String> before = getConnectedPlayerNames();
-        logger.debug("Trying to log on user: " + request.username());
+        logger.debug("Trying to log on a user.");
 
         try {
+            if (request.protocolVersion() != NetworkLimits.PROTOCOL_VERSION) {
+                refuseVersion(connection, request.protocolVersion());
+                return;
+            }
             Lobby.LogOnResult result = lobby.logOn(request.username(), request.token(), request.hostToken());
             if (!result.success()) {
                 connection.answerLogOn(LogOnResponse.failure(result.refusal()));
@@ -277,6 +282,23 @@ public class GameServer {
             logger.debug("Client disconnected before completing login.", e);
             removeConnection(connection);
         }
+    }
+
+    /**
+     * Refuses a client that uses another version of the protocol. A client that knows versions
+     * compares them itself and shows a text of its own; this one is for older clients.
+     *
+     * @param connection the client connection, which is closed
+     * @param version the client's version of the protocol
+     * @throws IOException if the answer cannot be sent
+     */
+    private static void refuseVersion(ConnectionToClient connection, int version) throws IOException {
+        logger.info("Refused a client with version {} of the protocol; this server has version {}.", version,
+                NetworkLimits.PROTOCOL_VERSION);
+        connection.answerLogOn(LogOnResponse.failure(version < NetworkLimits.PROTOCOL_VERSION
+                ? "The server runs a newer version of FreeRails. Update your game."
+                : "The server runs an older version of FreeRails. It has to be updated."));
+        connection.close();
     }
 
     /**
@@ -743,7 +765,7 @@ public class GameServer {
      * @throws IOException if the failure cannot be sent to the client
      */
     private void executeCommand(ConnectionToClient connection, CommandToServer command) throws IOException {
-        logger.debug(command.toString());
+        logger.debug("Received " + command.getClass().getSimpleName());
         try {
             int userId = userOf(connection);
             switch (command) {

@@ -90,6 +90,27 @@ public class ServerHostTest extends TestCase {
     }
 
     /**
+     * Tests that clients with an older, newer, or no version of the protocol are refused with a text
+     * that says which side is older, and that they do not enter the lobby.
+     * @throws Exception if a client cannot connect.
+     */
+    public void testRefusesOtherProtocolVersions() throws Exception {
+        int port = host.listen(ANY_LOOPBACK_PORT);
+        for (int version : new int[] {0, NetworkLimits.PROTOCOL_VERSION - 1, NetworkLimits.PROTOCOL_VERSION + 1}) {
+            try (Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
+                    NetworkLimits.MESSAGE_FILTER)) {
+                client.sendObject(new LogOnRequest("Name", null, null, version));
+                LogOnResponse response = (LogOnResponse) client.receiveObject();
+                assertFalse("Version " + version, response.success());
+                assertEquals(NetworkLimits.PROTOCOL_VERSION, response.protocolVersion());
+                assertTrue(response.message(), response.message().contains(
+                        version < NetworkLimits.PROTOCOL_VERSION ? "newer version" : "older version"));
+                assertEquals(List.of(), server.getConnectedPlayerNames());
+            }
+        }
+    }
+
+    /**
      * Tests that the host stops listening when it is closed.
      * @throws Exception if listening fails.
      */

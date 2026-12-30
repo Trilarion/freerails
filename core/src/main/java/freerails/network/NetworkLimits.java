@@ -24,10 +24,18 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Limits for the messages that client and server exchange over a
- * {@link freerails.util.net.Connection}.
+ * The version of the protocol and the limits for the messages that client and server exchange over
+ * a {@link freerails.util.net.Connection}.
  */
 public final class NetworkLimits {
+
+    /**
+     * The version of the protocol. Client and server only work together if theirs is the same. It
+     * covers everything that is sent, also the world and the moves. It goes up once for each release
+     * in which any of that changed, see {@code docs/design/client_server.md}. A program from before
+     * there was a version counts as 0.
+     */
+    public static final int PROTOCOL_VERSION = 1;
 
     /** Deserialization limits and class allowlist, applied to each received message. */
     public static final SerializationFilter MESSAGE_FILTER =

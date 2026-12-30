@@ -140,7 +140,7 @@ public final class ClientSession implements GameSession {
      *         says why the log-on did not happen
      */
     public LogOnResponse connect(String address, int port, String userToken, String hostToken) {
-        logger.debug("Connect to remote server.  " + address + ':' + port);
+        logger.debug("Connecting to a server on port " + port);
         String presented = userToken == null || userToken.isBlank() ? null : userToken.strip();
         String hostPresented = hostToken == null || hostToken.isBlank() ? null : hostToken.strip();
         return logOn(address, port, presented, hostPresented);
@@ -166,6 +166,14 @@ public final class ClientSession implements GameSession {
 
         try {
             LogOnResponse response = connectionToServer.logOn(new LogOnRequest(playerName, userToken, hostToken));
+            if (response.protocolVersion() != NetworkLimits.PROTOCOL_VERSION) {
+                connectionToServer.close();
+                logger.info("The server has version {} of the protocol; this client has version {}.",
+                        response.protocolVersion(), NetworkLimits.PROTOCOL_VERSION);
+                return LogOnResponse.failure(Messages.text(
+                        response.protocolVersion() > NetworkLimits.PROTOCOL_VERSION
+                                ? "session.server_newer" : "session.server_older"));
+            }
             host = response.success() && response.host();
             token = response.success() ? response.token() : null;
             return response;
@@ -309,7 +317,7 @@ public final class ClientSession implements GameSession {
             }
             case MoveReplyToClient reply -> movePrecommitter.fromServer(reply);
             case CommandToClient command -> {
-                logger.debug(command.toString());
+                logger.debug("Received " + command.getClass().getSimpleName());
                 switch (command) {
                     case SetWorldCommandToClient(World newWorld, int playerId) ->
                             installWorld(newWorld, playerId, false);

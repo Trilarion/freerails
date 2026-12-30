@@ -2,7 +2,7 @@
 // of the libraries and plugins are in gradle/libs.versions.toml.
 allprojects {
     group = 'org.freerails'
-    version = '0.4.1'
+    version = '0.5.0'
 
     repositories {
         mavenCentral()

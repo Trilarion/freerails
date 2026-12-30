@@ -153,7 +153,9 @@ public class ArtworkLicensesTest extends TestCase {
     private static List<Entry> entries() throws IOException {
         List<Entry> entries = new ArrayList<>();
         for (Path file : files(Pattern.compile("licenses\\.info"))) {
-            for (String block : Files.readString(file).strip().split("\\R\\s*\\R")) {
+            // Git may write the files with the line ends of Windows.
+            String text = Files.readString(file).replace("\r\n", "\n");
+            for (String block : text.strip().split("\n\\s*\n")) {
                 Map<String, String> fields = new LinkedHashMap<>();
                 for (String line : block.lines().toList()) {
                     int colon = line.indexOf(':');

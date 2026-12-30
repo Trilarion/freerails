@@ -47,7 +47,8 @@ public class ServerMainTest extends TestCase {
     public void testStop() {
         assertTrue(ServerMain.parse(new String[] {"--stop"}).stop());
         assertFalse(ServerMain.parse(new String[0]).stop());
-        for (String[] args : new String[][] {{"--stop", "--local-only"}, {"--stop", "--port", "1234"}}) {
+        for (String[] args : new String[][] {{"--stop", "--local-only"}, {"--stop", "--port", "1234"},
+                {"--stop", "--debug"}}) {
             try {
                 ServerMain.parse(args);
                 fail("Accepted " + String.join(" ", args));
@@ -55,6 +56,12 @@ public class ServerMainTest extends TestCase {
                 assertEquals(ServerMain.usage(), expected.getMessage());
             }
         }
+    }
+
+    /** Tests that debug messages are only logged if the user asks for them. */
+    public void testDebug() {
+        assertFalse(ServerMain.parse(new String[0]).debug());
+        assertTrue(ServerMain.parse(new String[] {"--debug", "--port", "1234"}).debug());
     }
 
     /** Tests that unknown options and bad ports are refused with the usage. */

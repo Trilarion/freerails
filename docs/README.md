@@ -30,8 +30,10 @@ Install the documentation dependencies from the root of the repository with:
 
 Build the player manual into `build/client/manual/html` with one of:
 
-    python docs/manual/build.py
+    python docs/manual/build.py <version>
     ./gradlew :client:buildManual
+
+The version is shown in the manual and optional; the Gradle task takes it from `build.gradle`.
 
 The distributions of the desktop application contain the result; see
 [Distributions](design/overview.md#distributions).

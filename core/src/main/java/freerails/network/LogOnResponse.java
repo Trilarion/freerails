@@ -34,8 +34,12 @@ import java.util.Objects;
  * @param message why the log-on failed, or {@code null} if it succeeded
  * @param token the token that identifies the user on this server, to present at later log-ons; or
  *              {@code null} if the log-on failed
+ * @param protocolVersion the server's {@link NetworkLimits#PROTOCOL_VERSION}; 0 if the server is from
+ *                        before there was one, as a missing field is read as 0. Such a server does
+ *                        not check the client's version, so the client has to check this one
  */
-public record LogOnResponse(boolean success, boolean host, String message, String token) implements Serializable {
+public record LogOnResponse(boolean success, boolean host, String message, String token, int protocolVersion)
+        implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -47,6 +51,7 @@ public record LogOnResponse(boolean success, boolean host, String message, Strin
      * @param host whether the user is the host
      * @param message why the log-on failed, or {@code null} if it succeeded
      * @param token the user's token, or {@code null} if the log-on failed
+     * @param protocolVersion the server's version of the protocol
      * @throws IllegalArgumentException if a success has a message or no token, or a failure has no
      *                                  message or has a token or is for the host
      */
@@ -67,7 +72,8 @@ public record LogOnResponse(boolean success, boolean host, String message, Strin
      * @return a successful login response
      */
     public static LogOnResponse success(boolean host, String token) {
-        return new LogOnResponse(true, host, null, Objects.requireNonNull(token, "token"));
+        return new LogOnResponse(true, host, null, Objects.requireNonNull(token, "token"),
+                NetworkLimits.PROTOCOL_VERSION);
     }
 
     /**
@@ -77,7 +83,8 @@ public record LogOnResponse(boolean success, boolean host, String message, Strin
      * @return a failed login response
      */
     public static LogOnResponse failure(String message) {
-        return new LogOnResponse(false, false, Objects.requireNonNull(message, "message"), null);
+        return new LogOnResponse(false, false, Objects.requireNonNull(message, "message"), null,
+                NetworkLimits.PROTOCOL_VERSION);
     }
 
     /**

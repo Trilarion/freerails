@@ -26,6 +26,7 @@ import freerails.app.UserDataFolder;
 import freerails.app.Version;
 import freerails.client.ClientApplication;
 import freerails.client.service.host.RunningServer;
+import freerails.client.viewmodel.ProgramInfo;
 import freerails.io.game.FileGameStore;
 import freerails.server.storage.GameStore;
 import org.tinylog.Logger;
@@ -49,18 +50,28 @@ public final class Start {
         SERVER
     }
 
+    /**
+     * The settings read from the command line.
+     *
+     * @param role the application roles to start
+     * @param debug whether to log debug messages, too
+     */
+    record Options(Role role, boolean debug) {
+    }
+
     /** Prevents construction of this application entry point. */
     private Start() {}
 
     /**
      * Starts the selected application roles and displays the JavaFX launcher.
      *
-     * @param args command-line role selection
+     * @param args the command-line arguments: the role and whether to log debug messages
      */
     public static void main(String[] args) {
-        Role requestedRole = parseRole(args);
+        Options options = parse(args);
+        Role requestedRole = options.role();
         UserDataFolder.create();
-        System.setProperty("tinylog.writerFile.file", UserDataFolder.LOG_FILE.toAbsolutePath().toString());
+        ApplicationLog.start(UserDataFolder.LOG_FILE, options.debug());
         // Only one server may run for the user: it owns the port and the file about the running
         // server. Clients are not limited, so a client can join a server on the same computer.
         InstanceLock serverLock = switch (requestedRole) {
@@ -92,7 +103,8 @@ public final class Start {
                 new Thread(() -> ApplicationLog.closeAfter(stopServer), "FreeRails shutdown"));
 
         int status = runThenStop(() -> {
-            ClientApplication.launch(embedded, lookup, role == Role.SERVER, UserDataFolder.SETTINGS_FILE);
+            ClientApplication.launch(embedded, lookup, role == Role.SERVER, UserDataFolder.SETTINGS_FILE,
+                    new ProgramInfo(Version.VERSION, Version.GIT_REVISION, UserDataFolder.LOG_FILE));
             Logger.tag("Start").info("Client stopped.");
         }, stopServer);
         // Ends the program even if a thread of the client hangs.
@@ -180,17 +192,22 @@ public final class Start {
     }
 
     /**
-     * Parses the command-line application role.
+     * Parses the command line.
      *
      * @param args command-line arguments
-     * @return the selected application role
+     * @return the settings
      * @throws NullPointerException if {@code args} is null
      * @throws IllegalArgumentException if an argument is unknown or roles conflict
      */
-    static Role parseRole(String[] args) {
+    static Options parse(String[] args) {
         Objects.requireNonNull(args, "args");
         Role role = null;
+        boolean debug = false;
         for (String arg : args) {
+            if (arg.equals("--debug")) {
+                debug = true;
+                continue;
+            }
             Role requestedRole = switch (arg) {
                 case "--both" -> Role.BOTH;
                 case "--client" -> Role.CLIENT;
@@ -202,11 +219,11 @@ public final class Start {
             }
             role = requestedRole;
         }
-        return role == null ? Role.BOTH : role;
+        return new Options(role == null ? Role.BOTH : role, debug);
     }
 
     /** Returns the command-line usage string. */
     private static String usage() {
-        return "Usage: freerails [--both|--client|--server]";
+        return "Usage: freerails [--both|--client|--server] [--debug]";
     }
 }

@@ -105,6 +105,23 @@ each message. The JDK counts references and bytes over the whole life of a
 stream, so with one stream per connection a long game would eventually exceed
 the limits and lose its connection.
 
+## Protocol version
+
+Client and server only work together if they use the same version of the protocol,
+`NetworkLimits.PROTOCOL_VERSION`. The client sends its version in `LogOnRequest` and the server its
+own in `LogOnResponse`. The server refuses other versions, and the client also leaves a server whose
+version differs, because a server from before there was a version does not check it. A missing
+version is read as 0. The player is told which side is older.
+
+**Increase the version once for each release in which anything that is sent has changed** since the
+release before: the messages, but also the world and the moves, as the whole game world is sent.
+When in doubt, increase it. Between releases it stays the same, so builds from different states of
+the source code may not fit to each other although their versions are equal. No test checks this
+rule.
+
+Never remove or rename the fields of `LogOnRequest` and `LogOnResponse` or change their
+`serialVersionUID`: other versions must be able to read them to find out that they do not fit.
+
 ## Architectural decision: local and remote servers are equal
 
 A server is a server, wherever it runs. A server started inside the application

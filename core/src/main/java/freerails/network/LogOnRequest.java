@@ -37,8 +37,11 @@ import java.util.Objects;
  * @param username the name the user asks for
  * @param token the token the server gave this user, or {@code null} for a new user
  * @param hostToken the server's host token, or {@code null} for an ordinary user
+ * @param protocolVersion the client's {@link NetworkLimits#PROTOCOL_VERSION}; 0 if the client is from
+ *                        before there was one, as a missing field is read as 0
  */
-public record LogOnRequest(String username, String token, String hostToken) implements Serializable {
+public record LogOnRequest(String username, String token, String hostToken, int protocolVersion)
+        implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -49,10 +52,23 @@ public record LogOnRequest(String username, String token, String hostToken) impl
      * @param username the name the user asks for
      * @param token the token the server gave this user, or {@code null} for a new user
      * @param hostToken the server's host token, or {@code null} for an ordinary user
+     * @param protocolVersion the client's version of the protocol
      * @throws NullPointerException if the username is null
      */
     public LogOnRequest {
         Objects.requireNonNull(username, "username");
+    }
+
+    /**
+     * Creates a log-on request of this version of the protocol.
+     *
+     * @param username the name the user asks for
+     * @param token the token the server gave this user, or {@code null} for a new user
+     * @param hostToken the server's host token, or {@code null} for an ordinary user
+     * @throws NullPointerException if the username is null
+     */
+    public LogOnRequest(String username, String token, String hostToken) {
+        this(username, token, hostToken, NetworkLimits.PROTOCOL_VERSION);
     }
 
     /**

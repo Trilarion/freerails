@@ -50,8 +50,9 @@ public final class ServerMain {
      * @param port the port to listen on, or zero to choose a free one
      * @param openToNetwork whether other computers may connect
      * @param stop whether to ask the running server to shut down instead of starting one
+     * @param debug whether to log debug messages, too
      */
-    record Options(int port, boolean openToNetwork, boolean stop) {
+    record Options(int port, boolean openToNetwork, boolean stop, boolean debug) {
     }
 
     /** Prevents construction of this application entry point. */
@@ -77,7 +78,7 @@ public final class ServerMain {
             return;
         }
         UserDataFolder.create();
-        System.setProperty("tinylog.writerFile.file", UserDataFolder.LOG_FILE.toAbsolutePath().toString());
+        ApplicationLog.start(UserDataFolder.LOG_FILE, options.debug());
         InstanceLock lock = ServerRunner.acquireServerLock("Stop it first, or use another user account.");
         ServerRunner runner = new ServerRunner(
                 new FileGameStore(UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")"),
@@ -132,8 +133,12 @@ public final class ServerMain {
         try (Connection connection = Connection.make(
                 new InetSocketAddress(InetAddress.getLoopbackAddress(), port), NetworkLimits.MESSAGE_FILTER)) {
             connection.sendObject(new LogOnRequest("Shutdown", null, running.get().hostToken()));
-            if (!(connection.receiveObject() instanceof LogOnResponse response) || !response.success()) {
-                System.err.println("The server refused the log-on.");
+            if (!(connection.receiveObject() instanceof LogOnResponse response)) {
+                System.err.println("The server did not answer the log-on.");
+                return 1;
+            }
+            if (!response.success()) {
+                System.err.println("The server refused the log-on: " + response.message());
                 return 1;
             }
             connection.sendObject(new ShutdownCommandToServer());
@@ -165,6 +170,7 @@ public final class ServerMain {
         int port = NetworkLimits.DEFAULT_PORT;
         boolean open = true;
         boolean stop = false;
+        boolean debug = false;
         boolean portGiven = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -184,17 +190,18 @@ public final class ServerMain {
                 }
                 case "--local-only" -> open = false;
                 case "--stop" -> stop = true;
+                case "--debug" -> debug = true;
                 default -> throw new IllegalArgumentException(usage());
             }
         }
-        if (stop && (!open || portGiven)) {
+        if (stop && (!open || portGiven || debug)) {
             throw new IllegalArgumentException(usage());
         }
-        return new Options(port, open, stop);
+        return new Options(port, open, stop, debug);
     }
 
     /** Returns the command-line usage string. */
     static String usage() {
-        return "Usage: freerails-server [--port <0-65535>] [--local-only]\n       freerails-server --stop";
+        return "Usage: freerails-server [--port <0-65535>] [--local-only] [--debug]\n       freerails-server --stop";
     }
 }

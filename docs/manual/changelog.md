@@ -7,7 +7,7 @@ From 2017 on this change log describes the publication date and changes of every
 
 ## FreeRails continuation (2017-2026)
 
-Next version, not released yet (only the map and the manual so far)
+0.5.0, not released yet (only a part of the changes so far)
 
 - The terrain, towns, and industries of the main map are drawn as one continuous picture, in the
   style Natural or Vintage (Game > Options > Map style)
@@ -17,6 +17,8 @@ Next version, not released yet (only the map and the manual so far)
 - The manual comes with the game and opens in the system browser (Help > Manual)
 - The game also starts if the settings file is damaged: it uses the defaults, says so, and keeps the
   old file under another name
+- Clients and servers with versions that do not fit to each other say so when you connect
+- The launcher and Help > About show the version, and the option `--debug` makes the log more detailed
 
 Jan 2, 2018, FreeRails 0.4.1
 

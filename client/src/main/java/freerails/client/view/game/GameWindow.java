@@ -21,6 +21,7 @@ package freerails.client.view.game;
 import freerails.client.i18n.Messages;
 import freerails.client.service.construction.BuildMode;
 import freerails.client.view.AppIcon;
+import freerails.client.view.dialog.AboutDialog;
 import freerails.client.view.dialog.BuildTrainDialog;
 import freerails.client.view.dialog.ConstructionDialogs;
 import freerails.client.view.dialog.GameFileDialogs;
@@ -28,6 +29,7 @@ import freerails.client.view.dialog.LoadGameDialog;
 import freerails.client.view.dialog.RenameRailroadDialog;
 import freerails.client.view.game.Shortcuts.Command;
 import freerails.client.view.map.MapView;
+import freerails.client.viewmodel.ProgramInfo;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.game.GameViewModel.StatusMessage;
 import freerails.client.viewmodel.game.GameViewModelSet;
@@ -85,10 +87,12 @@ public final class GameWindow {
      * Creates the game window on the JavaFX application thread.
      *
      * @param game the game the window shows
+     * @param program what the user can read about the program
      * @param browser shows the page with an address in the system browser
      */
-    public GameWindow(GameViewModel game, Consumer<String> browser) {
+    public GameWindow(GameViewModel game, ProgramInfo program, Consumer<String> browser) {
         this.game = Objects.requireNonNull(game, "game");
+        Objects.requireNonNull(program, "program");
         Objects.requireNonNull(browser, "browser");
         buildPanel = new BuildPanel(this::showBuildTrain, this::showBuildEngineShop, this::showBuildIndustry);
         sidePanel = new SidePanel(buildPanel, this::showTrainReport);
@@ -96,7 +100,7 @@ public final class GameWindow {
 
         BorderPane root = new BorderPane();
         root.setTop(GameMenus.create(game, actions, this::showRenameRailroad, this::showServerConsole,
-                () -> game.openManual(browser)));
+                () -> game.openManual(browser), () -> AboutDialog.show(stage, program, browser)));
         root.setCenter(gameplayLayout());
 
         statusLabel.setMaxWidth(Double.MAX_VALUE);

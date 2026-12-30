@@ -57,12 +57,14 @@ final class GameMenus {
      * @param renameRailroad opens the dialog that renames the player's railroad
      * @param serverConsole shows the server console
      * @param manual opens the player manual
+     * @param about shows the dialog about the program
      * @return the menu bar
      */
     static MenuBar create(GameViewModel game, Map<Command, Runnable> actions, Runnable renameRailroad,
-                          Runnable serverConsole, Runnable manual) {
+                          Runnable serverConsole, Runnable manual, Runnable about) {
         MenuBar menuBar = new MenuBar();
-        menuBar.getMenus().setAll(gameMenu(game, actions, renameRailroad, serverConsole), helpMenu(actions, manual));
+        menuBar.getMenus().setAll(gameMenu(game, actions, renameRailroad, serverConsole),
+                helpMenu(actions, manual, about));
         return menuBar;
     }
 
@@ -184,15 +186,20 @@ final class GameMenus {
      *
      * @param actions the actions
      * @param manual opens the player manual
+     * @param about shows the dialog about the program
      * @return the menu
      */
-    private static Menu helpMenu(Map<Command, Runnable> actions, Runnable manual) {
+    private static Menu helpMenu(Map<Command, Runnable> actions, Runnable manual, Runnable about) {
         Menu menu = new Menu(Messages.text("menu.help"));
         MenuItem manualItem = new MenuItem(Messages.text("menu.manual"));
         manualItem.setOnAction(event -> manual.run());
+        MenuItem aboutItem = new MenuItem(Messages.text("menu.about"));
+        aboutItem.setOnAction(event -> about.run());
         menu.getItems().setAll(manualItem,
                 item(Messages.text("menu.controls"), Command.CONTROLS, actions),
-                item(Messages.text("menu.cargo_chart"), Command.CARGO_CHART, actions));
+                item(Messages.text("menu.cargo_chart"), Command.CARGO_CHART, actions),
+                new SeparatorMenuItem(),
+                aboutItem);
         return menu;
     }
 

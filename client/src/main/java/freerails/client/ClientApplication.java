@@ -30,6 +30,7 @@ import freerails.client.audio.SoundService;
 import freerails.client.view.launcher.LauncherApplication;
 import freerails.client.runtime.GameClient;
 import freerails.client.view.FxUiExecutor;
+import freerails.client.viewmodel.ProgramInfo;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.launcher.LauncherViewModel;
 import freerails.client.viewmodel.map.GameOptions;
@@ -62,9 +63,10 @@ public final class ClientApplication {
      * @param serverRole whether the application was started to run a server: it offers no other
      *                   server, and the user plays only if they choose to
      * @param settingsFile the file the settings are loaded from and saved to
+     * @param program what the user can read about the program
      */
     public static void launch(LocalServer localServer, Supplier<Optional<RunningServer>> runningServer,
-                              boolean serverRole, Path settingsFile) {
+                              boolean serverRole, Path settingsFile, ProgramInfo program) {
         Objects.requireNonNull(settingsFile, "settingsFile");
         SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(settingsFile);
         AtomicReference<ClientSettings> settings = new AtomicReference<>(loaded.settings());
@@ -78,7 +80,7 @@ public final class ClientApplication {
         SoundService soundService = new ClipSoundService();
         Function<String, GameViewModel> games = playerName -> new GameViewModel(
                 new GameClient(playerName, soundService), GameOptions.keptIn(settings), FxUiExecutor.INSTANCE);
-        LauncherApplication.launch(
+        LauncherApplication.launch(program,
                 () -> {
                     LauncherViewModel launcher = new LauncherViewModel(localServer, runningServer, tokens, serverRole,
                             settings.get(),

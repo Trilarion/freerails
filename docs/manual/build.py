@@ -2,7 +2,8 @@
 """Builds the player manual as HTML with Sphinx.
 
 The result goes to build/client/manual/html in the root of the repository, where the distributions
-take it from. An earlier result is replaced. Needs the packages in requirements.txt.
+take it from. An earlier result is replaced. Needs the packages in requirements.txt. The version of
+the program, which the manual shows, is an optional argument; the Gradle task passes it.
 """
 
 import importlib.util
@@ -22,10 +23,12 @@ def main():
         print(f'Missing Python packages: {", ".join(missing)}. Install them with:\n'
               f'  "{sys.executable}" -m pip install -r "{SOURCE / "requirements.txt"}"', file=sys.stderr)
         return 1
+    version = sys.argv[1] if len(sys.argv) > 1 else ''
     # Start afresh, so that no page of an earlier build is left over.
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
     result = subprocess.run([sys.executable, '-m', 'sphinx', '-b', 'html',
+                             '-D', f'version={version}', '-D', f'release={version}',
                              '-d', str(OUTPUT / 'doctrees'), str(SOURCE), str(OUTPUT / 'html')])
     if result.returncode == 0:
         print(f'Manual: {OUTPUT / "html" / "index.html"}')

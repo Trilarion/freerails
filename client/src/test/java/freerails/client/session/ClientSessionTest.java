@@ -18,6 +18,7 @@
 
 package freerails.client.session;
 
+import freerails.client.i18n.Messages;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.player.Player;
@@ -25,7 +26,9 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
 import freerails.network.AbstractFreerailsServerTestCase;
+import freerails.network.ConnectionToClient;
 import freerails.network.LogOnResponse;
+import freerails.network.NetworkLimits;
 import freerails.network.message.NoSeatCommandToClient;
 import freerails.network.message.ResyncWorldCommandToClient;
 import freerails.network.message.SetWorldCommandToClient;
@@ -35,12 +38,18 @@ import freerails.util.TestUtils;
 import freerails.util.concurrent.DirectExecutor;
 import freerails.util.geometry.IntPoint2D;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Proxy;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -92,6 +101,50 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         // The remaining client is told who is still connected.
         server.update();
         assertConnectClientsEquals(client3, client3Events, List.of("name3"));
+    }
+
+    /**
+     * Tests that the client leaves a server with another version of the protocol, also if that server
+     * let it in, as servers from before there was a version do, and says which side is older.
+     */
+    public void testLeavesServersWithAnotherProtocolVersion() throws Exception {
+        int own = NetworkLimits.PROTOCOL_VERSION;
+        assertEquals(Messages.text("session.server_older"),
+                answerOf(new LogOnResponse(true, true, null, "token", 0)));
+        assertEquals(Messages.text("session.server_newer"),
+                answerOf(new LogOnResponse(true, false, null, "token", own + 1)));
+        assertEquals(Messages.text("session.server_newer"),
+                answerOf(new LogOnResponse(false, false, "Refused in English.", null, own + 1)));
+        assertEquals("Other refusals are shown as they are.", "Name taken.",
+                answerOf(LogOnResponse.failure("Name taken.")));
+    }
+
+    /**
+     * Lets a client log on to a server that gives a fixed answer.
+     *
+     * @param answer the server's answer
+     * @return the message the client got with its failure
+     */
+    private static String answerOf(LogOnResponse answer) throws Exception {
+        try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            CompletableFuture<Void> fakeServer = CompletableFuture.runAsync(() -> {
+                try {
+                    ConnectionToClient connection = ConnectionToClient.accept(listener.accept());
+                    connection.awaitLogOnRequest();
+                    connection.answerLogOn(answer);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+            ClientSession client = new ClientSession("name");
+            LogOnResponse response = client.connect(
+                    listener.getInetAddress().getHostAddress(), listener.getLocalPort(), null);
+            fakeServer.get(5, TimeUnit.SECONDS);
+            assertFalse(response.success());
+            assertFalse(client.isHost());
+            assertNull(client.getToken());
+            return response.message();
+        }
     }
 
     /**

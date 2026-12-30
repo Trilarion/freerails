@@ -24,6 +24,7 @@ import freerails.client.view.AppIcon;
 import freerails.client.view.game.GameWindow;
 import freerails.client.view.game.ServerConsole;
 import freerails.client.viewmodel.LanguageLabels;
+import freerails.client.viewmodel.ProgramInfo;
 import freerails.client.viewmodel.game.GameViewModel;
 import freerails.client.viewmodel.game.SeatLabels;
 import freerails.client.viewmodel.game.ServerViewModel;
@@ -113,12 +114,15 @@ public final class LauncherApplication extends Application {
     /**
      * Starts JavaFX with the launcher and the lifecycle callbacks.
      *
+     * @param program what the user can read about the program
      * @param launcher creates the launcher's view model, on the JavaFX application thread
      * @param onStarted runs after the launcher is shown
      * @param onStopped runs when the JavaFX application shuts down
      */
-    public static void launch(Supplier<LauncherViewModel> launcher, Runnable onStarted, Runnable onStopped) {
+    public static void launch(ProgramInfo program, Supplier<LauncherViewModel> launcher, Runnable onStarted,
+                              Runnable onStopped) {
         launchRequest = new LaunchRequest(
+                Objects.requireNonNull(program, "program"),
                 Objects.requireNonNull(launcher, "launcher"),
                 Objects.requireNonNull(onStarted, "onStarted"),
                 Objects.requireNonNull(onStopped, "onStopped"));
@@ -143,7 +147,12 @@ public final class LauncherApplication extends Application {
         root.setTop(statusLabel);
         root.setCenter(pageContainer);
         BorderPane.setMargin(statusLabel, new Insets(10, 12, 4, 12));
-        BorderPane.setMargin(pageContainer, new Insets(4, 12, 12, 12));
+        BorderPane.setMargin(pageContainer, new Insets(4, 12, 4, 12));
+        Label version = new Label(request.program().versionText());
+        version.setStyle("-fx-text-fill: #666666;");
+        root.setBottom(version);
+        BorderPane.setAlignment(version, Pos.CENTER_RIGHT);
+        BorderPane.setMargin(version, new Insets(0, 12, 8, 12));
 
         AppIcon.addTo(stage);
         AppIcon.showInDock();
@@ -225,7 +234,7 @@ public final class LauncherApplication extends Application {
         if (serverConsole != null) {
             serverConsole.close();
         }
-        new GameWindow(game, getHostServices()::showDocument).show();
+        new GameWindow(game, launchRequest.program(), getHostServices()::showDocument).show();
         stage.close();
     }
 
@@ -677,9 +686,11 @@ public final class LauncherApplication extends Application {
     /**
      * What the application is started with.
      *
+     * @param program what the user can read about the program
      * @param launcher creates the launcher's view model
      * @param onStarted runs after the launcher is shown
      * @param onStopped runs when JavaFX shuts down
      */
-    private record LaunchRequest(Supplier<LauncherViewModel> launcher, Runnable onStarted, Runnable onStopped) {}
+    private record LaunchRequest(ProgramInfo program, Supplier<LauncherViewModel> launcher, Runnable onStarted,
+                                 Runnable onStopped) {}
 }

@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 /** Tests parsing of application roles from command-line arguments. */
 public class StartTest {
@@ -31,24 +32,32 @@ public class StartTest {
     /** Checks that an omitted role and {@code --both} select both application roles. */
     @Test
     public void defaultsToBothRoles() {
-        assertEquals(Start.Role.BOTH, Start.parseRole(new String[0]));
-        assertEquals(Start.Role.BOTH, Start.parseRole(new String[]{"--both"}));
+        assertEquals(Start.Role.BOTH, Start.parse(new String[0]).role());
+        assertEquals(Start.Role.BOTH, Start.parse(new String[]{"--both"}).role());
     }
 
     /** Checks that the client-only and server-only arguments select their respective roles. */
     @Test
     public void parsesSingleRoleArguments() {
-        assertEquals(Start.Role.CLIENT, Start.parseRole(new String[]{"--client"}));
-        assertEquals(Start.Role.SERVER, Start.parseRole(new String[]{"--server"}));
+        assertEquals(Start.Role.CLIENT, Start.parse(new String[]{"--client"}).role());
+        assertEquals(Start.Role.SERVER, Start.parse(new String[]{"--server"}).role());
     }
 
     /** Checks that the default and explicit role arguments are supported. */
     @Test
     public void parsesSupportedRoleArguments() {
-        assertEquals(Start.Role.BOTH, Start.parseRole(new String[0]));
-        assertEquals(Start.Role.BOTH, Start.parseRole(new String[]{"--both"}));
-        assertEquals(Start.Role.CLIENT, Start.parseRole(new String[]{"--client"}));
-        assertEquals(Start.Role.SERVER, Start.parseRole(new String[]{"--server"}));
+        assertEquals(Start.Role.BOTH, Start.parse(new String[0]).role());
+        assertEquals(Start.Role.BOTH, Start.parse(new String[]{"--both"}).role());
+        assertEquals(Start.Role.CLIENT, Start.parse(new String[]{"--client"}).role());
+        assertEquals(Start.Role.SERVER, Start.parse(new String[]{"--server"}).role());
+    }
+
+    /** Checks that debug messages are only logged if the user asks for them, with any role. */
+    @Test
+    public void parsesTheDebugOption() {
+        assertFalse(Start.parse(new String[]{"--client"}).debug());
+        assertEquals(new Start.Options(Start.Role.BOTH, true), Start.parse(new String[]{"--debug"}));
+        assertEquals(new Start.Options(Start.Role.CLIENT, true), Start.parse(new String[]{"--debug", "--client"}));
     }
 
     /** Checks that only a user who wanted both roles becomes a client when a server runs. */
@@ -85,18 +94,18 @@ public class StartTest {
     /** Checks that an unsupported argument is rejected. */
     @Test(expected = IllegalArgumentException.class)
     public void rejectsUnknownArguments() {
-        Start.parseRole(new String[]{"--unknown"});
+        Start.parse(new String[]{"--unknown"});
     }
 
     /** Checks that multiple role arguments are rejected. */
     @Test(expected = IllegalArgumentException.class)
     public void rejectsConflictingRoles() {
-        Start.parseRole(new String[]{"--client", "--server"});
+        Start.parse(new String[]{"--client", "--server"});
     }
 
     /** Checks that the removed JavaFX selection option is rejected. */
     @Test(expected = IllegalArgumentException.class)
     public void rejectsRemovedUiSelection() {
-        Start.parseRole(new String[]{"--javafx"});
+        Start.parse(new String[]{"--javafx"});
     }
 }

@@ -58,7 +58,8 @@ tasks.register('buildManual', Exec) {
     // The manual shows images from this folder.
     inputs.dir(rootProject.layout.projectDirectory.dir('docs/images'))
     outputs.dir(manualFolder)
-    commandLine project.findProperty('python') ?: (isWindows ? 'py' : 'python3'), source.file('build.py').asFile.path
+    commandLine project.findProperty('python') ?: (isWindows ? 'py' : 'python3'), source.file('build.py').asFile.path,
+            project.version
 }
 
 tasks.register('checkManual') {

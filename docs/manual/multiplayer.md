@@ -92,6 +92,20 @@ Games saved with an earlier version load with all seats open.
 
 Tokens and the host token travel over the network unencrypted. Play on networks you trust.
 
+## Versions
+
+All players and the server need versions of FreeRails that fit to each other. If they do not, the
+launcher says so when you connect, and which side is older. Your version is in the lower right
+corner of the launcher and in Help > About in the game. The easiest way is that everybody uses the
+same version.
+
+## If something goes wrong
+
+FreeRails writes the file `freerails.log` in the folder `FreeRails User Data` in your home folder;
+Help > About shows where it is. Attach it to a report of an error. Look at it before, because it can
+contain names, such as those of your saved games and your folders. Start FreeRails or the server
+with the option `--debug` for a more detailed log.
+
 ## Running a dedicated server
 
 You do not need the game window to host. The server package (`freerails-server-<version>.zip`)

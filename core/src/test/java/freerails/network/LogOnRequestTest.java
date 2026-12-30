@@ -36,4 +36,12 @@ public class LogOnRequestTest extends TestCase {
     public void testOrdinaryUserHasNoToken() {
         assertNull(new LogOnRequest("Anna", "password").hostToken());
     }
+
+    /** Tests that requests and answers have the version of the protocol, which is never that of old programs. */
+    public void testHasTheProtocolVersion() {
+        assertTrue(NetworkLimits.PROTOCOL_VERSION > 0);
+        assertEquals(NetworkLimits.PROTOCOL_VERSION, new LogOnRequest("Anna").protocolVersion());
+        assertEquals(NetworkLimits.PROTOCOL_VERSION, LogOnResponse.success(false, "token").protocolVersion());
+        assertEquals(NetworkLimits.PROTOCOL_VERSION, LogOnResponse.failure("No.").protocolVersion());
+    }
 }
