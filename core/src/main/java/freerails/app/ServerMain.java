@@ -29,6 +29,7 @@ import org.tinylog.Logger;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -37,7 +38,7 @@ import java.util.concurrent.CountDownLatch;
  * Starts a game server without any user interface, as for a dedicated server. It needs no JavaFX.
  * The server is open to the network unless {@code --local-only} is given. Like every server it is
  * controlled by a host client, which logs on with the host token; the token is written to a file
- * in the user data folder (see {@link RunningServerFile}).
+ * in the user's folder (see {@link RunningServerFile}).
  *
  * <p>The server runs until the host asks it to shut down (the server console, or {@code --stop} on
  * the same computer) or the program is stopped, for example with Ctrl+C.
@@ -51,8 +52,9 @@ public final class ServerMain {
      * @param openToNetwork whether other computers may connect
      * @param stop whether to ask the running server to shut down instead of starting one
      * @param debug whether to log debug messages, too
+     * @param dataFolder the folder for all files, or {@code null} for the standard folders
      */
-    record Options(int port, boolean openToNetwork, boolean stop, boolean debug) {
+    record Options(int port, boolean openToNetwork, boolean stop, boolean debug, Path dataFolder) {
     }
 
     /** Prevents construction of this application entry point. */
@@ -73,16 +75,24 @@ public final class ServerMain {
             System.exit(2);
             return;
         }
+        UserFolders folders = UserFolders.choose(options.dataFolder());
         if (options.stop()) {
-            System.exit(requestShutdown());
+            System.exit(requestShutdown(folders.state()));
             return;
         }
-        UserDataFolder.create();
-        ApplicationLog.start(UserDataFolder.LOG_FILE, options.debug());
-        InstanceLock lock = ServerRunner.acquireServerLock("Stop it first, or use another user account.");
+        try {
+            folders.create();
+        } catch (IllegalStateException e) {
+            System.err.println(e.getMessage());
+            System.exit(1);
+            return;
+        }
+        ApplicationLog.start(folders.logFile(), options.debug());
+        InstanceLock lock = ServerRunner.acquireServerLock(folders.serverLockFile(),
+                "Stop it first, or choose another folder with --data-folder.");
         ServerRunner runner = new ServerRunner(
-                new FileGameStore(UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")"),
-                UserDataFolder.FOLDER, false);
+                new FileGameStore(folders.games(), Version.VERSION + " (" + Version.GIT_REVISION + ")"),
+                folders.state(), false);
         CountDownLatch shutdownRequested = new CountDownLatch(1);
         runner.setShutdownHandler(shutdownRequested::countDown);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> ApplicationLog.closeAfter(() -> {
@@ -104,7 +114,7 @@ public final class ServerMain {
         }
         String message = "FreeRails server listening on port " + started.port()
                 + (options.openToNetwork() ? " (open to the network)" : " (this computer only)")
-                + ". The host token is in " + RunningServerFile.fileIn(UserDataFolder.FOLDER) + ".";
+                + ". The host token is in " + RunningServerFile.fileIn(folders.state()) + ".";
         Logger.tag("Server").info(message);
         System.out.println(message);
         shutdownRequested.await();
@@ -116,13 +126,14 @@ public final class ServerMain {
      * Asks the running server of this user to shut down, as its host: the port and the host token
      * are in the file the server wrote.
      *
+     * @param folder the folder of that file
      * @return the exit status: 0 if the server stopped, 1 if it could not be asked
      */
-    private static int requestShutdown() {
-        Optional<RunningServerFile.Content> running = RunningServerFile.read(UserDataFolder.FOLDER);
+    private static int requestShutdown(Path folder) {
+        Optional<RunningServerFile.Content> running = RunningServerFile.read(folder);
         if (running.isEmpty()) {
             System.err.println("No server of this user runs (there is no file "
-                    + RunningServerFile.fileIn(UserDataFolder.FOLDER) + ").");
+                    + RunningServerFile.fileIn(folder) + ").");
             return 1;
         }
         if (running.get().insideApplication()) {
@@ -172,6 +183,7 @@ public final class ServerMain {
         boolean stop = false;
         boolean debug = false;
         boolean portGiven = false;
+        Path dataFolder = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port" -> {
@@ -191,17 +203,29 @@ public final class ServerMain {
                 case "--local-only" -> open = false;
                 case "--stop" -> stop = true;
                 case "--debug" -> debug = true;
+                case "--data-folder" -> {
+                    if (i + 1 >= args.length) {
+                        throw new IllegalArgumentException(usage());
+                    }
+                    try {
+                        dataFolder = UserFolders.parseDataFolder(args[++i]);
+                    } catch (IllegalArgumentException e) {
+                        throw new IllegalArgumentException(usage(), e);
+                    }
+                }
                 default -> throw new IllegalArgumentException(usage());
             }
         }
         if (stop && (!open || portGiven || debug)) {
             throw new IllegalArgumentException(usage());
         }
-        return new Options(port, open, stop, debug);
+        return new Options(port, open, stop, debug, dataFolder);
     }
 
     /** Returns the command-line usage string. */
     static String usage() {
-        return "Usage: freerails-server [--port <0-65535>] [--local-only] [--debug]\n       freerails-server --stop";
+        return "Usage: freerails-server [--port <0-65535>] [--local-only] [--debug]\n"
+                + "                        [--data-folder <folder>]\n"
+                + "       freerails-server --stop [--data-folder <folder>]";
     }
 }

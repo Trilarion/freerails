@@ -45,12 +45,17 @@ place only.
   console. The only exception is the command line of the server: `ServerMain` and
   `ServerRunner` may write to the console, solely to answer the user who runs them there,
   such as with the usage, a failure to start, or the result of `--stop`. Use the project
-  logger for diagnostics, which are written to `freerails.log` in the user's
-  `FreeRails User Data` folder. Avoid swallowed errors. Logged
+  logger for diagnostics, which are written to `freerails.log` in the user's folder
+  for logs (`UserFolders`). Avoid swallowed errors. Logged
   exception traces omit frames from configured Java runtime and
   dependency package prefixes while keeping application frames, exception
   messages, causes, and suppressed exceptions. The configured prefixes are
   explicit; frames from other third-party packages remain in the trace.
+
+## Files of the user
+
+- Do not touch the real files of the user when you run the game or the server for a check or in a
+  test: start them with `--data-folder <folder>`.
 
 ## Documentation
 

@@ -21,13 +21,11 @@ package freerails.client.settings;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
-import com.google.gson.reflect.TypeToken;
 import freerails.util.io.FileUtils;
 import freerails.util.json.JsonFiles;
 import org.tinylog.Logger;
 
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
@@ -48,7 +46,8 @@ import java.util.TreeMap;
  */
 public final class ServerTokens {
 
-    private static final Type MAP_TYPE = new TypeToken<TreeMap<String, String>>() { }.getType();
+    /** The version of the format of the file. */
+    private static final int FORMAT_VERSION = 1;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
 
@@ -57,6 +56,15 @@ public final class ServerTokens {
 
     private ServerTokens(Path file) {
         this.file = file;
+    }
+
+    /**
+     * The content of the file.
+     *
+     * @param version the version of the format; 0 if the file has none
+     * @param tokens the tokens by server address
+     */
+    private record Content(int version, Map<String, String> tokens) {
     }
 
     /**
@@ -71,7 +79,8 @@ public final class ServerTokens {
 
     /**
      * Loads the tokens from a file. A file that is missing or cannot be read gives no tokens: the
-     * user then logs on as a new user.
+     * user then logs on as a new user. A file with another version of the format is left alone, so
+     * the tokens are not kept after the program ends.
      *
      * @param file the file; it is written whenever a token is kept
      * @return the tokens
@@ -80,10 +89,16 @@ public final class ServerTokens {
         ServerTokens result = new ServerTokens(Objects.requireNonNull(file, "file"));
         if (Files.exists(file)) {
             try {
-                Map<String, String> stored = JsonFiles.load(GSON, file.toFile(), MAP_TYPE);
-                if (stored != null) {
-                    result.tokens.putAll(stored);
+                Content content = JsonFiles.load(GSON, file.toFile(), Content.class);
+                if (content == null || content.version() == 0 || content.tokens() == null) {
+                    throw new JsonParseException("Expected the version of the format and the tokens.");
                 }
+                if (content.version() != FORMAT_VERSION) {
+                    Logger.tag("ServerTokens").warn("The server tokens have version {} of the format; this program "
+                            + "reads version {}. Starting without them.", content.version(), FORMAT_VERSION);
+                    return inMemory();
+                }
+                result.tokens.putAll(content.tokens());
             } catch (IOException | JsonParseException e) {
                 Logger.tag("ServerTokens").warn(e, "Could not read the server tokens; starting without them.");
             }
@@ -125,7 +140,8 @@ public final class ServerTokens {
             if (!Files.exists(file)) {
                 createForOwner(file);
             }
-            FileUtils.writeReplacing(file, temporary -> JsonFiles.save(GSON, temporary.toFile(), tokens));
+            FileUtils.writeReplacing(file, temporary -> JsonFiles.save(GSON, temporary.toFile(),
+                    new Content(FORMAT_VERSION, tokens)));
         } catch (IOException e) {
             Logger.tag("ServerTokens").warn(e, "Could not write the server tokens.");
         }

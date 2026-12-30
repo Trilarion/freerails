@@ -44,7 +44,8 @@ public class ServerTokensTest extends TestCase {
     }
 
     /**
-     * Tests that tokens are written to the file and read again, and that a broken file gives none.
+     * Tests that tokens are written to the file and read again, that a broken file gives none, and
+     * that a file with a later version of the format is not changed.
      * @throws IOException if the temporary file fails
      */
     public void testTokensSurviveARestart() throws IOException {
@@ -54,8 +55,19 @@ public class ServerTokensTest extends TestCase {
             ServerTokens.load(file).put("localhost", 1234, "secret");
             assertEquals(Optional.of("secret"), ServerTokens.load(file).get("localhost", 1234));
 
-            Files.writeString(file, "{ not json");
-            assertEquals(Optional.empty(), ServerTokens.load(file).get("localhost", 1234));
+            assertTrue(Files.readString(file).contains("\"version\": 1"));
+
+            for (String broken : new String[] {"{ not json", "", "{\"localhost:1234\": \"secret\"}"}) {
+                Files.writeString(file, broken);
+                assertEquals(Optional.empty(), ServerTokens.load(file).get("localhost", 1234));
+            }
+
+            String later = "{\"version\": 2, \"tokens\": {\"localhost:1234\": \"secret\"}}";
+            Files.writeString(file, later);
+            ServerTokens tokens = ServerTokens.load(file);
+            assertEquals(Optional.empty(), tokens.get("localhost", 1234));
+            tokens.put("localhost", 1234, "new");
+            assertEquals(later, Files.readString(file));
         } finally {
             Files.deleteIfExists(file);
             Files.deleteIfExists(file.getParent());

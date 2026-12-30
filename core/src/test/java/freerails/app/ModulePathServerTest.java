@@ -65,17 +65,16 @@ public class ModulePathServerTest extends TestCase {
         Path home = Files.createTempDirectory("module-server");
         Process process = new ProcessBuilder(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-Duser.home=" + home,
                 "--module-path", modulePath,
                 "--module", "freerails.core/freerails.app.ServerMain",
-                "--port", "0", "--local-only")
+                "--port", "0", "--local-only", "--data-folder", home.toString())
                 .redirectErrorStream(true)
                 .start();
         Connection connection = null;
         try {
             int port = awaitPort(process);
             Optional<RunningServerFile.Content> running =
-                    RunningServerFile.read(home.resolve("FreeRails User Data"));
+                    RunningServerFile.read(home);
             assertTrue("The server wrote the file about itself.", running.isPresent());
             assertEquals(port, running.get().port());
             assertFalse(running.get().insideApplication());
@@ -104,10 +103,9 @@ public class ModulePathServerTest extends TestCase {
             // The same user stops the server with --stop, which reads that file.
             Process stop = new ProcessBuilder(
                     Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                    "-Duser.home=" + home,
-                    "--module-path", modulePath,
+                        "--module-path", modulePath,
                     "--module", "freerails.core/freerails.app.ServerMain",
-                    "--stop")
+                    "--stop", "--data-folder", home.toString())
                     .redirectErrorStream(true)
                     .start();
             String stopOutput = new String(stop.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -116,9 +114,9 @@ public class ModulePathServerTest extends TestCase {
             assertTrue("The server ends after the shutdown.", process.waitFor(30, TimeUnit.SECONDS));
             assertEquals(0, process.exitValue());
             assertFalse("The shutdown removed the file.",
-                    RunningServerFile.read(home.resolve("FreeRails User Data")).isPresent());
+                    RunningServerFile.read(home).isPresent());
             // The log is closed only after the last entry.
-            String log = Files.readString(home.resolve("FreeRails User Data").resolve("freerails.log"));
+            String log = Files.readString(home.resolve("freerails.log"));
             assertTrue(log, log.contains("Server stopped."));
             String lastOutput = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             assertFalse(lastOutput, lastOutput.contains("LOGGER ERROR"));

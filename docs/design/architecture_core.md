@@ -62,10 +62,10 @@ server works together with its clients.
   `io.game` uses `io.scenario`, not the other way round. The root package is empty. Neither the
   server nor the client knows these formats: the server sees only `server.storage`, and the
   client has no dependency on `io`.
-- `freerails.app` holds the composition root of the headless server, `ServerMain`,
-  the `ServerRunner` that runs a server for both applications, the `UserDataFolder` (the
-  settings, log, and saved-game locations), and the generated build `Version`. The root
-  `freerails` package holds no production code.
+- `freerails.app` holds the composition root of the headless server, `ServerMain`, the
+  `ServerRunner` that runs a server for both applications, the `UserFolders` (the locations of the
+  settings, the saved games, and the log), and the generated build `Version`. The root `freerails`
+  package holds no production code.
 
 ## Dependencies within packages
 
@@ -263,7 +263,8 @@ with `run`, and builds no distribution. Without the file the scenario is not off
 ```
 
 `FileGameStore` offers the bundled scenarios, which cannot be replaced, and the files ending in
-`.freerails.zip` in the user's `FreeRails User Data` folder. The suffix is its own concern: the
+`.freerails.zip` in the user's folder for saved games
+([locations](overview.md#files-of-the-user)). The suffix is its own concern: the
 names it lists and accepts are plain game names, unique among scenarios and saved games, and the
 client never adds or strips a suffix. A game file is a zip file with these JSON files:
 

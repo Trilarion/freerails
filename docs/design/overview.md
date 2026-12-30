@@ -231,10 +231,28 @@ build puts it into `freerails.app.Version` and the manual. The launcher, Help > 
 and the first entry of the log show it. Before a release, also check the [protocol
 version](client_server.md#protocol-version).
 
-The log is `freerails.log` in `FreeRails User Data` in the user's home folder. `ApplicationLog`
-starts it with an entry about the versions of FreeRails and Java and the operating system. The
+The log is `freerails.log`, see [the files of the user](#files-of-the-user). `ApplicationLog` starts
+it with an entry about the versions of FreeRails and Java and the operating system. The
 option `--debug` of the game and the server also logs debug messages. Do not log tokens, and names
 or addresses of users only where they are needed.
+
+### Files of the user
+
+`UserFolders` is the only place that decides where the files of the user are:
+
+- Windows: all in `%LOCALAPPDATA%\FreeRails`
+- macOS: `~/Library/Application Support/FreeRails`, the log in `~/Library/Logs/FreeRails`
+- Linux: `freerails` in `$XDG_CONFIG_HOME` (`~/.config`) for the settings and the server tokens, in
+  `$XDG_DATA_HOME` (`~/.local/share`) for saved games, and in `$XDG_STATE_HOME` (`~/.local/state`)
+  for the log, the server lock, and the file about the running server
+
+The option `--data-folder <folder>` of the game and the server puts all of them in one other
+folder. Use it for tests and for trying something out. `freerails-server --stop` needs the same
+option as the server it stops.
+
+`settings.json`, `server-tokens.json`, and the game files contain the version of their format. Since
+version 0.5.0, files of released versions stay readable: a program that changes a format or a folder
+has to convert or move the old files.
 
 ### Distributions
 
@@ -251,21 +269,22 @@ otherwise. The manual is next to the jars, in `lib/manual`, and not in them. In 
 whose jars are part of the runtime, it is in the application folder, and the system property
 `freerails.manual` names its place, as it does for `:client:run`.
 
-- **Headless server:** `.\gradlew.bat :core:distZip` builds `build/core/distributions/
-  freerails-server-<version>.zip`. It holds the module jars and the start script
-  `bin/freerails-server [--port <port>] [--local-only] [--debug]`, needs a Java 21 runtime but no
-  JavaFX, and runs on any operating system. The server is open to the network unless
-  `--local-only` is given, and writes its host token to the file `running-server` in
-  `FreeRails User Data` in the user's home folder. It runs until Ctrl+C or `kill`, until the
-  host presses "Shut down server" in the server console, or until `bin/freerails-server
-  --stop` is run by the same user, which reads the port and token from that file, logs on as the
-  host, and sends `ShutdownCommandToServer`. All of these run the shutdown hook, which stops the
-  server, removes that file, and releases the lock.
+- **Headless server:** `.\gradlew.bat :core:distZip` builds
+  `build/core/distributions/   freerails-server-<version>.zip`. It holds the module jars and the
+  start script
+  `bin/freerails-server [--port <port>] [--local-only] [--debug] [--data-folder <folder>]`, needs
+  a Java 21 runtime but no JavaFX, and runs on any operating system. The server is open to the
+  network unless `--local-only` is given, and writes its host token to the file `running-server`
+  in [the user's folder](#files-of-the-user). It runs until Ctrl+C or `kill`, until the host
+  presses "Shut down server" in the server console, or until `bin/freerails-server   --stop` is
+  run by the same user, which reads the port and token from that file, logs on as the host, and
+  sends `ShutdownCommandToServer`. All of these run the shutdown hook, which stops the server,
+  removes that file, and releases the lock.
 - **Desktop application:** `.\gradlew.bat :client:distZip` builds
   `build/client/distributions/freerails-<version>-<os>.zip` with the start script
-  `bin/freerails [--both|--client|--server] [--debug]`. The zip contains the JavaFX natives of the
-  operating system that built it, so build it on each operating system. It needs a Java 21
-  runtime.
+  `bin/freerails [--both|--client|--server] [--debug] [--data-folder <folder>]`. The zip contains
+  the JavaFX natives of the operating system that built it, so build it on each operating system.
+  It needs a Java 21 runtime.
 - **Native package:** `.\gradlew.bat :client:jpackageImage` builds a folder with the
   application and its own Java runtime, so that nothing needs to be installed;
   `.\gradlew.bat :client:jpackageInstaller` builds an installer from it (`msi` on Windows, which

@@ -20,11 +20,13 @@ package freerails.desktop;
 
 import org.junit.Test;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 
 /** Tests parsing of application roles from command-line arguments. */
 public class StartTest {
@@ -56,8 +58,18 @@ public class StartTest {
     @Test
     public void parsesTheDebugOption() {
         assertFalse(Start.parse(new String[]{"--client"}).debug());
-        assertEquals(new Start.Options(Start.Role.BOTH, true), Start.parse(new String[]{"--debug"}));
-        assertEquals(new Start.Options(Start.Role.CLIENT, true), Start.parse(new String[]{"--debug", "--client"}));
+        assertEquals(new Start.Options(Start.Role.BOTH, true, null), Start.parse(new String[]{"--debug"}));
+        assertEquals(new Start.Options(Start.Role.CLIENT, true, null), Start.parse(new String[]{"--debug", "--client"}));
+    }
+
+    /** Checks that the user can choose a folder for all files, and that the option needs a value. */
+    @Test
+    public void parsesTheDataFolder() {
+        assertEquals(new Start.Options(Start.Role.CLIENT, false, Path.of("data").toAbsolutePath()),
+                Start.parse(new String[]{"--data-folder", "data", "--client"}));
+        for (String[] args : new String[][]{{"--data-folder"}, {"--data-folder", "--client"}}) {
+            assertThrows(IllegalArgumentException.class, () -> Start.parse(args));
+        }
     }
 
     /** Checks that only a user who wanted both roles becomes a client when a server runs. */

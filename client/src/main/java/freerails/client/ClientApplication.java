@@ -63,10 +63,11 @@ public final class ClientApplication {
      * @param serverRole whether the application was started to run a server: it offers no other
      *                   server, and the user plays only if they choose to
      * @param settingsFile the file the settings are loaded from and saved to
+     * @param tokensFile the file the server tokens are loaded from and saved to
      * @param program what the user can read about the program
      */
     public static void launch(LocalServer localServer, Supplier<Optional<RunningServer>> runningServer,
-                              boolean serverRole, Path settingsFile, ProgramInfo program) {
+                              boolean serverRole, Path settingsFile, Path tokensFile, ProgramInfo program) {
         Objects.requireNonNull(settingsFile, "settingsFile");
         SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(settingsFile);
         AtomicReference<ClientSettings> settings = new AtomicReference<>(loaded.settings());
@@ -76,7 +77,7 @@ public final class ClientApplication {
                 SettingsStore.save(settingsFile, settings.get());
             }
         };
-        ServerTokens tokens = ServerTokens.load(settingsFile.resolveSibling("server-tokens.json"));
+        ServerTokens tokens = ServerTokens.load(tokensFile);
         SoundService soundService = new ClipSoundService();
         Function<String, GameViewModel> games = playerName -> new GameViewModel(
                 new GameClient(playerName, soundService), GameOptions.keptIn(settings), FxUiExecutor.INSTANCE);

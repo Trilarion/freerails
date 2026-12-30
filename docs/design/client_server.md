@@ -246,17 +246,17 @@ text). `LogOnResponse` tells the client whether it is the host, and
 server without a host token, as created in tests, has no host and can only start and load
 games through the `GameServer` methods.
 
-The host token reaches the host in the way that suits the place. The application's own
-launcher gets it from `LocalServer.start` and uses it automatically, so a player who
-hosts a game becomes its host. The program that runs the server also writes the port,
-the token, and whether the server runs inside the desktop application to the file
-`running-server` in the user data folder (`RunningServerFile`), readable by its owner only and
-removed when the server stops. Only one server runs per user, so there is one file; whoever
-takes the server lock first removes a file left by a crash, so while the lock is held the file
-is current. (The lock file itself cannot hold these values: on Windows no other process can read
-a locked file.) An operator of a remote server gets the token from that server's machine the
-same way and enters it in the "Host token" field of the launcher's first page. The file is only
-how the token is handed over: the server knows nothing about it.
+The host token reaches the host in the way that suits the place. The application's own launcher
+gets it from `LocalServer.start` and uses it automatically, so a player who hosts a game becomes
+its host. The program that runs the server also writes the port, the token, and whether the server
+runs inside the desktop application to the file `running-server` in the user's folder
+(`UserFolders`, `RunningServerFile`), readable by its owner only and removed when the server
+stops. Only one server runs per user and `--data-folder`, so there is one file; whoever takes the
+server lock first removes a file left by a crash, so while the lock is held the file is current.
+(The lock file itself cannot hold these values: on Windows no other process can read a locked
+file.) An operator of a remote server gets the token from that server's machine the same way and
+enters it in the "Host token" field of the launcher's first page. The file is only how the token
+is handed over: the server knows nothing about it.
 
 A desktop application that finds the server lock taken reads this file, and the launcher's choice
 "This computer" joins that server. It joins a headless server with the host token and the user

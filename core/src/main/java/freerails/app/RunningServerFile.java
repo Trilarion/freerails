@@ -48,7 +48,7 @@ import java.util.Set;
  * only knows the token; the file is just how a client on the same computer, such as the launcher of
  * another process, can learn it, like an operator would read it on the server's machine. The file
  * is readable by its owner only and removed when the server stops. Only one server runs for the
- * user (see {@link ServerRunner#tryAcquireServerLock()}), so there is only one file; whoever takes
+ * user (see {@link ServerRunner#tryAcquireServerLock(Path)}), so there is only one file; whoever takes
  * the lock removes a file that a crashed server left behind.
  */
 public final class RunningServerFile {

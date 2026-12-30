@@ -19,7 +19,7 @@
 /**
  * Contains the entry point of the headless server, {@link freerails.app.ServerMain}, the
  * {@link freerails.app.ServerRunner} that runs a server for it and for the desktop application,
- * the {@link freerails.app.UserDataFolder} with the user's files, and the generated build
+ * the {@link freerails.app.UserFolders} of the user's files, and the generated build
  * {@link freerails.app.Version}. It may use every package of the core, but not the client; no
  * other package uses this one except {@code freerails.desktop}, the entry point of the desktop
  * application.

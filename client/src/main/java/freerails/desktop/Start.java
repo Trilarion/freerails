@@ -22,7 +22,7 @@ import freerails.app.ApplicationLog;
 import freerails.app.InstanceLock;
 import freerails.app.RunningServerFile;
 import freerails.app.ServerRunner;
-import freerails.app.UserDataFolder;
+import freerails.app.UserFolders;
 import freerails.app.Version;
 import freerails.client.ClientApplication;
 import freerails.client.service.host.RunningServer;
@@ -32,6 +32,7 @@ import freerails.server.storage.GameStore;
 import org.tinylog.Logger;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -55,8 +56,9 @@ public final class Start {
      *
      * @param role the application roles to start
      * @param debug whether to log debug messages, too
+     * @param dataFolder the folder for all files, or {@code null} for the standard folders
      */
-    record Options(Role role, boolean debug) {
+    record Options(Role role, boolean debug, Path dataFolder) {
     }
 
     /** Prevents construction of this application entry point. */
@@ -65,20 +67,21 @@ public final class Start {
     /**
      * Starts the selected application roles and displays the JavaFX launcher.
      *
-     * @param args the command-line arguments: the role and whether to log debug messages
+     * @param args the command-line arguments: see {@link #usage()}
      */
     public static void main(String[] args) {
         Options options = parse(args);
         Role requestedRole = options.role();
-        UserDataFolder.create();
-        ApplicationLog.start(UserDataFolder.LOG_FILE, options.debug());
+        UserFolders folders = UserFolders.choose(options.dataFolder());
+        folders.create();
+        ApplicationLog.start(folders.logFile(), options.debug());
         // Only one server may run for the user: it owns the port and the file about the running
         // server. Clients are not limited, so a client can join a server on the same computer.
         InstanceLock serverLock = switch (requestedRole) {
             case CLIENT -> null;
-            case SERVER -> ServerRunner.acquireServerLock(
+            case SERVER -> ServerRunner.acquireServerLock(folders.serverLockFile(),
                     "Close it first, or start this one without --server to join it.");
-            case BOTH -> ServerRunner.tryAcquireServerLock().orElse(null);
+            case BOTH -> ServerRunner.tryAcquireServerLock(folders.serverLockFile()).orElse(null);
         };
         Role role = effectiveRole(requestedRole, serverLock != null);
         // A user who asked for a client has a server in mind; one who did not is shown the server
@@ -86,13 +89,13 @@ public final class Start {
         Supplier<Optional<RunningServer>> runningServer = null;
         if (role != requestedRole) {
             Logger.tag("Start").info("Another server of this user is running; starting as a client.");
-            runningServer = Start::findRunningServer;
+            runningServer = () -> findRunningServer(folders.state());
         }
         GameStore games = new FileGameStore(
-                UserDataFolder.FOLDER, Version.VERSION + " (" + Version.GIT_REVISION + ")");
+                folders.games(), Version.VERSION + " (" + Version.GIT_REVISION + ")");
         EmbeddedLocalServer localServer = null;
         if (role != Role.CLIENT) {
-            localServer = new EmbeddedLocalServer(new ServerRunner(games, UserDataFolder.FOLDER, true));
+            localServer = new EmbeddedLocalServer(new ServerRunner(games, folders.state(), true));
         }
         EmbeddedLocalServer embedded = localServer;
         Supplier<Optional<RunningServer>> lookup = runningServer;
@@ -103,8 +106,9 @@ public final class Start {
                 new Thread(() -> ApplicationLog.closeAfter(stopServer), "FreeRails shutdown"));
 
         int status = runThenStop(() -> {
-            ClientApplication.launch(embedded, lookup, role == Role.SERVER, UserDataFolder.SETTINGS_FILE,
-                    new ProgramInfo(Version.VERSION, Version.GIT_REVISION, UserDataFolder.LOG_FILE));
+            ClientApplication.launch(embedded, lookup, role == Role.SERVER, folders.settingsFile(),
+                    folders.serverTokensFile(),
+                    new ProgramInfo(Version.VERSION, Version.GIT_REVISION, folders.logFile()));
             Logger.tag("Start").info("Client stopped.");
         }, stopServer);
         // Ends the program even if a thread of the client hangs.
@@ -184,10 +188,11 @@ public final class Start {
     /**
      * Looks up the server another process of the user runs.
      *
+     * @param folder the folder of the file about that server
      * @return the server, or empty if that process does not run one yet
      */
-    private static Optional<RunningServer> findRunningServer() {
-        return RunningServerFile.read(UserDataFolder.FOLDER).map(content ->
+    private static Optional<RunningServer> findRunningServer(Path folder) {
+        return RunningServerFile.read(folder).map(content ->
                 new RunningServer(content.port(), content.hostToken(), content.insideApplication()));
     }
 
@@ -203,9 +208,22 @@ public final class Start {
         Objects.requireNonNull(args, "args");
         Role role = null;
         boolean debug = false;
-        for (String arg : args) {
+        Path dataFolder = null;
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
             if (arg.equals("--debug")) {
                 debug = true;
+                continue;
+            }
+            if (arg.equals("--data-folder")) {
+                if (i + 1 >= args.length) {
+                    throw new IllegalArgumentException(usage());
+                }
+                try {
+                    dataFolder = UserFolders.parseDataFolder(args[++i]);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(usage(), e);
+                }
                 continue;
             }
             Role requestedRole = switch (arg) {
@@ -219,11 +237,11 @@ public final class Start {
             }
             role = requestedRole;
         }
-        return new Options(role == null ? Role.BOTH : role, debug);
+        return new Options(role == null ? Role.BOTH : role, debug, dataFolder);
     }
 
     /** Returns the command-line usage string. */
     private static String usage() {
-        return "Usage: freerails [--both|--client|--server] [--debug]";
+        return "Usage: freerails [--both|--client|--server] [--debug] [--data-folder <folder>]";
     }
 }

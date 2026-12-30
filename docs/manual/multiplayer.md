@@ -53,7 +53,8 @@ If there is no open seat, wait until a player leaves or the host releases one.
 ## Coming back after losing the connection
 
 The first time you log on to a server, it gives your computer a secret token, which
-FreeRails keeps in the file `server-tokens.json` in its settings folder. When you log on
+FreeRails keeps in the file `server-tokens.json` in its
+[settings folder](#where-freerails-keeps-your-files). When you log on
 to the same server again, the token proves who you are, and you get your seat back, even
 after the server has been restarted with a saved game. You do not need a password.
 If you delete the token file or play on another computer, you log on as a new user and
@@ -101,10 +102,21 @@ same version.
 
 ## If something goes wrong
 
-FreeRails writes the file `freerails.log` in the folder `FreeRails User Data` in your home folder;
-Help > About shows where it is. Attach it to a report of an error. Look at it before, because it can
-contain names, such as those of your saved games and your folders. Start FreeRails or the server
-with the option `--debug` for a more detailed log.
+FreeRails writes the log file `freerails.log`; Help > About shows where it is. Attach it to a
+report of an error. Look at it before, because it can contain names, such as those of your saved
+games and your folders. Start FreeRails or the server with the option `--debug` for a more
+detailed log.
+
+(where-freerails-keeps-your-files)=
+## Where FreeRails keeps your files
+
+- Windows: `%LOCALAPPDATA%\FreeRails` (enter this in the address bar of the Explorer)
+- macOS: `~/Library/Application Support/FreeRails`, the log in `~/Library/Logs/FreeRails`
+- Linux: settings in `~/.config/freerails`, saved games in `~/.local/share/freerails`, the log in
+  `~/.local/state/freerails`
+
+Start FreeRails or the server with `--data-folder <folder>` to keep all files in another folder, for
+example on a USB stick.
 
 ## Running a dedicated server
 
@@ -113,13 +125,12 @@ runs on any computer with Java 21 and has no graphics:
 
     bin/freerails-server --port 55000
 
-The server is open to the network; add `--local-only` to allow only this computer. It prints
-its port and the file with the **host token**, `running-server`, which is in the folder `FreeRails User Data`
-in the home folder of the user who runs it. Start FreeRails on another computer, choose
-**Another server**, and enter the host name, port, and the host token to become the
-host: you then choose the game and manage the seats. Only one server runs for each user at a
-time.
+The server is open to the network; add `--local-only` to allow only this computer. It prints its
+port and the file with the **host token**, `running-server`. Start FreeRails on another computer,
+choose **Another server**, and enter the host name, port, and the host token to become the host:
+you then choose the game and manage the seats. Only one server runs for each user at a time,
+unless each has its own `--data-folder` and port.
 
-Stop the server with Ctrl+C in its terminal, with **Shut down server** in the server console
-of the host, or on the same computer with `bin/freerails-server --stop`. Shutting down disconnects everyone and ends the game, so save
-it first.
+Stop the server with Ctrl+C in its terminal, with **Shut down server** in the server console of
+the host, or on the same computer with `bin/freerails-server --stop`, and the same `--data-folder`
+if you used one. Shutting down disconnects everyone and ends the game, so save it first.

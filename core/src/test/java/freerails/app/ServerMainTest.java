@@ -21,6 +21,8 @@ package freerails.app;
 import freerails.network.NetworkLimits;
 import junit.framework.TestCase;
 
+import java.nio.file.Path;
+
 /**
  * Tests the command line of the headless server.
  */
@@ -64,10 +66,20 @@ public class ServerMainTest extends TestCase {
         assertTrue(ServerMain.parse(new String[] {"--debug", "--port", "1234"}).debug());
     }
 
+    /** Tests that all files go to another folder if the user chooses one, also to stop the server there. */
+    public void testDataFolder() {
+        assertNull(ServerMain.parse(new String[0]).dataFolder());
+        assertEquals(Path.of("data").toAbsolutePath(),
+                ServerMain.parse(new String[] {"--data-folder", "data"}).dataFolder());
+        ServerMain.Options stop = ServerMain.parse(new String[] {"--stop", "--data-folder", "data"});
+        assertTrue(stop.stop());
+        assertEquals(Path.of("data").toAbsolutePath(), stop.dataFolder());
+    }
+
     /** Tests that unknown options and bad ports are refused with the usage. */
     public void testRefusesWrongArguments() {
         for (String[] args : new String[][] {{"--client"}, {"--port"}, {"--port", "x"}, {"--port", "70000"},
-                {"--port", "-1"}}) {
+                {"--port", "-1"}, {"--data-folder"}, {"--data-folder", "--stop"}}) {
             try {
                 ServerMain.parse(args);
                 fail("Accepted " + String.join(" ", args));

@@ -99,8 +99,9 @@ The classes named here are the main ones of each package, not a complete list.
   translated names from the scenarios (`ScenarioNames`), see [translation.md](translation.md).
 - `client.settings`: the user's `ClientSettings` with the `Language`, and the `SettingsStore` that
   reads and writes them as JSON. If the settings file is damaged when the application starts, the
-  defaults are used and the file is renamed (`Freerails.options.damaged`). A file that cannot be read or
-  renamed is left alone, and the settings are not saved in that session. The launcher tells the user.
+  defaults are used and the file is renamed (`settings.json.damaged`). A file that cannot be read
+  or renamed, or that has a later version of the format, is left alone, and the settings are not
+  saved in that session. The launcher tells the user.
 - the root package with the composition root `ClientApplication`, which loads the
   settings, sets the language, creates the launcher's view model and, for each connection, the
   `GameClient` and its `GameViewModel` with the `GameOptions`, which keep their changes in the
@@ -223,21 +224,20 @@ The detailed map shows the terrain as one continuous picture, not as a grid of t
 creates the `io` implementations and the local server and passes them to
 `ClientApplication.launch` as `LocalServer`.
 
-- `freerails.desktop.Start` composes the JavaFX desktop client and optional local server.
-  (The headless server, `freerails.app.ServerMain`, composes only the server.)
-  Run with no arguments or `--both` to choose in the launcher between a server on this
-  computer, which the launcher starts, and another server. `--client` offers only another
-  server and `--server` only one on this computer, where the user does not play unless they
-  choose to in the lobby. That server starts open to remote clients with `--server` and
-  closed otherwise; this is a setting of the launcher ("Let other computers join"), which
-  decides between listening on all network interfaces and on loopback only. Only one server runs
-  per user: `--both` and `--server` take an exclusive lock on `server.lock` in the user
-  data folder (`InstanceLock`), held until the application ends and released by the
-  operating system after a crash. Clients are not limited. If the lock is taken, `--server`
-  exits with a message, while a start with no arguments or `--both` continues as a client:
-  `Start` gives the launcher a lookup of the running server (`RunningServer`, read from
-  `RunningServerFile`), which the launcher joins as the server of this computer. An explicit
-  `--client` gets no lookup, so it offers only another server.
+- `freerails.desktop.Start` composes the JavaFX desktop client and optional local server. (The
+  headless server, `freerails.app.ServerMain`, composes only the server.) Run with no arguments or
+  `--both` to choose in the launcher between a server on this computer, which the launcher starts,
+  and another server. `--client` offers only another server and `--server` only one on this
+  computer, where the user does not play unless they choose to in the lobby. That server starts
+  open to remote clients with `--server` and closed otherwise; this is a setting of the launcher
+  ("Let other computers join"), which decides between listening on all network interfaces and on
+  loopback only. Only one server runs per user and `--data-folder`: `--both` and `--server` take
+  an exclusive lock on `server.lock` in the user's folder (`UserFolders`, `InstanceLock`), held
+  until the application ends and released by the operating system after a crash. Clients are not
+  limited. If the lock is taken, `--server` exits with a message, while a start with no arguments
+  or `--both` continues as a client: `Start` gives the launcher a lookup of the running server
+  (`RunningServer`, read from `RunningServerFile`), which the launcher joins as the server of this
+  computer. An explicit `--client` gets no lookup, so it offers only another server.
 - The JavaFX gameplay shell includes the map,
   overview, terrain and station details, track and station building, train
   production and schedule editing, save/load and exit dialogs, broker

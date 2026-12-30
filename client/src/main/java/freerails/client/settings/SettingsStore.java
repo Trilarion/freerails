@@ -21,23 +21,38 @@ package freerails.client.settings;
 import com.google.gson.FieldNamingStrategy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import freerails.util.io.FileUtils;
 import freerails.util.json.JsonFiles;
 import org.tinylog.Logger;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Loads and saves {@link ClientSettings} as JSON. The JSON keys are fixed so that settings
- * files written by older versions still load.
+ * Loads and saves {@link ClientSettings} as JSON. The file contains the version of its format. Its keys
+ * are fixed, and a new key needs no new version, because the default is used where a file lacks it.
  */
 public final class SettingsStore {
+
+    /**
+     * The version of the format. Increase it if a file of the version before would be misread, and
+     * convert such files.
+     */
+    static final int FORMAT_VERSION = 1;
+
+    /** JSON key of the version of the format. */
+    private static final String VERSION_KEY = "VERSION";
 
     /** JSON key of each record component. */
     private static final Map<String, String> KEYS = Map.of(
@@ -65,7 +80,7 @@ public final class SettingsStore {
         NONE,
         /** The content is damaged. The file was renamed, so that a new one can be saved. */
         DAMAGED,
-        /** The file cannot be read or renamed. It must not be overwritten. */
+        /** The file cannot be read or renamed, or has another version of the format. It must not be overwritten. */
         UNUSABLE
     }
 
@@ -139,8 +154,9 @@ public final class SettingsStore {
      *
      * @param file the file to read
      * @return the loaded settings
-     * @throws UncheckedIOException if the file exists but cannot be read
-     * @throws JsonParseException if the file is not a JSON object of settings
+     * @throws UncheckedIOException if the file exists but cannot be read or has another version of
+     *                              the format
+     * @throws JsonParseException if the file is not a JSON object of settings with a version
      */
     public static ClientSettings load(Path file) {
         Objects.requireNonNull(file, "file");
@@ -148,9 +164,22 @@ public final class SettingsStore {
             return ClientSettings.defaults();
         }
         try {
-            return JsonFiles.loadWithDefaults(GSON, file.toFile(), ClientSettings.defaults());
+            byte[] content = Files.readAllBytes(file);
+            checkVersion(JsonParser.parseString(new String(content, StandardCharsets.UTF_8)));
+            return JsonFiles.loadWithDefaults(GSON, new ByteArrayInputStream(content), ClientSettings.defaults());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void checkVersion(JsonElement content) throws IOException {
+        if (!content.isJsonObject() || !(content.getAsJsonObject().get(VERSION_KEY) instanceof JsonPrimitive version)
+                || !version.isNumber()) {
+            throw new JsonParseException("Expected a JSON object with the version of the format.");
+        }
+        if (version.getAsInt() != FORMAT_VERSION) {
+            throw new IOException("The settings have version " + version + " of the format; this program reads version "
+                    + FORMAT_VERSION + ".");
         }
     }
 
@@ -164,8 +193,11 @@ public final class SettingsStore {
     public static void save(Path file, ClientSettings settings) {
         Objects.requireNonNull(file, "file");
         Objects.requireNonNull(settings, "settings");
+        JsonObject content = new JsonObject();
+        content.addProperty(VERSION_KEY, FORMAT_VERSION);
+        GSON.toJsonTree(settings).getAsJsonObject().asMap().forEach(content::add);
         try {
-            FileUtils.writeReplacing(file, temporary -> JsonFiles.save(GSON, temporary.toFile(), settings));
+            FileUtils.writeReplacing(file, temporary -> JsonFiles.save(GSON, temporary.toFile(), content));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

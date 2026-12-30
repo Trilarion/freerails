@@ -18,6 +18,8 @@
 
 package freerails.client.settings;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -25,6 +27,7 @@ import org.junit.rules.TemporaryFolder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -41,7 +44,7 @@ public class SettingsStoreTest {
     /** Saved settings load back unchanged. */
     @Test
     public void savedSettingsLoadBackUnchanged() {
-        Path file = folder.getRoot().toPath().resolve("sub").resolve("settings.options");
+        Path file = folder.getRoot().toPath().resolve("sub").resolve("settings.json");
         ClientSettings settings = new ClientSettings("Player", true, true, "example.org", 1234, true, MapStyle.VINTAGE,
                 Language.GERMAN);
 
@@ -53,35 +56,36 @@ public class SettingsStoreTest {
     /** A missing file gives the defaults. */
     @Test
     public void missingFileGivesDefaults() {
-        Path file = folder.getRoot().toPath().resolve("missing.options");
+        Path file = folder.getRoot().toPath().resolve("missing.json");
 
         assertEquals(ClientSettings.defaults(), SettingsStore.load(file));
     }
 
-    /** The file is written with the keys that older versions use. */
+    /**
+     * The file has exactly these keys. If this test fails, check whether files of the version before are
+     * still read correctly; if not, {@code SettingsStore.FORMAT_VERSION} has to be increased.
+     */
     @Test
-    public void savesTheOldKeys() throws Exception {
-        Path file = folder.getRoot().toPath().resolve("settings.options");
+    public void savesTheVersionAndTheKeys() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("settings.json");
 
         SettingsStore.save(file, new ClientSettings("Player", false, false, "example.org", 1234, false,
                 MapStyle.NATURAL, Language.SYSTEM));
 
-        String json = Files.readString(file, StandardCharsets.UTF_8);
-        for (String key : new String[]{"NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT", "MAP_STYLE",
-                "LANGUAGE"}) {
-            assertTrue(key, json.contains('"' + key + '"'));
-        }
+        JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals(1, json.get("VERSION").getAsInt());
+        assertEquals(Set.of("VERSION", "NAME", "MAINWINDOW_FULLSCREEN", "PLAY_SOUNDS", "IP", "PORT",
+                "JOIN_OTHER_SERVER", "MAP_STYLE", "LANGUAGE"), json.keySet());
     }
 
     /**
-     * A file written by an older version loads, and settings that it lacks or sets to null
-     * keep their defaults.
+     * Settings that a file lacks or sets to null keep their defaults.
      */
     @Test
-    public void loadsAnOlderSettingsFile() throws Exception {
-        Path file = folder.getRoot().toPath().resolve("settings.options");
+    public void loadsAFileThatLacksSettings() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("settings.json");
         Files.writeString(file,
-                "{\n  \"NAME\": \"Old\",\n  \"MAINWINDOW_FULLSCREEN\": true,\n  \"IP\": null,\n  \"PORT\": 4000\n}",
+                "{\n  \"VERSION\": 1,\n  \"NAME\": \"Old\",\n  \"MAINWINDOW_FULLSCREEN\": true,\n  \"IP\": null,\n  \"PORT\": 4000\n}",
                 StandardCharsets.UTF_8);
 
         ClientSettings settings = SettingsStore.load(file);
@@ -99,7 +103,7 @@ public class SettingsStoreTest {
     /** At the start, a usable file and a missing one are no problem. */
     @Test
     public void startsWithoutAProblem() {
-        Path file = folder.getRoot().toPath().resolve("settings.options");
+        Path file = folder.getRoot().toPath().resolve("settings.json");
         assertEquals(new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.NONE, null),
                 SettingsStore.loadOrDefaults(file));
 
@@ -116,9 +120,10 @@ public class SettingsStoreTest {
      */
     @Test
     public void keepsDamagedFiles() throws Exception {
-        Path file = folder.getRoot().toPath().resolve("settings.options");
-        // Broken syntax, an empty file, no object, a wrong type, and a port out of range.
-        String[] contents = {"{ \"NAME\": broken", "", "[1]", "{\"PORT\": \"many\"}", "{\"PORT\": 99999}"};
+        Path file = folder.getRoot().toPath().resolve("settings.json");
+        // Broken syntax, an empty file, no object, a wrong type, a port out of range, and no version.
+        String[] contents = {"{ \"NAME\": broken", "", "[1]", "{\"VERSION\": 1, \"PORT\": \"many\"}",
+                "{\"VERSION\": 1, \"PORT\": 99999}", "{\"PORT\": 4000}"};
         for (int i = 0; i < contents.length; i++) {
             Files.writeString(file, contents[i], StandardCharsets.UTF_8);
 
@@ -127,11 +132,11 @@ public class SettingsStoreTest {
             assertEquals(ClientSettings.defaults(), loaded.settings());
             assertEquals(SettingsStore.Problem.DAMAGED, loaded.problem());
             assertTrue(loaded.canSave());
-            assertEquals("settings.options.damaged" + (i == 0 ? "" : i + 1), loaded.keptAs());
+            assertEquals("settings.json.damaged" + (i == 0 ? "" : i + 1), loaded.keptAs());
             assertFalse(Files.exists(file));
         }
         for (int i = 0; i < contents.length; i++) {
-            Path kept = file.resolveSibling("settings.options.damaged" + (i == 0 ? "" : i + 1));
+            Path kept = file.resolveSibling("settings.json.damaged" + (i == 0 ? "" : i + 1));
             assertEquals(contents[i], Files.readString(kept, StandardCharsets.UTF_8));
         }
     }
@@ -139,7 +144,7 @@ public class SettingsStoreTest {
     /** A file that cannot be read, here a folder, stays where it is and must not be overwritten. */
     @Test
     public void leavesAnUnreadableFileAlone() throws Exception {
-        Path file = folder.newFolder("settings.options").toPath();
+        Path file = folder.newFolder("settings.json").toPath();
 
         SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(file);
 
@@ -148,11 +153,25 @@ public class SettingsStoreTest {
         assertTrue(Files.isDirectory(file));
     }
 
+    /** A file with a later version of the format stays as it is and must not be overwritten. */
+    @Test
+    public void leavesALaterFormatAlone() throws Exception {
+        Path file = folder.getRoot().toPath().resolve("settings.json");
+        String content = "{\"VERSION\": 2, \"NAME\": \"Later\"}";
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+
+        SettingsStore.Loaded loaded = SettingsStore.loadOrDefaults(file);
+
+        assertEquals(new SettingsStore.Loaded(ClientSettings.defaults(), SettingsStore.Problem.UNUSABLE, null), loaded);
+        assertFalse(loaded.canSave());
+        assertEquals(content, Files.readString(file, StandardCharsets.UTF_8));
+    }
+
     /** A map style that this version does not know gives the natural one instead of an error. */
     @Test
     public void loadsAnUnknownMapStyle() throws Exception {
-        Path file = folder.getRoot().toPath().resolve("settings.options");
-        Files.writeString(file, "{\"NAME\": \"New\", \"MAP_STYLE\": \"CUBIST\"}", StandardCharsets.UTF_8);
+        Path file = folder.getRoot().toPath().resolve("settings.json");
+        Files.writeString(file, "{\"VERSION\": 1, \"NAME\": \"New\", \"MAP_STYLE\": \"CUBIST\"}", StandardCharsets.UTF_8);
 
         ClientSettings settings = SettingsStore.load(file);
 
@@ -163,8 +182,8 @@ public class SettingsStoreTest {
     /** A language that this version does not know gives that of the system instead of an error. */
     @Test
     public void loadsAnUnknownLanguage() throws Exception {
-        Path file = folder.getRoot().toPath().resolve("settings.options");
-        Files.writeString(file, "{\"NAME\": \"New\", \"LANGUAGE\": \"KLINGON\"}", StandardCharsets.UTF_8);
+        Path file = folder.getRoot().toPath().resolve("settings.json");
+        Files.writeString(file, "{\"VERSION\": 1, \"NAME\": \"New\", \"LANGUAGE\": \"KLINGON\"}", StandardCharsets.UTF_8);
 
         ClientSettings settings = SettingsStore.load(file);
 

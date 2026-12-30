@@ -105,14 +105,15 @@ public final class ServerRunner implements AutoCloseable {
     }
 
     /**
-     * Takes the lock that lets only one server run for the user. If another process has it, it says
+     * Takes the lock that lets only one server run for the user and their folders. If another process has it, it says
      * so and exits the program.
      *
+     * @param lockFile the lock file
      * @param advice what the user may do instead, appended to the message
      * @return the lock, which is held until it is closed
      */
-    public static InstanceLock acquireServerLock(String advice) {
-        Optional<InstanceLock> lock = tryAcquireServerLock();
+    public static InstanceLock acquireServerLock(Path lockFile, String advice) {
+        Optional<InstanceLock> lock = tryAcquireServerLock(lockFile);
         if (lock.isPresent()) {
             return lock.get();
         }
@@ -124,23 +125,14 @@ public final class ServerRunner implements AutoCloseable {
     }
 
     /**
-     * Takes the lock that lets only one server run for the user, since a server owns its port and
-     * the file about the running server.
-     *
-     * @return the lock, which is held until it is closed, or empty if another process has it
-     */
-    public static Optional<InstanceLock> tryAcquireServerLock() {
-        return tryAcquireServerLock(UserDataFolder.SERVER_LOCK_FILE);
-    }
-
-    /**
-     * Takes the server lock on a file. Whoever gets it knows that no server runs, so it removes the
+     * Takes the lock that lets only one server run for the user and their folders, since a server
+     * owns the file about the running server. Whoever gets it knows that no server runs, so it removes the
      * file a crashed server left next to the lock: while the lock is held, that file is current.
      *
      * @param lockFile the lock file
-     * @return the lock, or empty if it is taken
+     * @return the lock, which is held until it is closed, or empty if another process has it
      */
-    static Optional<InstanceLock> tryAcquireServerLock(Path lockFile) {
+    public static Optional<InstanceLock> tryAcquireServerLock(Path lockFile) {
         try {
             Optional<InstanceLock> lock = InstanceLock.tryAcquire(lockFile);
             if (lock.isPresent()) {
