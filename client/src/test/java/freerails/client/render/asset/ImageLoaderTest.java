@@ -89,6 +89,28 @@ public class ImageLoaderTest extends TestCase {
         assertSame(scaled, manager.getScaledImage("cursor/infomode.png", scaledHeight));
     }
 
+    /** An image that gets much smaller keeps traces of all its lines, also of thin ones. */
+    public void testShrinkingSkipsNoPixels() throws Exception {
+        for (int line = 0; line < 8; line++) {
+            BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < 8; y++) {
+                for (int x = 0; x < 8; x++) {
+                    image.setRGB(x, y, x == line ? 0xff000000 : 0xffffffff);
+                }
+            }
+            ImageLoader manager = new ImageLoader("");
+            manager.setImage("line.png", image);
+
+            BufferedImage copy = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+            Graphics g = copy.getGraphics();
+            g.drawImage(manager.getScaledImage("line.png", 1), 0, 0, null);
+            g.dispose();
+
+            // one of eight columns is black
+            assertEquals("line " + line, 255 * 7 / 8.0, copy.getRGB(0, 0) & 0xff, 3);
+        }
+    }
+
     /**
      * Tests rejects missing images and invalid image arguments behavior.
      */

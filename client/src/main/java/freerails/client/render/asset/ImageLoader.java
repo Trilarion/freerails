@@ -238,7 +238,8 @@ public class ImageLoader {
     }
 
     /**
-     * Scales an image, keeping its aspect ratio.
+     * Scales an image, keeping its aspect ratio. An image that gets much smaller is halved first, as
+     * the interpolation would skip most of its pixels otherwise.
      *
      * @param image the image
      * @param height target height in pixels
@@ -246,11 +247,15 @@ public class ImageLoader {
      */
     private Image scale(Image image, int height) {
         int width = Math.max(1, (int) ((long) image.getWidth(null) * height / image.getHeight(null)));
+        Image source = image;
+        while (source.getHeight(null) >= 2 * height) {
+            source = ZoomedImage.halved(source);
+        }
         Image scaled = newBlankImage(height, width);
         Graphics2D g = (Graphics2D) scaled.getGraphics();
         try {
             g.setRenderingHints(renderingHints);
-            g.drawImage(image, 0, 0, width, height, null);
+            g.drawImage(source, 0, 0, width, height, null);
         } finally {
             g.dispose();
         }

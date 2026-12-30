@@ -65,7 +65,7 @@ public final class ZoomedImage {
      * @param image the image
      * @return the scaled image
      */
-    private static Image halved(Image image) {
+    static Image halved(Image image) {
         int width = Math.max(1, image.getWidth(null) / 2);
         int height = Math.max(1, image.getHeight(null) / 2);
         BufferedImage half = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);

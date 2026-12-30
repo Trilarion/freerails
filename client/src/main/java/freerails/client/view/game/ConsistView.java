@@ -33,6 +33,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeType;
+import javafx.stage.Screen;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -47,8 +48,16 @@ public final class ConsistView {
     private static final double FILL_BAR_HEIGHT = 5;
 
     private final SideOnImages images;
-    private final Map<Integer, Image> engines = new HashMap<>();
-    private final Map<Integer, Image> wagons = new HashMap<>();
+    private final Map<Picture, Image> pictures = new HashMap<>();
+
+    /**
+     * Identifies a picture in one size.
+     *
+     * @param engine whether it shows an engine instead of a wagon
+     * @param id the engine type or cargo type
+     * @param height the height in pixels of the screen
+     */
+    private record Picture(boolean engine, int id, int height) {}
 
     /**
      * Creates the pictures of a game.
@@ -71,9 +80,9 @@ public final class ConsistView {
         if (images == null || consist == null) {
             return row;
         }
-        row.getChildren().add(view(engines.computeIfAbsent(consist.engineId(), id -> image(images.engine(id))), height));
+        row.getChildren().add(view(true, consist.engineId(), height));
         for (int cargo : consist.wagons()) {
-            row.getChildren().add(view(wagons.computeIfAbsent(cargo, id -> image(images.wagon(id))), height));
+            row.getChildren().add(view(false, cargo, height));
         }
         return row;
     }
@@ -91,11 +100,10 @@ public final class ConsistView {
             return row;
         }
         TrainConsist consist = train.consist();
-        row.getChildren().add(view(engines.computeIfAbsent(consist.engineId(), id -> image(images.engine(id))), height));
+        row.getChildren().add(view(true, consist.engineId(), height));
         for (int i = 0; i < consist.wagons().size(); i++) {
             TrainRow.Wagon load = train.wagons().get(i);
-            ImageView picture = view(wagons.computeIfAbsent(consist.wagons().get(i), id -> image(images.wagon(id))),
-                    height);
+            ImageView picture = view(false, consist.wagons().get(i), height);
             VBox wagon = new VBox(1, picture, fillBar(load.fill(), picture.getLayoutBounds().getWidth()));
             wagon.setPickOnBounds(true);
             Tooltip.install(wagon, new Tooltip(load.text()));
@@ -116,7 +124,7 @@ public final class ConsistView {
         HBox row = new HBox();
         if (images != null) {
             for (int i = 0; i < count; i++) {
-                row.getChildren().add(view(wagons.computeIfAbsent(cargoId, id -> image(images.wagon(id))), height));
+                row.getChildren().add(view(false, cargoId, height));
             }
         }
         return row;
@@ -144,13 +152,18 @@ public final class ConsistView {
     }
 
     /**
-     * Shows an image at a height, keeping its proportions.
+     * Shows an engine or wagon at a height, keeping its proportions. The picture is shrunk to the
+     * pixels of the screen before, as an image view skips pixels when it shrinks an image a lot.
      *
-     * @param image the image
+     * @param engine whether to show an engine instead of a wagon
+     * @param id the engine type or cargo type
      * @param height the height
      * @return the view
      */
-    private static ImageView view(Image image, double height) {
+    private ImageView view(boolean engine, int id, double height) {
+        double scale = Screen.getScreens().stream().mapToDouble(Screen::getOutputScaleY).max().orElse(1);
+        Image image = pictures.computeIfAbsent(new Picture(engine, id, (int) Math.ceil(height * scale)),
+                key -> image((engine ? images.engine(id) : images.wagon(id)).shrunkTo(key.height())));
         ImageView view = new ImageView(image);
         view.setFitHeight(height);
         view.setPreserveRatio(true);

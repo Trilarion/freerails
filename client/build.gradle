@@ -55,6 +55,8 @@ tasks.register('buildManual', Exec) {
     description = 'Builds the player manual as HTML with Sphinx; -Ppython=<command> chooses the Python.'
     def source = rootProject.layout.projectDirectory.dir('docs/manual')
     inputs.dir(source)
+    // The manual shows images from this folder.
+    inputs.dir(rootProject.layout.projectDirectory.dir('docs/images'))
     outputs.dir(manualFolder)
     commandLine project.findProperty('python') ?: (isWindows ? 'py' : 'python3'), source.file('build.py').asFile.path
 }
@@ -90,6 +92,9 @@ tasks.named('run') {
 }
 
 test {
+    // ArtworkLicensesTest also reads these files outside the resources.
+    inputs.files(rootProject.file('docs/images'), rootProject.file('docs/manual/credits.md'), 'src/jpackage')
+            .withPropertyName('artworkLicenses').withPathSensitivity(PathSensitivity.RELATIVE)
     // ModulePathClientTest runs the client as a module on the module path (see build.gradle for
     // freerails.modulePath) and needs the test classes for it.
     doFirst {
@@ -120,9 +125,20 @@ tasks.register('generateCursors', JavaExec) {
 tasks.register('generateTrains', JavaExec) {
     group = 'tools'
     description = 'Generates the overhead images of engines and wagons into the main resources.'
+    dependsOn 'generateTrainSideViews'
     classpath = sourceSets.tools.runtimeClasspath + sourceSets.main.runtimeClasspath
     mainClass = 'freerails.TrainGenerator'
     args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics/trains/overhead').asFile.path
+}
+
+// Draws the side views of the engines and wagons over those in the main resources, see
+// TrainSideViewGenerator.
+tasks.register('generateTrainSideViews', JavaExec) {
+    group = 'tools'
+    description = 'Generates the side views of engines and wagons into the main resources.'
+    classpath = sourceSets.tools.runtimeClasspath + sourceSets.main.runtimeClasspath
+    mainClass = 'freerails.TrainSideViewGenerator'
+    args layout.projectDirectory.dir('src/main/resources/freerails/client/graphics/trains/sideon').asFile.path
 }
 
 // Draws the application icon for the windows and the native packages, see AppIconGenerator.

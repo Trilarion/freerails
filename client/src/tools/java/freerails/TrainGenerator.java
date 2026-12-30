@@ -35,6 +35,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static freerails.TrainColors.BRASS;
+import static freerails.TrainColors.BUFFER_BEAM;
+import static freerails.TrainColors.METAL;
+import static freerails.TrainColors.OUTLINE;
+import static freerails.TrainColors.shade;
+
 /**
  * Draws the engines and wagons as seen from above, in the colors of their side views. The images of
  * a vehicle for the eight directions are side by side in one strip. They have the size of the
@@ -55,17 +61,17 @@ final class TrainGenerator {
     private enum Vehicle {
         GRASSHOPPER("Grasshopper", TrainGenerator::drawGrasshopper),
         NORRIS("Norris", TrainGenerator::drawNorris),
-        COFFEE("Coffee", t -> t.drawBoxcar(new Color(0xb01010))),
-        FOOD("Food", t -> t.drawBoxcar(new Color(0xf7e02c))),
-        SUGAR("Sugar", t -> t.drawBoxcar(new Color(0x5c5858))),
+        COFFEE("Coffee", t -> t.drawBoxcar(TrainColors.COFFEE)),
+        FOOD("Food", t -> t.drawBoxcar(TrainColors.FOOD)),
+        SUGAR("Sugar", t -> t.drawBoxcar(TrainColors.SUGAR)),
         GRAIN("Grain", TrainGenerator::drawHopper),
         LIVESTOCK("Livestock", TrainGenerator::drawStockCar),
-        MAIL("Mail", t -> t.drawCoach(new Color(0xe01818), false)),
-        PASSENGERS("Passengers", t -> t.drawCoach(new Color(0x2030c8), true)),
-        OIL("Oil", t -> t.drawTank(new Color(0x55565c))),
-        PETROLEUM("Petroleum", t -> t.drawTank(new Color(0xd98a8a))),
-        EXPORT_GOODS("Export_Goods", t -> t.drawCrates(new Color(0xb01010))),
-        MFG_GOODS("Mfg._Goods", t -> t.drawCrates(new Color(0xf7e02c))),
+        MAIL("Mail", t -> t.drawCoach(TrainColors.MAIL, false)),
+        PASSENGERS("Passengers", t -> t.drawCoach(TrainColors.PASSENGERS, true)),
+        OIL("Oil", t -> t.drawTank(TrainColors.OIL)),
+        PETROLEUM("Petroleum", t -> t.drawTank(TrainColors.PETROLEUM)),
+        EXPORT_GOODS("Export_Goods", t -> t.drawCrates(TrainColors.EXPORT_GOODS)),
+        MFG_GOODS("Mfg._Goods", t -> t.drawCrates(TrainColors.MFG_GOODS)),
         WOOD("Wood", TrainGenerator::drawTimber);
 
         private final String fileName;
@@ -91,11 +97,6 @@ final class TrainGenerator {
     /** Half the length and half the width of a vehicle, with its outline. */
     private static final double HALF_LENGTH = 16;
     private static final double HALF_WIDTH = 8;
-
-    private static final Color OUTLINE = new Color(0x1c1a1a);
-    private static final Color METAL = new Color(0x3a3a3e);
-    private static final Color BRASS = new Color(0xe0b040);
-    private static final Color BUFFER_BEAM = new Color(0xc02818);
 
     private final Graphics2D g;
 
@@ -188,7 +189,7 @@ final class TrainGenerator {
 
     /** A tank engine: a boiler with chimney and dome, and a large cab roof. */
     private void drawGrasshopper() {
-        Color green = new Color(0x1f8a2a);
+        Color green = TrainColors.GRASSHOPPER;
         drawFrame(-HALF_LENGTH, HALF_LENGTH, 6.5, shade(green, -0.45));
         drawEngine(green, -5, 15);
         drawRoof(-15.5, -4, 8, green);
@@ -196,7 +197,7 @@ final class TrainGenerator {
 
     /** An engine with a tender full of coal. */
     private void drawNorris() {
-        Color black = new Color(0x55585f);
+        Color black = TrainColors.NORRIS;
         // the tender
         drawCoupling();
         drawFrame(-HALF_LENGTH, -6.5, 7, black);
@@ -247,19 +248,19 @@ final class TrainGenerator {
 
     /** A hopper with three loading hatches, which show the grain. */
     private void drawHopper() {
-        Color color = new Color(0xc8606a);
+        Color color = TrainColors.GRAIN_WAGON;
         drawCoupling();
         drawFrame(-HALF_LENGTH, HALF_LENGTH, HALF_WIDTH, color);
         drawGable(color);
         for (double x : new double[] {-9.5, 0, 9.5}) {
             fill(shade(color, -0.6), rounded(x - 3.6, -4, 7.2, 8, 1.5));
-            fill(new Color(0xf0c8a8), rounded(x - 2.7, -3.1, 5.4, 6.2, 1));
+            fill(TrainColors.GRAIN, rounded(x - 2.7, -3.1, 5.4, 6.2, 1));
         }
     }
 
     /** A roof of slats with gaps between them. */
     private void drawStockCar() {
-        Color color = new Color(0xd8cc30);
+        Color color = TrainColors.LIVESTOCK;
         drawCoupling();
         drawFrame(-HALF_LENGTH, HALF_LENGTH, HALF_WIDTH, color);
         for (double y : new double[] {-4.5, -1, 2.5}) {
@@ -274,7 +275,7 @@ final class TrainGenerator {
     private void drawCoach(Color color, boolean passengers) {
         drawCoupling();
         drawFrame(-HALF_LENGTH, HALF_LENGTH, HALF_WIDTH, color);
-        drawCylinder(-15, 15, 4.8, 1.5, new Color(0xe8e8ea));
+        drawCylinder(-15, 15, 4.8, 1.5, TrainColors.COACH_ROOF);
         if (passengers) {
             for (double x = -10.5; x <= 10.5; x += 7) {
                 fill(new Color(0x707078), rounded(x - 1.5, -1.2, 3, 2.4, 1));
@@ -304,9 +305,9 @@ final class TrainGenerator {
         drawCoupling();
         drawFrame(-HALF_LENGTH, HALF_LENGTH, HALF_WIDTH, color);
         fill(new Color(0x4a3a1c), rectangle(-13.2, -5.2, 26.4, 10.4));
-        drawCrate(-12, -4.2, 7, 8.4, new Color(0x8a6a2c));
+        drawCrate(-12, -4.2, 7, 8.4, TrainColors.CRATE);
         drawCrate(-3.8, -4.4, 8.6, 5.2, new Color(0xb98a3c));
-        drawCrate(-2.5, 1.6, 5, 3, new Color(0x8a6a2c));
+        drawCrate(-2.5, 1.6, 5, 3, TrainColors.CRATE);
         drawCrate(6.2, -3.6, 6, 7, new Color(0xd09a3c));
     }
 
@@ -318,14 +319,14 @@ final class TrainGenerator {
 
     /** Boards along the wagon, held by straps. */
     private void drawTimber() {
-        Color color = new Color(0xeea24c);
+        Color color = TrainColors.WOOD;
         drawCoupling();
         drawFrame(-HALF_LENGTH, HALF_LENGTH, HALF_WIDTH, color);
         for (double y : new double[] {-4.2, -1.4, 1.4, 4.2}) {
             fill(shade(color, -0.35), rectangle(-15, y - 0.4, 30, 0.8));
         }
         for (double x : new double[] {-12, -4, 4, 12}) {
-            fill(new Color(0x2c2018), rectangle(x - 1, -7, 2, 14));
+            fill(TrainColors.WOOD_STRAP, rectangle(x - 1, -7, 2, 14));
         }
     }
 
@@ -375,18 +376,6 @@ final class TrainGenerator {
     private void fill(Color color, Shape shape) {
         g.setColor(color);
         g.fill(shape);
-    }
-
-    /** Mixes a color with white for a positive amount, up to 1, or with black for a negative one. */
-    private static Color shade(Color color, double amount) {
-        int target = amount > 0 ? 255 : 0;
-        double part = Math.min(1, Math.abs(amount));
-        return new Color(mix(color.getRed(), target, part), mix(color.getGreen(), target, part),
-                mix(color.getBlue(), target, part));
-    }
-
-    private static int mix(int from, int to, double part) {
-        return (int) Math.round(from + (to - from) * part);
     }
 
     private static Shape rectangle(double x, double y, double length, double width) {

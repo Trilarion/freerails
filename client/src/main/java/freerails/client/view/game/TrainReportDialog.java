@@ -77,6 +77,9 @@ final class TrainReportDialog {
         ScrollPane picture = new ScrollPane();
         picture.setFitToHeight(true);
         picture.setPrefViewportHeight(PICTURE_HEIGHT + 4);
+        // Without a minimum, the other parts of the report would take the space of the picture.
+        picture.setMinViewportHeight(PICTURE_HEIGHT + 4);
+        picture.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         picture.setStyle("-fx-background-color: transparent;");
         Label cargo = new Label();
         cargo.textProperty().bind(viewModel.cargoSummaryProperty());

@@ -42,7 +42,61 @@ public final class SideOnImages {
      * @param height the height
      * @param argb the pixels, row by row, as ARGB
      */
-    public record Pixels(int width, int height, int[] argb) {}
+    public record Pixels(int width, int height, int[] argb) {
+
+        /**
+         * Shrinks the picture, keeping its proportions. Each new pixel is the average of the area
+         * it covers, so that small pictures stay smooth. Colors count by their opacity, so
+         * transparent pixels do not darken the edges.
+         *
+         * @param newHeight the new height, at least 1
+         * @return the smaller picture, or this one if it is not higher than the new height
+         */
+        public Pixels shrunkTo(int newHeight) {
+            if (newHeight < 1) {
+                throw new IllegalArgumentException("The height is " + newHeight + " instead of at least 1.");
+            }
+            if (newHeight >= height) {
+                return this;
+            }
+            int newWidth = Math.max(1, (int) Math.round(width * (double) newHeight / height));
+            int[] result = new int[newWidth * newHeight];
+            for (int y = 0; y < newHeight; y++) {
+                for (int x = 0; x < newWidth; x++) {
+                    result[y * newWidth + x] = average(
+                            x * (double) width / newWidth, (x + 1) * (double) width / newWidth,
+                            y * (double) height / newHeight, (y + 1) * (double) height / newHeight);
+                }
+            }
+            return new Pixels(newWidth, newHeight, result);
+        }
+
+        /** Returns the average color of an area, in which pixels at the edges count in part. */
+        private int average(double left, double right, double top, double bottom) {
+            double alpha = 0;
+            double red = 0;
+            double green = 0;
+            double blue = 0;
+            for (int y = (int) top; y < Math.min(height, Math.ceil(bottom)); y++) {
+                double rows = Math.min(bottom, y + 1) - Math.max(top, y);
+                for (int x = (int) left; x < Math.min(width, Math.ceil(right)); x++) {
+                    int pixel = argb[y * width + x];
+                    double part = rows * (Math.min(right, x + 1) - Math.max(left, x)) * (pixel >>> 24);
+                    alpha += part;
+                    red += part * (pixel >> 16 & 0xff);
+                    green += part * (pixel >> 8 & 0xff);
+                    blue += part * (pixel & 0xff);
+                }
+            }
+            if (alpha == 0) {
+                return 0;
+            }
+            return (int) Math.round(alpha / ((right - left) * (bottom - top))) << 24
+                    | (int) Math.round(red / alpha) << 16
+                    | (int) Math.round(green / alpha) << 8
+                    | (int) Math.round(blue / alpha);
+        }
+    }
 
     /**
      * Creates the pictures of a game.

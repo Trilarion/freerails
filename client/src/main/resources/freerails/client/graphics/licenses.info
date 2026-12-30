@@ -1,0 +1,42 @@
+Files: track/*.png
+Title: Track tiles
+Author: The FreeRails Team
+Source: own work (2026-12-14), drawn by TrackTilesGenerator
+License: CC0-1.0
+
+Files: trains/overhead/*.png
+Title: Engines and wagons on the map
+Author: The FreeRails Team
+Source: own work (2026-12-15), drawn by TrainGenerator
+License: CC0-1.0
+
+Files: cursor/*.png
+Title: Map cursors
+Author: The FreeRails Team
+Source: own work (2026-12-14), drawn by CursorGenerator
+License: CC0-1.0
+
+Files: app_icon/*.png
+Title: Application icon
+Author: The FreeRails Team
+Source: own work (2026-12-14), drawn by AppIconGenerator
+License: CC0-1.0
+
+Files: icons/*.svg
+Title: Interface icons
+Author: The FreeRails Team
+Source: own work (2026-12-19)
+License: CC0-1.0
+
+Files: splash_screen.jpg
+Title: Fortified Northwestern Railway bridge over the Indus at Attock
+Author: William Henry Jackson
+Source: https://commons.wikimedia.org/wiki/File:Fortified_Northwestern_Railway_bridge_over_the_Indus_at_Attock_LCCN2004707360.jpg (2026-12-29)
+License: public domain
+Changes: border cropped, from 640 x 485 to 608 x 462 pixels
+
+Files: trains/sideon/*.png
+Title: Side views of the engines and wagons
+Author: The FreeRails Team
+Source: own work (2026-12-30), drawn by TrainSideViewGenerator
+License: CC0-1.0

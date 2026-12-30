@@ -59,9 +59,10 @@ and each is a Java module (`module-info.java`):
 - `build.gradle`, `settings.gradle`, `core/build.gradle`, `client/build.gradle`, and `gradle` —
   Gradle build configuration and the Gradle wrapper; the versions of the libraries and
   plugins are in `gradle/libs.versions.toml`.
-- `docs/images` — images for the documents, such as the screenshot in the `README.md`.
+- `docs/images` — images for the documents, such as the screenshot in the `README.md` and the manual.
 - `docs/manual/history.md` — project history.
 - `docs/manual/credits.md` — credits for the artwork, shown to the players.
+- `licenses.info` — authors, sources, and licenses of the artwork in a folder and the folders below it.
 - `CREDITS.md` — authors and licenses of the libraries and tools by others.
 - `.editorconfig` and `.gitattributes` — basic formatting for all editors, and line endings.
 
@@ -214,7 +215,8 @@ track configuration is in which cell. Run it after changing the valid configurat
 `track_types.json`.
 `.\gradlew.bat :client:generateCursors` does the same for the map cursors in `graphics/cursor`.
 `.\gradlew.bat :client:generateTrains` does the same for the engines and wagons on the map in
-`graphics/trains/overhead`.
+`graphics/trains/overhead`, and for their side views in `graphics/trains/sideon`, which
+`.\gradlew.bat :client:generateTrainSideViews` draws alone.
 `.\gradlew.bat :client:generateAppIcon` draws the application icon: the window icons in
 `graphics/app_icon` and those of the native packages in `client/src/jpackage`.
 

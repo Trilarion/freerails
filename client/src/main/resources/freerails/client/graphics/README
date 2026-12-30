@@ -11,6 +11,8 @@ Bulk freight: 	black/grey
 The cargo types and their categories are defined in cargo_types.json, and the terrain types in terrain_types.json, both in
 /freerails/data/scenario of the core project.
 
+The images in trains/overhead and trains/sideon are written by the Gradle task generateTrains. Do not edit them by hand.
+
 Overhead Train Graphics
 trains/overhead has one image for each engine and cargo type, with the same name as the side view in trains/sideon.
 It is a strip of 8 square tiles, one for each direction, clockwise from north:
@@ -18,7 +20,7 @@ N, NE, E, SE, S, SW, W, NW
 
 Terrain Graphics
 The terrain, towns, and industries of the main map have no images; the code in freerails.client.render.terrain draws
-them. The image slums in terrain has two variants of 48 x 48 pixels and is not used yet, as there is no such terrain type.
+them.
 
 Track Graphics
 The sheets and the index in track are written by the Gradle task generateTrackTiles. Do not edit them by hand.

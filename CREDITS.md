@@ -4,7 +4,7 @@ The software by others that FreeRails uses, with its authors and licenses. The v
 December 2026; `gradle/libs.versions.toml` has the current ones. The licenses are given as
 [SPDX identifiers](https://spdx.org/licenses/).
 
-The authors of the graphics and sounds and their licenses are in
+The authors of the graphics and sounds and their licenses are in the files `licenses.info`, see
 [docs/design/artwork.md](docs/design/artwork.md), and those of the earlier FreeRails projects in the
 [project history](docs/manual/history.md).
 

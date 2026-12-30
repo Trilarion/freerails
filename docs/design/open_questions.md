@@ -162,8 +162,8 @@ mini map. Which parts show the owner is open:
 The broker tab shows every president as a silhouette with initials. To be done:
 
 - **Collect portraits:** a number of free historical portraits, and pictures of men and women in
-  suitable outfits of the time. Their licenses must be compatible with version 3 of the GPL, and
-  their sources are recorded in [artwork.md](artwork.md).
+  suitable outfits of the time. Their licenses must be suitable, and their sources are recorded,
+  see [artwork.md](artwork.md#adding-artwork).
 - **Let players choose one** next to the name of their company. The choice has to be part of the
   game, so that the other players see it and saved games keep it.
 - **Give the moguls** of the computer-controlled railroads suitable ones.
@@ -198,8 +198,7 @@ of its own that fits the look of the game and shows what the mouse does. Open qu
 ### Newspaper
 
 The newspaper page for important events ([user_interface.md](user_interface.md#newspaper)) is
-not built yet. Its "News Weekly" masthead (`graphics/newspaper.png`) is kept as a client resource
-but is not loaded by any code. Which events get a headline is not decided.
+not built yet. The code of the client can draw it, with its "News Weekly" masthead. Which events get a headline is not decided.
 
 ### Sound and music
 
@@ -235,10 +234,10 @@ style of the other track type icons (`IconsTest` checks that every track type ha
 
 ### Slums
 
-`graphics/terrain/slums.png` holds two variants of slums. No code loads them, as there is no such
-terrain type; we want to use them later, at least as a model, as the main map no longer consists of
-images. Open is whether slums become a terrain type of their own, with its own production and
-demand, or another look of the city.
+Slums will be a terrain type of their own, not just another look of the city, with their own
+production and demand, both lower than those of the city. The code that draws the towns will draw
+them. Open are the exact production and demand, and where slums appear: on the maps of the scenarios,
+when a city grows, or both.
 
 ### Terrain look
 
@@ -250,6 +249,22 @@ The main map draws the terrain as described in [Terrain](architecture_client.md#
 - **Terrain variants.** The server still chooses a variant for each tile and the game files store
   it, but nothing shows it any more. Either the look uses it or it is removed, which changes the
   file format.
+
+### Weather, climate, and seasons
+
+An idea, not decided yet: weather that depends on the climate of the region and on the season. This
+is not the economic climate, which describes the state of the economy.
+
+- **Look.** Animated effects, such as rain, snow, fog, or the shadows of clouds, drawn above the
+  trains. The terrain could also change with the seasons.
+- **Punctuality.** Bad weather could slow trains down or delay them.
+- **Prices and demand.** The seasons could change the supply, the demand, and the prices of cargo, for
+  example of grain after the harvest.
+
+Open are how strong the influence is, whether players can turn off the effects or the influence, and
+how the speed of the game fits to it, as a year passes quickly. Weather that influences the game has to
+come from the server, so that all players have the same; effects that are only for the look can stay
+in the client.
 
 ## Network and multiplayer
 
