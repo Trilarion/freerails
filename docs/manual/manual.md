@@ -1,5 +1,6 @@
 # Player Manual
 
+(how-to-play)=
 ## How to play
 
 1. Open the Terrain tab (F2) and move the cursor to see what tiles supply and demand.

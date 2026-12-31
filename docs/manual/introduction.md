@@ -7,5 +7,5 @@ outdo rival railroads, whether you play alone or with others over a network.
 
 ![FreeRails with a railroad on the map and the list of its stations](../images/screenshot.jpg)
 
-To get started, follow the steps under "How to play" in the [player manual](manual.md)
-and press F1 in the game to see all keyboard shortcuts.
+To get started, [install FreeRails](installing.md), follow the steps under "How to play" in the
+[player manual](manual.md), and press F1 in the game to see all keyboard shortcuts.

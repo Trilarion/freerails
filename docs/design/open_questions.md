@@ -324,6 +324,20 @@ scattered vegetation (single tiles).
 
 See [issue #21](https://github.com/Trilarion/freerails/issues/21).
 
+## Packages
+
+### Trying the Windows installer
+
+The `msi` installer has not been built and tried since it installs for the current user. This needs
+the WiX Toolset 3, see [the development environment](overview.md#development-environment), or the
+installer that the GitHub workflow builds. Do it before the release of 0.5.0:
+
+- Install FreeRails without administrator rights. It has to be in
+  `%LOCALAPPDATA%\Programs\FreeRails`, and start from the start menu and the desktop.
+- Save a game and change a setting, then install a newer version over it. Both have to stay.
+- Remove FreeRails. Its folder has to be gone, and `%LOCALAPPDATA%\FreeRails` with the saved game and
+  the settings must still be there.
+
 ## Implementation gaps
 
 A comparison of all binding design documents with the code (December 2026) found the parts of the

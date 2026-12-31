@@ -8,6 +8,7 @@ and II games.
 :maxdepth: 2
 
 introduction
+installing
 manual
 multiplayer
 history
