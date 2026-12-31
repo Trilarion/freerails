@@ -10,6 +10,9 @@ The authors of the graphics and sounds and their licenses are in the files `lice
 
 ## In the packages
 
+The packages contain the texts of these licenses in the folder `licenses`: `Apache-2.0.txt`, and in
+`javafx` those of JavaFX, also for the libraries for JPEG images and OpenGL that it includes.
+
 - **[JavaFX](https://openjfx.io/) 21.0.6** — by the OpenJFX project. License:
   `GPL-2.0-only WITH Classpath-exception-2.0`. Only in the desktop application.
 - **[Gson](https://github.com/google/gson) 2.15.0** — by Google. License: `Apache-2.0`. It brings the

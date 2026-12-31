@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 plugins {
     id 'jacoco'
 }
@@ -12,6 +14,16 @@ allprojects {
         mavenCentral()
     }
 }
+
+// The license text in the folder licenses for each group of libraries in the distributions, which
+// contain that folder. checkLicenses fails for a library that is missing here.
+def licenseTexts = [
+        'com.google.code.gson'  : 'Apache-2.0.txt',
+        'com.google.errorprone' : 'Apache-2.0.txt',
+        'org.kordamp.ikonli'    : 'Apache-2.0.txt',
+        'org.openjfx'           : 'javafx/LICENSE.txt',
+        'org.tinylog'           : 'Apache-2.0.txt',
+]
 
 // Read here, as the subprojects have no catalog of their own when the block below runs.
 def junit = libs.junit.jupiter
@@ -39,6 +51,48 @@ subprojects {
     dependencies {
         testImplementation junit
         testRuntimeOnly junitLauncher
+    }
+
+    def checkLicenses = tasks.register('checkLicenses') {
+        group = 'verification'
+        description = 'Fails if a license text of the distributions is missing.'
+        def graph = configurations.runtimeClasspath.incoming.resolutionResult
+        doLast {
+            def needed = ['LICENSE.txt', 'CREDITS.md']
+            graph.allComponents.collect { it.id }.findAll { it instanceof ModuleComponentIdentifier }.each {
+                def text = licenseTexts[it.group]
+                if (text == null) {
+                    throw new GradleException("No license text is known for ${it.displayName}. Add it to " +
+                            "build.gradle, the folder licenses, and CREDITS.md.")
+                }
+                needed << 'licenses/' + text
+            }
+            def missing = needed.unique().findAll { !rootProject.file(it).isFile() }
+            if (!missing.isEmpty()) {
+                throw new GradleException("License texts are missing: ${missing.join(', ')}")
+            }
+        }
+    }
+    tasks.named('check') {
+        dependsOn checkLicenses
+    }
+
+    // All distributions contain the licenses, the headless server only those of its libraries.
+    pluginManager.withPlugin('distribution') {
+        distributions.main.contents {
+            from(rootProject.files('LICENSE.txt', 'CREDITS.md'))
+            from(rootProject.file('licenses')) {
+                into 'licenses'
+                if (project.name == 'core') {
+                    exclude 'javafx'
+                }
+            }
+        }
+        ['installDist', 'distZip', 'distTar'].each { name ->
+            tasks.named(name) {
+                dependsOn checkLicenses
+            }
+        }
     }
 
     test {

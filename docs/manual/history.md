@@ -104,6 +104,6 @@ in git branches ([FreeRails on Sourceforge](https://github.com/Trilarion/freerai
 and [Railz on Sourceforge](https://github.com/Trilarion/freerails/tree/railz_sourceforge))
 including the last releases of each of the previous projects.
 
-No release has yet been made.
+-  Last release: 0.4.1 of January 2, 2018, see the [changelog](changelog.md)
 
 _The journey continues..._

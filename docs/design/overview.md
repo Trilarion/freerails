@@ -62,6 +62,7 @@ and each is a Java module (`module-info.java`):
 - `docs/images` — images for the documents, such as the screenshot in the `README.md` and the manual.
 - `docs/manual/history.md` — project history.
 - `docs/manual/credits.md` — credits for the artwork, shown to the players.
+- `licenses` — the license texts of the libraries in the packages.
 - `licenses.info` — authors, sources, and licenses of the artwork in a folder and the folders below it.
 - `CREDITS.md` — authors and licenses of the libraries and tools by others.
 - `.editorconfig` and `.gitattributes` — basic formatting for all editors, and line endings.
@@ -276,13 +277,13 @@ whose jars are part of the runtime, it is in the application folder, and the sys
 `freerails.manual` names its place, as it does for `:client:run`.
 
 - **Headless server:** `.\gradlew.bat :core:distZip` builds
-  `build/core/distributions/   freerails-server-<version>.zip`. It holds the module jars and the
+  `build/core/distributions/freerails-server-<version>.zip`. It holds the module jars and the
   start script
   `bin/freerails-server [--port <port>] [--local-only] [--debug] [--data-folder <folder>]`, needs
   a Java 21 runtime but no JavaFX, and runs on any operating system. The server is open to the
   network unless `--local-only` is given, and writes its host token to the file `running-server`
   in [the user's folder](#files-of-the-user). It runs until Ctrl+C or `kill`, until the host
-  presses "Shut down server" in the server console, or until `bin/freerails-server   --stop` is
+  presses "Shut down server" in the server console, or until `bin/freerails-server --stop` is
   run by the same user, which reads the port and token from that file, logs on as the host, and
   sends `ShutdownCommandToServer`. All of these run the shutdown hook, which stops the server,
   removes that file, and releases the lock.
@@ -296,8 +297,31 @@ whose jars are part of the runtime, it is in the application folder, and the sys
   `.\gradlew.bat :client:jpackageInstaller` builds an installer from it (`msi` on Windows, which
   needs the WiX Toolset 3, `dmg` on macOS, `deb` on Linux, which needs `fakeroot`; `-PinstallerType=exe`,
   `pkg`, or `rpm` choose another type). Both build for the operating system they run on. The
-  GitHub workflow `.github/workflows/build.yml` runs the tests and builds all of these on Linux,
-  Windows, and macOS.
+  GitHub workflow `.github/workflows/build.yml` runs the tests on Linux, Windows, and macOS for every
+  push, and also builds all of these for `master`, pull requests, and version tags.
+  The Windows installer installs for the current user, without administrator rights, into
+  `%LOCALAPPDATA%\Programs\FreeRails`. It must never be the folder of the
+  [user's files](#files-of-the-user), because removing the program deletes its folder.
+
+All of them contain `LICENSE.txt`, `CREDITS.md`, and the license texts of the libraries from the
+folder `licenses`; in a native package they are in the application folder. The task `checkLicenses`,
+part of `check`, fails if a library has no license text. For a new library add the text, its entry in
+`build.gradle`, and the one in `CREDITS.md`.
 
 There is no single "fat" jar: the dependencies stay separate jars on the module path, which
 keeps JavaFX and its natives working.
+
+### Making a release
+
+1. Check the [protocol version](client_server.md#protocol-version) and the version in `build.gradle`.
+2. Go through the commits since the last release, and bring the manual and its
+   [changelog](../manual/changelog.md) up to date. The entry of the version is also the text of the
+   release: first what stops working, then what is new, in the words of the players.
+3. Commit, and tag the commit as a candidate, such as `v0.5.0-rc1`. The workflow builds the packages
+   for each system; they are attached to its run.
+4. Try each package on a computer without development tools: install it, play, install it over the
+   last version, and remove it. Saved games and settings must stay. Correct what is wrong and make
+   the next candidate.
+5. Enter the date in the changelog, commit, and tag the commit with the version, such as `v0.5.0`.
+6. Publish the packages of this tag with the text and their SHA-256 checksums on the page of the
+   releases. Never replace a published file; correct it with a new version.

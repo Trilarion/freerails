@@ -164,8 +164,10 @@ def jpackageExecutable = file("${System.getProperty('java.home')}/bin/jpackage${
 def packageVersion = project.version.toString().replaceAll(/[^0-9.].*/, '')
 def packageIcon = file("src/jpackage/FreeRails.${isWindows ? 'ico' : isMac ? 'icns' : 'png'}")
 def installDistLib = layout.buildDirectory.dir('install/freerails/lib')
-// The files of the packages besides the modules: the manual. The jars become part of the runtime, so
-// the application gets the place of the manual as a system property; jpackage replaces $APPDIR.
+def installDistRoot = layout.buildDirectory.dir('install/freerails')
+// The files of the packages besides the modules: the manual and the licenses. The jars become part of
+// the runtime, so the application gets the place of the manual as a system property; jpackage
+// replaces $APPDIR.
 def jpackageInput = layout.buildDirectory.dir('jpackage/input')
 
 tasks.register('jpackageInput', Sync) {
@@ -173,6 +175,9 @@ tasks.register('jpackageInput', Sync) {
     dependsOn tasks.named('installDist')
     from(installDistLib.map { it.dir('manual') }) {
         into 'manual'
+    }
+    from(installDistRoot) {
+        include 'LICENSE.txt', 'CREDITS.md', 'licenses/**'
     }
     into jpackageInput
 }
@@ -190,11 +195,18 @@ def jpackageArguments = { String type, File destination ->
             '--module', 'freerails.client/freerails.desktop.Start',
             '--input', jpackageInput.get().asFile.absolutePath,
             '--java-options', '-Dfreerails.manual=$APPDIR/manual',
+            // The defaults of jpackage without --strip-debug, which would remove the line numbers from
+            // the log and the stack traces.
+            '--jlink-options', '--strip-native-commands --no-header-files --no-man-pages',
             '--dest', destination.absolutePath,
     ]
     if (type != 'app-image') {
         arguments += ['--license-file', rootProject.file('LICENSE.txt').absolutePath]
         if (isWindows) {
+            // Installs for the user alone, without administrator rights. The folder, which is below
+            // %LOCALAPPDATA%, must not be %LOCALAPPDATA%\FreeRails, the default: the files of the user
+            // are there (UserFolders), and removing the program deletes its whole folder.
+            arguments += ['--win-per-user-install', '--install-dir', 'Programs\\FreeRails']
             // Keeps an update of the application replacing its earlier versions.
             arguments += ['--win-menu', '--win-shortcut', '--win-dir-chooser',
                           '--win-upgrade-uuid', '8d2c3f56-6f0e-4a63-9d5e-3b7a1c9e4f10']
