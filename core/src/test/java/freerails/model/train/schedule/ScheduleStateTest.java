@@ -26,6 +26,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.List;
 
+import static freerails.util.TestUtils.assertThrows;
 import static org.junit.Assert.assertNotEquals;
 
 /**
@@ -227,6 +228,70 @@ public class ScheduleStateTest extends TestCase {
         assertEquals(UnmodifiableSchedule.MAXIMUM_NUMBER_OF_STOPS, schedule.getNumberOfOrders());
         assertFalse(schedule.canAddOrder());
         assertTrue(schedule.canAddUrgentOrder());
+    }
+
+    /** A new train visits at most the first five stations, starting with the first. */
+    public void testInitialSchedule() {
+        ScheduleState schedule = ScheduleState.initialSchedule(List.of(7, 6, 5, 4, 3, 2), false);
+        assertEquals(scheduleWithOrders(7, 6, 5, 4, 3), schedule);
+        assertSelected(schedule, 0, 7);
+
+        assertEquals(TrainOrder.autoConsist(7), ScheduleState.initialSchedule(List.of(7), true).getOrder(0));
+        assertEquals(new ScheduleState(), ScheduleState.initialSchedule(List.of(), true));
+    }
+
+    /** Whichever stop moves, the train keeps going to the same station. */
+    public void testMovingAnyStopKeepsTheNextStation() {
+        for (int selected = 0; selected < 4; selected++) {
+            ScheduleState schedule = scheduleWithOrders(0, 1, 2, 3).setOrderToGoto(selected);
+            for (int moved = 0; moved < 3; moved++) {
+                ScheduleState down = schedule.pushDown(moved);
+                assertEquals(selected, down.getNextStationId());
+                assertEquals(moved, down.getOrder(moved + 1).getStationId());
+                assertEquals(moved + 1, down.getOrder(moved).getStationId());
+                assertEquals("Moving it back restores the schedule.", schedule, down.pullUp(moved + 1));
+            }
+        }
+    }
+
+    /** Removing the last stop while the train goes there sends it to the first stop. */
+    public void testRemovingTheLastStopWhileGoingThere() {
+        assertSelected(scheduleWithOrders(10, 20, 30).setOrderToGoto(2).removeOrder(2), 0, 10);
+    }
+
+    /** Replacing the position after the last stop adds a stop. */
+    public void testSetOrderAfterTheLastStop() {
+        assertEquals(scheduleWithOrders(10, 20), scheduleWithOrders(10).setOrder(1, order(20)));
+    }
+
+    /** Changes at positions that do not exist and too many stops are refused. */
+    public void testRefusesInvalidChanges() {
+        ScheduleState schedule = scheduleWithOrders(10, 20);
+        for (int index : new int[] {-1, 3}) {
+            assertThrows(IllegalArgumentException.class, () -> schedule.addOrder(index, order(30)));
+            assertThrows(IllegalArgumentException.class, () -> schedule.setOrder(index, order(30)));
+            assertThrows(IllegalArgumentException.class, () -> schedule.setOrderToGoto(index));
+        }
+        assertThrows(IllegalArgumentException.class, () -> schedule.setOrderToGoto(2));
+        assertThrows(IllegalArgumentException.class, () -> schedule.pullUp(0));
+        assertThrows(IllegalArgumentException.class, () -> schedule.pushDown(1));
+        assertThrows(IllegalArgumentException.class, () -> schedule.addOrder(order(30).asOneShot()));
+        assertThrows(IllegalStateException.class,
+                () -> schedule.addUrgentOrder(order(30)).addUrgentOrder(order(40)));
+        assertSame("Removing a stop that does not exist changes nothing.", schedule, schedule.removeOrder(2));
+
+        ScheduleState full = scheduleWithOrders(1, 2, 3, 4, 5, 6);
+        assertThrows(IllegalStateException.class, () -> full.addOrder(order(7)));
+        TrainOrder[] two = {order(10), order(20)};
+        assertThrows(IllegalArgumentException.class, () -> new ScheduleState(two, 2));
+        assertThrows(IllegalArgumentException.class, () -> new ScheduleState(two, -1));
+        assertThrows(IllegalArgumentException.class, () -> new ScheduleState(new TrainOrder[0], 0));
+    }
+
+    /** An empty schedule has no next stop. */
+    public void testEmptyScheduleGoesNowhere() {
+        ScheduleState empty = new ScheduleState();
+        assertSame(empty, empty.gotoNextStation());
     }
 
     /**

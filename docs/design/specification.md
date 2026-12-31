@@ -87,6 +87,11 @@ larger type if the larger service area overlaps no other station. The station ke
 its waiting cargo, and its engine shop, and serves the larger area from then on. An upgrade costs
 the same as building the larger type on that track.
 
+The first station near a city has the name of the nearest city. Further ones add Junction, Siding,
+North, East, South, or West, in this order, and then Station #8 and so on, so that no two stations have
+the same name, not even those of different players. On a map without cities, a station is called
+Central Station with its number.
+
 Every tile in the service area adds its production to the station's supply. Demand needs a
 minimum of development: a station demands a cargo once its area holds enough tiles that
 consume it, for example two city tiles or four village tiles for passengers, mail, and

@@ -1,3 +1,7 @@
+plugins {
+    id 'jacoco'
+}
+
 // Settings shared by the subprojects; see core/build.gradle and client/build.gradle. The versions
 // of the libraries and plugins are in gradle/libs.versions.toml.
 allprojects {
@@ -18,6 +22,7 @@ subprojects {
     layout.buildDirectory = rootProject.layout.buildDirectory.dir(project.name)
 
     apply plugin: 'java'
+    apply plugin: 'jacoco'
 
     java {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -46,5 +51,20 @@ subprojects {
             systemProperty 'freerails.modulePath',
                     (files(tasks.named('jar').get().archiveFile) + configurations.runtimeClasspath).asPath
         }
+    }
+}
+
+// One report for all projects, because the tests of the client also run code of the core. It is for
+// finding gaps; no percentage is required.
+tasks.register('coverageReport', JacocoReport) {
+    group = 'verification'
+    description = 'Runs the tests and reports in build/reports/coverage which code they run.'
+    subprojects.each { project ->
+        dependsOn project.tasks.named('test')
+        executionData project.tasks.named('test').get()
+        sourceSets project.sourceSets.main
+    }
+    reports {
+        html.outputLocation = layout.buildDirectory.dir('reports/coverage')
     }
 }

@@ -146,6 +146,25 @@ public class TrainReportViewModelTest extends TestCase {
         assertTrue(game.errors.isEmpty());
     }
 
+    /** Tests moving a stop up and choosing what happens to the wagons there. */
+    public void testMovesUpAndChangesThePolicy() {
+        orders.selectedIndexProperty().set(1);
+        orders.moveUp();
+        assertEquals(List.of(0, 2), stops());
+
+        orders.selectedIndexProperty().set(1);
+        orders.addWagon(new CargoChoice(0, "Mail"));
+        orders.selectedIndexProperty().set(1);
+        orders.toggleWait();
+        orders.selectedIndexProperty().set(1);
+        orders.autoConsist();
+        assertEquals("The wagons and the waiting are gone.", TrainOrder.autoConsist(2), orders.orders().get(1));
+        orders.selectedIndexProperty().set(1);
+        orders.keepConsist();
+        assertEquals(TrainOrder.keepConsist(2), orders.orders().get(1));
+        assertEquals(List.of(), game.errors);
+    }
+
     /** Tests that the commands of the selected stop need a selection. */
     public void testNeedsASelection() {
         orders.selectedIndexProperty().set(-1);

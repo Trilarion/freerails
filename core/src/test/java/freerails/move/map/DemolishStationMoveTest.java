@@ -192,6 +192,42 @@ public class DemolishStationMoveTest extends TestCase {
                 "The removed station must belong to the owner of the station track.");
     }
 
+    /** A station removal must remove the track of a station. */
+    public void testOtherTrackIsRefused() {
+        ChangeTrackPieceMove trackRemoval = new ChangeTrackPieceMove(owner,
+                world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
+        assertRefused(new DemolishStationMove(
+                trackRemoval, new RemoveStationMove(owner, stationId), List.of(scheduleUpdate())),
+                "A station removal must remove station track.");
+    }
+
+    /** A station removal must update each schedule only once. */
+    public void testRepeatedScheduleUpdateIsRefused() {
+        assertRefused(new DemolishStationMove(stationTrackRemoval, new RemoveStationMove(owner, stationId),
+                List.of(scheduleUpdate(), scheduleUpdate())),
+                "A station removal may only update the schedules of the owner's trains.");
+    }
+
+    /** A station removal must not change the schedules of trains that do not stop at the station. */
+    public void testUpdateOfAnUnaffectedTrainIsRefused() {
+        int unaffectedId = world.allocateTrainId(owner);
+        Train unaffected = new Train(unaffectedId, world.getEngines().iterator().next().getId());
+        unaffected.setSchedule(schedule(stationId + 1));
+        world.addTrain(owner, unaffected);
+        UpdateTrainMove update = new UpdateTrainMove(owner, unaffectedId, null, null,
+                schedule(stationId + 1, stationId + 1));
+        assertRefused(new DemolishStationMove(stationTrackRemoval, new RemoveStationMove(owner, stationId),
+                List.of(scheduleUpdate(), update)),
+                "A station removal may only update trains that stop at the station.");
+
+        // Without that update, the removal is allowed and leaves the train alone.
+        Move removal = new DemolishStationMove(stationTrackRemoval, new RemoveStationMove(owner, stationId),
+                List.of(scheduleUpdate()));
+        assertApplied(removal);
+        assertEquals(schedule(stationId + 1), world.getTrain(owner, unaffectedId).getSchedule());
+        assertFalse("The station can only be removed once.", removal.applicable(world).isSuccess());
+    }
+
     /**
      * Another player may not remove a station when other players' track may not be removed.
      */

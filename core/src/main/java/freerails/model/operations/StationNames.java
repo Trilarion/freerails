@@ -109,7 +109,7 @@ public final class StationNames {
 
         while (found) {
             j++;
-            tempName = name + "Station #" + j;
+            tempName = name + " Station #" + j;
             found = existsStationName(world, tempName);
         }
 

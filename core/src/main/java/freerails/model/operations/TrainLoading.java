@@ -21,8 +21,6 @@ package freerails.model.operations;
 
 import freerails.model.cargo.UnmodifiableCargoBatchBundle;
 import freerails.model.cargo.WagonLoad;
-import freerails.model.player.Player;
-import freerails.model.train.Train;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.train.schedule.UnmodifiableSchedule;
 import freerails.model.world.UnmodifiableWorld;
@@ -86,19 +84,6 @@ public final class TrainLoading {
     }
 
     /**
-     * Returns whether all wagon capacity is occupied.
-     *
-     * @param world world containing cargo and train data
-     * @param player train owner
-     * @param trainId train identifier
-     * @return {@code true} if no cargo type has remaining capacity
-     */
-    public static boolean isTrainFull(UnmodifiableWorld world, Player player, int trainId) {
-        Train train = world.getTrain(player, trainId);
-        return isTrainFull(world, train.getCargoBatchBundle(), train.getConsist());
-    }
-
-    /**
      * Returns whether the supplied train state has no remaining cargo capacity.
      *
      * @param world world providing cargo definitions
@@ -111,19 +96,6 @@ public final class TrainLoading {
                                       List<Integer> consist) {
         List<Integer> spaceAvailable = spaceAvailable(world, cargoBatchBundle, consist);
         return spaceAvailable.stream().noneMatch(space -> space > 0);
-    }
-
-    /**
-     * Returns whether the train is not full and its current order requests waiting for a full load.
-     *
-     * @param world world containing the train
-     * @param player train owner
-     * @param trainId train identifier
-     * @return {@code true} when the train is waiting for full loading
-     */
-    public static boolean isWaitingForFullLoad(UnmodifiableWorld world, Player player, int trainId) {
-        Train train = world.getTrain(player, trainId);
-        return isWaitingForFullLoad(world, train.getSchedule(), train.getCargoBatchBundle(), train.getConsist());
     }
 
     /**

@@ -104,15 +104,6 @@ public class Train extends Identifiable {
         return configuration.engineId();
     }
 
-    /**
-     * Sets the train's engine type.
-     *
-     * @param engineId engine type identifier
-     */
-    public void setEngine(int engineId) {
-        configuration = configuration.withEngineId(engineId);
-    }
-
     /** Returns the immutable engine and wagon configuration. */
     public TrainConfiguration getConfiguration() {
         return configuration;

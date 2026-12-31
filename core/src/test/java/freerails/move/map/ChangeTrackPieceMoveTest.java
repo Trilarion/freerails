@@ -31,6 +31,7 @@ import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
+import freerails.util.geometry.IntRectangle;
 import freerails.model.world.World;
 import freerails.model.game.Rules;
 import freerails.model.track.TrackConfiguration;
@@ -115,6 +116,27 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
         move = new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, oldTrackPiece, newTrackPiece, IntPoint2D.ZERO);
         status = move.applicable(getWorld());
         assertFalse(status.isSuccess());
+    }
+
+    /**
+     * Tests that the map is redrawn around the tile, and around the whole service area if a station is
+     * built or removed.
+     */
+    public void testUpdatedTiles() {
+        IntPoint2D location = new IntPoint2D(5, 6);
+        TrackConfiguration configuration = TrackConfiguration.getFlatInstance("00010000");
+        TrackPiece track = new TrackPiece(configuration, getWorld().getTrackType(0), 0);
+        assertEquals(new IntRectangle(3, 4, 5, 5),
+                new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, null, track, location).getUpdatedTiles());
+
+        TrackType stationType = WorldGenerator.defaultWorld().getTrackTypes().stream()
+                .filter(type -> type.isStation() && type.getStationRadius() == 3).findFirst().orElseThrow();
+        TrackPiece station = new TrackPiece(configuration, stationType, 0);
+        IntRectangle area = new IntRectangle(1, 2, 9, 9);
+        assertEquals(area,
+                new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, track, station, location).getUpdatedTiles());
+        assertEquals(area,
+                new ChangeTrackPieceMove(WorldGenerator.TEST_PLAYER, station, null, location).getUpdatedTiles());
     }
 
     /**

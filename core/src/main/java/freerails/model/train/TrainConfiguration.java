@@ -138,13 +138,6 @@ public record TrainConfiguration(int engineId, List<Integer> wagonTypes) impleme
     }
 
     /**
-     * Returns a configuration with a different engine and the same wagons.
-     */
-    public TrainConfiguration withEngineId(int newEngineId) {
-        return new TrainConfiguration(newEngineId, wagonTypes);
-    }
-
-    /**
      * Returns a configuration with different wagons and the same engine.
      */
     public TrainConfiguration withWagonTypes(@NotNull List<Integer> newWagonTypes) {

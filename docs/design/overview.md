@@ -195,10 +195,16 @@ Use the included Gradle wrapper from the repository root:
 ```shell
 .\gradlew.bat test
 .\gradlew.bat check
+.\gradlew.bat coverageReport
 .\gradlew.bat :client:run
 .\gradlew.bat :client:run --args="--client"
 .\gradlew.bat :core:run --args="--port 55000"
 ```
+
+`coverageReport` runs the tests and writes `build/reports/coverage/index.html`, which shows the code
+that no test runs. It helps to find gaps, first in the rules, then in loading and saving. It does not
+show whether the tests check the results, so there is no required percentage. The views are not
+tested, and the code of the servers and clients that some tests start as processes is not counted.
 
 On Unix-like systems, use `./gradlew` instead of `.\gradlew.bat`. `:client:run` starts the
 desktop application and `:core:run` the headless server; a plain `run` starts only the desktop
