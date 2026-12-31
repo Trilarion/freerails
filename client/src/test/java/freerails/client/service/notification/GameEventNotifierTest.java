@@ -54,12 +54,18 @@ import freerails.client.audio.Sound;
 import freerails.client.audio.SoundService;
 import freerails.client.format.MoneyFormatter;
 import freerails.move.TestConstruction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the events published for cargo deliveries and trains leaving stations, and the messages
@@ -68,7 +74,7 @@ import java.util.Set;
  * The world has track from (10, 10) to (30, 10), stations 0, 1 and 2 at x = 10, 20 and 28, and
  * train 0 with two wagons for cargo 0 that starts at station 0 and is scheduled to station 2.
  */
-public class GameEventNotifierTest extends TestCase {
+public class GameEventNotifierTest {
 
     private static final int STATION_1_X = 20;
     private static final int STATION_2_X = 28;
@@ -85,9 +91,9 @@ public class GameEventNotifierTest extends TestCase {
      *
      * @throws Exception if the setup fails
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         player = moveExecutor.getPlayer();
@@ -132,6 +138,7 @@ public class GameEventNotifierTest extends TestCase {
     /**
      * Tests that a new train whistles when it first sets off, and not while it keeps moving.
      */
+    @Test
     public void testWhistlesWhenNewTrainFirstDeparts() {
         TrainMotion motion = moveTrain();
         assertTrue(motion.isMovement());
@@ -147,6 +154,7 @@ public class GameEventNotifierTest extends TestCase {
      * Tests that the whistle plays once, when the train leaves the station it stopped at, and not
      * while it arrives, stops, or keeps moving.
      */
+    @Test
     public void testWhistlesWhenTrainLeavesStation() {
         TrainMotion motion = moveTrainUntil(STATION_1_X);
         assertEquals(TrainState.READY, motion.getTrainState());
@@ -168,6 +176,7 @@ public class GameEventNotifierTest extends TestCase {
      * Tests that a delivery made by the simulation shows the train, the station, the cargo and the
      * revenue, and plays the cash register sound.
      */
+    @Test
     public void testDeliveryAtStationShowsMessageAndPlaysCashSound() {
         // Station 1 has cargo for the train, and station 2 demands it.
         CargoBatchBundle cargo = new CargoBatchBundle();
@@ -187,13 +196,14 @@ public class GameEventNotifierTest extends TestCase {
         String[] lines = message.split("\n");
         assertEquals("Train 0 delivers at " + station2.getStationName(), lines[0]);
         assertEquals("80 " + world.getCargo(0).getName(), lines[1]);
-        assertTrue(lines[2], lines[2].startsWith("Revenue "));
+        assertTrue(lines[2].startsWith("Revenue "), lines[2]);
         assertEquals(List.of(Sound.CASH), sounds);
     }
 
     /**
      * Tests that deliveries of the same cargo by one train at one station are added up into one line.
      */
+    @Test
     public void testAddsUpDeliveriesOfSameCargo() {
         Move move = new CompositeMove(List.of(delivery(player, 10, 100), delivery(player, 20, 200)));
 
@@ -216,6 +226,7 @@ public class GameEventNotifierTest extends TestCase {
     /**
      * Tests that deliveries by another player's train produce neither a message nor a sound.
      */
+    @Test
     public void testIgnoresDeliveriesOfOtherPlayers() {
         Player other = world.getPlayer(1);
         generator.process(new CompositeMove(List.of(delivery(other, 10, 100), delivery(other, 20, 200))));
@@ -269,7 +280,7 @@ public class GameEventNotifierTest extends TestCase {
 
         Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(world)).createMove(world);
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
         generator.process(move);
         return world.getTrain(player, 0).findCurrentMotion(Integer.MAX_VALUE);

@@ -22,21 +22,25 @@
 package freerails.client.render.map;
 
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests square city tile background renderer behavior.
  */
-public class BufferedBackgroundRendererTest extends TestCase {
+public class BufferedBackgroundRendererTest {
 
     private final MapLayerRenderer renderer = new TestMapLayerRenderer();
 
     /**
      * Testcase to reproduce bug [ 1303162 ] Unexpected Exception:
      */
+    @Test
     public void testRefreshBeforeBufferIsSet() {
         BufferedBackgroundRenderer renderer = new BufferedBackgroundRenderer(this.renderer);
         renderer.refreshAll();
@@ -47,6 +51,7 @@ public class BufferedBackgroundRendererTest extends TestCase {
      * Tests that scrolling the buffer by less than its size, in every direction, gives the same
      * pixels as painting the new region from scratch.
      */
+    @Test
     public void testScrolledBufferMatchesFreshPaint() {
         Rectangle start = new Rectangle(20, 15, 40, 30);
         int[][] offsets = {{7, 5}, {-7, -5}, {13, 0}, {0, -11}, {-3, 9}};
@@ -64,6 +69,7 @@ public class BufferedBackgroundRendererTest extends TestCase {
     /**
      * Tests that a jump by more than the buffer size repaints the whole buffer.
      */
+    @Test
     public void testJumpRepaintsWholeBuffer() {
         BufferedBackgroundRenderer jumped = new BufferedBackgroundRenderer(new PatternLayer());
         render(jumped, new Rectangle(0, 0, 40, 30));
@@ -76,6 +82,7 @@ public class BufferedBackgroundRendererTest extends TestCase {
     /**
      * Tests that a refreshed tile is repainted in the buffer.
      */
+    @Test
     public void testRefreshTileUpdatesBuffer() {
         PatternLayer layer = new PatternLayer();
         BufferedBackgroundRenderer renderer = new BufferedBackgroundRenderer(layer);
@@ -119,11 +126,11 @@ public class BufferedBackgroundRendererTest extends TestCase {
      * @param actual the actual image
      */
     private static void assertSamePixels(String message, BufferedImage expected, BufferedImage actual) {
-        assertEquals(message, expected.getWidth(), actual.getWidth());
-        assertEquals(message, expected.getHeight(), actual.getHeight());
+        assertEquals(expected.getWidth(), actual.getWidth(), message);
+        assertEquals(expected.getHeight(), actual.getHeight(), message);
         for (int x = 0; x < expected.getWidth(); x++) {
             for (int y = 0; y < expected.getHeight(); y++) {
-                assertEquals(message + " at " + x + "," + y, expected.getRGB(x, y), actual.getRGB(x, y));
+                assertEquals(expected.getRGB(x, y), actual.getRGB(x, y), message + " at " + x + "," + y);
             }
         }
     }

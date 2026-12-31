@@ -20,16 +20,18 @@ package freerails.model.city;
 
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 /**
  * Tests city behavior.
  */
-public class CityTest extends TestCase {
+public class CityTest {
 
     /**
      * Tests hash code and equals behavior.
      */
+    @Test
     public void testHashCodeAndEquals() {
         City city1 = new City(1,"London", new IntPoint2D(20, 70));
         City city2 = new City(2, "Cardiff", new IntPoint2D(20, 70));

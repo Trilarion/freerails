@@ -20,16 +20,19 @@ package freerails.move.game;
 
 import freerails.model.player.Player;
 import freerails.model.simulation.Speed;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests change game speed move behavior.
  */
-public class ChangeGameSpeedMoveTest extends TestCase {
+public class ChangeGameSpeedMoveTest {
 
     /**
      * Tests string representation includes selected speed behavior.
      */
+    @Test
     public void testStringRepresentationIncludesSelectedSpeed() {
         assertEquals("ChangeGameSpeedMove: => " + Speed.SLOW,
                 new ChangeGameSpeedMove(new Player(0, "host"), Speed.SLOW).toString());

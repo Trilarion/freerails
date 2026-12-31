@@ -19,21 +19,27 @@
 package freerails.util.collections;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests bidirectional iterator behavior.
  */
-public class BidirectionalIteratorTest extends TestCase {
+public class BidirectionalIteratorTest {
 
     /**
      * Tests forward and backward traversal around the cursor.
      */
+    @Test
     public void testTraversesForwardsAndBackwards() {
         BidirectionalIterator<String> iterator = new BidirectionalIterator<>(Arrays.asList("first", "second", "third"));
 
@@ -59,6 +65,7 @@ public class BidirectionalIteratorTest extends TestCase {
     /**
      * Tests an empty iterator has no traversal behavior.
      */
+    @Test
     public void testEmptyIteratorHasNoCurrentElementOrTraversal() {
         BidirectionalIterator<String> iterator = new BidirectionalIterator<>(Collections.emptyList());
 
@@ -69,6 +76,7 @@ public class BidirectionalIteratorTest extends TestCase {
     /**
      * Tests next and previous throw when traversal is unavailable behavior.
      */
+    @Test
     public void testNextAndPreviousThrowWhenTraversalIsUnavailable() {
         BidirectionalIterator<Integer> iterator = new BidirectionalIterator<>(Collections.singletonList(1));
 
@@ -84,6 +92,7 @@ public class BidirectionalIteratorTest extends TestCase {
     /**
      * Tests that a reversed list view is traversed in its own order.
      */
+    @Test
     public void testTraversesReversedListInItsOwnOrder() {
         BidirectionalIterator<Integer> iterator = new BidirectionalIterator<>(
                 Arrays.asList(1, 2, 3).reversed());
@@ -97,6 +106,7 @@ public class BidirectionalIteratorTest extends TestCase {
     /**
      * Tests goto last rejects empty list behavior.
      */
+    @Test
     public void testGotoLastRejectsEmptyList() {
         BidirectionalIterator<Integer> iterator = new BidirectionalIterator<>(Collections.emptyList());
 

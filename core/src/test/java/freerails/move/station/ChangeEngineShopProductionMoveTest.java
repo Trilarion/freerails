@@ -26,10 +26,14 @@ import freerails.model.train.TrainTemplate;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.move.AbstractMoveTestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Junit TestCase for ChangeEngineShopProductionMove.
@@ -44,6 +48,7 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -57,6 +62,7 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         ChangeEngineShopProductionMove m;
 
@@ -81,6 +87,7 @@ public class ChangeEngineShopProductionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests production at engine shop equals behavior.
      */
+    @Test
     public void testProductionAtEngineShopEquals() {
         TrainTemplate b = new TrainTemplate(engineType, wagons);
         TrainTemplate c = new TrainTemplate(engineType, wagons);

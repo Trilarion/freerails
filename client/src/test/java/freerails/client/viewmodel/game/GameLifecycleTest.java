@@ -32,6 +32,9 @@ import freerails.network.message.SetWorldCommandToClient;
 import freerails.network.message.ShowMessageCommandToClient;
 import freerails.server.GameServerInspector;
 import freerails.util.TestUtils;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +43,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests the life of a game: the view models of a new world, of a resynchronized one, and of a
@@ -51,6 +62,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     private ClientSession session;
     private GameViewModel game;
 
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -59,6 +71,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
         game = new GameViewModel(new GameClient(session, SoundService.SILENT), new GameOptions(), uiTasks::add);
     }
 
+    @AfterEach
     @Override
     protected void tearDown() throws Exception {
         game.stop();
@@ -66,6 +79,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a new game of a local server gives the view models and the title. */
+    @Test
     public void testNewGameOfALocalServer() throws Exception {
         CompletableFuture<?> connected = game.connect(getIpAddress(), getPort(), null);
         game.start();
@@ -80,6 +94,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a resynchronization keeps the view models and a new world replaces them. */
+    @Test
     public void testResynchronizationKeepsTheViewModels() {
         receive(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
         GameViewModelSet first = game.viewModelsProperty().get();
@@ -93,6 +108,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a lost seat closes the view models and shows why. */
+    @Test
     public void testLostSeatClosesTheGame() {
         receive(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
 
@@ -103,6 +119,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that the view sees a message again that is shown twice, so it stays its full time. */
+    @Test
     public void testRepeatedMessageIsAChange() {
         List<String> shown = new ArrayList<>();
         game.statusMessageProperty().addListener((observable, oldValue, newValue) -> shown.add(newValue.text()));
@@ -114,6 +131,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that stopping disconnects from the server and ends the game thread, once. */
+    @Test
     public void testStopDisconnects() throws Exception {
         CompletableFuture<?> connected = game.connect(getIpAddress(), getPort(), null);
         game.start();
@@ -128,6 +146,7 @@ public class GameLifecycleTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that updates that still wait when the game stops do not ask the ended game thread. */
+    @Test
     public void testIgnoresWaitingUpdatesAfterStop() {
         receive(new SetWorldCommandToClient(MapFixtureFactory2.getCopy(), 0));
         GameViewModelSet shown = game.viewModelsProperty().get();

@@ -18,16 +18,21 @@
 
 package freerails.util.geometry;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link IntRectangle}.
  */
-public class IntRectangleTest extends TestCase {
+public class IntRectangleTest {
 
     /**
      * Tests that only rectangles with a positive width and height cover cells.
      */
+    @Test
     public void testIsEmpty() {
         assertFalse(new IntRectangle(0, 0, 1, 1).isEmpty());
         assertTrue(new IntRectangle(0, 0, 0, 1).isEmpty());
@@ -38,6 +43,7 @@ public class IntRectangleTest extends TestCase {
     /**
      * Tests the overlap of overlapping, contained and separate rectangles.
      */
+    @Test
     public void testIntersection() {
         IntRectangle map = new IntRectangle(0, 0, 10, 8);
         assertEquals(new IntRectangle(0, 0, 3, 2), map.intersection(new IntRectangle(-2, -1, 5, 3)));
@@ -49,6 +55,7 @@ public class IntRectangleTest extends TestCase {
     /**
      * Tests the bounding rectangle, including that empty rectangles are ignored.
      */
+    @Test
     public void testUnion() {
         IntRectangle a = new IntRectangle(1, 1, 2, 2);
         IntRectangle b = new IntRectangle(4, 0, 1, 5);

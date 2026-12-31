@@ -40,11 +40,20 @@ import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.network.message.SetSeatsCommandToClient.State;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
 import freerails.util.concurrent.DirectExecutor;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests the lobby through the protocol: a local server with a host and guests, who log on, join the
@@ -64,6 +73,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * Tests that a wrong host token refuses the log-on, that a second host is refused, and that
      * the host who logs on again with their token replaces their own connection.
      */
+    @Test
     public void testHostTokens() {
         ClientSession wrong = new ClientSession("Impostor");
         var refused = wrong.connect(getIpAddress(), getPort(), null, "wrong-token");
@@ -81,7 +91,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         // The host lost the connection without the server noticing, and logs on again.
         ClientSession again = new ClientSession("Host");
         LogOnResponse back = again.connect(getIpAddress(), getPort(), hostResponse.token(), HOST_TOKEN);
-        assertTrue(back.message(), back.success());
+        assertTrue(back.success(), back.message());
         assertTrue(again.isHost());
         again.disconnect();
     }
@@ -91,10 +101,11 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * without a game, and that the server measures how fast it answers a move.
      * @throws Exception if waiting is interrupted
      */
+    @Test
     public void testLoadOfClientAndServer() throws Exception {
         ClientSession host = new ClientSession("Host");
         Recorder events = listen(host);
-        assertEquals("Without a connection there is no load.", SessionLoad.NONE, host.measureLoad());
+        assertEquals(SessionLoad.NONE, host.measureLoad(), "Without a connection there is no load.");
         assertTrue(host.connect(getIpAddress(), getPort(), null, HOST_TOKEN).success());
         long start = System.nanoTime();
         assertTrue(host.measureLoad().roundTripMillis().isEmpty());
@@ -124,6 +135,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * rename, and the return of a user who lost the connection.
      * @throws Exception if waiting is interrupted
      */
+    @Test
     public void testJoinStartAndComeBack() throws Exception {
         ClientSession host = new ClientSession("Host");
         ClientSession guest = new ClientSession("Guest");
@@ -132,12 +144,12 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         assertTrue(host.connect(getIpAddress(), getPort(), null, HOST_TOKEN).success());
         LogOnResponse guestResponse = guest.connect(getIpAddress(), getPort(), null, null);
         assertTrue(guestResponse.success());
-        assertNotNull("A new user gets a token.", guestResponse.token());
+        assertNotNull(guestResponse.token(), "A new user gets a token.");
         assertTrue(host.isHost());
         assertFalse(guest.isHost());
         updateUntil(() -> "Host".equals(guestEvents.host) && guestEvents.users.equals(List.of("Host", "Guest")),
                 host, guest);
-        assertNull("Logging on gives no game.", host.getWorld());
+        assertNull(host.getWorld(), "Logging on gives no game.");
         assertEquals(Phase.ROSTER, guestEvents.phase);
         assertEquals(List.of(), guestEvents.seats);
 
@@ -153,7 +165,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         String scenario = new ClasspathScenarioSource().names().getFirst();
         guest.sendCommand(new NewGameCommandToServer(scenario));
         updateUntil(() -> !guestEvents.messages.isEmpty(), host, guest);
-        assertTrue(guestEvents.messages.getFirst(), guestEvents.messages.getFirst().contains("Only the host"));
+        assertTrue(guestEvents.messages.getFirst().contains("Only the host"), guestEvents.messages.getFirst());
         host.sendCommand(new NewGameCommandToServer(scenario, 1));
         updateUntil(() -> host.getWorld() != null && guest.getWorld() != null, host, guest);
         assertEquals(0, host.getPlayer().getId());
@@ -197,7 +209,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         // The statistics are for the host only.
         back.sendCommand(new RequestServerStatsCommandToServer());
         updateUntil(() -> backEvents.messages.size() == 1, host, late, back);
-        assertTrue(backEvents.messages.getFirst(), backEvents.messages.getFirst().contains("Only the host"));
+        assertTrue(backEvents.messages.getFirst().contains("Only the host"), backEvents.messages.getFirst());
         assertNull(backEvents.stats);
         host.sendCommand(new RequestServerStatsCommandToServer());
         updateUntil(() -> hostEvents.stats != null, host, late, back);
@@ -216,6 +228,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * take the seat again, and that a user who leaves opens the seat.
      * @throws Exception if waiting is interrupted
      */
+    @Test
     public void testReleaseKickAndLeave() throws Exception {
         ClientSession host = new ClientSession("Host");
         ClientSession guest = new ClientSession("Guest");
@@ -233,16 +246,16 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         // A guest may not release; the host kicks the guest.
         guest.sendCommand(new ReleaseSeatCommandToServer("Host", false));
         updateUntil(() -> !guestEvents.messages.isEmpty(), host, guest);
-        assertTrue(guestEvents.messages.getFirst(), guestEvents.messages.getFirst().contains("Only the host"));
+        assertTrue(guestEvents.messages.getFirst().contains("Only the host"), guestEvents.messages.getFirst());
         host.sendCommand(new ReleaseSeatCommandToServer("Guest", true));
         updateUntil(() -> !guestEvents.noSeat.isEmpty(), host, guest);
-        assertTrue(guestEvents.noSeat.getFirst(), guestEvents.noSeat.getFirst().contains("removed you"));
+        assertTrue(guestEvents.noSeat.getFirst().contains("removed you"), guestEvents.noSeat.getFirst());
         updateUntil(() -> hostEvents.seats.get(1).state() == State.OPEN, host, guest);
 
         // The kicked guest may not return; after a release, the guest may.
         guest.sendCommand(new JoinGameCommandToServer("Guest"));
         updateUntil(() -> guestEvents.messages.size() == 2, host, guest);
-        assertTrue(guestEvents.messages.get(1), guestEvents.messages.get(1).contains("removed you"));
+        assertTrue(guestEvents.messages.get(1).contains("removed you"), guestEvents.messages.get(1));
 
         // A user who leaves has no seat; the seat is open at once.
         host.sendCommand(new LeaveGameCommandToServer());
@@ -256,6 +269,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * it, refuses, and that a guest is refused as not the host.
      * @throws Exception if waiting is interrupted
      */
+    @Test
     public void testShutdownIsRefusedWithoutAnOwner() throws Exception {
         ClientSession host = new ClientSession("Host");
         ClientSession guest = new ClientSession("Guest");
@@ -267,8 +281,8 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         guest.sendCommand(new ShutdownCommandToServer());
         host.sendCommand(new ShutdownCommandToServer());
         updateUntil(() -> !guestEvents.messages.isEmpty() && !hostEvents.messages.isEmpty(), host, guest);
-        assertTrue(guestEvents.messages.getFirst(), guestEvents.messages.getFirst().contains("Only the host"));
-        assertTrue(hostEvents.messages.getFirst(), hostEvents.messages.getFirst().contains("cannot be shut down"));
+        assertTrue(guestEvents.messages.getFirst().contains("Only the host"), guestEvents.messages.getFirst());
+        assertTrue(hostEvents.messages.getFirst().contains("cannot be shut down"), hostEvents.messages.getFirst());
     }
 
     /**
@@ -276,6 +290,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
      * on with their token, and that others take the seats that nobody holds in a prepared game.
      * @throws Exception if waiting is interrupted
      */
+    @Test
     public void testSavedGameRemembersTheSeats() throws Exception {
         ClientSession host = new ClientSession("Host");
         ClientSession guest = new ClientSession("Guest");
@@ -306,7 +321,7 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         // The seat of the guest is reserved: the other user cannot take it, the host releases it.
         other.sendCommand(new JoinGameCommandToServer("Guest"));
         updateUntil(() -> !otherEvents.messages.isEmpty(), host, other);
-        assertTrue(otherEvents.messages.getFirst(), otherEvents.messages.getFirst().contains("taken by"));
+        assertTrue(otherEvents.messages.getFirst().contains("taken by"), otherEvents.messages.getFirst());
         host.sendCommand(new ReleaseSeatCommandToServer("Guest", false));
         updateUntil(() -> otherEvents.seats.get(1).state() == State.OPEN, host, other);
         other.sendCommand(new JoinGameCommandToServer("Guest"));
@@ -323,8 +338,8 @@ public class LobbyProtocolTest extends AbstractFreerailsServerTestCase {
         // The first guest's token owns nothing now.
         ClientSession first = new ClientSession("Guest");
         LogOnResponse again = first.connect(getIpAddress(), getPort(), guestResponse.token(), null);
-        assertTrue("A token that owns no seat logs on as a new user.", again.success());
-        assertEquals("The user keeps the token.", guestResponse.token(), again.token());
+        assertTrue(again.success(), "A token that owns no seat logs on as a new user.");
+        assertEquals(guestResponse.token(), again.token(), "The user keeps the token.");
         first.disconnect();
     }
 

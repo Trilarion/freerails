@@ -19,16 +19,20 @@
 package freerails.server.storage;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests the player account.
  */
-public class PlayerAccountTest extends TestCase {
+public class PlayerAccountTest {
 
     /**
      * Tests that the string representation omits the token hash and that accounts compare by value.
      */
+    @Test
     public void testStringRepresentationOmitsPassword() {
         PlayerAccount account = new PlayerAccount("player", "hash");
 
@@ -41,6 +45,7 @@ public class PlayerAccountTest extends TestCase {
     /**
      * Tests that an account needs a username; the token hash is optional.
      */
+    @Test
     public void testRejectsMissingValues() {
         TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null, "hash"));
         TestUtils.assertThrows(NullPointerException.class, () -> new PlayerAccount(null));

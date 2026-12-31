@@ -23,7 +23,7 @@ import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.track.TrackCategory;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -47,11 +47,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 /**
  * Tests the files with the texts: that they fit to each other, to the code, and to the scenarios.
  * Translators change them outside the project, so mistakes have to be found here.
  */
-public class TranslationFilesTest extends TestCase {
+public class TranslationFilesTest {
 
     private static final Path SOURCES = Path.of("src", "main", "java");
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\d+)");
@@ -60,6 +63,7 @@ public class TranslationFilesTest extends TestCase {
     private static final Pattern LOOKUP = Pattern.compile("Messages\\.text\\(\\s*\"([^\"]+)\"");
 
     /** Every translation has only keys of the English texts and the same placeholders. */
+    @Test
     public void testTranslationsFitToTheEnglishTexts() throws IOException {
         Map<String, String> english = read("");
         List<String> problems = new ArrayList<>();
@@ -76,6 +80,7 @@ public class TranslationFilesTest extends TestCase {
     }
 
     /** Every text with placeholders is a valid pattern, in which apostrophes are written twice. */
+    @Test
     public void testPatternsAreValid() throws IOException {
         List<String> suffixes = new ArrayList<>(List.of(""));
         translations().forEach(language -> suffixes.add("_" + language));
@@ -99,6 +104,7 @@ public class TranslationFilesTest extends TestCase {
     }
 
     /** The code uses every text and no unknown one. */
+    @Test
     public void testKeysFitToTheCode() throws IOException {
         Set<String> strings = new TreeSet<>();
         Set<String> lookedUp = new TreeSet<>();
@@ -112,15 +118,16 @@ public class TranslationFilesTest extends TestCase {
         Set<String> keys = read("").keySet();
         Set<String> unknown = new TreeSet<>(lookedUp);
         unknown.removeAll(keys);
-        assertEquals("Keys without a text", Set.of(), unknown);
+        assertEquals(Set.of(), unknown, "Keys without a text");
         // The names of the scenarios are looked up by keys that are made from the names.
         Set<String> unused = new TreeSet<>(keys);
         unused.removeAll(strings);
         unused.removeIf(key -> key.startsWith("name."));
-        assertEquals("Texts that the code does not use", Set.of(), unused);
+        assertEquals(Set.of(), unused, "Texts that the code does not use");
     }
 
     /** The scenarios of the game have no name without a text, and no such text is left over. */
+    @Test
     public void testNamesOfTheScenarios() throws IOException {
         Set<String> names = new TreeSet<>();
         ClasspathScenarioSource scenarios = new ClasspathScenarioSource();
@@ -143,9 +150,10 @@ public class TranslationFilesTest extends TestCase {
     }
 
     /** Every language of the settings has a file with texts. */
+    @Test
     public void testEveryLanguageHasTexts() throws IOException {
         for (String language : translations()) {
-            assertFalse(language, read("_" + language).isEmpty());
+            assertFalse(read("_" + language).isEmpty(), language);
         }
     }
 

@@ -19,17 +19,20 @@
 package freerails.util.text;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Formats and integer as a binary number with a specified number of
  * digits.
  */
-public class BinaryNumberFormatterTest extends TestCase {
+public class BinaryNumberFormatterTest {
 
     /**
      * Tests binary format behavior.
      */
+    @Test
     public void testBinaryFormat() {
         assertEquals("0", BinaryNumberFormatter.format(0, 1));
         assertEquals("1", BinaryNumberFormatter.format(1, 1));

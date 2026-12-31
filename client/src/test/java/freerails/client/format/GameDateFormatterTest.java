@@ -20,16 +20,19 @@ package freerails.client.format;
 
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the display format of game dates.
  */
-public class GameDateFormatterTest extends TestCase {
+public class GameDateFormatterTest {
 
     /**
      * Tests month and year with twelve ticks per year.
      */
+    @Test
     public void testMonthAndYear() {
         Clock clock = new Clock(1900, 12, Time.ZERO);
         assertEquals("Jan 1900", GameDateFormatter.format(clock, new Time(0)));
@@ -41,6 +44,7 @@ public class GameDateFormatterTest extends TestCase {
     /**
      * Tests dates when a year has fewer than twelve ticks.
      */
+    @Test
     public void testFewerThanTwelveTicksPerYear() {
         Clock clock = new Clock(1900, 10, Time.ZERO);
         assertEquals("Nov 1900", GameDateFormatter.format(clock, new Time(9)));
@@ -50,6 +54,7 @@ public class GameDateFormatterTest extends TestCase {
     /**
      * Tests that the current date of the clock is formatted.
      */
+    @Test
     public void testCurrentDate() {
         assertEquals("Apr 1850", GameDateFormatter.format(new Clock(1850, 12, new Time(3))));
     }

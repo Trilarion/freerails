@@ -23,15 +23,19 @@ import freerails.model.map.TileTransition;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests how {@link BuildTrackStrategy} selects the track types of a track section.
  */
-public class BuildTrackStrategyTest extends TestCase {
+public class BuildTrackStrategyTest {
 
     private static final int GRASSLAND = 0;
     private static final int OCEAN = 4;
@@ -44,7 +48,7 @@ public class BuildTrackStrategyTest extends TestCase {
      * Creates a world with an ocean tile east of {@link #NEXT_TO_OCEAN} and a strategy whose only
      * track type cannot be built on ocean.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = WorldGenerator.testWorld(true);
         world.setTile(new IntPoint2D(6, 5), new TerrainTile(OCEAN));
@@ -52,6 +56,7 @@ public class BuildTrackStrategyTest extends TestCase {
     }
 
     /** Both tiles of a section on land get the selected track type. */
+    @Test
     public void testSectionRulesOnLand() {
         assertEquals(GRASSLAND, world.getTile(LAND).terrainTypeId());
         assertEquals(new BuildTrackStrategy.SectionTrackTypes(0, 0),
@@ -60,6 +65,7 @@ public class BuildTrackStrategyTest extends TestCase {
     }
 
     /** A tile whose terrain has no track type is reported with the terrain's name. */
+    @Test
     public void testSectionIntoOcean() {
         assertEquals(new BuildTrackStrategy.SectionTrackTypes(0, -1),
                 strategy.getSectionRules(world, NEXT_TO_OCEAN, TileTransition.EAST));

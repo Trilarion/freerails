@@ -21,20 +21,26 @@ package freerails.model.track;
 import freerails.model.economy.Money;
 import freerails.model.terrain.TerrainCategory;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests track type behavior.
  */
-public class TrackTypeTest extends TestCase {
+public class TrackTypeTest {
 
     /**
      * Tests definition collections are copied and derived configurations are immutable behavior.
      */
+    @Test
     public void testDefinitionCollectionsAreCopiedAndDerivedConfigurationsAreImmutable() {
         Set<TrackProperty> properties = new HashSet<>(Set.of(TrackProperty.SINGLE));
         Set<TerrainCategory> validTerrainCategories = new HashSet<>(Set.of(TerrainCategory.COUNTRY));
@@ -63,6 +69,7 @@ public class TrackTypeTest extends TestCase {
     /**
      * Tests track types reject configurations with no directional connections.
      */
+    @Test
     public void testEmptyConfigurationIsRejected() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new TrackType(1, "single",
                 TrackCategory.TRACK, Set.of(TrackProperty.SINGLE), Money.ZERO, Money.ZERO, Money.ZERO,
@@ -72,6 +79,7 @@ public class TrackTypeTest extends TestCase {
     /**
      * Tests that only station types are selected, in their original order.
      */
+    @Test
     public void testStationTypes() {
         TrackType track = trackType(1, TrackCategory.TRACK);
         TrackType terminal = trackType(2, TrackCategory.STATION);

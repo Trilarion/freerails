@@ -18,16 +18,20 @@
 
 package freerails.util.collections;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests pair behavior.
  */
-public class PairTest extends TestCase {
+public class PairTest {
 
     /**
      * Tests equals handles null values and is reflexive behavior.
      */
+    @Test
     public void testEqualsHandlesNullValuesAndIsReflexive() {
         Pair<String, Integer> bothNull = new Pair<>(null, null);
         Pair<String, Integer> sameValues = new Pair<>(null, null);
@@ -42,6 +46,7 @@ public class PairTest extends TestCase {
     /**
      * Tests accessors string representation and type sensitive equality behavior.
      */
+    @Test
     public void testAccessorsStringRepresentationAndTypeSensitiveEquality() {
         Pair<String, Integer> pair = new Pair<>("route", 12);
 

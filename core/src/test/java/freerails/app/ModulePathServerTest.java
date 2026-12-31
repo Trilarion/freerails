@@ -28,7 +28,8 @@ import freerails.network.message.NewGameCommandToServer;
 import freerails.network.message.SaveGameCommandToServer;
 import freerails.network.message.SetWorldCommandToClient;
 import freerails.util.net.Connection;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -44,13 +45,19 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Starts the headless server as the module {@code freerails.core} on the module path, as
  * {@code distZip} and {@code jpackage} run it, and plays through the protocol. The other tests run
  * on the class path, where the encapsulation of modules does not apply, so only this test finds a
  * resource or a reflective access that the module blocks.
  */
-public class ModulePathServerTest extends TestCase {
+public class ModulePathServerTest {
 
     private static final Pattern PORT = Pattern.compile("listening on port (\\d+)");
 
@@ -59,9 +66,10 @@ public class ModulePathServerTest extends TestCase {
      * JSON with Gson), and sends the world to the host.
      * @throws Exception if the process or the connection fails
      */
+    @Test
     public void testServerRunsAsAModule() throws Exception {
         String modulePath = System.getProperty("freerails.modulePath");
-        assertNotNull("The build passes the module path.", modulePath);
+        assertNotNull(modulePath, "The build passes the module path.");
         Path home = Files.createTempDirectory("module-server");
         Process process = new ProcessBuilder(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
@@ -75,7 +83,7 @@ public class ModulePathServerTest extends TestCase {
             int port = awaitPort(process);
             Optional<RunningServerFile.Content> running =
                     RunningServerFile.read(home);
-            assertTrue("The server wrote the file about itself.", running.isPresent());
+            assertTrue(running.isPresent(), "The server wrote the file about itself.");
             assertEquals(port, running.get().port());
             assertFalse(running.get().insideApplication());
 
@@ -83,20 +91,20 @@ public class ModulePathServerTest extends TestCase {
                     NetworkLimits.MESSAGE_FILTER);
             connection.sendObject(new LogOnRequest("Host", null, running.get().hostToken()));
             LogOnResponse response = (LogOnResponse) connection.receiveObject();
-            assertTrue(response.message(), response.success());
+            assertTrue(response.success(), response.message());
             assertTrue(response.host());
 
             connection.sendObject(new JoinGameCommandToServer(null));
             for (String scenario : new ClasspathScenarioSource().names()) {
                 connection.sendObject(new NewGameCommandToServer(scenario));
                 String received = awaitWorld(connection);
-                assertNull("The host receives the world of " + scenario + ", but got: " + received, received);
+                assertNull(received, "The host receives the world of " + scenario + ", but got: " + received);
             }
             // Gson has to be allowed to read the records of the game files.
             connection.sendObject(new SaveGameCommandToServer("saved"));
             connection.sendObject(new LoadGameCommandToServer("saved"));
             String received = awaitWorld(connection);
-            assertNull("The host receives the world of the saved game, but got: " + received, received);
+            assertNull(received, "The host receives the world of the saved game, but got: " + received);
             connection.close();
             connection = null;
 
@@ -109,17 +117,16 @@ public class ModulePathServerTest extends TestCase {
                     .redirectErrorStream(true)
                     .start();
             String stopOutput = new String(stop.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            assertTrue("--stop did not end.", stop.waitFor(30, TimeUnit.SECONDS));
-            assertEquals(stopOutput, 0, stop.exitValue());
-            assertTrue("The server ends after the shutdown.", process.waitFor(30, TimeUnit.SECONDS));
+            assertTrue(stop.waitFor(30, TimeUnit.SECONDS), "--stop did not end.");
+            assertEquals(0, stop.exitValue(), stopOutput);
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "The server ends after the shutdown.");
             assertEquals(0, process.exitValue());
-            assertFalse("The shutdown removed the file.",
-                    RunningServerFile.read(home).isPresent());
+            assertFalse(RunningServerFile.read(home).isPresent(), "The shutdown removed the file.");
             // The log is closed only after the last entry.
             String log = Files.readString(home.resolve("freerails.log"));
-            assertTrue(log, log.contains("Server stopped."));
+            assertTrue(log.contains("Server stopped."), log);
             String lastOutput = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            assertFalse(lastOutput, lastOutput.contains("LOGGER ERROR"));
+            assertFalse(lastOutput.contains("LOGGER ERROR"), lastOutput);
         } finally {
             if (connection != null) {
                 connection.close();

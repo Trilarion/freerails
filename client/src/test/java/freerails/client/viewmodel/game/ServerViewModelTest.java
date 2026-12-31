@@ -33,12 +33,16 @@ import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.network.message.SetSeatsCommandToClient.State;
 import freerails.network.message.ShutdownCommandToServer;
 import javafx.beans.property.SimpleBooleanProperty;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /** Tests what the server console and the lobby ask of the server, and the texts of the seats. */
-public class ServerViewModelTest extends TestCase {
+public class ServerViewModelTest {
 
     private static final Seat OPEN = new Seat("Anna", null, State.OPEN);
     private static final Seat HELD = new Seat("Ben", "Ben", State.HELD);
@@ -49,7 +53,7 @@ public class ServerViewModelTest extends TestCase {
     private ServerViewModel server;
 
     /** Creates the view model of the host. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         game = new TestGame();
         server = new ServerViewModel(new ServerCommands(game.session, TestGame.GAME),
@@ -57,6 +61,7 @@ public class ServerViewModelTest extends TestCase {
     }
 
     /** Every seat but those of the computer can be released, with or without shutting the user out. */
+    @Test
     public void testReleasesSeats() {
         for (Seat seat : List.of(OPEN, HELD, RESERVED)) {
             server.release(seat);
@@ -72,6 +77,7 @@ public class ServerViewModelTest extends TestCase {
     }
 
     /** Only open seats can be taken, and only of a prepared or running game. */
+    @Test
     public void testTakesSeats() {
         server.take(OPEN);
         assertRefused("console.no_seat_selected");
@@ -88,6 +94,7 @@ public class ServerViewModelTest extends TestCase {
     }
 
     /** A new name must not be blank. */
+    @Test
     public void testRenames() {
         server.rename(" Emil ");
         assertSent(new RenameCommandToServer("Emil"));
@@ -98,6 +105,7 @@ public class ServerViewModelTest extends TestCase {
     }
 
     /** A saved game goes before a scenario. */
+    @Test
     public void testStartsGames() {
         server.start("Scenario", "Saved", 2, 1);
         assertSent(new LoadGameCommandToServer("Saved"));
@@ -108,6 +116,7 @@ public class ServerViewModelTest extends TestCase {
     }
 
     /** The host can ask for the statistics and shut the server down. */
+    @Test
     public void testStatisticsAndShutdown() {
         server.refreshStats();
         assertSent(new RequestServerStatsCommandToServer());
@@ -116,6 +125,7 @@ public class ServerViewModelTest extends TestCase {
     }
 
     /** The text of a seat says who has it, if that is not clear from the player's name. */
+    @Test
     public void testSeatLabels() {
         assertEquals("Anna — open", SeatLabels.of(OPEN));
         assertEquals("Robot — computer", SeatLabels.of(COMPUTER));

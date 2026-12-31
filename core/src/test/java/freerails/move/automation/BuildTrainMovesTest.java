@@ -41,9 +41,14 @@ import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
 import freerails.move.TestConstruction;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for BuildTrainMoves.
@@ -87,6 +92,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
         Move move = generator.createMove(world);
@@ -97,6 +103,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
     /**
      * Tests that a train cannot be bought without the funds for it, and can be bought with exactly them.
      */
+    @Test
     public void testTrainNeedsFunds() {
         Money price = world.getEngine(validEngineId).getPrice();
         Money missing = Money.subtract(Money.subtract(price, new Money(1)), world.getCurrentBalance(player));
@@ -117,6 +124,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
      * Check that the path on tiles created for the new train is actually on the
      * track.
      */
+    @Test
     public void testPathOnTiles() {
         BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
         Move move = generator.createMove(world);
@@ -134,6 +142,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
     /**
      * Tests move2 behavior.
      */
+    @Test
     public void testMove2() {
         BuildTrainMoves generator = new BuildTrainMoves(validEngineId, Arrays.asList(0, 0), stationA, player, defaultSchedule);
         Move move = generator.createMove(world);
@@ -155,6 +164,7 @@ public class BuildTrainMovesTest extends AbstractMoveTestCase {
     /**
      * Tests get schedule behavior.
      */
+    @Test
     public void testGetSchedule() {
         world = MapFixtureFactory2.getCopy();
         player = world.getPlayer(0);

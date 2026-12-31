@@ -19,7 +19,7 @@
 package freerails.app;
 
 import freerails.server.InMemoryGameStore;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -27,12 +27,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests the runner of a server.
  */
-public class ServerRunnerTest extends TestCase {
+public class ServerRunnerTest {
 
     /** Keeps a server local unless it is opened to the network. */
+    @Test
     public void testSelectsBindAddressFromTheOpenSetting() {
         InetSocketAddress closed = ServerRunner.socketAddress(false, 0);
         InetSocketAddress open = ServerRunner.socketAddress(true, 0);
@@ -46,6 +53,7 @@ public class ServerRunnerTest extends TestCase {
      * token is not printed.
      * @throws IOException if the temporary folder fails
      */
+    @Test
     public void testStartWritesAndStopRemovesTheFile() throws IOException {
         Path folder = Files.createTempDirectory("runner");
         ServerRunner runner = new ServerRunner(new InMemoryGameStore(), folder, true);
@@ -72,6 +80,7 @@ public class ServerRunnerTest extends TestCase {
      * started again.
      * @throws IOException if the temporary folder fails
      */
+    @Test
     public void testNoServerStartsAfterClose() throws IOException {
         Path folder = Files.createTempDirectory("runner");
         try (ServerRunner runner = new ServerRunner(new InMemoryGameStore(), folder, true)) {
@@ -97,6 +106,7 @@ public class ServerRunnerTest extends TestCase {
      * file stays when the lock is taken.
      * @throws IOException if the temporary folder fails
      */
+    @Test
     public void testTakingTheLockRemovesALeftoverFile() throws IOException {
         Path folder = Files.createTempDirectory("lock");
         Path lockFile = folder.resolve("server.lock");

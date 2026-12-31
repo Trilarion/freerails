@@ -30,7 +30,8 @@ import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.util.EnumSet;
@@ -39,27 +40,33 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests city tile loading and lifecycle operations.
  */
-public class CityModelTest extends TestCase {
+public class CityModelTest {
 
     /**
      * Tests generating a populated CityModel from cities on the map.
      */
+    @Test
     public void testLoadFromMap() throws IOException {
         World world = worldWithClearCity();
         CityModel cityModel = new CityModel();
         cityModel.loadFromMap(world, 1);
         assertEquals(0, cityModel.getIndustryCityTiles().size());
         assertEquals(0, cityModel.getUrbanCityTiles().size());
-        assertEquals("A city is a 7*7 area", 49, cityModel.getClearTiles().size());
+        assertEquals(49, cityModel.getClearTiles().size(), "A city is a 7*7 area");
     }
 
     /**
      * Tests initialize cities adds initial urban tiles behavior.
      * @throws IOException if the test initialize cities adds initial urban tiles operation fails.
      */
+    @Test
     public void testInitializeCitiesAddsInitialUrbanTiles() throws IOException {
         World world = worldWithClearCity();
 
@@ -75,6 +82,7 @@ public class CityModelTest extends TestCase {
      * Tests initial footprints are initialized when growth is disabled behavior.
      * @throws IOException if the test initial footprints are initialized when growth is disabled operation fails.
      */
+    @Test
     public void testInitialFootprintsAreInitializedWhenGrowthIsDisabled() throws IOException {
         World world = worldWithClearCity(false);
 
@@ -90,6 +98,7 @@ public class CityModelTest extends TestCase {
      * Tests that a city without a station does not grow.
      * @throws IOException if the test world cannot be created.
      */
+    @Test
     public void testGrowthDoesNotAddTilesWithoutStation() throws IOException {
         World world = worldWithClearCity();
 
@@ -103,6 +112,7 @@ public class CityModelTest extends TestCase {
      * same plan.
      * @throws IOException if the test world cannot be created.
      */
+    @Test
     public void testPlanIsDeterministicAndDoesNotChangeTheWorld() throws IOException {
         World world = worldWithClearCity();
         CityGrowthTestWorlds.addStation(world, world.getCity(1).getLocation());
@@ -115,7 +125,7 @@ public class CityModelTest extends TestCase {
             assertTrue(plan.size() <= 1);
             grown |= !plan.isEmpty();
         }
-        assertTrue("A city with a station grows with some seed", grown);
+        assertTrue(grown, "A city with a station grows with some seed");
         assertEquals(before, tiles(world));
     }
 
@@ -123,6 +133,7 @@ public class CityModelTest extends TestCase {
      * Tests that growth only picks clear tiles whose track may stay on the new terrain.
      * @throws IOException if the test world cannot be created.
      */
+    @Test
     public void testPlanKeepsTrackOnSuitableTerrain() throws IOException {
         World world = worldWithClearCity();
         IntPoint2D center = world.getCity(1).getLocation();
@@ -139,6 +150,7 @@ public class CityModelTest extends TestCase {
      * Tests that cities with overlapping areas never plan the same tile.
      * @throws IOException if the test world cannot be created.
      */
+    @Test
     public void testOverlappingCitiesDoNotPlanTheSameTile() throws IOException {
         City first = new City(1, "New York", new IntPoint2D(5, 5));
         City second = new City(2, "Boston", new IntPoint2D(6, 5));

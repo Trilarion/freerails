@@ -19,18 +19,22 @@
 package freerails.model.economy;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests money behavior.
  */
-public class MoneyTest extends TestCase {
+public class MoneyTest {
 
     /**
      * Tests to string is locale independent behavior.
      */
+    @Test
     public void testToStringIsLocaleIndependent() {
         Locale originalLocale = Locale.getDefault();
         try {
@@ -52,6 +56,7 @@ public class MoneyTest extends TestCase {
     /**
      * Tests divide behavior.
      */
+    @Test
     public void testDivide() {
         assertEquals(new Money(3), Money.divide(new Money(12), 4));
         assertEquals(new Money(-3), Money.divide(new Money(-12), 4));
@@ -64,6 +69,7 @@ public class MoneyTest extends TestCase {
     /**
      * Tests arithmetic is exact at long limits behavior.
      */
+    @Test
     public void testArithmeticIsExactAtLongLimits() {
         assertEquals(new Money(Long.MAX_VALUE), Money.add(new Money(Long.MAX_VALUE), Money.ZERO));
         assertEquals(new Money(Long.MIN_VALUE), Money.add(new Money(Long.MIN_VALUE), Money.ZERO));
@@ -76,6 +82,7 @@ public class MoneyTest extends TestCase {
     /**
      * Tests arithmetic overflow is rejected behavior.
      */
+    @Test
     public void testArithmeticOverflowIsRejected() {
         assertArithmeticException(() -> Money.add(new Money(Long.MAX_VALUE), new Money(1)));
         assertArithmeticException(() -> Money.add(new Money(Long.MIN_VALUE), new Money(-1)));

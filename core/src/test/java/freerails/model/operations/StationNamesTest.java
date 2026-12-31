@@ -25,14 +25,18 @@ import freerails.model.player.Player;
 import freerails.model.station.Station;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /** Tests the names of new stations. */
-public class StationNamesTest extends TestCase {
+public class StationNamesTest {
 
     private static final IntPoint2D NEAR_BOSTON = new IntPoint2D(1, 2);
     private static final IntPoint2D NEAR_DENVER = new IntPoint2D(8, 7);
@@ -42,7 +46,7 @@ public class StationNamesTest extends TestCase {
     private World world;
 
     /** Creates a world with two cities and two players. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = WorldGenerator.testWorld(true, new TreeSet<>(List.of(
                 new City(0, "Boston", new IntPoint2D(1, 1)), new City(1, "Denver", new IntPoint2D(8, 8)))));
@@ -51,12 +55,14 @@ public class StationNamesTest extends TestCase {
     }
 
     /** The first station has the name of the nearest city, wherever that is in the list of cities. */
+    @Test
     public void testNearestCity() {
         assertEquals("Boston", StationNames.newStationName(world, NEAR_BOSTON, 0));
         assertEquals("Denver", StationNames.newStationName(world, NEAR_DENVER, 0));
     }
 
     /** Further stations of a city get additions in a fixed order and then numbers. */
+    @Test
     public void testFurtherStations() {
         List<String> names = new ArrayList<>();
         for (int id = 0; id < 9; id++) {
@@ -64,11 +70,12 @@ public class StationNamesTest extends TestCase {
         }
         assertEquals(List.of("Denver", "Denver Junction", "Denver Siding", "Denver North", "Denver East",
                 "Denver South", "Denver West", "Denver Station #8", "Denver Station #9"), names);
-        assertEquals("The other city is not affected.", "Boston",
-                StationNames.newStationName(world, NEAR_BOSTON, 9));
+        assertEquals("Boston",
+                StationNames.newStationName(world, NEAR_BOSTON, 9), "The other city is not affected.");
     }
 
     /** The names are unique among the stations of all players. */
+    @Test
     public void testStationsOfOtherPlayersCount() {
         addStation(other, 0);
         assertEquals("Denver Junction", addStation(player, 0));
@@ -76,6 +83,7 @@ public class StationNamesTest extends TestCase {
     }
 
     /** A name that became free is used again. */
+    @Test
     public void testFreeNameIsUsedAgain() {
         addStation(player, 0);
         addStation(player, 1);
@@ -84,6 +92,7 @@ public class StationNamesTest extends TestCase {
     }
 
     /** Without cities, the name has the number of the station. */
+    @Test
     public void testWithoutCities() {
         World empty = WorldGenerator.testWorld(true);
         assertEquals("Central Station #3", StationNames.newStationName(empty, NEAR_DENVER, 3));

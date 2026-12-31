@@ -18,7 +18,8 @@
 
 package freerails.client.concurrent;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +32,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests {@link GameLoop} with a scheduler that runs a tick only when the test says so: the order
  * of each tick, and how the loop stops.
  */
-public class GameLoopTest extends TestCase {
+public class GameLoopTest {
 
     private final ManualScheduler scheduler = new ManualScheduler();
 
     /** Tests that each tick updates the session first and then runs the participants. */
+    @Test
     public void testTickUpdatesThenRunsParticipants() {
         List<String> steps = new ArrayList<>();
         GameLoop loop = new GameLoop(scheduler, () -> steps.add("update"), exception -> fail(exception.getMessage()));
@@ -54,6 +62,7 @@ public class GameLoopTest extends TestCase {
     }
 
     /** Tests that no tick runs after the loop was stopped. */
+    @Test
     public void testNoTickAfterStop() {
         AtomicInteger updates = new AtomicInteger();
         GameLoop loop = new GameLoop(scheduler, () -> updates.incrementAndGet() > 0,
@@ -70,6 +79,7 @@ public class GameLoopTest extends TestCase {
     }
 
     /** Tests that the loop stops when the update says so, without running the participants. */
+    @Test
     public void testStopsWhenUpdateFails() {
         AtomicInteger participantRuns = new AtomicInteger();
         GameLoop loop = new GameLoop(scheduler, () -> false, exception -> fail(exception.getMessage()));
@@ -83,6 +93,7 @@ public class GameLoopTest extends TestCase {
     }
 
     /** Tests that an exception in a tick stops the loop and goes to the error handler. */
+    @Test
     public void testExceptionStopsLoopAndIsReported() {
         AtomicReference<RuntimeException> reported = new AtomicReference<>();
         GameLoop loop = new GameLoop(scheduler, () -> true, reported::set);

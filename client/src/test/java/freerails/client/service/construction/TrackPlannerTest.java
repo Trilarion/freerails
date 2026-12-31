@@ -39,17 +39,25 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.move.MoveStatus;
 import freerails.move.TestConstruction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Unit test for TrackPlanner.
  */
 
-public class TrackPlannerTest extends TestCase {
+public class TrackPlannerTest {
 
     private World world;
     private GameSession gameSession;
@@ -69,9 +77,9 @@ public class TrackPlannerTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
         gameSession = TestGameSessions.create(world, player);
@@ -95,6 +103,7 @@ public class TrackPlannerTest extends TestCase {
     /**
      * Tests build track behavior.
      */
+    @Test
     public void testBuildTrack() {
         cursor = new IntPoint2D(10, 10);
         IntPoint2D to = new IntPoint2D(20, 10);
@@ -118,6 +127,7 @@ public class TrackPlannerTest extends TestCase {
      * the player pays across clear terrain, hills, and a river, and that the refund shown for
      * removing the track is what the player gets.
      */
+    @Test
     public void testShownPriceIsWhatIsCharged() {
         Player player = world.getPlayer(0);
         world.setTile(new IntPoint2D(12, 10), new TerrainTile(terrainId("Hills")));
@@ -128,12 +138,12 @@ public class TrackPlannerTest extends TestCase {
         trackPlanner.setProposedTrack(cursor, to);
         completeSearch();
         String shown = cursorMessage;
-        assertTrue(shown, shown.contains(" (right-of-way "));
+        assertTrue(shown.contains(" (right-of-way "), shown);
         long before = world.getCurrentBalance(player).amount();
         trackPlanner.buildPlanned(cursor, trackBuilder);
         long paid = before - world.getCurrentBalance(player).amount();
         assertTrue(paid > 0);
-        assertTrue(shown, shown.startsWith("Cost: " + MoneyFormatter.format(new Money(paid)) + " ("));
+        assertTrue(shown.startsWith("Cost: " + MoneyFormatter.format(new Money(paid)) + " ("), shown);
         assertEquals("", cursorMessage);
 
         settings.setMode(BuildMode.REMOVE_TRACK);
@@ -148,11 +158,12 @@ public class TrackPlannerTest extends TestCase {
     }
 
     /** Tests that dropping the plan removes its price from the cursor. */
+    @Test
     public void testPriceDisappearsWithThePlan() {
         cursor = new IntPoint2D(10, 10);
         trackPlanner.setProposedTrack(cursor, new IntPoint2D(13, 10));
         completeSearch();
-        assertTrue(cursorMessage, cursorMessage.startsWith("Cost: "));
+        assertTrue(cursorMessage.startsWith("Cost: "), cursorMessage);
         trackPlanner.hide();
         assertEquals("", cursorMessage);
     }
@@ -165,6 +176,7 @@ public class TrackPlannerTest extends TestCase {
     /**
      * Tests upgrade track behavior.
      */
+    @Test
     public void testUpgradeTrack() {
         // Build the track.
         testBuildTrack();
@@ -197,6 +209,7 @@ public class TrackPlannerTest extends TestCase {
     }
 
     /** Tests that the preview of an upgrade shows every tile that building upgrades. */
+    @Test
     public void testUpgradePreviewMatchesWhatIsBuilt() {
         testBuildTrack();
         settings.setTrackStrategy(
@@ -210,7 +223,7 @@ public class TrackPlannerTest extends TestCase {
         Map<IntPoint2D, TrackPiece> proposed = trackPlanner.proposedTrack();
         for (int x = 15; x <= 20; x++) {
             TrackPiece piece = proposed.get(new IntPoint2D(x, 10));
-            assertNotNull("No preview at x=" + x, piece);
+            assertNotNull(piece, "No preview at x=" + x);
             assertEquals(doubleTrackRuleID, piece.trackType().getId());
         }
     }
@@ -218,6 +231,7 @@ public class TrackPlannerTest extends TestCase {
     /**
      * Tests remove track behavior.
      */
+    @Test
     public void testRemoveTrack() {
         // Build the track.
         testBuildTrack();
@@ -240,6 +254,7 @@ public class TrackPlannerTest extends TestCase {
      * Tests that a preview leaves the live world untouched and that each step
      * builds on the pieces proposed by the steps before it.
      */
+    @Test
     public void testPreviewBuildsOnEarlierStepsWithoutChangingTheWorld() {
         cursor = new IntPoint2D(10, 10);
         trackPlanner.setProposedTrack(cursor, new IntPoint2D(20, 10));
@@ -262,6 +277,7 @@ public class TrackPlannerTest extends TestCase {
      * Tests that a preview of track that does not connect to the player's track is
      * refused when new track must stay connected.
      */
+    @Test
     public void testDisconnectedPreviewIsRefused() {
         world = MapFixtureFactory2.getCopy(new Rules(false, true));
         Player player = world.getPlayer(0);
@@ -283,6 +299,7 @@ public class TrackPlannerTest extends TestCase {
     /**
      * Tests that the search is over when no path exists or no search was started.
      */
+    @Test
     public void testSearchEndsWithoutAPath() {
         completeSearch();
 
@@ -299,6 +316,7 @@ public class TrackPlannerTest extends TestCase {
      * Tests that a removal preview across a station proposes the removal of both
      * tiles of each section, and leaves the station in the live world.
      */
+    @Test
     public void testRemovalPreviewAcrossAStation() {
         testBuildTrack();
         StationBuilder stationBuilder = new StationBuilder(new SimpleMoveExecutor(world, world.getPlayer(0)),
@@ -306,7 +324,7 @@ public class TrackPlannerTest extends TestCase {
         stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "station"));
         IntPoint2D stationLocation = new IntPoint2D(15, 10);
         MoveStatus status = stationBuilder.buildStation(stationLocation);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         int stations = world.getStations(world.getPlayer(0)).size();
 
         settings.setMode(BuildMode.REMOVE_TRACK);

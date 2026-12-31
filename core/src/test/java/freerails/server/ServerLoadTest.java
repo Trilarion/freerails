@@ -19,12 +19,16 @@
 package freerails.server;
 
 import freerails.network.message.SetServerStatsCommandToClient.Load;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the figures about the load of the server and when it warns.
  */
-public class ServerLoadTest extends TestCase {
+public class ServerLoadTest {
 
     private static final long MILLI = 1_000_000L;
     private static final long SECOND = 1000 * MILLI;
@@ -32,6 +36,7 @@ public class ServerLoadTest extends TestCase {
     private final ServerLoad load = new ServerLoad();
 
     /** Tests the averages and the largest values. */
+    @Test
     public void testFigures() {
         assertEquals(Load.NONE, load.load(0));
 
@@ -44,6 +49,7 @@ public class ServerLoadTest extends TestCase {
     }
 
     /** Tests that a server that cannot keep up is reported at most once a minute. */
+    @Test
     public void testWarnsOncePerMinute() {
         assertFalse(load.updated(0, 0, ServerLoad.WARNING_MILLIS, 0));
         assertTrue(load.updated(0, 0, ServerLoad.WARNING_MILLIS + 1, 0));

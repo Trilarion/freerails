@@ -37,7 +37,11 @@ import freerails.server.storage.GameEntry;
 import freerails.server.storage.PlayerAccount;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -48,13 +52,19 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
 /**
  * Tests the bundled {@link TestScenario}, and writes its game file when run with
  * {@code ./gradlew :core:test --tests freerails.io.game.TestScenarioTest
  * -Dfreerails.updateTestScenario=true}. That is needed when the format of game files or the
  * definitions of the scenarios change. In a build without the scenario there is nothing to test.
  */
-public class TestScenarioTest extends TestCase {
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+public class TestScenarioTest {
 
     private static final String UPDATE_PROPERTY = "freerails.updateTestScenario";
     private static final Path FILE = Path.of("src", "main", "resources").resolve(TestScenario.RESOURCE.substring(1));
@@ -62,21 +72,19 @@ public class TestScenarioTest extends TestCase {
 
     private FileGameStore store;
 
-    /** Creates a store without a folder, which has only the bundled scenarios. */
-    @Override
+    /**
+     * Creates a store without a folder, which has only the bundled scenarios. Skips the tests if the
+     * scenario was removed from this build.
+     */
+    @BeforeEach
     protected void setUp() {
+        assumeTrue(TestScenario.isIncluded() || Boolean.getBoolean(UPDATE_PROPERTY));
         store = new FileGameStore(Path.of("does-not-exist"), "test build");
     }
 
-    /** Runs a test, unless the scenario was removed from this build. */
-    @Override
-    protected void runTest() throws Throwable {
-        if (TestScenario.isIncluded() || Boolean.getBoolean(UPDATE_PROPERTY)) {
-            super.runTest();
-        }
-    }
-
-    /** Writes the game file if that is asked for. */
+    /** Writes the game file if that is asked for, before the other tests read it. */
+    @Test
+    @Order(1)
     public void testWriteFile() throws Exception {
         if (Boolean.getBoolean(UPDATE_PROPERTY)) {
             GameData game = TestScenarioBuilder.build(new ClasspathScenarioSource().load("South America"));
@@ -87,6 +95,7 @@ public class TestScenarioTest extends TestCase {
     }
 
     /** Tests that the scenario is offered for new games under a name that says what it is for. */
+    @Test
     public void testIsOfferedAsAScenario() {
         assertTrue(TestScenario.NAME.contains("only for testing"));
         assertTrue(store.list().contains(new GameEntry(TestScenario.NAME, false)));
@@ -94,18 +103,20 @@ public class TestScenarioTest extends TestCase {
     }
 
     /** Tests that the file has the current definitions of the scenarios. */
+    @Test
     public void testHasTheCurrentDefinitions() throws Exception {
         ScenarioData expected = new ClasspathScenarioSource().load("South America");
         ScenarioData actual = store.load(TestScenario.NAME).scenario();
 
-        assertEquals(HINT, expected.engines(), actual.engines());
-        assertEquals(HINT, expected.cargos(), actual.cargos());
-        assertEquals(HINT, expected.terrainTypes(), actual.terrainTypes());
-        assertEquals(HINT, expected.trackTypes(), actual.trackTypes());
-        assertEquals(HINT, expected.rules(), actual.rules());
+        assertEquals(expected.engines(), actual.engines(), HINT);
+        assertEquals(expected.cargos(), actual.cargos(), HINT);
+        assertEquals(expected.terrainTypes(), actual.terrainTypes(), HINT);
+        assertEquals(expected.trackTypes(), actual.trackTypes(), HINT);
+        assertEquals(expected.rules(), actual.rules(), HINT);
     }
 
     /** Tests that the scenario shows as many features of the game as possible. */
+    @Test
     public void testCoversTheFeatures() throws Exception {
         GameData game = store.load(TestScenario.NAME);
         World world = game.world();
@@ -144,6 +155,7 @@ public class TestScenarioTest extends TestCase {
     }
 
     /** Tests that a new game starts from the position, and that most trains then move. */
+    @Test
     public void testNewGameRuns() {
         GameServer server = new GameServer(store, new StandardSimulation(), "token");
         server.newGame(TestScenario.NAME);
@@ -153,6 +165,6 @@ public class TestScenarioTest extends TestCase {
 
         long moving = world.getPlayers().stream().flatMap(player -> world.getTrains(player).stream())
                 .filter((Train train) -> train.isMoving(start)).count();
-        assertTrue("Only " + moving + " trains move.", moving >= 50);
+        assertTrue(moving >= 50, "Only " + moving + " trains move.");
     }
 }

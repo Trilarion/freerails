@@ -18,23 +18,30 @@
 
 package freerails.util;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link IdentifiableUtils}.
  */
-public class IdentifiableUtilsTest extends TestCase {
+public class IdentifiableUtilsTest {
 
     private final List<Identifiable> values = Arrays.asList(new Identifiable(3), new Identifiable(7));
 
     /**
      * Tests contains id behavior.
      */
+    @Test
     public void testContainsId() {
         assertTrue(IdentifiableUtils.containsId(7, values));
         assertFalse(IdentifiableUtils.containsId(9, values));
@@ -44,6 +51,7 @@ public class IdentifiableUtilsTest extends TestCase {
     /**
      * Tests the maps by identifier and their rejection of duplicate identifiers.
      */
+    @Test
     public void testMapsById() {
         Map<Integer, Identifiable> byId = IdentifiableUtils.mapById(values);
         assertSame(values.get(1), byId.get(7));

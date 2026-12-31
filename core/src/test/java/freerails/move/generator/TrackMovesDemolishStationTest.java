@@ -37,14 +37,20 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.transaction.BondItemTransaction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that removing station track removes the station and the owner's schedule stops at it.
  */
-public class TrackMovesDemolishStationTest extends TestCase {
+public class TrackMovesDemolishStationTest {
 
     private static final IntPoint2D TRACK_START = new IntPoint2D(10, 10);
     private static final IntPoint2D STATION_LOCATION = TileTransition.EAST.createRelocatedPoint(TRACK_START);
@@ -58,9 +64,9 @@ public class TrackMovesDemolishStationTest extends TestCase {
      * Builds one track segment for the owner and turns its end into a station.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = WorldGenerator.defaultWorld();
         world.addPlayer(owner);
         world.addPlayer(other);
@@ -86,6 +92,7 @@ public class TrackMovesDemolishStationTest extends TestCase {
      * Removing a station only updates schedules of trains owned by the station owner, even when
      * another player uses the same station and train identifiers.
      */
+    @Test
     public void testRemovingStationTrackOnlyUpdatesOwnersSchedules() {
         int otherOnlyStationId = stationId + 5;
         world.addStation(other, new Station(stationId, new IntPoint2D(30, 30), "Other", CargoBatchBundle.EMPTY));
@@ -122,6 +129,7 @@ public class TrackMovesDemolishStationTest extends TestCase {
     /**
      * Removing track that would remove another player's station is refused with a clear reason.
      */
+    @Test
     public void testRemovingAnotherPlayersStationIsRefused() {
         IllegalStateException exception = TestUtils.assertThrows(IllegalStateException.class,
                 () -> TrackMoves.removeTrack(TRACK_START, TileTransition.EAST, world, other));
@@ -132,6 +140,7 @@ public class TrackMovesDemolishStationTest extends TestCase {
     /**
      * Demolishing a station refuses a track change at a location without a station of the player.
      */
+    @Test
     public void testDemolishStationFailsWithoutStationAtLocation() {
         ChangeTrackPieceMove trackChange = new ChangeTrackPieceMove(owner,
                 world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
@@ -159,7 +168,7 @@ public class TrackMovesDemolishStationTest extends TestCase {
      */
     private void assertApplied(Move move) {
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
     }
 }

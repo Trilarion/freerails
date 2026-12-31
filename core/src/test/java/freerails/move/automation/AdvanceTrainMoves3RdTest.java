@@ -30,12 +30,16 @@ import freerails.model.world.World;
 import freerails.model.world.TerrainTile;
 import freerails.model.routing.TrackRouting;
 import freerails.move.TestConstruction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit test for AdvanceTrainMoves, tests path finding.
  */
-public class AdvanceTrainMoves3RdTest extends TestCase {
+public class AdvanceTrainMoves3RdTest {
 
     private final TileTransition[] line1 = {TileTransition.EAST, TileTransition.NORTH_EAST, TileTransition.EAST, TileTransition.NORTH_EAST, TileTransition.NORTH};
     private final TileTransition[] line2 = {TileTransition.WEST, TileTransition.WEST, TileTransition.SOUTH_WEST, TileTransition.SOUTH, TileTransition.SOUTH_EAST, TileTransition.EAST};
@@ -46,9 +50,9 @@ public class AdvanceTrainMoves3RdTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
 
         // Build track.
@@ -65,6 +69,7 @@ public class AdvanceTrainMoves3RdTest extends TestCase {
     /**
      * Tests finding path behavior.
      */
+    @Test
     public void testFindingPath() {
         findPath2Target(new IntPoint2D(14, 7), line1);
         findPath2Target(new IntPoint2D(9, 13), line2);
@@ -83,7 +88,7 @@ public class AdvanceTrainMoves3RdTest extends TestCase {
         for (int i = 0; i < expectedPath.length; i++) {
             TileTransition expected = expectedPath[i];
             TileTransition actual = TrackRouting.findNextStep(world, tilePosition, target1);
-            assertEquals(String.valueOf(i), expected, actual);
+            assertEquals(expected, actual, String.valueOf(i));
             tilePosition.move(expected);
         }
     }

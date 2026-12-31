@@ -26,16 +26,21 @@ import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.station.Station;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the monthly cargo calculations in {@link StationCargoSupply}.
  */
-public class StationCargoSupplyTest extends TestCase {
+public class StationCargoSupplyTest {
 
     /**
      * Tests calculate amount to add behavior.
      */
+    @Test
     public void testCalculateAmountToAdd() {
         int amount = StationCargoSupply.calculateAmountToAddPerMonth(12, 1);
         assertEquals(1, amount);
@@ -50,6 +55,7 @@ public class StationCargoSupplyTest extends TestCase {
     /**
      * Tests that waiting cargo decays by 1/24 per month and that the station itself is left unchanged.
      */
+    @Test
     public void testCargoAtStationAfterMonthDecaysWithoutChangingStation() {
         World world = WorldGenerator.defaultWorld();
         int cargoTypeId = world.getCargos().iterator().next().getId();
@@ -69,6 +75,7 @@ public class StationCargoSupplyTest extends TestCase {
      * Tests that a station demands passengers once its radius covers two city tiles, four
      * village tiles, or an equivalent mix, as the terrain types' prerequisites say.
      */
+    @Test
     public void testDemandNeedsTheTerrainTypesPrerequisiteNumberOfTiles() {
         assertFalse(demandsPassengers(1, 0));
         assertTrue(demandsPassengers(2, 0));
@@ -81,6 +88,7 @@ public class StationCargoSupplyTest extends TestCase {
     /**
      * Tests that a single industry tile that converts a cargo makes a station demand it.
      */
+    @Test
     public void testOneConvertingTileIsEnoughForDemand() {
         World world = worldWithClearArea();
         world.setTile(new IntPoint2D(9, 9), new TerrainTile(terrainId(world, "Factory")));

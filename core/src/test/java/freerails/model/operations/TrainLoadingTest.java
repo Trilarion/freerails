@@ -27,18 +27,22 @@ import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.cargo.WagonLoad;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests train loading rules.
  */
-public class TrainLoadingTest extends TestCase {
+public class TrainLoadingTest {
 
     /** Tests that the wagons of a type are filled from the engine backwards. */
+    @Test
     public void testWagonLoads() {
         CargoBatchBundle cargo = new CargoBatchBundle();
         assertEquals(List.of(0, 0), TrainLoading.wagonLoads(cargo, List.of(7, 90)));
@@ -53,6 +57,7 @@ public class TrainLoadingTest extends TestCase {
     /**
      * Tests space available uses cargo indices not stable ids behavior.
      */
+    @Test
     public void testSpaceAvailableUsesCargoIndicesNotStableIds() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<Cargo> cargos = new TreeSet<>();

@@ -18,7 +18,9 @@
 
 package freerails.client.concurrent;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -26,22 +28,28 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests the game thread: service futures run on it, tasks submitted there run at once, and it
  * ends in an orderly way.
  */
-public class GameThreadTest extends TestCase {
+public class GameThreadTest {
 
     private final GameThread gameThread = new GameThread();
 
     /** Ends the thread. */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         gameThread.shutdown();
-        super.tearDown();
+
     }
 
     /** Tests that tasks run on the named game thread, which is not a daemon. */
+    @Test
     public void testFuturesRunOnTheGameThread() throws Exception {
         Thread thread = gameThread.supply(Thread::currentThread).get(10, TimeUnit.SECONDS);
 
@@ -52,6 +60,7 @@ public class GameThreadTest extends TestCase {
     }
 
     /** Tests that a task submitted on the game thread runs at once, so waiting for it works. */
+    @Test
     public void testTaskOnTheGameThreadRunsAtOnce() throws Exception {
         List<String> steps = new CopyOnWriteArrayList<>();
         gameThread.run(() -> {
@@ -65,6 +74,7 @@ public class GameThreadTest extends TestCase {
     }
 
     /** Tests that the tasks submitted before a shutdown run, and later ones are rejected. */
+    @Test
     public void testShutdownRunsEarlierTasksAndRejectsLaterOnes() {
         CompletableFuture<String> earlier = gameThread.supply(() -> "done");
 

@@ -19,16 +19,21 @@
 package freerails.util.geometry;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * Tests segment behavior.
  */
-public class SegmentTest extends TestCase {
+public class SegmentTest {
 
     /**
      * Tests get length behavior.
      */
+    @Test
     public void testGetLength() {
         Segment line = new Segment(IntPoint2D.ZERO, new IntPoint2D(100, 0));
         assertEquals(100, line.getLength(), 0.1);
@@ -37,6 +42,7 @@ public class SegmentTest extends TestCase {
     /**
      * Tests length does not overflow for extreme coordinates behavior.
      */
+    @Test
     public void testLengthDoesNotOverflowForExtremeCoordinates() {
         Segment line = new Segment(new IntPoint2D(Integer.MIN_VALUE, Integer.MIN_VALUE),
                 new IntPoint2D(Integer.MAX_VALUE, Integer.MAX_VALUE));
@@ -47,6 +53,7 @@ public class SegmentTest extends TestCase {
     /**
      * Tests endpoints must not be null behavior.
      */
+    @Test
     public void testEndpointsMustNotBeNull() {
         TestUtils.assertThrows(NullPointerException.class, () -> new Segment(null, IntPoint2D.ZERO));
         TestUtils.assertThrows(NullPointerException.class, () -> new Segment(IntPoint2D.ZERO, null));
@@ -55,6 +62,7 @@ public class SegmentTest extends TestCase {
     /**
      * Tests equality hash code and endpoint accessors behavior.
      */
+    @Test
     public void testEqualityHashCodeAndEndpointAccessors() {
         IntPoint2D start = new IntPoint2D(1, 2);
         IntPoint2D end = new IntPoint2D(4, 6);

@@ -19,9 +19,9 @@
 package freerails.app;
 
 import freerails.app.RunningServerFile.Content;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,10 +34,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the host token and the file that tells other processes of the user about the server.
@@ -45,8 +45,8 @@ import static org.junit.Assert.assertTrue;
 public class RunningServerFileTest {
 
     /** Holds the file of a test. */
-    @Rule
-    public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir
+    Path folder;
 
     /** Tokens are long, hexadecimal, and different every time. */
     @Test
@@ -62,7 +62,7 @@ public class RunningServerFileTest {
     /** What is written reads back, and a new server replaces the file of the old one. */
     @Test
     public void writesReadsAndReplaces() throws Exception {
-        Path root = folder.getRoot().toPath();
+        Path root = folder;
         assertEquals(Optional.empty(), RunningServerFile.read(root));
 
         for (Content content : List.of(new Content(55000, "one", false), new Content(55001, "two", true))) {
@@ -70,18 +70,18 @@ public class RunningServerFileTest {
             assertEquals(Optional.of(content), RunningServerFile.read(root));
         }
         try (var files = Files.list(root)) {
-            assertEquals("No temporary file is left.", 1, files.count());
+            assertEquals(1, files.count(), "No temporary file is left.");
         }
     }
 
     /** A damaged file says nothing. */
     @Test
     public void ignoresADamagedFile() throws Exception {
-        Path root = folder.getRoot().toPath();
+        Path root = folder;
         for (String text : List.of("", "port=55000", "port=x\nhostToken=a", "port=0\nhostToken=a",
                 "port=1\nhostToken=\\uZZZZ")) {
             Files.writeString(RunningServerFile.fileIn(root), text);
-            assertEquals(text, Optional.empty(), RunningServerFile.read(root));
+            assertEquals(Optional.empty(), RunningServerFile.read(root), text);
         }
     }
 
@@ -94,7 +94,7 @@ public class RunningServerFileTest {
     /** A deleted file is gone, and deleting a missing one is harmless. */
     @Test
     public void deletes() throws Exception {
-        Path root = folder.getRoot().toPath();
+        Path root = folder;
         RunningServerFile.write(root, new Content(1234, "token", false));
 
         RunningServerFile.delete(root);
@@ -106,7 +106,7 @@ public class RunningServerFileTest {
     /** Only the owner may access the file. */
     @Test
     public void onlyTheOwnerMayAccessTheFile() throws Exception {
-        Path root = folder.getRoot().toPath();
+        Path root = folder;
         RunningServerFile.write(root, new Content(1234, "token", false));
         Path file = RunningServerFile.fileIn(root);
 

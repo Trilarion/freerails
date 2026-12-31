@@ -43,7 +43,9 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.client.service.game.TrackChoice;
 import freerails.client.format.GameDateFormatter;
 import freerails.client.format.MoneyFormatter;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -51,13 +53,17 @@ import java.util.OptionalInt;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the view models of the side panel and the status bar: the build panel, the tile texts,
  * the train list, and the date and cash.
  */
-public class GameViewModelsTest extends TestCase {
+public class GameViewModelsTest {
 
     private TestGame game;
 
@@ -66,13 +72,14 @@ public class GameViewModelsTest extends TestCase {
      *
      * @throws Exception if the set up fails
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         game = new TestGame();
     }
 
     /** Tests that the build panel fills in the track types and selects the build settings. */
+    @Test
     public void testBuildPanel() {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
@@ -111,6 +118,7 @@ public class GameViewModelsTest extends TestCase {
      * Tests the place station mode on the map: the cursor follows the mouse, a failed station
      * stays in the mode, and a built station, Esc, and a right click return to the mode before.
      */
+    @Test
     public void testPlaceStationMode() {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
@@ -127,14 +135,14 @@ public class GameViewModelsTest extends TestCase {
         IntPoint2D track = new IntPoint2D(30, 10);
         for (int i = 0; i < 12; i++) {
             MoveStatus built = construction.moveCursorBuilding(track, TileTransition.EAST).join().orElseThrow();
-            assertTrue(built.getMessage(), built.isSuccess());
+            assertTrue(built.isSuccess(), built.getMessage());
             track = new IntPoint2D(track.x() + 1, track.y());
         }
         IntPoint2D empty = new IntPoint2D(track.x(), 2);
 
         panel.buildModeProperty().set(BuildMode.UPGRADE_TRACK);
         map.hover(empty);
-        assertNotEquals("The cursor follows the mouse only in the station mode.", empty, map.cursorProperty().get());
+        assertNotEquals(empty, map.cursorProperty().get(), "The cursor follows the mouse only in the station mode.");
         panel.buildModeProperty().set(BuildMode.BUILD_STATION);
         map.hover(empty);
         assertEquals(empty, map.cursorProperty().get());
@@ -155,10 +163,11 @@ public class GameViewModelsTest extends TestCase {
         panel.buildModeProperty().set(BuildMode.BUILD_STATION);
         map.clickSecondary();
         assertEquals(BuildMode.INSPECT, panel.buildModeProperty().get());
-        assertTrue(game.errors.toString(), game.errors.isEmpty());
+        assertTrue(game.errors.isEmpty(), game.errors.toString());
     }
 
     /** Tests that choosing no bridges and no tunnels builds track without them. */
+    @Test
     public void testBuildPanelChoosesNone() {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
@@ -191,6 +200,7 @@ public class GameViewModelsTest extends TestCase {
     }
 
     /** Tests the texts of a tile and of no tile. */
+    @Test
     public void testTileInfo() {
         TileInfoViewModel tileInfo = new TileInfoViewModel();
         IntPoint2D tile = new IntPoint2D(5, 5);
@@ -203,6 +213,7 @@ public class GameViewModelsTest extends TestCase {
     }
 
     /** Tests that the train list keeps the selected train while it exists. */
+    @Test
     public void testTrainList() {
         TrainListViewModel trains = new TrainListViewModel();
         trains.show(game.queries.trainIds().join());
@@ -217,6 +228,7 @@ public class GameViewModelsTest extends TestCase {
     }
 
     /** Tests that the train list shows the consist, load, and destination of a standing train. */
+    @Test
     public void testTrainListRows() {
         TrainListViewModel trains = new TrainListViewModel();
         Train train = game.world.getTrain(game.player, 0);
@@ -249,6 +261,7 @@ public class GameViewModelsTest extends TestCase {
     }
 
     /** Tests that a running train has a speed, which never passes the top speed. */
+    @Test
     public void testTrainListSpeed() {
         TrainListViewModel trains = new TrainListViewModel();
         double fastest = 0;
@@ -265,10 +278,11 @@ public class GameViewModelsTest extends TestCase {
             assertTrue(row.standing().isEmpty() || row.speed() == 0);
             fastest = Math.max(fastest, row.speed());
         }
-        assertEquals("The train reaches its top speed.", 1.0, fastest);
+        assertEquals(1.0, fastest, "The train reaches its top speed.");
     }
 
     /** Tests that a double-click on the player's train selects it and shows its report. */
+    @Test
     public void testDoubleClickOnATrainOnTheMap() {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
@@ -285,11 +299,11 @@ public class GameViewModelsTest extends TestCase {
         IntPoint2D train = game.queries.trainLocation(0).join().orElseThrow();
 
         map.doubleClick(new IntPoint2D(train.x(), train.y() + 5));
-        assertEquals("No train is there.", 0, reports.get());
+        assertEquals(0, reports.get(), "No train is there.");
         assertNull(viewModels.trains().selectedTrainProperty().get());
 
         map.doubleClick(new IntPoint2D(train.x(), train.y() + 1));
-        assertEquals("A tile next to the train counts.", 1, reports.get());
+        assertEquals(1, reports.get(), "A tile next to the train counts.");
         assertEquals(Integer.valueOf(0), viewModels.trains().selectedTrainProperty().get());
 
         // The first click was in the place station mode, which it may have ended.
@@ -305,13 +319,15 @@ public class GameViewModelsTest extends TestCase {
         assertEquals(2, reports.get());
         viewModels.trains().selectedTrainProperty().set(null);
         viewModels.showReportOfTrain(0);
-        assertEquals("The station report opens the report the same way.", 3, reports.get());
+        assertEquals(3, reports.get(), "The station report opens the report the same way.");
         assertEquals(Integer.valueOf(0), viewModels.trains().selectedTrainProperty().get());
-        assertEquals("Trains of other players are not found.", OptionalInt.empty(),
-                TrainLookup.nearestTrain(game.world, game.world.getPlayer(1), train));
+        assertEquals(OptionalInt.empty(),
+                TrainLookup.nearestTrain(game.world, game.world.getPlayer(1), train),
+                "Trains of other players are not found.");
     }
 
     /** Tests that the broker is read again after some refreshes, but only while it is shown. */
+    @Test
     public void testRefreshesTheShownBroker() {
         ConstructionService construction = ConstructionService.create(game.session, TestGame.GAME, message -> {},
                 change -> {});
@@ -336,7 +352,7 @@ public class GameViewModelsTest extends TestCase {
 
         viewModels.broker().setShown(true);
         assertEquals(bonds, viewModels.broker().ownProperty().get().bonds());
-        assertTrue(game.errors.toString(), game.errors.isEmpty());
+        assertTrue(game.errors.isEmpty(), game.errors.toString());
     }
 
     /**
@@ -351,6 +367,7 @@ public class GameViewModelsTest extends TestCase {
     }
 
     /** Tests the date and cash of the status bar. */
+    @Test
     public void testStatusBar() {
         StatusBarViewModel statusBar = new StatusBarViewModel();
 

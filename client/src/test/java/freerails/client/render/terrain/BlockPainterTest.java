@@ -19,14 +19,19 @@
 package freerails.client.render.terrain;
 
 import freerails.client.render.asset.ZoomLevel;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the pictures of the blocks.
  */
-public class BlockPainterTest extends TestCase {
+public class BlockPainterTest {
 
     private TerrainFixture map;
 
@@ -35,9 +40,8 @@ public class BlockPainterTest extends TestCase {
      *
      * @throws Exception never
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         map = new TerrainFixture();
     }
 
@@ -46,21 +50,22 @@ public class BlockPainterTest extends TestCase {
      *
      * @throws Exception never
      */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         map = null;
-        super.tearDown();
     }
 
     /** Tests that a block looks the same no matter what the painter has drawn before. */
+    @Test
     public void testDrawsTheSameAgain() {
         map.fillWithEverything(1);
         for (TerrainStyle style : TerrainStyle.values()) {
             BlockPainter used = painter(style);
             for (ZoomLevel zoom : ZoomLevel.values()) {
                 paint(used, zoom, 16, 8);
-                assertEquals(style + " " + zoom, 0,
-                        difference(paint(used, zoom, 0, 0), paint(painter(style), zoom, 0, 0), 0, 0));
+                assertEquals(0,
+                        difference(paint(used, zoom, 0, 0), paint(painter(style), zoom, 0, 0), 0, 0),
+                        style + " " + zoom);
             }
         }
     }
@@ -69,6 +74,7 @@ public class BlockPainterTest extends TestCase {
      * Tests that two blocks that overlap by half show the same there, so that no seams can be seen
      * between neighbors.
      */
+    @Test
     public void testBlocksFitTogether() {
         for (TerrainStyle style : TerrainStyle.values()) {
             for (ZoomLevel zoom : ZoomLevel.values()) {
@@ -79,14 +85,15 @@ public class BlockPainterTest extends TestCase {
                     BufferedImage first = paint(painter, zoom, 8, 8);
                     int right = difference(first, paint(painter, zoom, 8 + half, 8), BlockFrame.SIZE / 2, 0);
                     int below = difference(first, paint(painter, zoom, 8, 8 + half), 0, BlockFrame.SIZE / 2);
-                    assertTrue(style + " " + zoom + " " + seed + ": " + right + ", " + below,
-                            Math.max(right, below) <= 3);
+                    assertTrue(Math.max(right, below) <= 3,
+                            style + " " + zoom + " " + seed + ": " + right + ", " + below);
                 }
             }
         }
     }
 
     /** Tests that every kind of terrain can be told from clear land, in every look and zoom level. */
+    @Test
     public void testDrawsEveryKind() {
         TerrainKind[] kinds = TerrainKind.values();
         for (TerrainStyle style : TerrainStyle.values()) {
@@ -106,8 +113,8 @@ public class BlockPainterTest extends TestCase {
                         int y = tile(i - start, perRow, false);
                         int changed = changedPixels(clear, image, (x - 8) * zoom.tileSize(), (y - 8) * zoom.tileSize(),
                                 zoom.tileSize());
-                        assertEquals(style + " " + zoom + " " + kinds[i] + ": " + changed,
-                                kinds[i] != TerrainKind.CLEAR, changed > zoom.tileSize() * zoom.tileSize() / 50);
+                        assertEquals(kinds[i] != TerrainKind.CLEAR, changed > zoom.tileSize() * zoom.tileSize() / 50,
+                                style + " " + zoom + " " + kinds[i] + ": " + changed);
                         map.setKind(x, y, TerrainKind.CLEAR);
                     }
                 }
@@ -128,6 +135,7 @@ public class BlockPainterTest extends TestCase {
     }
 
     /** Tests that a changed tile cannot be seen from farther away than the blocks are drawn again. */
+    @Test
     public void testChangesHaveALimitedReach() {
         ZoomLevel zoom = ZoomLevel.MEDIUM;
         TerrainKind[] kinds = {TerrainKind.OCEAN, TerrainKind.RIVER, TerrainKind.MOUNTAIN, TerrainKind.DESERT,
@@ -166,11 +174,11 @@ public class BlockPainterTest extends TestCase {
                 int difference = difference(before.getRGB(x, y), after.getRGB(x, y));
                 changed |= difference > 0;
                 if (x < from || y < from || x >= to || y >= to) {
-                    assertTrue(message + " at " + x + ", " + y + ": " + difference, difference <= 2);
+                    assertTrue(difference <= 2, message + " at " + x + ", " + y + ": " + difference);
                 }
             }
         }
-        assertTrue(message, changed);
+        assertTrue(changed, message);
     }
 
     /**

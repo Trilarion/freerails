@@ -3,6 +3,7 @@
 tinylog = "2.8.1"
 ikonli = "12.4.0"
 javafx = "21.0.6"
+junit = "6.1.3"
 
 [libraries]
 tinylog-api = { module = "org.tinylog:tinylog-api", version.ref = "tinylog" }
@@ -12,7 +13,8 @@ ikonli-javafx = { module = "org.kordamp.ikonli:ikonli-javafx", version.ref = "ik
 ikonli-materialdesign2 = { module = "org.kordamp.ikonli:ikonli-materialdesign2-pack", version.ref = "ikonli" }
 gson = "com.google.code.gson:gson:2.15.0"
 jetbrains-annotations = "org.jetbrains:annotations:26.1.0"
-junit = "junit:junit:4.13.2"
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit" }
 archunit = "com.tngtech.archunit:archunit:1.5.1"
 
 [plugins]

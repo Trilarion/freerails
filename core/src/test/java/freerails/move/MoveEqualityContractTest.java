@@ -59,16 +59,20 @@ import freerails.move.finance.RequireFundsMove;
 import freerails.move.map.RequireTrackConnectionMove;
 import freerails.move.station.UpdateStationCargoPolicyMove;
 import freerails.move.train.UpdateTrainMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+
 /**
  * Tests move equality contract behavior.
  */
-public class MoveEqualityContractTest extends TestCase {
+public class MoveEqualityContractTest {
 
     private static final Player PLAYER = new Player(1, "One");
     private static final Player OTHER_PLAYER = new Player(2, "Two");
@@ -83,6 +87,7 @@ public class MoveEqualityContractTest extends TestCase {
     /**
      * Tests player and transaction moves compare every field behavior.
      */
+    @Test
     public void testPlayerAndTransactionMovesCompareEveryField() {
         assertEqualMoves(new AddPlayerMove(new Player(1, "One")), new AddPlayerMove(new Player(1, "One")));
         assertDifferentMoves(new AddPlayerMove(PLAYER), new AddPlayerMove(new Player(2, "One")));
@@ -113,6 +118,7 @@ public class MoveEqualityContractTest extends TestCase {
     /**
      * Tests train moves compare every field behavior.
      */
+    @Test
     public void testTrainMovesCompareEveryField() {
         Train train = new Train(4, 3);
         train.setConsist(List.of(5, 6));
@@ -157,6 +163,7 @@ public class MoveEqualityContractTest extends TestCase {
     /**
      * Tests station moves compare every field used by the move behavior.
      */
+    @Test
     public void testStationMovesCompareEveryFieldUsedByTheMove() {
         Station station = station(10, new IntPoint2D(3, 4), "Central");
         assertEqualMoves(AddStationMove.of(PLAYER, station),
@@ -229,6 +236,7 @@ public class MoveEqualityContractTest extends TestCase {
     /**
      * Tests map and composite moves compare every field behavior.
      */
+    @Test
     public void testMapAndCompositeMovesCompareEveryField() {
         TerrainTile tile = new TerrainTile(4);
         assertEqualMoves(new ChangeTileMove(new IntPoint2D(2, 3), new TerrainTile(4)),
@@ -340,7 +348,7 @@ public class MoveEqualityContractTest extends TestCase {
      * @param different the different to use in the test.
      */
     private void assertDifferentMoves(Move first, Move different) {
-        assertFalse("Expected unequal moves: " + first + " and " + different, first.equals(different));
-        assertFalse("Move equality must be symmetric", different.equals(first));
+        assertFalse(first.equals(different), "Expected unequal moves: " + first + " and " + different);
+        assertFalse(different.equals(first), "Move equality must be symmetric");
     }
 }

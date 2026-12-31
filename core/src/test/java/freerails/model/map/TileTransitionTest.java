@@ -18,16 +18,19 @@
 
 package freerails.model.map;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Test for TileTransition.
  */
-public class TileTransitionTest extends TestCase {
+public class TileTransitionTest {
 
     /**
      * Tests get direction behavior.
      */
+    @Test
     public void testGetDirection() {
         double d = 0;
         assertEquals(TileTransition.NORTH.getDirection(), d);
@@ -38,6 +41,7 @@ public class TileTransitionTest extends TestCase {
     /**
      * Tests get nearest vector behavior.
      */
+    @Test
     public void testGetNearestVector() {
         // Each vector should be the nearest to itself!
         TileTransition[] vectors = TileTransition.getTransitions();
@@ -72,6 +76,7 @@ public class TileTransitionTest extends TestCase {
     /**
      * Tests get new template number behavior.
      */
+    @Test
     public void testGetNewTemplateNumber() {
         assertEquals(1, TileTransition.NORTH.get8bitTemplate());
         assertEquals(2, TileTransition.NORTH_EAST.get8bitTemplate());

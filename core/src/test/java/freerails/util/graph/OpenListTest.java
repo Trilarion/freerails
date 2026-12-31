@@ -19,20 +19,26 @@
 package freerails.util.graph;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.NoSuchElementException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link OpenList}.
  */
-public class OpenListTest extends TestCase {
+public class OpenListTest {
 
     private final OpenList openList = new OpenList();
 
     /**
      * Tests contains behavior.
      */
+    @Test
     public void testContains() {
         assertFalse(openList.contains(0));
         openList.add(0, 4);
@@ -45,6 +51,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests that the smallest score is returned and removed first.
      */
+    @Test
     public void testSmallestScore() {
         openList.add(0, 4);
         assertEquals(4, openList.smallestScore());
@@ -61,6 +68,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests size and emptiness.
      */
+    @Test
     public void testSize() {
         assertEquals(0, openList.size());
         assertTrue(openList.isEmpty());
@@ -75,6 +83,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests that adding a vertex again lowers or raises its score.
      */
+    @Test
     public void testChangeScore() {
         openList.add(1, 4);
         openList.add(1, 6);
@@ -95,6 +104,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests that equal scores come out in the order they were added.
      */
+    @Test
     public void testEqualScoresInOrderOfAdding() {
         openList.add(9, 2);
         openList.add(4, 2);
@@ -105,6 +115,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests large scores and negative vertices.
      */
+    @Test
     public void testLargeScores() {
         openList.add(-5, Long.MAX_VALUE);
         openList.add(Integer.MIN_VALUE, Long.MAX_VALUE - 1);
@@ -115,6 +126,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests the empty open list.
      */
+    @Test
     public void testEmpty() {
         TestUtils.assertThrows(NoSuchElementException.class, openList::popSmallest);
         TestUtils.assertThrows(NoSuchElementException.class, openList::smallestScore);
@@ -128,6 +140,7 @@ public class OpenListTest extends TestCase {
     /**
      * Tests that a smaller tie-breaker comes first among equal scores.
      */
+    @Test
     public void testTieBreaker() {
         openList.add(1, 5, 9);
         openList.add(2, 5, 3);

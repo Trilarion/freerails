@@ -22,7 +22,8 @@ import freerails.util.serialization.SerializationUtils;
 import freerails.model.cargo.CargoBatchBundle;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,14 +31,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests station behavior.
  */
-public class StationTest extends TestCase {
+public class StationTest {
 
     /**
      * Tests cargo policies are copied from inputs behavior.
      */
+    @Test
     public void testCargoPoliciesAreCopiedFromInputs() {
         Map<Integer, Integer> supplyValues = new HashMap<>(Map.of(42, 3, 17, 5));
         Set<Integer> demandValues = new HashSet<>(Set.of(42));
@@ -72,6 +77,7 @@ public class StationTest extends TestCase {
     /**
      * Tests cargo policy record components are immutable copies behavior.
      */
+    @Test
     public void testCargoPolicyRecordComponentsAreImmutableCopies() {
         Map<Integer, Integer> supplyValues = new HashMap<>(Map.of(42, 3, 17, 5));
         Set<Integer> demandValues = new HashSet<>(Set.of(42));
@@ -91,6 +97,7 @@ public class StationTest extends TestCase {
     /**
      * Tests cargo policies stay associated with ids when catalogue order changes behavior.
      */
+    @Test
     public void testCargoPoliciesStayAssociatedWithIdsWhenCatalogueOrderChanges() {
         StationSupply supply = new StationSupply(Map.of(42, 3, 17, 5));
         StationDemand demand = new StationDemand(Set.of(42));
@@ -108,6 +115,7 @@ public class StationTest extends TestCase {
     /**
      * Tests station cargo policies survive serialization behavior.
      */
+    @Test
     public void testStationCargoPoliciesSurviveSerialization() {
         Station station = new Station(1, IntPoint2D.ZERO, "Central", CargoBatchBundle.EMPTY);
         station.setSupply(new StationSupply(Map.of(42, 3)));

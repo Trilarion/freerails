@@ -19,18 +19,22 @@
 package freerails.client.render.asset;
 
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.awt.image.BufferedImage;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests map coordinate adapter behavior.
  */
-public class TileGeometryTest extends TestCase {
+public class TileGeometryTest {
 
     /**
      * Tests bundled tile set metadata behavior.
      */
+    @Test
     public void testBundledTileSetMetadata() {
         assertEquals(48, TileSetMetadata.loadDefault().tilePixelSize());
         assertEquals(TileSetMetadata.loadDefault().tilePixelSize(), ZoomLevel.CLOSE.tileSize());
@@ -39,6 +43,7 @@ public class TileGeometryTest extends TestCase {
     /**
      * Tests converts tile and fixed point model coordinates to pixels behavior.
      */
+    @Test
     public void testConvertsTileAndFixedPointModelCoordinatesToPixels() {
         assertEquals(new IntPoint2D(48, 96), ZoomLevel.CLOSE.geometry().tileOrigin(new IntPoint2D(1, 2)));
         assertEquals(new IntPoint2D(24, 48), ZoomLevel.CLOSE.geometry().modelToPixel(new IntPoint2D(50, 100)));
@@ -46,6 +51,7 @@ public class TileGeometryTest extends TestCase {
     }
 
     /** Tests the tile sizes of the zoom levels, which fit the images scaled by halves. */
+    @Test
     public void testZoomLevels() {
         assertEquals(48, ZoomLevel.CLOSE.tileSize());
         assertEquals(24, ZoomLevel.MEDIUM.tileSize());
@@ -55,6 +61,7 @@ public class TileGeometryTest extends TestCase {
     }
 
     /** Tests that zooming stops at the closest and the farthest level. */
+    @Test
     public void testNextZoomLevels() {
         assertEquals(ZoomLevel.CLOSE, ZoomLevel.CLOSE.in());
         assertEquals(ZoomLevel.MEDIUM, ZoomLevel.CLOSE.out());
@@ -63,6 +70,7 @@ public class TileGeometryTest extends TestCase {
     }
 
     /** Tests that a scaled image has the right size, stays opaque up to its edges, and averages colors. */
+    @Test
     public void testZoomedImage() {
         BufferedImage image = new BufferedImage(48, 48, BufferedImage.TYPE_INT_ARGB);
         for (int x = 0; x < 48; x++) {

@@ -18,16 +18,16 @@
 
 package freerails.app;
 
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.Optional;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link InstanceLock}.
@@ -35,13 +35,13 @@ import static org.junit.Assert.assertTrue;
 public class InstanceLockTest {
 
     /** Holds the lock files of a test. */
-    @Rule
-    public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir
+    Path folder;
 
     /** A held lock cannot be taken again, and can be taken once it is released. */
     @Test
     public void onlyOneHolderAtATime() throws Exception {
-        Path file = folder.getRoot().toPath().resolve("server.lock");
+        Path file = folder.resolve("server.lock");
 
         try (InstanceLock first = InstanceLock.tryAcquire(file).orElseThrow()) {
             assertFalse(InstanceLock.tryAcquire(file).isPresent());
@@ -55,7 +55,7 @@ public class InstanceLockTest {
     /** Locks on different files do not affect each other. */
     @Test
     public void differentFilesAreIndependent() throws Exception {
-        Path root = folder.getRoot().toPath();
+        Path root = folder;
 
         try (InstanceLock first = InstanceLock.tryAcquire(root.resolve("a.lock")).orElseThrow();
              InstanceLock second = InstanceLock.tryAcquire(root.resolve("b.lock")).orElseThrow()) {

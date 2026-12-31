@@ -18,13 +18,18 @@
 
 package freerails.util.geometry;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests double-precision two-dimensional point behavior.
  */
-public class DoublePoint2DTest extends TestCase {
+public class DoublePoint2DTest {
 
+    @Test
     public void testConstructorsAndEquality() {
         DoublePoint2D zero = new DoublePoint2D(0.0, 0.0);
         DoublePoint2D vector = new DoublePoint2D(3.5, 4.25);
@@ -36,6 +41,7 @@ public class DoublePoint2DTest extends TestCase {
         assertEquals("(3.5, 4.25)", vector.toString());
     }
 
+    @Test
     public void testArithmeticAndPointwiseExtrema() {
         DoublePoint2D first = new DoublePoint2D(8.5, -6.25);
         DoublePoint2D second = new DoublePoint2D(2.0, 3.5);
@@ -50,6 +56,7 @@ public class DoublePoint2DTest extends TestCase {
         assertEquals(new DoublePoint2D(2.0, -6.25), DoublePoint2D.min(first, second));
     }
 
+    @Test
     public void testCoordinateComparisons() {
         DoublePoint2D vector = new DoublePoint2D(3.5, 4.25);
 
@@ -63,12 +70,14 @@ public class DoublePoint2DTest extends TestCase {
         assertFalse(vector.aboveOrEqual(new DoublePoint2D(4.0, 3.0)));
     }
 
+    @Test
     public void testNormDoesNotOverflow() {
         DoublePoint2D vector = new DoublePoint2D(Double.MAX_VALUE, Double.MAX_VALUE);
 
         assertEquals(Math.hypot(Double.MAX_VALUE, Double.MAX_VALUE), vector.norm(), 0.0);
     }
 
+    @Test
     public void testDivisionUsesFloatingPointSemantics() {
         DoublePoint2D result = DoublePoint2D.divide(new DoublePoint2D(1.0, 2.0), 0.0);
 

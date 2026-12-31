@@ -26,16 +26,21 @@ import freerails.model.world.World;
 import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests toolkit-independent station selection and placement state. */
-public class StationSelectionTest extends TestCase {
+public class StationSelectionTest {
 
     private StationBuilder stationBuilder;
     private World world;
 
     /** Creates the build model with the standard world fixture. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = MapFixtureFactory2.getCopy();
         GameSession gameSession = TestGameSessions.create(world, world.getPlayer(0));
@@ -44,6 +49,7 @@ public class StationSelectionTest extends TestCase {
     }
 
     /** Requires a valid station type before enabling placement. */
+    @Test
     public void testSelectingAStationType() {
         assertFalse(stationBuilder.isStationTypeSelected());
 
@@ -53,6 +59,7 @@ public class StationSelectionTest extends TestCase {
     }
 
     /** Rejects a track type that is not a station. */
+    @Test
     public void testRejectsUnknownStationType() {
         IllegalArgumentException exception = TestUtils.assertThrows(IllegalArgumentException.class,
                 () -> stationBuilder.chooseStationType(-1));
@@ -60,6 +67,7 @@ public class StationSelectionTest extends TestCase {
     }
 
     /** Reports a failed build when no station type has been selected. */
+    @Test
     public void testBuildRequiresSelectedStationType() {
         MoveStatus status = stationBuilder.buildStation(new IntPoint2D(0, 0));
         assertFalse(status.isSuccess());

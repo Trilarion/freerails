@@ -23,15 +23,20 @@ import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.util.TestUtils;
 import freerails.move.game.ChangeGameSpeedMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
 /**
  * Tests the rules for the components of a composite move and how {@link CompositeMove#of} combines moves.
  */
-public class CompositeMoveTest extends TestCase {
+public class CompositeMoveTest {
 
     private static final Player PLAYER = new Player(0, "player0");
 
@@ -43,6 +48,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that a composite move needs at least two components.
      */
+    @Test
     public void testNeedsTwoMoves() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of()));
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of(slow)));
@@ -52,6 +58,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that a composite move cannot contain a composite move.
      */
+    @Test
     public void testRejectsNestedCompositeMoves() {
         Move inner = new CompositeMove(List.of(slow, fast));
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of(moderate, inner)));
@@ -60,6 +67,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that a composite move needs a component that is not a check.
      */
+    @Test
     public void testRejectsOnlyChecks() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new CompositeMove(List.of(check, check)));
         assertEquals(List.of(slow, check), new CompositeMove(List.of(slow, check)).moves());
@@ -68,6 +76,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that combining no moves, or only a check, fails.
      */
+    @Test
     public void testOfRejectsNoMoveAndCheckAlone() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> CompositeMove.of(List.of()));
         TestUtils.assertThrows(IllegalArgumentException.class, () -> CompositeMove.of(check));
@@ -77,6 +86,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that a single move is returned as it is.
      */
+    @Test
     public void testOfReturnsSingleMove() {
         assertSame(slow, CompositeMove.of(slow));
         assertSame(slow, CompositeMove.of(List.of(slow)));
@@ -85,6 +95,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that two or more moves become a composite move.
      */
+    @Test
     public void testOfCombinesMoves() {
         assertEquals(new CompositeMove(List.of(slow, fast)), CompositeMove.of(slow, fast));
     }
@@ -92,6 +103,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that the components of composite moves are taken in their place, in order.
      */
+    @Test
     public void testOfFlattensCompositeMoves() {
         Move inner = CompositeMove.of(moderate, fast);
         Move combined = CompositeMove.of(slow, inner, check);
@@ -102,6 +114,7 @@ public class CompositeMoveTest extends TestCase {
     /**
      * Tests that a failing check refuses the whole composite move.
      */
+    @Test
     public void testFailingCheckRefusesComposite() {
         // The check comes first and refuses before any other component looks at the world.
         Move move = CompositeMove.of(check, slow);

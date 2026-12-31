@@ -41,7 +41,9 @@ import freerails.move.Move;
 import freerails.move.MoveStatus;
 import freerails.move.RefusedMove;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -52,11 +54,14 @@ import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests that the recorded track quantities always match the track on the map,
  * booked on the track owner, and the prices of track type changes.
  */
-public class TrackBookkeepingTest extends TestCase {
+public class TrackBookkeepingTest {
 
     private static final Money PLENTY = new Money(1_000_000_000L);
 
@@ -67,9 +72,9 @@ public class TrackBookkeepingTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy(new Rules(true, false, true));
         player = world.getPlayer(0);
         setBalance(player, PLENTY);
@@ -79,6 +84,7 @@ public class TrackBookkeepingTest extends TestCase {
      * Tests building a station on track and removing it again: the station track
      * counts as station track while it exists, and nothing remains afterwards.
      */
+    @Test
     public void testStationCycle() {
         IntPoint2D start = new IntPoint2D(10, 10);
         TrackType terminal = type("terminal");
@@ -102,6 +108,7 @@ public class TrackBookkeepingTest extends TestCase {
      * covers the larger area, and costs the fixed cost of the new type. A station that is not
      * larger and another player's station are refused, as is an overlap with another station.
      */
+    @Test
     public void testStationUpgradeInPlace() {
         IntPoint2D location = new IntPoint2D(10, 10);
         for (int i = 0; i < 12; i++) {
@@ -151,6 +158,7 @@ public class TrackBookkeepingTest extends TestCase {
      * Tests that an upgrade costs the difference in purchasing price, that a
      * downgrade is free, and that the length moves between the types.
      */
+    @Test
     public void testUpgradeCostsThePriceDifference() {
         IntPoint2D from = new IntPoint2D(5, 5);
         TrackType standard = world.getTrackType(0);
@@ -180,6 +188,7 @@ public class TrackBookkeepingTest extends TestCase {
      * Tests that changing another player's track books the length on the owner,
      * while the acting player pays or is refunded.
      */
+    @Test
     public void testOtherPlayersTrackIsBookedOnTheOwner() {
         Player other = world.getPlayer(1);
         setBalance(other, PLENTY);
@@ -208,6 +217,7 @@ public class TrackBookkeepingTest extends TestCase {
      * costs the price difference and the fixed charge, and building and removing
      * stations never makes money.
      */
+    @Test
     public void testExpensiveStationsCostThePriceDifference() {
         TrackType track = new TrackType(0, "track", TrackCategory.TRACK, EnumSet.of(TrackProperty.SINGLE),
                 new Money(1000), new Money(10_000), Money.ZERO, EnumSet.of(TerrainCategory.COUNTRY), templates());
@@ -239,8 +249,8 @@ public class TrackBookkeepingTest extends TestCase {
 
         apply(new RemoveTrackMoveGenerator(first, TileTransition.EAST, player).generate(world));
         assertBookkeepingMatchesMap();
-        assertTrue("Building and removing a station must not make money.",
-                world.getCurrentBalance(player).amount() < start.amount());
+        assertTrue(world.getCurrentBalance(player).amount() < start.amount(),
+                "Building and removing a station must not make money.");
     }
 
     private static HashSet<String> templates() {
@@ -265,7 +275,7 @@ public class TrackBookkeepingTest extends TestCase {
         for (Player owner : world.getPlayers()) {
             for (TrackType trackType : world.getTrackTypes()) {
                 int expected = onMap.getOrDefault(owner.getId(), Map.of()).getOrDefault(trackType.getId(), 0);
-                assertEquals(owner.getName() + ", " + trackType.getName(), expected, recorded(owner, trackType));
+                assertEquals(expected, recorded(owner, trackType), owner.getName() + ", " + trackType.getName());
             }
         }
     }
@@ -283,7 +293,7 @@ public class TrackBookkeepingTest extends TestCase {
 
     private void apply(Move move) {
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
     }
 

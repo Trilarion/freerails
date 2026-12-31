@@ -22,23 +22,29 @@ import freerails.client.render.asset.ImageLoader;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.scenario.ScenarioWorldInitializer;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests that the graphics of the game are complete and how strips are cut into tiles.
  */
-public class TileSetGraphicsAssetsTest extends TestCase {
+public class TileSetGraphicsAssetsTest {
 
     /**
      * Tests that every engine, cargo, and track type of the bundled scenarios has its graphics, and
      * every terrain type its color.
      * @throws IOException if a scenario or an image cannot be loaded
      */
+    @Test
     public void testBundledScenariosHaveAllGraphics() throws IOException {
         ClasspathScenarioSource scenarios = new ClasspathScenarioSource();
         for (String name : scenarios.names()) {
@@ -52,6 +58,7 @@ public class TileSetGraphicsAssetsTest extends TestCase {
      * Tests that a strip is cut into its tiles from left to right.
      * @throws IOException if the strip cannot be cut
      */
+    @Test
     public void testStripIsCutIntoTiles() throws IOException {
         BufferedImage strip = new BufferedImage(6, 2, BufferedImage.TYPE_INT_ARGB);
         int[] colors = {0xff102030, 0xff405060, 0xff708090};
@@ -73,6 +80,7 @@ public class TileSetGraphicsAssetsTest extends TestCase {
     }
 
     /** Tests that an image that does not consist of square tiles is refused. */
+    @Test
     public void testStripNeedsSquareTiles() {
         ImageLoader imageLoader = new ImageLoader(ImageLoader.GRAPHICS_PATH);
         imageLoader.setImage("strip.png", new BufferedImage(5, 2, BufferedImage.TYPE_INT_ARGB));

@@ -32,13 +32,16 @@ import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /** Tests the cargo chart. */
-public class CargoChartTest extends TestCase {
+public class CargoChartTest {
 
     private static final Cargo GRAIN = new Cargo(3, "Grain", CargoCategory.SLOW_FREIGHT, 1);
     private static final Cargo FOOD = new Cargo(5, "Food", CargoCategory.FAST_FREIGHT, 1);
@@ -61,6 +64,7 @@ public class CargoChartTest extends TestCase {
     }
 
     /** Tests sources, raw materials, demands, products, and cargo without a source or a demand. */
+    @Test
     public void testChart() {
         Terrain elevator = terrain(0, List.of(new CargoProduction(3, 160)), List.of(), List.of());
         // The harbor both demands and converts grain, which makes one demand.

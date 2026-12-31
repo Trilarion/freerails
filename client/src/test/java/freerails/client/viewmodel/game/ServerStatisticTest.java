@@ -20,18 +20,21 @@ package freerails.client.viewmodel.game;
 
 import freerails.network.message.SetServerStatsCommandToClient.Load;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests how the server's statistics are shown.
  */
-public class ServerStatisticTest extends TestCase {
+public class ServerStatisticTest {
 
     private static final long MEGABYTE = 1024 * 1024;
 
     /** Tests the statistics of a dedicated server with a running game. */
+    @Test
     public void testRunningGame() {
         Stats stats = new Stats(3_723_000, 4, 5, true, 9, 3, 1, 2, 3, 1, 1234, 123 * MEGABYTE, 4096 * MEGABYTE,
                 new Load(0.25, 3, 7, 24.4, 51, 6, 44.6, 48));
@@ -50,6 +53,7 @@ public class ServerStatisticTest extends TestCase {
     }
 
     /** Tests that the statistics keep their number and labels without a game and before they arrive. */
+    @Test
     public void testWithoutGame() {
         Stats stats = new Stats(0, 1, 1, false, 0, 0, 0, 0, 0, 1, -1, MEGABYTE, 2 * MEGABYTE, Load.NONE);
         List<ServerStatistic> shown = ServerStatistic.of(stats, false);

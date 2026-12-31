@@ -22,7 +22,8 @@ import freerails.server.GameServer;
 import freerails.server.InMemoryGameStore;
 import freerails.server.ServerHost;
 import freerails.server.simulation.StandardSimulation;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -32,7 +33,7 @@ import java.net.InetSocketAddress;
  * should extend this class. Clients can connect to the server, but it is not updated on its
  * own: the tests call {@link GameServer#update()} themselves.
  */
-public abstract class AbstractFreerailsServerTestCase extends TestCase {
+public abstract class AbstractFreerailsServerTestCase {
 
     private static final int PORT = 13856;
     public GameServer server;
@@ -42,9 +43,8 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected synchronized void setUp() throws Exception {
-        super.setUp();
 
         server = new GameServer(new InMemoryGameStore(), new StandardSimulation(),
                 hostToken());
@@ -56,9 +56,8 @@ public abstract class AbstractFreerailsServerTestCase extends TestCase {
      * Releases resources after each test.
      * @throws Exception if the tear down operation fails.
      */
-    @Override
+    @AfterEach
     protected synchronized void tearDown() throws Exception {
-        super.tearDown();
         host.close();
     }
 

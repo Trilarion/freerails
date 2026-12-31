@@ -20,17 +20,22 @@ package freerails.client.render;
 
 import freerails.client.render.SideOnImages.Pixels;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
 /** Tests the shrinking of the side-on pictures. */
-public class SideOnImagesTest extends TestCase {
+public class SideOnImagesTest {
 
     private static final int BLACK = 0xff000000;
     private static final int WHITE = 0xffffffff;
 
     /** Every pixel counts, also thin lines between the sampled places. */
+    @Test
     public void testShrinkingAveragesAllPixels() {
         int[] argb = new int[16];
         Arrays.fill(argb, WHITE);
@@ -42,6 +47,7 @@ public class SideOnImagesTest extends TestCase {
     }
 
     /** Pixels that belong to two new ones count in part for each. */
+    @Test
     public void testShrinkingByAFraction() {
         Pixels small = new Pixels(1, 3, new int[] {BLACK, WHITE, BLACK}).shrunkTo(2);
         assertEquals(1, small.width());
@@ -49,12 +55,14 @@ public class SideOnImagesTest extends TestCase {
     }
 
     /** Transparent pixels make the result more transparent, but not darker. */
+    @Test
     public void testTransparentPixelsDoNotDarken() {
         assertPixels(new Pixels(2, 2, new int[] {0xffff0000, 0, 0xffff0000, 0}).shrunkTo(1), 0x80ff0000);
         assertPixels(new Pixels(2, 2, new int[4]).shrunkTo(1), 0);
     }
 
     /** The proportions stay the same, and a picture is never enlarged. */
+    @Test
     public void testSizes() {
         Pixels picture = new Pixels(200, 100, new int[20000]);
         assertEquals(24, picture.shrunkTo(12).width());

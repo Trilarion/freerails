@@ -24,24 +24,30 @@ import freerails.client.view.game.Shortcuts.Shortcut;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the gameplay shortcut table and the rules of its scheme.
  */
-public class ShortcutsTest extends TestCase {
+public class ShortcutsTest {
 
     /**
      * Tests that every command has exactly one shortcut.
      */
+    @Test
     public void testEveryCommandHasOneShortcut() {
         Set<Command> commands = EnumSet.noneOf(Command.class);
         for (Shortcut shortcut : Shortcuts.SHORTCUTS) {
-            assertTrue(shortcut.command().toString(), commands.add(shortcut.command()));
+            assertTrue(commands.add(shortcut.command()), shortcut.command().toString());
         }
         assertEquals(EnumSet.allOf(Command.class), commands);
     }
@@ -49,10 +55,11 @@ public class ShortcutsTest extends TestCase {
     /**
      * Tests that no two commands share a key combination.
      */
+    @Test
     public void testKeysAreUnique() {
         Set<KeyCodeCombination> keys = new HashSet<>();
         for (Shortcut shortcut : Shortcuts.SHORTCUTS) {
-            assertTrue(shortcut.keys().toString(), keys.add(shortcut.keys()));
+            assertTrue(keys.add(shortcut.keys()), shortcut.keys().toString());
         }
     }
 
@@ -60,22 +67,24 @@ public class ShortcutsTest extends TestCase {
      * Tests the scheme: function keys alone or with Shift, letters only with Control,
      * F10 left free, and F11 for full screen only.
      */
+    @Test
     public void testSchemeRules() {
         for (Shortcut shortcut : Shortcuts.SHORTCUTS) {
             KeyCodeCombination keys = shortcut.keys();
             boolean control = keys.getControl() == KeyCombination.ModifierValue.DOWN;
             assertNotSame(KeyCode.F10, keys.getCode());
-            assertEquals(keys.toString(), keys.getCode() == KeyCode.F11, shortcut.command() == Command.FULL_SCREEN);
-            assertEquals(keys.toString(), keys.getCode().isFunctionKey(), !control);
-            assertEquals(keys.toString(), keys.getCode().isLetterKey(), control);
-            assertEquals(keys.toString(), KeyCombination.ModifierValue.UP, keys.getAlt());
-            assertEquals(keys.toString(), KeyCombination.ModifierValue.UP, keys.getMeta());
+            assertEquals(keys.getCode() == KeyCode.F11, shortcut.command() == Command.FULL_SCREEN, keys.toString());
+            assertEquals(keys.getCode().isFunctionKey(), !control, keys.toString());
+            assertEquals(keys.getCode().isLetterKey(), control, keys.toString());
+            assertEquals(KeyCombination.ModifierValue.UP, keys.getAlt(), keys.toString());
+            assertEquals(KeyCombination.ModifierValue.UP, keys.getMeta(), keys.toString());
         }
     }
 
     /**
      * Tests the readable key names.
      */
+    @Test
     public void testKeyNames() {
         assertEquals("F1", Shortcuts.keyName(Command.CONTROLS));
         assertEquals("Shift+F5", Shortcuts.keyName(Command.UPGRADE_TRACK));
@@ -86,14 +95,15 @@ public class ShortcutsTest extends TestCase {
     /**
      * Tests that the controls reference lists every shortcut.
      */
+    @Test
     public void testReferenceListsEveryShortcut() {
         String reference = Shortcuts.reference();
         for (Shortcut shortcut : Shortcuts.SHORTCUTS) {
-            assertTrue(shortcut.description(), reference.contains(shortcut.description()));
-            assertTrue(shortcut.description(), reference.contains(Shortcuts.keyName(shortcut.keys())));
+            assertTrue(reference.contains(shortcut.description()), shortcut.description());
+            assertTrue(reference.contains(Shortcuts.keyName(shortcut.keys())), shortcut.description());
         }
         for (String line : Shortcuts.mapViewKeys()) {
-            assertTrue(line, reference.contains(line));
+            assertTrue(reference.contains(line), line);
         }
         assertTrue(reference.contains(Messages.text("controls.focus")));
     }

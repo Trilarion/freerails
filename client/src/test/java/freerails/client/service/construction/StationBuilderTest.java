@@ -29,12 +29,17 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.move.TestConstruction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A Junit test.
  */
-public class StationBuilderTest extends TestCase {
+public class StationBuilderTest {
 
     private World world;
     private TrackBuilder trackBuilder;
@@ -44,9 +49,9 @@ public class StationBuilderTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
         MoveExecutor moveExecutor = new SimpleMoveExecutor(world, world.getPlayer(0));
         BuildSettings settings = BuildSettings.forWorld(world);
@@ -57,6 +62,7 @@ public class StationBuilderTest extends TestCase {
     /**
      * Tests build station behavior.
      */
+    @Test
     public void testBuildStation() {
         stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "terminal"));
         TileTransition[] track = {TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
@@ -76,6 +82,7 @@ public class StationBuilderTest extends TestCase {
      * Tests that a station on one of the same type, on a tile without track, or off
      * the map is refused with a reason instead of an exception.
      */
+    @Test
     public void testImpossibleStationsAreRefused() {
         stationBuilder.chooseStationType(TestConstruction.trackTypeId(world, "terminal"));
         assertTrue(trackBuilder.buildTrack(new IntPoint2D(10, 10), TileTransition.EAST).isSuccess());

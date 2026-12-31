@@ -19,7 +19,8 @@
 package freerails.client.render.asset;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.awt.Image;
 import java.awt.Graphics;
@@ -27,15 +28,21 @@ import java.awt.image.ImageObserver;
 import java.awt.image.ImageProducer;
 import java.awt.image.BufferedImage;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests image manager impl behavior.
  */
-public class ImageLoaderTest extends TestCase {
+public class ImageLoaderTest {
 
     /**
      * Tests normalized cache and replacement invalidation behavior.
      * @throws Exception if the test normalized cache and replacement invalidation operation fails.
      */
+    @Test
     public void testNormalizedCacheAndReplacementInvalidation() throws Exception {
         ImageLoader manager = new ImageLoader("");
         Image first = new BufferedImage(4, 4, BufferedImage.TYPE_INT_ARGB);
@@ -54,6 +61,7 @@ public class ImageLoaderTest extends TestCase {
     /**
      * Tests rejects parent directory and invalid scale behavior.
      */
+    @Test
     public void testRejectsParentDirectoryAndInvalidScale() {
         ImageLoader manager = new ImageLoader("");
 
@@ -72,6 +80,7 @@ public class ImageLoaderTest extends TestCase {
      * Tests loads and caches image and scaled variants behavior.
      * @throws Exception if the test loads and caches image and scaled variants operation fails.
      */
+    @Test
     public void testLoadsAndCachesImageAndScaledVariants() throws Exception {
         ImageLoader manager = new ImageLoader("/freerails/client/graphics/");
 
@@ -90,6 +99,7 @@ public class ImageLoaderTest extends TestCase {
     }
 
     /** An image that gets much smaller keeps traces of all its lines, also of thin ones. */
+    @Test
     public void testShrinkingSkipsNoPixels() throws Exception {
         for (int line = 0; line < 8; line++) {
             BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
@@ -107,13 +117,14 @@ public class ImageLoaderTest extends TestCase {
             g.dispose();
 
             // one of eight columns is black
-            assertEquals("line " + line, 255 * 7 / 8.0, copy.getRGB(0, 0) & 0xff, 3);
+            assertEquals(255 * 7 / 8.0, copy.getRGB(0, 0) & 0xff, 3, "line " + line);
         }
     }
 
     /**
      * Tests rejects missing images and invalid image arguments behavior.
      */
+    @Test
     public void testRejectsMissingImagesAndInvalidImageArguments() {
         ImageLoader manager = new ImageLoader("/freerails/client/graphics/");
 

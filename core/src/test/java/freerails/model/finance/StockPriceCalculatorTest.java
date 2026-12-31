@@ -36,12 +36,17 @@ import freerails.model.cargo.CargoBatch;
 import freerails.model.player.Player;
 import freerails.model.economy.Money;
 import freerails.model.economy.SharePrice;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests stock price calculator behavior.
  */
-public class StockPriceCalculatorTest extends TestCase {
+public class StockPriceCalculatorTest {
 
     private World world;
     private StockPriceCalculator calculator;
@@ -50,9 +55,8 @@ public class StockPriceCalculatorTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         world = MapFixtureFactory2.getCopy();
         calculator = new StockPriceCalculator(world);
     }
@@ -60,6 +64,7 @@ public class StockPriceCalculatorTest extends TestCase {
     /**
      * Verifies that the first-year check is true initially and changes after the first year elapses.
      */
+    @Test
     public void testIsFirstYear() {
         assertTrue(calculator.isFirstYear(0));
         Clock clock = world.getClock();
@@ -74,6 +79,7 @@ public class StockPriceCalculatorTest extends TestCase {
     /**
      * Tests net worth behavior.
      */
+    @Test
     public void testNetWorth() {
         Money initialNetworth = new Money(500000);
         assertEquals(initialNetworth, calculator.netWorth(0));
@@ -122,6 +128,7 @@ public class StockPriceCalculatorTest extends TestCase {
     /**
      * Tests profits last year behavior.
      */
+    @Test
     public void testProfitsLastYear() {
         Clock clock = world.getClock();
         advanceTimeOneYear();
@@ -150,6 +157,7 @@ public class StockPriceCalculatorTest extends TestCase {
     /**
      * Tests calculate behavior.
      */
+    @Test
     public void testCalculate() {
         SharePrice stockPrice = calculator.calculate()[0].currentPrice;
         assertEquals(new SharePrice(1000), stockPrice);
@@ -167,6 +175,7 @@ public class StockPriceCalculatorTest extends TestCase {
     /**
      * Tests sparse player ids in stock transactions behavior.
      */
+    @Test
     public void testSparsePlayerIdsInStockTransactions() {
         World sparseWorld = WorldGenerator.minimalWorld();
         Player holder = new Player(40, "Holder");

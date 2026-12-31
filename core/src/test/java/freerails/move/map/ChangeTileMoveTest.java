@@ -29,6 +29,11 @@ import freerails.move.MoveStatus;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.WorldGenerator;
 import freerails.util.geometry.IntPoint2D;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests change tile move behavior.
@@ -38,6 +43,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         IntPoint2D p = new IntPoint2D(10, 10);
         TerrainTile tile = world.getTile(p);
@@ -45,7 +51,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
 
         ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(5, world.getTile(p).trackPiece()));
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
         tile = world.getTile(p);
         assertEquals(5, tile.terrainTypeId());
@@ -54,6 +60,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move2 behavior.
      */
+    @Test
     public void testMove2() {
         IntPoint2D p = new IntPoint2D(10, 10);
         ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(5, world.getTile(p).trackPiece()));
@@ -63,6 +70,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that track on a clear tile is kept when the tile becomes an industry, which allows it.
      */
+    @Test
     public void testKeepsTrackAllowedOnNewTerrain() {
         IntPoint2D p = new IntPoint2D(10, 10);
         TrackPiece track = placeTrackOnCountryTile(p);
@@ -70,7 +78,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
 
         ChangeTileMove move = new ChangeTileMove(p, new TerrainTile(industry, track));
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
 
         assertEquals(new TerrainTile(industry, track), world.getTile(p));
@@ -80,6 +88,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
      * Tests that a tile change is refused when the kept track is not allowed on the new terrain,
      * such as track on a tile turned into ocean.
      */
+    @Test
     public void testRefusesTrackNotAllowedOnNewTerrain() {
         IntPoint2D p = new IntPoint2D(10, 10);
         TrackPiece track = placeTrackOnCountryTile(p);
@@ -96,6 +105,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that a tile can change to a variant its new terrain type has, and to no other.
      */
+    @Test
     public void testRefusesMissingVariant() {
         IntPoint2D p = new IntPoint2D(10, 10);
         Terrain varied = world.getTerrains().stream()
@@ -111,6 +121,7 @@ public class ChangeTileMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that building track keeps the variant of the tile.
      */
+    @Test
     public void testTrackChangeKeepsVariant() {
         TerrainTile tile = new TerrainTile(null, 5, 2);
         TrackPiece track = new TrackPiece(TrackConfiguration.getFlatInstance("00000001"),

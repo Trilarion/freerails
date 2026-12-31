@@ -29,15 +29,17 @@ import freerails.model.map.TileTransition;
 import freerails.model.world.World;
 import freerails.move.TestConstruction;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests path on track finder behavior.
  */
-public class PathOnTrackFinderTest extends TestCase {
+public class PathOnTrackFinderTest {
 
     private World world;
     private PathOnTrackFinder pathFinder;
@@ -46,9 +48,8 @@ public class PathOnTrackFinderTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         world = MapFixtureFactory2.getCopy();
         pathFinder = new PathOnTrackFinder(world);
     }
@@ -56,6 +57,7 @@ public class PathOnTrackFinderTest extends TestCase {
     /**
      * Tests path as vectors1 behavior.
      */
+    @Test
     public void testPathAsVectors1() {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH_EAST};
         IntPoint2D start = new IntPoint2D(5, 5);
@@ -75,6 +77,7 @@ public class PathOnTrackFinderTest extends TestCase {
     /**
      * Tests path as vectors2 behavior.
      */
+    @Test
     public void testPathAsVectors2() {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH_EAST, TileTransition.EAST, TileTransition.EAST, TileTransition.NORTH_EAST};
         IntPoint2D start = new IntPoint2D(5, 5);
@@ -94,6 +97,7 @@ public class PathOnTrackFinderTest extends TestCase {
     /**
      * Tests setup search behavior.
      */
+    @Test
     public void testSetupSearch() {
         TileTransition[] path = {TileTransition.EAST, TileTransition.EAST, TileTransition.SOUTH_EAST};
         IntPoint2D start = new IntPoint2D(5, 5);

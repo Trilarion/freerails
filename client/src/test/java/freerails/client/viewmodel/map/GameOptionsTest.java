@@ -21,16 +21,22 @@ package freerails.client.viewmodel.map;
 import freerails.client.settings.ClientSettings;
 import freerails.client.settings.Language;
 import freerails.client.settings.MapStyle;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests how {@link GameOptions} start with the user's settings and keep changes in them.
  */
-public class GameOptionsTest extends TestCase {
+public class GameOptionsTest {
 
     /** Tests that the options start with the settings and that a change replaces only its own setting. */
+    @Test
     public void testKeptInSettings() {
         ClientSettings initial = ClientSettings.defaults().withPlaySounds(true).withFullScreen(false)
                 .withMapStyle(MapStyle.VINTAGE);

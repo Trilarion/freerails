@@ -28,15 +28,18 @@ import freerails.model.operations.StationRevenue;
 import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
 import javafx.collections.ListChangeListener;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 /**
  * Tests the station list: the rows the game gives it and the selected station.
  */
-public class StationListViewModelTest extends TestCase {
+public class StationListViewModelTest {
 
     private static final StationSummary FIRST = summary(0, new IntPoint2D(10, 10));
     private static final StationSummary SECOND = summary(1, new IntPoint2D(20, 10));
@@ -45,6 +48,7 @@ public class StationListViewModelTest extends TestCase {
      * The test game's three terminals are listed with their type, no waiting cargo, and no
      * revenue.
      */
+    @Test
     public void testStationSummariesOfTheGame() {
         TestGame game = new TestGame();
         List<StationSummary> summaries = game.queries.stationSummaries().join();
@@ -58,6 +62,7 @@ public class StationListViewModelTest extends TestCase {
     }
 
     /** The type and the waiting cargo of a station are shown with their names. */
+    @Test
     public void testTypeAndWaitingTexts() {
         StationSummary station = new StationSummary(1, "Lima", "Depot", new IntPoint2D(1, 1), 8,
                 List.of(new StationSummary.Waiting("Mail", 3), new StationSummary.Waiting("Coal", 5)),
@@ -69,6 +74,7 @@ public class StationListViewModelTest extends TestCase {
     /**
      * A delivery shows as money at the station it reached and at the one it came from.
      */
+    @Test
     public void testRevenueTexts() {
         TestGame game = new TestGame();
         game.world.addTransaction(game.player, new CargoDeliveryTransaction(new Money(1500),
@@ -86,6 +92,7 @@ public class StationListViewModelTest extends TestCase {
     /**
      * The selected station stays selected while it exists, and its tile is known.
      */
+    @Test
     public void testSelectionKeptWhileTheStationExists() {
         StationListViewModel list = new StationListViewModel();
         list.show(List.of(FIRST, SECOND));
@@ -103,6 +110,7 @@ public class StationListViewModelTest extends TestCase {
     /**
      * Equal rows do not change the list, so the table is not redrawn.
      */
+    @Test
     public void testNoChangeForEqualRows() {
         StationListViewModel list = new StationListViewModel();
         list.show(List.of(FIRST, SECOND));
@@ -115,6 +123,7 @@ public class StationListViewModelTest extends TestCase {
     /**
      * Moving onto a station's tile selects it; other tiles keep the selection.
      */
+    @Test
     public void testSelectAt() {
         StationListViewModel list = new StationListViewModel();
         list.show(List.of(FIRST, SECOND));

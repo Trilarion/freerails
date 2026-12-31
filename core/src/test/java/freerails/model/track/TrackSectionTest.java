@@ -20,16 +20,19 @@ package freerails.model.track;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Test for TrackSection.
  */
-public class TrackSectionTest extends TestCase {
+public class TrackSectionTest {
 
     /**
      * Tests equals behavior.
      */
+    @Test
     public void testEquals() {
         TrackSection sectionA = new TrackSection(TileTransition.EAST, new IntPoint2D(10, 5));
         TrackSection sectionB = new TrackSection(TileTransition.WEST, new IntPoint2D(11, 5));

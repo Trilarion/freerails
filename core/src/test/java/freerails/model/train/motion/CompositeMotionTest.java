@@ -22,18 +22,22 @@
 package freerails.model.train.motion;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests composite motion behavior.
  */
-public class CompositeMotionTest extends TestCase {
+public class CompositeMotionTest {
 
     /**
      * Tests bounds behavior.
      */
+    @Test
     public void testBounds() {
         Motion sat = ConstantAccelerationMotion.fromSpeedAccelerationDistance(10, 2, 400.0d);
         CompositeMotion csat = new CompositeMotion(sat);
@@ -49,6 +53,7 @@ public class CompositeMotionTest extends TestCase {
     /**
      * Tests that negative distances are rejected, including by an empty motion.
      */
+    @Test
     public void testNegativeDistanceIsRejected() {
         CompositeMotion emptyMotion = new CompositeMotion();
         TestUtils.assertThrows(IllegalArgumentException.class, () -> emptyMotion.calculateTimeAtDistance(-1));
@@ -57,6 +62,7 @@ public class CompositeMotionTest extends TestCase {
     /**
      * Tests contract behavior.
      */
+    @Test
     public void testContract() {
         Random r = new Random(123);
         for (int i = 0; i < 1000; i++) {

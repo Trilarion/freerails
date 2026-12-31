@@ -29,12 +29,17 @@ import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the generator that builds and charges for an engine shop.
  */
-public class BuildEngineShopMoveGeneratorTest extends TestCase {
+public class BuildEngineShopMoveGeneratorTest {
 
     private final IntPoint2D location = new IntPoint2D(4, 5);
     private World world;
@@ -43,9 +48,9 @@ public class BuildEngineShopMoveGeneratorTest extends TestCase {
      * Creates a world in which the test player has a station and exactly the cost of an engine shop.
      * @throws Exception if the operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = WorldGenerator.testWorld(true);
         world.addPlayer(WorldGenerator.TEST_PLAYER);
         world.addStation(WorldGenerator.TEST_PLAYER, new Station(0, location, "Central", CargoBatchBundle.EMPTY));
@@ -55,6 +60,7 @@ public class BuildEngineShopMoveGeneratorTest extends TestCase {
     /**
      * Tests that the generated move adds the engine shop and charges its cost.
      */
+    @Test
     public void testBuildsAndCharges() {
         Move move = new BuildEngineShopMoveGenerator(location, WorldGenerator.TEST_PLAYER).generate(world);
         assertTrue(move.applicable(world).isSuccess());
@@ -70,6 +76,7 @@ public class BuildEngineShopMoveGeneratorTest extends TestCase {
     /**
      * Tests that the engine shop gets the next free identifier of the player's engine shops.
      */
+    @Test
     public void testUsesNextFreeIdentifier() {
         setBalance(Money.multiply(EconomyConstants.ENGINE_SHOP_BUILD_COST, 2));
         new BuildEngineShopMoveGenerator(location, WorldGenerator.TEST_PLAYER).generate(world).apply(world);
@@ -84,6 +91,7 @@ public class BuildEngineShopMoveGeneratorTest extends TestCase {
     /**
      * Tests that the generated move is refused if the player cannot afford the engine shop.
      */
+    @Test
     public void testRefusedWithoutFunds() {
         setBalance(Money.subtract(EconomyConstants.ENGINE_SHOP_BUILD_COST, new Money(1)));
 
@@ -95,6 +103,7 @@ public class BuildEngineShopMoveGeneratorTest extends TestCase {
     /**
      * Tests that a location without one of the player's stations is refused.
      */
+    @Test
     public void testRefusedWithoutStation() {
         Move move = new BuildEngineShopMoveGenerator(IntPoint2D.ZERO, WorldGenerator.TEST_PLAYER).generate(world);
 

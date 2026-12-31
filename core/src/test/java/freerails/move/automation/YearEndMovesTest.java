@@ -37,21 +37,26 @@ import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.move.generator.RemoveTrackMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.serialization.SerializationUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link YearEndMoves}.
  */
-public class YearEndMovesTest extends TestCase {
+public class YearEndMovesTest {
 
     /**
      * Tests that yearly maintenance follows station track: while a station exists
      * it is charged as station track, and after it is removed nothing is charged
      * for it and nothing is paid out.
      */
+    @Test
     public void testMaintenanceFollowsStationTrack() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
@@ -71,8 +76,8 @@ public class YearEndMovesTest extends TestCase {
 
         applyAll(world, new RemoveTrackMoveGenerator(start, TileTransition.EAST, player).generate(world));
         Money afterRemoval = yearlyMaintenance(world, player);
-        assertTrue("Maintenance must never pay out.", afterRemoval.amount() <= 0);
-        assertTrue("The removed track no longer costs maintenance.", afterRemoval.amount() > trackOnly.amount());
+        assertTrue(afterRemoval.amount() <= 0, "Maintenance must never pay out.");
+        assertTrue(afterRemoval.amount() > trackOnly.amount(), "The removed track no longer costs maintenance.");
     }
 
     /**
@@ -96,7 +101,7 @@ public class YearEndMovesTest extends TestCase {
     }
 
     private static void applyAll(World world, Move move) {
-        assertTrue(move.applicable(world).getMessage(), move.applicable(world).isSuccess());
+        assertTrue(move.applicable(world).isSuccess(), move.applicable(world).getMessage());
         move.apply(world);
     }
 
@@ -104,6 +109,7 @@ public class YearEndMovesTest extends TestCase {
      * Tests that the year-end interest charge uses each outstanding bond's own
      * interest rate and leaves out repaid bonds.
      */
+    @Test
     public void testBondInterestUsesEachBondsRate() {
         World world = WorldGenerator.defaultWorld();
         Player player = WorldGenerator.TEST_PLAYER;

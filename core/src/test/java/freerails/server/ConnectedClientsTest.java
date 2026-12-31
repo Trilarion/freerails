@@ -22,7 +22,10 @@ import freerails.network.ConnectionToClient;
 import freerails.network.NetworkLimits;
 import freerails.network.message.ShowMessageCommandToClient;
 import freerails.util.net.Connection;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.Serializable;
 import java.net.InetAddress;
@@ -35,10 +38,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link ConnectedClients} with real loopback connections.
  */
-public class ConnectedClientsTest extends TestCase {
+public class ConnectedClientsTest {
 
     private static final int CLIENTS = 3;
 
@@ -52,9 +61,9 @@ public class ConnectedClientsTest extends TestCase {
      * Opens the connections and adds them for the players 0, 1, and 2.
      * @throws Exception if a connection cannot be opened.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress());
         executor = Executors.newSingleThreadExecutor();
         connected = new ConnectedClients();
@@ -71,7 +80,7 @@ public class ConnectedClientsTest extends TestCase {
      * Closes the connections.
      * @throws Exception if closing fails.
      */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         for (int i = 0; i < CLIENTS; i++) {
             if (clientSides[i] != null) clientSides[i].close();
@@ -79,18 +88,19 @@ public class ConnectedClientsTest extends TestCase {
         }
         executor.shutdownNow();
         listener.close();
-        super.tearDown();
+
     }
 
     /**
      * Tests that a connection is found by identity and is gone once removed.
      */
+    @Test
     public void testUserIdOfAndRemove() {
         assertEquals(OptionalInt.of(1), connected.userIdOf(serverSides[1]));
         assertSame(serverSides[1], connected.remove(1));
         assertEquals(OptionalInt.empty(), connected.userIdOf(serverSides[1]));
         assertNull(connected.remove(1));
-        assertTrue("Removing does not close the connection.", serverSides[1].isOpen());
+        assertTrue(serverSides[1].isOpen(), "Removing does not close the connection.");
         assertEquals(List.of(serverSides[0], serverSides[2]), connected.snapshot());
     }
 
@@ -99,6 +109,7 @@ public class ConnectedClientsTest extends TestCase {
      * reported rather than removed.
      * @throws Exception if the message does not arrive.
      */
+    @Test
     public void testSendToAllReportsFailures() throws Exception {
         serverSides[2].close();
         assertEquals(2, connected.countOpen());
@@ -106,19 +117,20 @@ public class ConnectedClientsTest extends TestCase {
         List<Integer> failed = connected.sendToAll(new ShowMessageCommandToClient("Hello"), serverSides[1]);
 
         assertEquals(List.of(2), failed);
-        assertEquals("The caller decides what happens to the player.", 3, connected.snapshot().size());
+        assertEquals(3, connected.snapshot().size(), "The caller decides what happens to the player.");
         assertTrue(awaitMessage(clientSides[0]) instanceof ShowMessageCommandToClient);
-        assertTrue("The excluded client gets nothing.", clientSides[1].getReceivedObjects().isEmpty());
+        assertTrue(clientSides[1].getReceivedObjects().isEmpty(), "The excluded client gets nothing.");
     }
 
     /**
      * Tests that sending to one player reports a failed connection, and that a player without a
      * connection is not a failure.
      */
+    @Test
     public void testSendTo() {
         assertTrue(connected.sendTo(0, new ShowMessageCommandToClient("Hello")));
-        assertTrue("A player without a connection is no failure.",
-                connected.sendTo(7, new ShowMessageCommandToClient("Hello")));
+        assertTrue(connected.sendTo(7, new ShowMessageCommandToClient("Hello")),
+                "A player without a connection is no failure.");
         serverSides[0].close();
         assertFalse(connected.sendTo(0, new ShowMessageCommandToClient("Hello")));
     }
@@ -129,14 +141,15 @@ public class ConnectedClientsTest extends TestCase {
      *
      * @throws Exception if the message does not arrive
      */
+    @Test
     public void testSendToEach() throws Exception {
         List<Integer> failed = connected.sendToEach(List.of(0, 1, 7), new ShowMessageCommandToClient("Hello"),
                 serverSides[1]);
 
         assertEquals(List.of(), failed);
         assertTrue(awaitMessage(clientSides[0]) instanceof ShowMessageCommandToClient);
-        assertTrue("The excluded client gets nothing.", clientSides[1].getReceivedObjects().isEmpty());
-        assertTrue("An unlisted client gets nothing.", clientSides[2].getReceivedObjects().isEmpty());
+        assertTrue(clientSides[1].getReceivedObjects().isEmpty(), "The excluded client gets nothing.");
+        assertTrue(clientSides[2].getReceivedObjects().isEmpty(), "An unlisted client gets nothing.");
     }
 
     /**

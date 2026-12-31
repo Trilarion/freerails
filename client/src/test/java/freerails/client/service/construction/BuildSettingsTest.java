@@ -21,13 +21,14 @@ package freerails.client.service.construction;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.world.World;
 import freerails.util.concurrent.DirectExecutor;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Tests {@link BuildSettings}.

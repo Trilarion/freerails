@@ -25,13 +25,17 @@ import freerails.util.TestUtils;
 import freerails.model.MapFixtureFactory2;
 import freerails.model.map.TileTransition;
 import freerails.model.world.World;
-import junit.framework.TestCase;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests track piece behavior.
  */
-public class TrackPieceTest extends TestCase {
+public class TrackPieceTest {
 
     private World world;
 
@@ -39,15 +43,16 @@ public class TrackPieceTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
     }
 
     /**
      * Tests equals object behavior.
      */
+    @Test
     public void testEqualsObject() {
         TrackConfiguration trackConfiguration = TrackConfiguration.getFlatInstance(TileTransition.NORTH);
 
@@ -58,7 +63,7 @@ public class TrackPieceTest extends TestCase {
         assertEquals(trackPiece1, trackPiece1);
 
         TrackPiece trackPiece2 = new TrackPiece(trackConfiguration, type4,0);
-        Assert.assertNotEquals(trackPiece1, trackPiece2);
+        Assertions.assertNotEquals(trackPiece1, trackPiece2);
 
         TestUtils.assertCloneBySerializationBehavesWell(trackPiece1);
         TestUtils.assertCloneBySerializationBehavesWell(trackPiece2);
@@ -67,6 +72,7 @@ public class TrackPieceTest extends TestCase {
     /**
      * Tests that a new piece contains exactly the requested connection.
      */
+    @Test
     public void testCreate() {
         TrackType type = world.getTrackType(0);
 
@@ -80,6 +86,7 @@ public class TrackPieceTest extends TestCase {
     /**
      * Tests adding and removing connections while keeping the track type and owner.
      */
+    @Test
     public void testAddAndRemoveConnections() {
         TrackType type = world.getTrackType(0);
         TrackPiece east = TrackPiece.create(TileTransition.EAST, type, 3);
@@ -96,6 +103,7 @@ public class TrackPieceTest extends TestCase {
     /**
      * Tests that changing the track type keeps the configuration and owner.
      */
+    @Test
     public void testWithTrackType() {
         TrackPiece piece = TrackPiece.create(TileTransition.EAST, world.getTrackType(0), 3);
         TrackType other = world.getTrackType(4);

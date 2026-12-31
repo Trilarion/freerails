@@ -31,12 +31,15 @@ import freerails.model.cargo.CargoBatch;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.Money;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Test for IncomeStatement.
  */
-public class IncomeStatementTest extends TestCase {
+public class IncomeStatementTest {
 
     private static final int QUANTITY = 10;
     private static final int STATION_ID = 0;
@@ -49,6 +52,7 @@ public class IncomeStatementTest extends TestCase {
     /**
      * Tests cal expense behavior.
      */
+    @Test
     public void testCalExpense() {
         Money money = IncomeStatement.of(world, WorldGenerator.TEST_PLAYER).total().mail();
         assertEquals(0, money.amount());
@@ -71,6 +75,7 @@ public class IncomeStatementTest extends TestCase {
     /**
      * Tests that selling shares of another railroad above their price shows a gain in both columns.
      */
+    @Test
     public void testGainOnSharesSold() {
         trade(OTHER_RAILROAD, BUNDLE, 500);
         trade(OTHER_RAILROAD, -BUNDLE, 700);
@@ -84,6 +89,7 @@ public class IncomeStatementTest extends TestCase {
     /**
      * Tests that a sale is measured against the average price of the shares held.
      */
+    @Test
     public void testGainUsesTheAveragePrice() {
         trade(OTHER_RAILROAD, BUNDLE, 400);
         trade(OTHER_RAILROAD, BUNDLE, 600);
@@ -99,6 +105,7 @@ public class IncomeStatementTest extends TestCase {
     /**
      * Tests that a sale below the price paid shows a loss.
      */
+    @Test
     public void testLossOnSharesSold() {
         trade(OTHER_RAILROAD, BUNDLE, 500);
         trade(OTHER_RAILROAD, -BUNDLE, 200);
@@ -109,6 +116,7 @@ public class IncomeStatementTest extends TestCase {
     /**
      * Tests that trading the railroad's own shares is not income.
      */
+    @Test
     public void testTreasurySharesAreNotIncome() {
         int own = WorldGenerator.TEST_PLAYER.getId();
         trade(own, BUNDLE, 500);
@@ -120,6 +128,7 @@ public class IncomeStatementTest extends TestCase {
     /**
      * Tests that a gain of an earlier year counts in the total only.
      */
+    @Test
     public void testGainOfAnEarlierYear() {
         trade(OTHER_RAILROAD, BUNDLE, 500);
         trade(OTHER_RAILROAD, -BUNDLE, 700);
@@ -164,9 +173,9 @@ public class IncomeStatementTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
 
         world = WorldGenerator.defaultWorld();
         world.addPlayer(WorldGenerator.TEST_PLAYER);

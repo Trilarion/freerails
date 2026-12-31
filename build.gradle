@@ -14,7 +14,8 @@ allprojects {
 }
 
 // Read here, as the subprojects have no catalog of their own when the block below runs.
-def junit = libs.junit
+def junit = libs.junit.jupiter
+def junitLauncher = libs.junit.platform.launcher
 
 subprojects {
     // All build output goes to the root build folder, one folder for each subproject, for example
@@ -37,9 +38,11 @@ subprojects {
 
     dependencies {
         testImplementation junit
+        testRuntimeOnly junitLauncher
     }
 
     test {
+        useJUnitPlatform()
         testLogging {
             events "failed"
             exceptionFormat = "full"

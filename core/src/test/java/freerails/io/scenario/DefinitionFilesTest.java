@@ -33,7 +33,7 @@ import freerails.model.train.Engine;
 import freerails.util.Identifiable;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntArray2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -47,8 +47,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests that the definitions keep everything the scenario files say, and that they say everything. */
-public class DefinitionFilesTest extends TestCase {
+public class DefinitionFilesTest {
 
     private static final Map<String, Class<? extends Identifiable>> SETS = new LinkedHashMap<>(Map.of(
             "engines", Engine.class, "cargo_types", Cargo.class, "terrain_types", Terrain.class,
@@ -60,18 +63,20 @@ public class DefinitionFilesTest extends TestCase {
     private static final Set<String> OPTIONAL = Set.of("industryBuildCost", "variants");
 
     /** Tests that each bundled file has the same content after it was read and written again. */
+    @Test
     public void testBundledFilesSurviveReadingAndWriting() throws IOException {
         for (var file : SETS.entrySet()) {
             Object read = ScenarioJson.loadSet(open(file.getKey()), file.getValue());
-            assertEquals(file.getKey(), normalize(parse(file.getKey())), normalize(written(read)));
+            assertEquals(normalize(parse(file.getKey())), normalize(written(read)), file.getKey());
         }
         for (var file : VALUES.entrySet()) {
             Object read = ScenarioJson.load(open(file.getKey()), file.getValue());
-            assertEquals(file.getKey(), parse(file.getKey()), written(read));
+            assertEquals(parse(file.getKey()), written(read), file.getKey());
         }
     }
 
     /** Tests that a definition without one of its properties is refused with the name of the property. */
+    @Test
     public void testMissingPropertiesAreRefused() throws IOException {
         for (var file : SETS.entrySet()) {
             JsonObject definition = parse(file.getKey()).getAsJsonArray().get(0).getAsJsonObject();
@@ -99,14 +104,16 @@ public class DefinitionFilesTest extends TestCase {
     }
 
     /** Tests that an error names the definition. */
+    @Test
     public void testErrorsNameTheDefinition() {
         String message = TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(
                 stream(JsonParser.parseString("[{\"id\": 5, \"name\": \"Test\", \"price\": 1, \"upkeep\": 1, "
                         + "\"maximumThrust\": 1}]")), Engine.class)).getMessage();
-        assertTrue(message, message.contains("engine 5: maximumSpeed is missing"));
+        assertTrue(message.contains("engine 5: maximumSpeed is missing"), message);
     }
 
     /** Tests that a map whose size does not match its tiles is refused. */
+    @Test
     public void testMapOfAnotherSizeIsRefused() {
         TestUtils.assertThrows(IOException.class, () -> ScenarioJson.load(
                 stream(JsonParser.parseString("{\"width\": 2, \"height\": 2, \"values\": [0, 0, 0]}")),
@@ -115,7 +122,7 @@ public class DefinitionFilesTest extends TestCase {
 
     private static void assertMissing(String property, TestUtils.FailingRunnable load) {
         String message = TestUtils.assertThrows(IOException.class, load).getMessage();
-        assertTrue(message, message.contains(property + " is missing"));
+        assertTrue(message.contains(property + " is missing"), message);
     }
 
     private static JsonElement written(Object value) throws IOException {

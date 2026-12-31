@@ -18,16 +18,19 @@
 
 package freerails.model.economy;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests share price behavior.
  */
-public class SharePriceTest extends TestCase {
+public class SharePriceTest {
 
     /**
      * Tests that the value of shares is rounded toward zero to whole units.
      */
+    @Test
     public void testTimes() {
         SharePrice price = new SharePrice(5);
         assertEquals(new Money(500), price.times(EconomyConstants.STOCK_BUNDLE_SIZE));
@@ -40,6 +43,7 @@ public class SharePriceTest extends TestCase {
     /**
      * Tests the conversion from whole units.
      */
+    @Test
     public void testOf() {
         assertEquals(new SharePrice(500), SharePrice.of(new Money(5)));
     }
@@ -47,6 +51,7 @@ public class SharePriceTest extends TestCase {
     /**
      * Tests that the lowest price is a hundredth of the price of a new company's shares.
      */
+    @Test
     public void testMinimumPrice() {
         assertEquals(new SharePrice(5), EconomyConstants.MIN_STOCK_PRICE);
         assertEquals(EconomyConstants.INITIAL_STOCK_PRICE.cents(), 100 * EconomyConstants.MIN_STOCK_PRICE.cents());

@@ -20,14 +20,16 @@ package freerails.util.concurrent;
 
 import freerails.util.TestUtils;
 import freerails.util.concurrent.TimingWindow.Summary;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the sums of the values of the last seconds.
  */
-public class TimingWindowTest extends TestCase {
+public class TimingWindowTest {
 
     private static final long SECOND = 1_000_000_000L;
     /** Before zero, where {@link System#nanoTime()} may start. */
@@ -36,12 +38,14 @@ public class TimingWindowTest extends TestCase {
     private final TimingWindow window = new TimingWindow(Duration.ofSeconds(10));
 
     /** Tests that an empty window has the empty summary. */
+    @Test
     public void testEmpty() {
         assertEquals(Summary.NONE, window.summary(START));
         TestUtils.assertThrows(IllegalArgumentException.class, () -> new TimingWindow(Duration.ZERO));
     }
 
     /** Tests the count, average, maximum, and rate, across time zero. */
+    @Test
     public void testSumsUp() {
         for (int i = 0; i <= 8; i++) {
             window.add(i, START + i * SECOND);
@@ -55,6 +59,7 @@ public class TimingWindowTest extends TestCase {
     }
 
     /** Tests that values drop out after the length of the window. */
+    @Test
     public void testOldValuesDropOut() {
         window.add(100, START);
         window.add(2, START + 5 * SECOND);
@@ -68,6 +73,7 @@ public class TimingWindowTest extends TestCase {
     }
 
     /** Tests the summary of two windows. */
+    @Test
     public void testPlus() {
         Summary sum = new Summary(1, 10, 10, 1).plus(new Summary(3, 2, 4, 3));
 

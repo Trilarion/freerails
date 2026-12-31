@@ -29,7 +29,10 @@ import freerails.server.simulation.GameSimulation;
 import freerails.server.simulation.PlayerMessageReceiver;
 import freerails.server.storage.GameData;
 import freerails.util.net.Connection;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -40,10 +43,15 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests {@link ServerHost}.
  */
-public class ServerHostTest extends TestCase {
+public class ServerHostTest {
 
     private static final InetSocketAddress ANY_LOOPBACK_PORT =
             new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
@@ -55,9 +63,9 @@ public class ServerHostTest extends TestCase {
      * Creates a server and its host.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         server = new GameServer(new InMemoryGameStore(), new IdleSimulation());
         host = new ServerHost(server);
     }
@@ -66,10 +74,10 @@ public class ServerHostTest extends TestCase {
      * Stops the host.
      * @throws Exception if the tear down operation fails.
      */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         host.close();
-        super.tearDown();
+
     }
 
     /**
@@ -77,9 +85,10 @@ public class ServerHostTest extends TestCase {
      * address keeps the bound port.
      * @throws Exception if the client cannot connect.
      */
+    @Test
     public void testClientLogsOnThroughTheHost() throws Exception {
         int port = host.listen(ANY_LOOPBACK_PORT);
-        assertEquals("The same address keeps its socket.", port, host.listen(ANY_LOOPBACK_PORT));
+        assertEquals(port, host.listen(ANY_LOOPBACK_PORT), "The same address keeps its socket.");
 
         try (Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
                 NetworkLimits.MESSAGE_FILTER)) {
@@ -94,6 +103,7 @@ public class ServerHostTest extends TestCase {
      * that says which side is older, and that they do not enter the lobby.
      * @throws Exception if a client cannot connect.
      */
+    @Test
     public void testRefusesOtherProtocolVersions() throws Exception {
         int port = host.listen(ANY_LOOPBACK_PORT);
         for (int version : new int[] {0, NetworkLimits.PROTOCOL_VERSION - 1, NetworkLimits.PROTOCOL_VERSION + 1}) {
@@ -101,10 +111,11 @@ public class ServerHostTest extends TestCase {
                     NetworkLimits.MESSAGE_FILTER)) {
                 client.sendObject(new LogOnRequest("Name", null, null, version));
                 LogOnResponse response = (LogOnResponse) client.receiveObject();
-                assertFalse("Version " + version, response.success());
+                assertFalse(response.success(), "Version " + version);
                 assertEquals(NetworkLimits.PROTOCOL_VERSION, response.protocolVersion());
-                assertTrue(response.message(), response.message().contains(
-                        version < NetworkLimits.PROTOCOL_VERSION ? "newer version" : "older version"));
+                assertTrue(response.message().contains(
+                        version < NetworkLimits.PROTOCOL_VERSION ? "newer version" : "older version"),
+                        response.message());
                 assertEquals(List.of(), server.getConnectedPlayerNames());
             }
         }
@@ -114,6 +125,7 @@ public class ServerHostTest extends TestCase {
      * Tests that the host stops listening when it is closed.
      * @throws Exception if listening fails.
      */
+    @Test
     public void testCloseStopsListening() throws Exception {
         int port = host.listen(ANY_LOOPBACK_PORT);
         host.close();
@@ -129,6 +141,7 @@ public class ServerHostTest extends TestCase {
      * Tests that the host updates the server once updates are started.
      * @throws Exception if interrupted while waiting.
      */
+    @Test
     public void testStartUpdatesUpdatesTheServer() throws Exception {
         CountDownLatch updated = new CountDownLatch(1);
         GameServer updatingServer = new GameServer(new InMemoryGameStore(),
@@ -142,7 +155,7 @@ public class ServerHostTest extends TestCase {
         updatingServer.newGame(new ClasspathScenarioSource().names().getFirst());
         try (ServerHost updatingHost = new ServerHost(updatingServer)) {
             updatingHost.startUpdates();
-            assertTrue("The server is updated.", updated.await(2, TimeUnit.SECONDS));
+            assertTrue(updated.await(2, TimeUnit.SECONDS), "The server is updated.");
         }
     }
 
@@ -150,6 +163,7 @@ public class ServerHostTest extends TestCase {
      * Tests that closing the host disconnects the clients.
      * @throws Exception if the client cannot connect.
      */
+    @Test
     public void testCloseDisconnectsTheClients() throws Exception {
         int port = host.listen(ANY_LOOPBACK_PORT);
         try (Connection client = Connection.make(new InetSocketAddress(InetAddress.getLoopbackAddress(), port),
@@ -163,7 +177,7 @@ public class ServerHostTest extends TestCase {
             while (client.isOpen() && System.currentTimeMillis() < deadline) {
                 Thread.sleep(10);
             }
-            assertFalse("The client is disconnected.", client.isOpen());
+            assertFalse(client.isOpen(), "The client is disconnected.");
             assertEquals(0, server.getNumberOpenConnections());
         }
     }
@@ -172,6 +186,7 @@ public class ServerHostTest extends TestCase {
      * Tests that closing the host waits for a game that is being saved and does not interrupt it.
      * @throws Exception if the client cannot connect.
      */
+    @Test
     public void testCloseWaitsForASave() throws Exception {
         CountDownLatch saving = new CountDownLatch(1);
         AtomicBoolean saved = new AtomicBoolean();
@@ -201,11 +216,11 @@ public class ServerHostTest extends TestCase {
             client.sendObject(new LogOnRequest("Host", null, "host token"));
             assertTrue(((LogOnResponse) client.receiveObject()).success());
             client.sendObject(new SaveGameCommandToServer("game"));
-            assertTrue("The save has begun.", saving.await(5, TimeUnit.SECONDS));
+            assertTrue(saving.await(5, TimeUnit.SECONDS), "The save has begun.");
 
             savingHost.close();
 
-            assertTrue("The game is saved when the host is closed.", saved.get());
+            assertTrue(saved.get(), "The game is saved when the host is closed.");
         } finally {
             savingHost.close();
             if (client != null) {
@@ -218,6 +233,7 @@ public class ServerHostTest extends TestCase {
      * Tests that a closed host does not listen or update again.
      * @throws IOException if listening fails.
      */
+    @Test
     public void testAClosedHostCannotBeUsedAgain() throws IOException {
         host.close();
         try {

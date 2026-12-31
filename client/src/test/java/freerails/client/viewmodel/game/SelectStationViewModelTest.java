@@ -27,14 +27,18 @@ import freerails.model.cargo.CargoCategory;
 import freerails.model.map.TileTransition;
 import freerails.model.operations.StationCargoSummary.CargoLine;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests the choice of a station on the simplified map. */
-public class SelectStationViewModelTest extends TestCase {
+public class SelectStationViewModelTest {
 
     private static final IntPoint2D WEST = new IntPoint2D(10, 20);
     private static final IntPoint2D MIDDLE = new IntPoint2D(20, 20);
@@ -79,13 +83,14 @@ public class SelectStationViewModelTest extends TestCase {
     }
 
     /** Tests that a changed stop moves with the selection, and its number and the route with it. */
+    @Test
     public void testChange() {
         SelectStationViewModel choice = choice(List.of(0, 1, 0, 2), 1, Edit.CHANGE);
         assertEquals("Stop 2", choice.title());
         assertEquals(1, selected(choice));
         assertEquals(Map.of(0, "1, 3", 1, "2", 2, "4"), choice.stopNumbers());
-        assertEquals("The way back is the same line.", List.of(new StationMap.Line(WEST, MIDDLE),
-                new StationMap.Line(WEST, EAST)), choice.route());
+        assertEquals(List.of(new StationMap.Line(WEST, MIDDLE),
+                new StationMap.Line(WEST, EAST)), choice.route(), "The way back is the same line.");
 
         choice.move(TileTransition.EAST);
         assertEquals(Map.of(0, "1, 3", 2, "2, 4"), choice.stopNumbers());
@@ -97,6 +102,7 @@ public class SelectStationViewModelTest extends TestCase {
     }
 
     /** Tests a new stop at the end and an urgent one before the next stop. */
+    @Test
     public void testNewStops() {
         SelectStationViewModel added = choice(List.of(0, 1), 2, Edit.ADD);
         assertEquals("Stop 3 (new)", added.title());
@@ -111,16 +117,17 @@ public class SelectStationViewModelTest extends TestCase {
         assertEquals(Map.of(0, "1"), first.stopNumbers());
         assertEquals(List.of(), first.route());
 
-        assertEquals("All stations have a stop already.", 0, selected(choice(List.of(3, 2, 1, 0), 4, Edit.ADD)));
+        assertEquals(0, selected(choice(List.of(3, 2, 1, 0), 4, Edit.ADD)), "All stations have a stop already.");
     }
 
     /** Tests the number pad and arrow keys. */
+    @Test
     public void testMove() {
         SelectStationViewModel choice = choice(List.of(0), 0, Edit.CHANGE);
         choice.move(TileTransition.WEST);
-        assertEquals("There is no station further west.", 0, selected(choice));
+        assertEquals(0, selected(choice), "There is no station further west.");
         choice.move(TileTransition.EAST);
-        assertEquals("The nearest one comes first.", 1, selected(choice));
+        assertEquals(1, selected(choice), "The nearest one comes first.");
         choice.move(TileTransition.NORTH);
         assertEquals(3, selected(choice));
         choice.move(TileTransition.SOUTH_EAST);
@@ -132,6 +139,7 @@ public class SelectStationViewModelTest extends TestCase {
     }
 
     /** Tests that the mouse selects the nearest station and that all stations are inside the map. */
+    @Test
     public void testSelectNearest() {
         SelectStationViewModel choice = choice(List.of(0), 0, Edit.CHANGE);
         for (StationMap.Station station : choice.map().stations()) {
@@ -146,6 +154,7 @@ public class SelectStationViewModelTest extends TestCase {
     }
 
     /** Tests that a single station is in the center, at the largest scale. */
+    @Test
     public void testSingleStation() {
         SelectStationViewModel choice = new SelectStationViewModel(
                 new StationMap(List.of(station(7, WEST)), List.of()), List.of(), 0, Edit.ADD, accepted::add);
@@ -155,6 +164,7 @@ public class SelectStationViewModelTest extends TestCase {
     }
 
     /** Tests the texts beside the map. */
+    @Test
     public void testTexts() {
         Cargo mail = new Cargo(0, "Mail", CargoCategory.MAIL, 1);
         Cargo coal = new Cargo(1, "Coal", CargoCategory.BULK_FREIGHT, 1);
@@ -172,6 +182,7 @@ public class SelectStationViewModelTest extends TestCase {
     }
 
     /** Tests that the map has the player's stations and each piece of track once. */
+    @Test
     public void testStationMap() {
         TestGame game = new TestGame();
         StationMap map = game.queries.stationMap().join();

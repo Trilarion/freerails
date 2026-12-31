@@ -48,7 +48,7 @@ import freerails.move.station.ChangeEngineShopProductionMove;
 import freerails.move.train.ChangeTrainScheduleMove;
 import freerails.move.finance.RequireFundsMove;
 import freerails.move.train.UpdateTrainMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.lang.reflect.Modifier;
@@ -60,10 +60,13 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests what clients may send and that it is rebound to the sending player.
  */
-public class ClientMoveTest extends TestCase {
+public class ClientMoveTest {
 
     private static final Player CLAIMED = new Player(1, "claimed");
     private static final Player SENDER = new Player(0, "sender");
@@ -93,6 +96,7 @@ public class ClientMoveTest extends TestCase {
      * Tests that exactly the intended types may be sent by clients.
      * @throws Exception if the compiled classes cannot be scanned
      */
+    @Test
     public void testClientSendableSetIsExactlyTheIntendedOne() throws Exception {
         assertEquals(CLIENT_SENDABLE, new HashSet<>(clientSendableClasses()));
     }
@@ -100,6 +104,7 @@ public class ClientMoveTest extends TestCase {
     /**
      * Tests that every client-sendable move is rebound to the sending player.
      */
+    @Test
     public void testMovesAreReboundToTheSender() {
         List<Function<Player, ClientMove>> moves = List.of(
                 player -> new ChangeEngineShopProductionMove(player, 1, List.of(new TrainTemplate(0, List.of(0)))),
@@ -115,6 +120,7 @@ public class ClientMoveTest extends TestCase {
     /**
      * Tests that every client-sendable move generator is rebound to the sending player.
      */
+    @Test
     public void testGeneratorsAreReboundToTheSender() {
         List<Function<Player, MoveGenerator>> generators = List.of(
                 player -> new BuildStationMoveGenerator(LOCATION, 1, player),
@@ -136,6 +142,7 @@ public class ClientMoveTest extends TestCase {
      * Tests that moves only the server makes are rejected, including the results
      * and costs clients used to send themselves.
      */
+    @Test
     public void testServerOnlyMovesAreRejected() {
         List<Move> serverOnly = List.of(
                 new AddPlayerMove(new Player(2, "intruder")),
@@ -162,6 +169,7 @@ public class ClientMoveTest extends TestCase {
      * each concrete class must declare {@code withPlayer} itself.
      * @throws Exception if the compiled classes cannot be scanned
      */
+    @Test
     public void testEveryClientSendableClassDeclaresWithPlayer() throws Exception {
         for (Class<?> type : clientSendableClasses()) {
             try {

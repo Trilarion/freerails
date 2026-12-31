@@ -23,18 +23,22 @@ import freerails.model.train.Train;
 import freerails.model.train.motion.TrainPositionOnMap;
 import freerails.model.world.TestTrainMotion;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.awt.*;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests which area the overhead train view treats as covered by a train.
  */
-public class TrainLayerRendererTest extends TestCase {
+public class TrainLayerRendererTest {
 
     /**
      * Tests that the painted area covers every point of the train plus half a tile.
      */
+    @Test
     public void testPixelBoundsCoverTrainPointsWithImageMargin() {
         Train train = new Train(1, 1);
         train.addActivity(TestTrainMotion.of(10, 5));

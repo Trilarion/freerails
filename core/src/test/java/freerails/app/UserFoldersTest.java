@@ -19,19 +19,24 @@
 package freerails.app;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests where the user's files are, for all operating systems. */
-public class UserFoldersTest extends TestCase {
+public class UserFoldersTest {
 
     private static final Path HOME = Path.of("home").toAbsolutePath();
     private static final Path OTHER = Path.of("other").toAbsolutePath();
 
     /** On Windows, everything is in the folder for local application data. */
+    @Test
     public void testWindows() {
         Path folder = OTHER.resolve("FreeRails");
         assertEquals(new UserFolders(folder, folder, folder, folder),
@@ -41,6 +46,7 @@ public class UserFoldersTest extends TestCase {
     }
 
     /** On macOS, only the log is somewhere else. */
+    @Test
     public void testMac() {
         Path folder = HOME.resolve("Library/Application Support/FreeRails");
         assertEquals(new UserFolders(folder, folder, folder, HOME.resolve("Library/Logs/FreeRails")),
@@ -48,6 +54,7 @@ public class UserFoldersTest extends TestCase {
     }
 
     /** On Linux, the folders follow the XDG specification. */
+    @Test
     public void testLinux() {
         Path state = HOME.resolve(".local/state/freerails");
         assertEquals(new UserFolders(HOME.resolve(".config/freerails"), HOME.resolve(".local/share/freerails"),
@@ -57,15 +64,16 @@ public class UserFoldersTest extends TestCase {
                 UserFolders.standard("Linux", Map.of("XDG_CONFIG_HOME", OTHER.resolve("c").toString(),
                         "XDG_DATA_HOME", OTHER.resolve("d").toString(),
                         "XDG_STATE_HOME", OTHER.resolve("s").toString()), HOME));
-        assertEquals("Empty and relative paths are ignored.", HOME.resolve(".config/freerails"),
+        assertEquals(HOME.resolve(".config/freerails"),
                 UserFolders.standard("Linux", Map.of("XDG_CONFIG_HOME", "relative", "XDG_DATA_HOME", ""), HOME)
-                        .settings());
+                        .settings(), "Empty and relative paths are ignored.");
     }
 
     /**
      * A chosen folder holds everything.
      * @throws Exception if the temporary folder fails
      */
+    @Test
     public void testChosenFolder() throws Exception {
         Path parent = Files.createTempDirectory("folders");
         Path folder = parent.resolve("data");
@@ -85,6 +93,7 @@ public class UserFoldersTest extends TestCase {
     }
 
     /** The value of the option has to be a folder and becomes absolute. */
+    @Test
     public void testParseDataFolder() {
         assertEquals(OTHER, UserFolders.parseDataFolder("other"));
         for (String wrong : new String[] {"", " ", "--debug", "a\0b"}) {

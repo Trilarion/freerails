@@ -21,7 +21,8 @@ package freerails.client.render.asset;
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.terrain.Terrain;
 import freerails.util.color.ARGBColor;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -31,16 +32,21 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests loading of the overview map terrain colors.
  */
-public class TerrainColorsTest extends TestCase {
+public class TerrainColorsTest {
 
     /**
      * Tests that the bundled colors name exactly the bundled terrain types.
      *
      * @throws Exception if the resources cannot be loaded
      */
+    @Test
     public void testBundledColorsCoverEveryBundledTerrainType() throws Exception {
         Set<String> terrainNames = new ClasspathScenarioSource().load("South America").terrainTypes().stream()
                 .map(Terrain::getName)
@@ -60,6 +66,7 @@ public class TerrainColorsTest extends TestCase {
      *
      * @throws IOException if the colors cannot be read
      */
+    @Test
     public void testParsesHexColorsKeyedByName() throws IOException {
         InputStream in = new ByteArrayInputStream("{\"Clear\": \"#ff00b400\"}".getBytes(StandardCharsets.UTF_8));
 
@@ -71,6 +78,7 @@ public class TerrainColorsTest extends TestCase {
     /**
      * Tests that malformed or empty input is reported as an I/O error.
      */
+    @Test
     public void testRejectsMalformedAndEmptyInput() {
         for (String json : new String[]{"{\"Clear\": ", ""}) {
             InputStream in = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));

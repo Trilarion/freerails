@@ -27,19 +27,27 @@ import freerails.util.TestUtils;
 import freerails.model.map.PathOnTiles;
 import freerails.model.train.motion.TrainState;
 import freerails.model.train.motion.TrainConstants;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests train behavior.
  */
-public class TrainTest extends TestCase {
+public class TrainTest {
 
     /**
      * Tests configuration copies and protects wagon types behavior.
      */
+    @Test
     public void testConfigurationCopiesAndProtectsWagonTypes() {
         List<Integer> wagonTypes = new ArrayList<>(List.of(2, 3));
         TrainConfiguration configuration = new TrainConfiguration(1, wagonTypes);
@@ -52,6 +60,7 @@ public class TrainTest extends TestCase {
     /**
      * Tests replacing configuration preserves runtime state behavior.
      */
+    @Test
     public void testReplacingConfigurationPreservesRuntimeState() {
         Train train = new Train(1, new TrainConfiguration(2, List.of(3)));
         TrainRuntimeState runtimeState = train.getRuntimeState();
@@ -68,6 +77,7 @@ public class TrainTest extends TestCase {
     /**
      * Tests activities start no earlier than previous completion behavior.
      */
+    @Test
     public void testActivitiesStartNoEarlierThanPreviousCompletion() {
         Train train = new Train(1, 1);
         TrainMotion first = TestTrainMotion.of(10, 5);
@@ -107,6 +117,7 @@ public class TrainTest extends TestCase {
      * Tests that the current motion is the latest one started by the requested time, including
      * times in a gap between motions and before the first motion.
      */
+    @Test
     public void testFindCurrentMotionAcrossGapsAndBounds() {
         Train train = new Train(1, 1);
         train.addActivity(TestTrainMotion.of(10, 5));
@@ -126,6 +137,7 @@ public class TrainTest extends TestCase {
      * full load, and the first movement after the initial placement, ignoring stationary
      * activities recorded after the movement.
      */
+    @Test
     public void testLatestMovementLeavesStation() {
         assertFalse(trainWith().latestMovementLeavesStation());
         assertFalse(trainWith(placement()).latestMovementLeavesStation());
@@ -194,6 +206,7 @@ public class TrainTest extends TestCase {
     /**
      * Tests that the last motion is the latest activity and that a train without activities has none.
      */
+    @Test
     public void testGetLastMotion() {
         Train train = new Train(1, 1);
         TestUtils.assertThrows(IllegalStateException.class, train::getLastMotion);
@@ -209,6 +222,7 @@ public class TrainTest extends TestCase {
      * Tests that times before, between and after motions are clamped to the selected motion
      * instead of failing.
      */
+    @Test
     public void testPositionAtClampsToCurrentMotion() {
         Train train = new Train(1, 1);
         train.addActivity(TestTrainMotion.of(10, 5));

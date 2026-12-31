@@ -22,22 +22,26 @@ import freerails.model.cargo.CargoBatch;
 import freerails.model.economy.Money;
 import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.TreeMap;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests the totals of {@link DeliverySummary}.
  */
-public class DeliverySummaryTest extends TestCase {
+public class DeliverySummaryTest {
 
     /**
      * Tests that deliveries are grouped by train and station in the order of each group's first
      * delivery, and that each group is added up.
      */
+    @Test
     public void testByStop() {
         CargoDeliveryTransaction first = delivery(100, 2, 7, 1, 3);
         CargoDeliveryTransaction second = delivery(50, 4, 8, 1, 3);

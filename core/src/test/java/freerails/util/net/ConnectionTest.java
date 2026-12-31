@@ -30,7 +30,8 @@ import freerails.move.map.ChangeTrackPieceMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.DataOutputStream;
 import java.io.InvalidObjectException;
@@ -51,15 +52,24 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.DeflaterOutputStream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests connection behavior.
  */
-public class ConnectionTest extends TestCase {
+public class ConnectionTest {
 
     /**
      * Tests allowed protocol messages round trip behavior.
      * @throws Exception if the test allowed protocol messages round trip operation fails.
      */
+    @Test
     public void testAllowedProtocolMessagesRoundTrip() throws Exception {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
@@ -83,6 +93,7 @@ public class ConnectionTest extends TestCase {
      * when one arrives.
      * @throws Exception if the connection fails.
      */
+    @Test
     public void testTimedReceive() throws Exception {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
@@ -104,6 +115,7 @@ public class ConnectionTest extends TestCase {
      * Tests inbound queue backpressures when messages are not consumed behavior.
      * @throws Exception if the test inbound queue backpressures when messages are not consumed operation fails.
      */
+    @Test
     public void testInboundQueueBackpressuresWhenMessagesAreNotConsumed() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -137,6 +149,7 @@ public class ConnectionTest extends TestCase {
      * Tests that a message has the time it arrived, not the time it was taken.
      * @throws Exception if the test fails.
      */
+    @Test
     public void testReceivedMessagesHaveTheirTimeOfArrival() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress());
              ExecutorService executor = Executors.newSingleThreadExecutor()) {
@@ -168,6 +181,7 @@ public class ConnectionTest extends TestCase {
      * object, because each message is serialized by its own stream.
      * @throws Exception if the test fails.
      */
+    @Test
     public void testResentMutatedObjectArrivesWithCurrentState() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -201,6 +215,7 @@ public class ConnectionTest extends TestCase {
      * written, so the connection stays usable.
      * @throws Exception if the test fails.
      */
+    @Test
     public void testUnserializableMessageLeavesConnectionOpen() throws Exception {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
@@ -229,6 +244,7 @@ public class ConnectionTest extends TestCase {
      * that together exceed them keep the connection open.
      * @throws Exception if the test fails.
      */
+    @Test
     public void testLimitsApplyToEachMessage() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -260,6 +276,7 @@ public class ConnectionTest extends TestCase {
      * Tests that a single message over the reference limit is refused.
      * @throws Exception if the test fails.
      */
+    @Test
     public void testMessageOverReferenceLimitIsRefused() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -286,6 +303,7 @@ public class ConnectionTest extends TestCase {
      * block is read.
      * @throws Exception if the test fails.
      */
+    @Test
     public void testInvalidBlockLengthIsRefused() throws Exception {
         for (int length : new int[]{-1, 0, Connection.MAX_MESSAGE_BYTES + 1}) {
             try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
@@ -300,8 +318,8 @@ public class ConnectionTest extends TestCase {
                         out.flush();
 
                         awaitConnectionClose(serverConnection);
-                        assertTrue("Length " + length,
-                                serverConnection.getReaderFailure() instanceof InvalidObjectException);
+                        assertTrue(serverConnection.getReaderFailure() instanceof InvalidObjectException,
+                                "Length " + length);
                     }
                 } finally {
                     executor.shutdownNow();
@@ -322,6 +340,7 @@ public class ConnectionTest extends TestCase {
      * Tests closes when peer sends disallowed class behavior.
      * @throws Exception if the test closes when peer sends disallowed class operation fails.
      */
+    @Test
     public void testClosesWhenPeerSendsDisallowedClass() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -350,6 +369,7 @@ public class ConnectionTest extends TestCase {
      * Tests receive fails when peer closes behavior.
      * @throws Exception if the test receive fails when peer closes operation fails.
      */
+    @Test
     public void testReceiveFailsWhenPeerCloses() throws Exception {
         EchoServer server = new EchoServer();
         server.startRunning(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
@@ -368,6 +388,7 @@ public class ConnectionTest extends TestCase {
      * Tests default world passes deserialization filter behavior.
      * @throws Exception if the test default world passes deserialization filter operation fails.
      */
+    @Test
     public void testDefaultWorldPassesDeserializationFilter() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -400,6 +421,7 @@ public class ConnectionTest extends TestCase {
      * Tests composite track moves pass deserialization filtering.
      * @throws Exception if the composite track move cannot be sent.
      */
+    @Test
     public void testCompositeTrackMovePassesDeserializationFilter() throws Exception {
         try (ServerSocket listener = new ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
             ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -441,7 +463,7 @@ public class ConnectionTest extends TestCase {
         while (connection.isOpen() && System.currentTimeMillis() < deadline) {
             Thread.sleep(10);
         }
-        assertFalse("Connection should close after rejected input.", connection.isOpen());
+        assertFalse(connection.isOpen(), "Connection should close after rejected input.");
     }
 
     /**

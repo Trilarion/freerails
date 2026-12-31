@@ -27,6 +27,9 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.WorldGenerator;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests add transaction move behavior.
@@ -36,6 +39,7 @@ public class AddTransactionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         Money currentBalance = getWorld().getCurrentBalance(WorldGenerator.TEST_PLAYER);
         assertEquals(new Money(0), currentBalance);
@@ -52,6 +56,7 @@ public class AddTransactionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that an affordable charge is refused without funds, while a plain charge is not.
      */
+    @Test
     public void testAffordableChargeNeedsFunds() {
         Money currentBalance = getWorld().getCurrentBalance(WorldGenerator.TEST_PLAYER);
         assertEquals(new Money(0), currentBalance);
@@ -72,6 +77,7 @@ public class AddTransactionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests future-dated transactions are not applicable.
      */
+    @Test
     public void testFutureTransactionIsNotApplicable() {
         Transaction transaction = new Transaction(
                 TransactionCategory.MISC_INCOME, new Money(100), world.getClock().getCurrentTime().advance());

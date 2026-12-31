@@ -23,14 +23,19 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the track ownership rules.
  */
-public class RulesTest extends TestCase {
+public class RulesTest {
 
     private static final int ME = 0;
     private static final int THEM = 1;
@@ -42,9 +47,9 @@ public class RulesTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         World world = MapFixtureFactory2.getCopy();
         trackType = world.getTrackType(0);
         otherType = world.getTrackType(4);
@@ -53,6 +58,7 @@ public class RulesTest extends TestCase {
     /**
      * Tests every ownership case for each combination of the rule flags.
      */
+    @Test
     public void testTrackChangeOwnershipTable() {
         for (boolean canConnect : new boolean[]{false, true}) {
             for (boolean canRemove : new boolean[]{false, true}) {
@@ -91,7 +97,7 @@ public class RulesTest extends TestCase {
     }
 
     private static void assertAllowed(Optional<String> refusal) {
-        assertTrue(refusal.orElse(""), refusal.isEmpty());
+        assertTrue(refusal.isEmpty(), refusal.orElse(""));
     }
 
     private static void assertRefused(Optional<String> refusal) {

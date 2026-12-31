@@ -20,30 +20,37 @@ package freerails.client.format;
 
 import freerails.model.economy.Money;
 import freerails.model.economy.SharePrice;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests money formatter behavior.
  */
-public class MoneyFormatterTest extends TestCase {
+public class MoneyFormatterTest {
 
     /**
      * Tests formats usd with locale specific grouping behavior.
      */
+    @Test
     public void testFormatsUsdWithLocaleSpecificGrouping() {
         assertEquals("$1,234", MoneyFormatter.format(new Money(1_234), Locale.US));
 
         String german = MoneyFormatter.format(new Money(1_234), Locale.GERMANY);
-        assertTrue(german, german.contains("1.234"));
-        assertTrue(german, german.contains("$"));
-        assertFalse(german, german.contains(","));
+        assertTrue(german.contains("1.234"), german);
+        assertTrue(german.contains("$"), german);
+        assertFalse(german.contains(","), german);
     }
 
     /**
      * Tests formats negative and long amounts behavior.
      */
+    @Test
     public void testFormatsNegativeAndLongAmounts() {
         assertEquals("-$1,234", MoneyFormatter.format(new Money(-1_234), Locale.US));
         assertEquals("$9,223,372,036,854,775,807",
@@ -53,11 +60,12 @@ public class MoneyFormatterTest extends TestCase {
     /**
      * Tests that share prices show their cents.
      */
+    @Test
     public void testFormatsSharePricesWithCents() {
         assertEquals("$0.05", MoneyFormatter.format(new SharePrice(5), Locale.US));
         assertEquals("$1,234.50", MoneyFormatter.format(new SharePrice(123_450), Locale.US));
 
         String german = MoneyFormatter.format(new SharePrice(123_450), Locale.GERMANY);
-        assertTrue(german, german.contains("1.234,50"));
+        assertTrue(german.contains("1.234,50"), german);
     }
 }

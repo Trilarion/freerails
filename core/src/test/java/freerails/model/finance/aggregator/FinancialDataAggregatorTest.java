@@ -32,12 +32,17 @@ import freerails.model.simulation.Time;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.transaction.BondItemTransaction;
 import freerails.model.economy.transaction.ItemTransaction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for FinancialDataGatherer.
  */
-public class FinancialDataAggregatorTest extends TestCase {
+public class FinancialDataAggregatorTest {
 
     private World world;
     private Player player;
@@ -46,9 +51,8 @@ public class FinancialDataAggregatorTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         world = WorldGenerator.minimalWorld();
 
         player = new Player(0, "Player X");
@@ -62,6 +66,7 @@ public class FinancialDataAggregatorTest extends TestCase {
     /**
      * Verifies that bond issuance is limited by the resulting interest rate.
      */
+    @Test
     public void testCanIssueBond() {
         FinancialDataAggregator aggregator = new FinancialDataAggregator(world, player);
         aggregator.aggregate();
@@ -88,6 +93,7 @@ public class FinancialDataAggregatorTest extends TestCase {
     /**
      * Tests next bond interest rate behavior.
      */
+    @Test
     public void testNextBondInterestRate() {
         FinancialDataAggregator financialDataAggregator = new FinancialDataAggregator(world, player);
         financialDataAggregator.aggregate();
@@ -100,6 +106,7 @@ public class FinancialDataAggregatorTest extends TestCase {
     /**
      * Tests treasury stock behavior.
      */
+    @Test
     public void testTreasuryStock() {
         FinancialDataAggregator aggregator = new FinancialDataAggregator(world, player);
         aggregator.aggregate();
@@ -119,6 +126,7 @@ public class FinancialDataAggregatorTest extends TestCase {
     /**
      * Verifies that buying another railroad's stock is recorded as shares held by the player.
      */
+    @Test
     public void testBuyingStakesInOtherRRs() {
         world = WorldGenerator.minimalWorld();
         Player[] players = new Player[2];
@@ -145,6 +153,7 @@ public class FinancialDataAggregatorTest extends TestCase {
     /**
      * Tests total shares behavior.
      */
+    @Test
     public void testTotalShares() {
         FinancialDataAggregator fdg = new FinancialDataAggregator(world, player);
         int expected = EconomyConstants.IPO_SIZE;
@@ -155,6 +164,7 @@ public class FinancialDataAggregatorTest extends TestCase {
      * Verifies repeated aggregation does not accumulate previous share,
      * issuance, or bond totals.
      */
+    @Test
     public void testAggregateResetsShareAndBondState() {
         Time currentTime = world.getClock().getCurrentTime();
         world.addTransaction(player, ItemTransaction.issueStock(-1, 25, SharePrice.ZERO, currentTime));
@@ -187,6 +197,7 @@ public class FinancialDataAggregatorTest extends TestCase {
      * Verifies custom time boundaries apply to the share and bond quantities,
      * including derived holdings, and that derived holdings are not cached.
      */
+    @Test
     public void testShareAndBondQuantitiesRespectTimeIntervals() {
         Player holder = new Player(9, "Holder");
         world.addPlayer(holder);

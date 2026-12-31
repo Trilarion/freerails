@@ -19,16 +19,20 @@
 package freerails.util.geometry;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests integer 2D array behavior.
  */
-public class IntArray2DTest extends TestCase {
+public class IntArray2DTest {
 
     /**
      * Tests storing values by column and row and reporting size.
      */
+    @Test
     public void testStoresValuesByColumnAndRowAndReportsSize() {
         IntArray2D array = new IntArray2D(3, 2);
 
@@ -46,6 +50,7 @@ public class IntArray2DTest extends TestCase {
     /**
      * Tests equality and hash code include dimensions and contents.
      */
+    @Test
     public void testEqualityAndHashCodeIncludeDimensionsAndContents() {
         IntArray2D first = new IntArray2D(2, 2);
         IntArray2D equal = new IntArray2D(2, 2);
@@ -68,6 +73,7 @@ public class IntArray2DTest extends TestCase {
     /**
      * Tests rejection of negative dimensions.
      */
+    @Test
     public void testRejectsNegativeDimensions() {
         assertInvalidDimensions(-1, 2);
         assertInvalidDimensions(2, -1);
@@ -76,6 +82,7 @@ public class IntArray2DTest extends TestCase {
     /**
      * Tests rejection of dimensions whose product overflows.
      */
+    @Test
     public void testRejectsDimensionsWhoseProductOverflows() {
         assertInvalidDimensions(Integer.MAX_VALUE, 2);
     }
@@ -83,6 +90,7 @@ public class IntArray2DTest extends TestCase {
     /**
      * Tests that a zero-sized dimension is allowed.
      */
+    @Test
     public void testZeroSizedDimensionIsAllowed() {
         IntArray2D array = new IntArray2D(0, 5);
 
@@ -93,6 +101,7 @@ public class IntArray2DTest extends TestCase {
     /**
      * Tests rejection of coordinates outside the array.
      */
+    @Test
     public void testCoordinatesOutsideArrayAreRejected() {
         IntArray2D array = new IntArray2D(2, 2);
         assertInvalidCoordinate(array, -1, 0);

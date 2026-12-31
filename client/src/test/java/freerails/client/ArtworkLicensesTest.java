@@ -18,7 +18,8 @@
 
 package freerails.client;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -33,11 +34,16 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the records of the authors and licenses of the graphics and sounds, the files
  * {@code licenses.info}. Their format is described in {@code docs/design/artwork.md}.
  */
-public class ArtworkLicensesTest extends TestCase {
+public class ArtworkLicensesTest {
 
     private static final Path REPOSITORY = Path.of("..").toAbsolutePath().normalize();
     /** The folders with artwork; the tests of the core have an image too, but it is not artwork of the game. */
@@ -81,6 +87,7 @@ public class ArtworkLicensesTest extends TestCase {
     }
 
     /** Every image and sound has exactly one entry. */
+    @Test
     public void testEveryFileHasOneEntry() throws IOException {
         List<Entry> entries = entries();
         List<String> problems = new ArrayList<>();
@@ -96,6 +103,7 @@ public class ArtworkLicensesTest extends TestCase {
     }
 
     /** The entries have all required fields and no others than the known ones. */
+    @Test
     public void testEntriesAreComplete() throws IOException {
         List<String> problems = new ArrayList<>();
         for (Entry entry : entries()) {
@@ -114,6 +122,7 @@ public class ArtworkLicensesTest extends TestCase {
     }
 
     /** Every file name or pattern of an entry fits to a file that exists. */
+    @Test
     public void testEntriesNameExistingFiles() throws IOException {
         List<Path> artwork = files(ARTWORK);
         List<String> problems = new ArrayList<>();
@@ -128,6 +137,7 @@ public class ArtworkLicensesTest extends TestCase {
     }
 
     /** The license of all artwork is known. */
+    @Test
     public void testNoUnknownLicense() throws IOException {
         List<String> problems = entries().stream()
                 .filter(entry -> entry.fields().getOrDefault("License", "").equalsIgnoreCase(UNKNOWN))
@@ -136,6 +146,7 @@ public class ArtworkLicensesTest extends TestCase {
     }
 
     /** The credits in the manual name the authors and sources of all works that require attribution. */
+    @Test
     public void testCreditsNameTheAuthors() throws IOException {
         String credits = Files.readString(REPOSITORY.resolve("docs/manual/credits.md"));
         List<String> problems = new ArrayList<>();
@@ -159,9 +170,9 @@ public class ArtworkLicensesTest extends TestCase {
                 Map<String, String> fields = new LinkedHashMap<>();
                 for (String line : block.lines().toList()) {
                     int colon = line.indexOf(':');
-                    assertTrue(file + ": no field in \"" + line + "\"", colon > 0);
-                    assertNull(file + ": a field twice in " + block,
-                            fields.put(line.substring(0, colon).trim(), line.substring(colon + 1).trim()));
+                    assertTrue(colon > 0, file + ": no field in \"" + line + "\"");
+                    assertNull(fields.put(line.substring(0, colon).trim(), line.substring(colon + 1).trim()),
+                            file + ": a field twice in " + block);
                 }
                 entries.add(new Entry(file, fields));
             }

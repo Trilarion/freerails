@@ -29,12 +29,16 @@ import freerails.model.*;
 import freerails.model.economy.Money;
 import freerails.model.world.World;
 import freerails.model.economy.EconomyConstants;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for BalanceSheet.
  */
-public class BalanceSheetTest extends TestCase {
+public class BalanceSheetTest {
 
     private Player player;
     private World world;
@@ -42,6 +46,7 @@ public class BalanceSheetTest extends TestCase {
     /**
      * Tests bonds figure behavior.
      */
+    @Test
     public void testBondsFigure() {
         BalanceSheet balanceSheet = BalanceSheet.of(world, player);
         assertEquals(EconomyConstants.BOND_VALUE_ISSUE, balanceSheet.total().getLoans());
@@ -51,6 +56,7 @@ public class BalanceSheetTest extends TestCase {
     /**
      * Tests stock holder equity figure behavior.
      */
+    @Test
     public void testStockHolderEquityFigure() {
         BalanceSheet balanceSheet = BalanceSheet.of(world, player);
         assertEquals(new Money(500000), balanceSheet.total().getEquity());
@@ -60,16 +66,16 @@ public class BalanceSheetTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
 
         world = WorldGenerator.minimalWorld();
         player = new Player(world.getPlayers().size(), "Player X");
         // add a new player
         Move move = new AddPlayerMove(player);
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
 
     }

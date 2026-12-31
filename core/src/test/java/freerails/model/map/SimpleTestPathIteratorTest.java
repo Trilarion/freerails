@@ -21,18 +21,23 @@ package freerails.model.map;
 import freerails.util.geometry.Segment;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests simple test path iterator behavior.
  */
-public class SimpleTestPathIteratorTest extends TestCase {
+public class SimpleTestPathIteratorTest {
 
     /**
      * Verifies that the iterator reports a segment before traversal and no segment after traversal.
      */
+    @Test
     public void testHasNext() {
         IntPoint2D[] points = {IntPoint2D.ZERO, new IntPoint2D(100, 0)};
         PathIterator pathIterator = new SimplePathIteratorImpl(Arrays.asList(points));
@@ -44,6 +49,7 @@ public class SimpleTestPathIteratorTest extends TestCase {
     /**
      * Tests next segment behavior.
      */
+    @Test
     public void testNextSegment() {
         IntPoint2D[] points = {new IntPoint2D(1, 4), new IntPoint2D(2, 5), new IntPoint2D(3, 6)};
 

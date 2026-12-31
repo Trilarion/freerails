@@ -22,15 +22,23 @@ import freerails.model.MapFixtureFactory2;
 import freerails.model.map.TileTransition;
 import freerails.model.track.TrackPiece;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests the read-only view of a world with proposed track on top.
  */
-public class ProposedTrackWorldTest extends TestCase {
+public class ProposedTrackWorldTest {
 
     private static final IntPoint2D TILE = new IntPoint2D(5, 5);
 
@@ -42,9 +50,9 @@ public class ProposedTrackWorldTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
         view = new ProposedTrackWorld(world);
         piece = TrackPiece.create(TileTransition.EAST, world.getTrackType(0), 0);
@@ -54,6 +62,7 @@ public class ProposedTrackWorldTest extends TestCase {
      * Tests that a proposed piece replaces the track of a tile and keeps its terrain,
      * without changing the live world.
      */
+    @Test
     public void testProposedTrackReplacesTheTilesTrack() {
         TerrainTile live = world.getTile(TILE);
 
@@ -67,6 +76,7 @@ public class ProposedTrackWorldTest extends TestCase {
     /**
      * Tests that proposing no piece removes the track of a tile.
      */
+    @Test
     public void testProposingNoPieceRemovesTrack() {
         world.setTile(TILE, new TerrainTile(world.getTile(TILE).terrainTypeId(), piece));
 
@@ -81,6 +91,7 @@ public class ProposedTrackWorldTest extends TestCase {
      * Tests that tiles without proposals and everything else come from the live
      * world, also when it changes, and that clear restores the live view.
      */
+    @Test
     public void testEverythingElseIsLive() {
         view.propose(TILE, piece);
         IntPoint2D other = new IntPoint2D(6, 6);
@@ -101,6 +112,7 @@ public class ProposedTrackWorldTest extends TestCase {
     /**
      * Tests that proposals off the map and changes through the proposal view are refused.
      */
+    @Test
     public void testInvalidUseIsRefused() {
         try {
             view.propose(new IntPoint2D(-1, 0), piece);

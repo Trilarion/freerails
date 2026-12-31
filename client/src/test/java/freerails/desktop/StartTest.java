@@ -18,15 +18,16 @@
 
 package freerails.desktop;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Tests parsing of application roles from command-line arguments. */
 public class StartTest {
@@ -104,20 +105,20 @@ public class StartTest {
     }
 
     /** Checks that an unsupported argument is rejected. */
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsUnknownArguments() {
-        Start.parse(new String[]{"--unknown"});
+        assertThrows(IllegalArgumentException.class, () -> Start.parse(new String[]{"--unknown"}));
     }
 
     /** Checks that multiple role arguments are rejected. */
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsConflictingRoles() {
-        Start.parse(new String[]{"--client", "--server"});
+        assertThrows(IllegalArgumentException.class, () -> Start.parse(new String[]{"--client", "--server"}));
     }
 
     /** Checks that the removed JavaFX selection option is rejected. */
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsRemovedUiSelection() {
-        Start.parse(new String[]{"--javafx"});
+        assertThrows(IllegalArgumentException.class, () -> Start.parse(new String[]{"--javafx"}));
     }
 }

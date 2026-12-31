@@ -24,18 +24,24 @@ import freerails.client.service.notification.MapMessages;
 import freerails.client.viewmodel.TestGame;
 import freerails.network.message.LoadGameCommandToServer;
 import freerails.network.message.SaveGameCommandToServer;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests what the dialogs for saving and loading refuse and send. */
-public class GameFilesViewModelTest extends TestCase {
+public class GameFilesViewModelTest {
 
     private TestGame game;
     private GameFilesViewModel files;
 
     /** Creates the view model. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         game = new TestGame();
         files = new GameFilesViewModel(new ServerCommands(game.session, TestGame.GAME), new MapMessages(),
@@ -43,6 +49,7 @@ public class GameFilesViewModelTest extends TestCase {
     }
 
     /** A saved game needs a name, which is trimmed. */
+    @Test
     public void testSaves() {
         files.save(" My game ");
         assertEquals(List.of(new SaveGameCommandToServer("My game")), game.session.commands);
@@ -56,6 +63,7 @@ public class GameFilesViewModelTest extends TestCase {
     }
 
     /** Loading needs a selected game. */
+    @Test
     public void testLoads() {
         files.load(null);
         assertEquals(List.of(Messages.text("load_game.none_selected")), game.errors);
@@ -65,6 +73,7 @@ public class GameFilesViewModelTest extends TestCase {
     }
 
     /** A new game needs a scenario of the server. */
+    @Test
     public void testNeedsScenarios() {
         assertFalse(files.requireScenarios());
         assertEquals(List.of(Messages.text("new_game.no_scenarios")), game.errors);

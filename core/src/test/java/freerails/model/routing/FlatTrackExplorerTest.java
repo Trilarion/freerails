@@ -33,15 +33,23 @@ import freerails.model.track.NoTrackException;
 import freerails.model.map.TilePosition;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.HashSet;
 import java.util.SortedSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Test for FlatTrackExplorer.
  */
-public class FlatTrackExplorerTest extends TestCase {
+public class FlatTrackExplorerTest {
 
     private final Player testPlayer = WorldGenerator.TEST_PLAYER;
     private World world;
@@ -50,9 +58,9 @@ public class FlatTrackExplorerTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         // load terrain types
         SortedSet<Terrain> terrainTypes = TestUtils.loadResource("/freerails/data/scenario/terrain_types.json",
                 in -> ScenarioJson.loadSet(in, Terrain.class));
@@ -86,6 +94,7 @@ public class FlatTrackExplorerTest extends TestCase {
      * Tests that the first step goes 45 degrees clockwise from the way back, or the next
      * connection clockwise from there.
      */
+    @Test
     public void testFirstStep() {
         TilePosition p = new TilePosition(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
         assertEquals(TileTransition.EAST, FlatTrackExplorer.firstStep(world, p).getComingFrom());
@@ -94,6 +103,7 @@ public class FlatTrackExplorerTest extends TestCase {
     /**
      * Tests the edges and their order at a junction.
      */
+    @Test
     public void testEdgesInClockwiseOrder() {
         EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
         TilePosition p = new TilePosition(new IntPoint2D(10, 10), TileTransition.SOUTH_WEST);
@@ -120,6 +130,7 @@ public class FlatTrackExplorerTest extends TestCase {
     /**
      * Tests moving along the track and back.
      */
+    @Test
     public void testMoveAlongTrack() {
         TilePosition start = new TilePosition(new IntPoint2D(10, 10), TileTransition.EAST);
 
@@ -141,6 +152,7 @@ public class FlatTrackExplorerTest extends TestCase {
     /**
      * Tests that a position on track has edges and one without track has none.
      */
+    @Test
     public void testEdgesWithAndWithoutTrack() {
         EdgeCursor edges = new EdgeCursor(new FlatTrackExplorer(world));
         edges.setPosition(new TilePosition(new IntPoint2D(10, 10), TileTransition.EAST).toInt());
@@ -152,6 +164,7 @@ public class FlatTrackExplorerTest extends TestCase {
     /**
      * Tests that the first step from a position without track is refused.
      */
+    @Test
     public void testNoTrack() {
         try {
             FlatTrackExplorer.firstStep(world, new TilePosition(new IntPoint2D(4, 7), TileTransition.EAST));
@@ -164,6 +177,7 @@ public class FlatTrackExplorerTest extends TestCase {
     /**
      * Tests get possible positions behavior.
      */
+    @Test
     public void testGetPossiblePositions() {
         TilePosition[] positions = FlatTrackExplorer.getPossiblePositions(world, new IntPoint2D(10, 10));
         assertNotNull(positions);
@@ -187,6 +201,7 @@ public class FlatTrackExplorerTest extends TestCase {
      * Tests that the estimate is zero at the target and consistent along every edge of the track.
      * @throws NoTrackException if there is no track at the start
      */
+    @Test
     public void testEstimateIsConsistent() throws NoTrackException {
         java.util.List<Integer> positions = new java.util.ArrayList<>();
         for (IntPoint2D tile : new IntPoint2D[]{new IntPoint2D(9, 10), new IntPoint2D(10, 10),
@@ -206,6 +221,7 @@ public class FlatTrackExplorerTest extends TestCase {
      * replaced.
      * @throws NoTrackException if there is no track at a position
      */
+    @Test
     public void testEdgeFingerprint() throws NoTrackException {
         java.util.List<Integer> positions = new java.util.ArrayList<>();
         for (int x = 0; x < 20; x++) {

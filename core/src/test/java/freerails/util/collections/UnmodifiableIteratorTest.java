@@ -19,19 +19,24 @@
 package freerails.util.collections;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
 import java.util.Iterator;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests unmodifiable iterator behavior.
  */
-public class UnmodifiableIteratorTest extends TestCase {
+public class UnmodifiableIteratorTest {
 
     /**
      * Tests factory provides read only iterator behavior.
      */
+    @Test
     public void testFactoryProvidesReadOnlyIterator() {
         Iterator<String> iterator = UnmodifiableIterator.of(Arrays.asList("a", "b").iterator());
 

@@ -41,25 +41,32 @@ import freerails.model.WorldGenerator;
 import freerails.move.finance.AddTransactionMove;
 import freerails.move.ContainerMove;
 import freerails.move.Move;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Test for TrackCharges.
  */
-public class TrackChargesTest extends TestCase {
+public class TrackChargesTest {
 
     private World world;
     /**
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = WorldGenerator.testWorld(true);
         world.addPlayer(WorldGenerator.TEST_PLAYER);
     }
@@ -67,6 +74,7 @@ public class TrackChargesTest extends TestCase {
     /**
      * Tests add track move behavior.
      */
+    @Test
     public void testAddTrackMove() {
         TrackPiece oldTrackPiece;
         TrackPiece newTrackPiece;
@@ -90,6 +98,7 @@ public class TrackChargesTest extends TestCase {
      * Tests terrain track cost is added to track price and not refunded behavior.
      * @throws Exception if the test terrain track cost is added to track price and not refunded operation fails.
      */
+    @Test
     public void testTerrainTrackCostIsAddedToTrackPriceAndNotRefunded() throws Exception {
         World testWorld = costlyTerrainWorld(new Money(100_000));
 
@@ -117,6 +126,7 @@ public class TrackChargesTest extends TestCase {
      * charge on its own: building track on costly terrain charges the track and the terrain.
      * @throws Exception if the test world cannot be created
      */
+    @Test
     public void testChargesMustBeAffordableTogether() throws Exception {
         Money total = new Money(10_500);
         World poorWorld = costlyTerrainWorld(Money.subtract(total, new Money(1)));
@@ -128,7 +138,7 @@ public class TrackChargesTest extends TestCase {
                         && !transaction.transaction().getAmount().isNonNegative())
                 .map(move -> ((AddTransactionMove) move).transaction().getAmount())
                 .toList();
-        assertTrue("The test needs several charges.", charges.size() > 1);
+        assertTrue(charges.size() > 1, "The test needs several charges.");
         assertEquals(total, Money.opposite(charges.stream().reduce(Money.ZERO, Money::add)));
 
         assertFalse(poorMove.applicable(poorWorld).isSuccess());

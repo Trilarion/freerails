@@ -51,12 +51,17 @@ import freerails.move.finance.AddTransactionMove;
 import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.station.UpdateStationCargoPolicyMove;
 import freerails.move.train.UpdateTrainMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests move state contract behavior.
  */
-public class MoveStateContractTest extends TestCase {
+public class MoveStateContractTest {
 
     private static final IntPoint2D TILE_TO_CHANGE = new IntPoint2D(10, 10);
     private static final IntPoint2D UNRELATED_TILE = new IntPoint2D(11, 10);
@@ -67,7 +72,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Sets up.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         initializeWorld(null);
     }
@@ -95,6 +100,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests applicable is pure for accepted and rejected moves behavior.
      */
+    @Test
     public void testApplicableIsPureForAcceptedAndRejectedMoves() {
         CargoBatchBundle cargo = cargo(3);
         ChangeTrackPieceMove outsideMap = new ChangeTrackPieceMove(player, null, null, new IntPoint2D(-1, 0));
@@ -120,6 +126,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests applying transaction changes only its players balance behavior.
      */
+    @Test
     public void testApplyingTransactionChangesOnlyItsPlayersBalance() {
         Money playerBalance = world.getCurrentBalance(player);
         Money otherPlayerBalance = world.getCurrentBalance(otherPlayer);
@@ -137,6 +144,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests applying tile move leaves other aggregates unchanged behavior.
      */
+    @Test
     public void testApplyingTileMoveLeavesOtherAggregatesUnchanged() {
         TerrainTile tileBefore = world.getTile(TILE_TO_CHANGE);
         TerrainTile unrelatedTile = world.getTile(UNRELATED_TILE);
@@ -162,6 +170,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests applying cargo move changes only the target station behavior.
      */
+    @Test
     public void testApplyingCargoMoveChangesOnlyTheTargetStation() {
         CargoBatchBundle replacement = cargo(7);
         CargoBatchBundle otherStationCargo = cargo(9);
@@ -188,6 +197,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests cargo move payloads snapshot caller bundles behavior.
      */
+    @Test
     public void testCargoMovePayloadsSnapshotCallerBundles() {
         CargoBatchBundle stationCargo = cargo(7);
         ChangeStationCargoMove stationMove = new ChangeStationCargoMove(player, 10, stationCargo);
@@ -209,6 +219,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests add station move snapshots station cargo behavior.
      */
+    @Test
     public void testAddStationMoveSnapshotsStationCargo() {
         Station station = station(12, 5);
         station.setCargoBatchBundle(cargo(6));
@@ -223,6 +234,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests train and station publish immutable cargo snapshots behavior.
      */
+    @Test
     public void testTrainAndStationPublishImmutableCargoSnapshots() {
         CargoBatchBundle replacement = cargo(5);
         Train train = world.getTrain(player, 4);
@@ -241,6 +253,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests updating consist replaces configuration without changing runtime state behavior.
      */
+    @Test
     public void testUpdatingConsistReplacesConfigurationWithoutChangingRuntimeState() {
         Train train = world.getTrain(player, 4);
         CargoBatchBundle trainCargo = cargo(6);
@@ -258,6 +271,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests train updates reject wagon type identifiers absent from the world.
      */
+    @Test
     public void testUpdatingConsistRejectsUnknownWagonTypes() {
         UpdateTrainMove move = new UpdateTrainMove(player, 4, null,
                 java.util.List.of(Integer.MAX_VALUE), null);
@@ -268,6 +282,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests rejected moves leave the world unchanged behavior.
      */
+    @Test
     public void testRejectedMovesLeaveTheWorldUnchanged() {
         initializeWorld(new Rules(false, false));
         TrackPiece before = new TrackPiece(
@@ -301,6 +316,7 @@ public class MoveStateContractTest extends TestCase {
     /**
      * Tests that a train with a known engine, known wagons, and the player's stations may be added.
      */
+    @Test
     public void testAddTrainMoveAcceptsAValidTrain() {
         int engineId = world.getEngines().iterator().next().getId();
         AddTrainMove move = addTrain(new TrainConfiguration(engineId, List.of(0, 0)),
@@ -340,10 +356,10 @@ public class MoveStateContractTest extends TestCase {
         int beforeHashCode = world.hashCode();
 
         for (int attempt = 0; attempt < 3; attempt++) {
-            assertEquals("Unexpected applicability on attempt " + attempt,
-                    expectedSuccess, move.applicable(world).isSuccess());
-            assertEquals("applicable changed the world", before, world);
-            assertEquals("applicable changed the world hash code", beforeHashCode, world.hashCode());
+            assertEquals(expectedSuccess, move.applicable(world).isSuccess(),
+                    "Unexpected applicability on attempt " + attempt);
+            assertEquals(before, world, "applicable changed the world");
+            assertEquals(beforeHashCode, world.hashCode(), "applicable changed the world hash code");
         }
     }
 

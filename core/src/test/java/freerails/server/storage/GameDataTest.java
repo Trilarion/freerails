@@ -22,16 +22,19 @@ import freerails.model.world.World;
 
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the validation of {@link GameData}.
  */
-public class GameDataTest extends TestCase {
+public class GameDataTest {
 
     /** Tests that matching accounts are accepted. */
+    @Test
     public void testAcceptsOneAccountPerPlayer() {
         World world = worldWithTestPlayer();
         PlayerAccount account = new PlayerAccount(WorldGenerator.TEST_PLAYER.getName(), "secret");
@@ -42,6 +45,7 @@ public class GameDataTest extends TestCase {
     }
 
     /** Tests that the number of accounts must match the number of players. */
+    @Test
     public void testRejectsAccountCountMismatch() {
         World world = worldWithTestPlayer();
 
@@ -49,6 +53,7 @@ public class GameDataTest extends TestCase {
     }
 
     /** Tests that each username must match the name of the player with the same id. */
+    @Test
     public void testRejectsUsernameMismatch() {
         World world = worldWithTestPlayer();
         List<PlayerAccount> accounts = List.of(new PlayerAccount("someone else", "secret"));

@@ -33,15 +33,21 @@ import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.util.geometry.IntPoint2D;
 import javafx.collections.ListChangeListener;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests the station report. */
-public class StationReportViewModelTest extends TestCase {
+public class StationReportViewModelTest {
 
     private static final IntPoint2D STATION = new IntPoint2D(10, 10);
 
@@ -50,7 +56,7 @@ public class StationReportViewModelTest extends TestCase {
     private StationReportViewModel report;
 
     /** Creates the report of station 0. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         game = new TestGame();
         cursor = STATION;
@@ -68,6 +74,7 @@ public class StationReportViewModelTest extends TestCase {
     }
 
     /** Tests the hint and the empty lists without a station. */
+    @Test
     public void testWithoutStation() {
         report.refresh();
         assertTrue(report.stationShownProperty().get());
@@ -86,6 +93,7 @@ public class StationReportViewModelTest extends TestCase {
     }
 
     /** Tests the texts and icons of the cargo, and that equal rows are not replaced. */
+    @Test
     public void testCargo() {
         Station station = game.world.getStation(game.player, 0);
         station.setDemandForCargo(new StationDemand(Set.of(0)));
@@ -109,6 +117,7 @@ public class StationReportViewModelTest extends TestCase {
     }
 
     /** Tests the texts of the stops. */
+    @Test
     public void testStops() {
         String mail = game.world.getCargo(0).getName();
         report.refresh();
@@ -128,6 +137,7 @@ public class StationReportViewModelTest extends TestCase {
     }
 
     /** Tests that the engine shop is built at the station shown. */
+    @Test
     public void testBuildEngineShop() {
         report.refresh();
         assertFalse(report.engineShopBuiltProperty().get());
@@ -137,6 +147,6 @@ public class StationReportViewModelTest extends TestCase {
         assertTrue(report.engineShopBuiltProperty().get());
 
         report.buildEngineShop();
-        assertEquals("A refusal is shown.", 1, game.errors.size());
+        assertEquals(1, game.errors.size(), "A refusal is shown.");
     }
 }

@@ -31,7 +31,9 @@ the license is `GPL-2.0-only WITH Classpath-exception-2.0`.
   `BSD-3-Clause`.
 - **[JetBrains annotations](https://github.com/JetBrains/java-annotations) 26.1.0** — by JetBrains. License:
   `Apache-2.0`.
-- **[JUnit](https://junit.org/junit4/) 4.13.2** — by the JUnit team. License: `EPL-1.0`.
+- **[JUnit](https://junit.org/) 6.1.3** — by the JUnit team. License: `EPL-2.0`.
+- **[JaCoCo](https://www.jacoco.org/jacoco/) 0.8.15** — by the JaCoCo team. License: `EPL-2.0`. It comes
+  with Gradle and reports the test coverage.
 - **[ArchUnit](https://github.com/TNG/ArchUnit) 1.5.1** — by TNG Technology Consulting. License:
   `Apache-2.0`, with parts under `BSD-3-Clause`.
 - **[Sphinx](https://www.sphinx-doc.org/)** — by the Sphinx team. License: `BSD-2-Clause`. It builds the

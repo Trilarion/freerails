@@ -32,16 +32,22 @@ import freerails.model.track.TrackType;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the engine shop, track change, and terrain change rules of {@link PlacementRules}.
  */
-public class PlacementRulesTest extends TestCase {
+public class PlacementRulesTest {
 
     private static final IntPoint2D STATION_LOCATION = new IntPoint2D(4, 5);
     private static final IntPoint2D CLEAR_TILE = new IntPoint2D(10, 10);
@@ -51,7 +57,7 @@ public class PlacementRulesTest extends TestCase {
     /**
      * Creates a world in which the test player owns one station.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = WorldGenerator.minimalWorld();
         world.addPlayer(player);
@@ -59,22 +65,26 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** An engine shop may be built at a station of the player that has no engine shop. */
+    @Test
     public void testEngineShopAllowedAtOwnStation() {
         assertEquals(Optional.empty(), PlacementRules.checkEngineShopPlacement(world, player, STATION_LOCATION));
     }
 
     /** An engine shop may not be built away from the player's stations. */
+    @Test
     public void testEngineShopRefusedWithoutStation() {
         assertTrue(PlacementRules.checkEngineShopPlacement(world, player, IntPoint2D.ZERO).isPresent());
     }
 
     /** A station has at most one engine shop. */
+    @Test
     public void testEngineShopRefusedAtStationWithEngineShop() {
         world.addEngineShop(player, new EngineShop(0, STATION_LOCATION));
         assertTrue(PlacementRules.checkEngineShopPlacement(world, player, STATION_LOCATION).isPresent());
     }
 
     /** Another player's station does not allow an engine shop. */
+    @Test
     public void testEngineShopRefusedAtOtherPlayersStation() {
         Player other = new Player(1, "other");
         world.addPlayer(other);
@@ -82,6 +92,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** New track on an empty clear tile is allowed. */
+    @Test
     public void testTrackChangeAllowedOnEmptyClearTile() {
         World world = clearTileWorld();
         TrackPiece track = TrackPiece.create(TileTransition.EAST, countryTrackType(world), player.getId());
@@ -89,6 +100,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** Track cannot be built outside the map. */
+    @Test
     public void testTrackChangeRefusedOutsideMap() {
         World world = clearTileWorld();
         TrackPiece track = TrackPiece.create(TileTransition.EAST, countryTrackType(world), player.getId());
@@ -97,6 +109,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** A change that expects other track than the tile holds is refused. */
+    @Test
     public void testTrackChangeRefusedForUnexpectedTrack() {
         World world = clearTileWorld();
         TrackPiece track = TrackPiece.create(TileTransition.EAST, countryTrackType(world), player.getId());
@@ -105,6 +118,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** A change that changes nothing is refused. */
+    @Test
     public void testTrackChangeRefusedWithoutChange() {
         World world = clearTileWorld();
         assertEquals(Optional.of("Already the same track here!"),
@@ -112,6 +126,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** Track cannot be placed on terrain its type does not allow. */
+    @Test
     public void testTrackChangeRefusedOnUnsuitableTerrain() {
         World world = clearTileWorld();
         TrackType trackType = countryTrackType(world);
@@ -122,6 +137,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** A clear tile may become an industry. */
+    @Test
     public void testTerrainChangeAllowedOnClearTile() {
         World world = clearTileWorld();
         assertEquals(Optional.empty(),
@@ -129,6 +145,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** Only clear terrain may change, which also applies to building an industry. */
+    @Test
     public void testTerrainChangeRefusedOnOtherTerrain() {
         World world = clearTileWorld();
         world.setTile(CLEAR_TILE, new TerrainTile(terrainOf(world, TerrainCategory.OCEAN)));
@@ -143,6 +160,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** A terrain change must keep the tile's track allowed. */
+    @Test
     public void testTerrainChangeRefusedWhenTrackNotAllowed() {
         World world = clearTileWorld();
         TrackType trackType = countryTrackType(world);
@@ -154,6 +172,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** A station needs connected track on the map that is not a station yet. */
+    @Test
     public void testStationPlacement() {
         World world = clearTileWorld();
         Optional<String> outside = Optional.of("A station must be built on the map.");
@@ -169,6 +188,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** Only the owner can upgrade a station, and only to a larger one. */
+    @Test
     public void testStationUpgrade() {
         World world = clearTileWorld();
         List<TrackType> types = stationTypes(world);
@@ -188,6 +208,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** The service areas of two stations may touch but not overlap, whoever owns the stations. */
+    @Test
     public void testServiceAreasMustNotOverlap() {
         World world = clearTileWorld();
         Player other = new Player(1, "other");
@@ -213,6 +234,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** Diagonal track must not cross the diagonal track between the neighboring tiles. */
+    @Test
     public void testDiagonalTrackMustNotCross() {
         // The direction of new track, the neighbor above or below, and its track that would cross.
         Object[][] crossings = {{TileTransition.NORTH_WEST, -1, TileTransition.SOUTH_WEST},
@@ -228,13 +250,15 @@ public class PlacementRulesTest extends TestCase {
                 TrackPiece piece = TrackPiece.create(direction, type, player.getId());
                 Optional<String> expected = direction == crossing[0]
                         ? Optional.of("Illegal track configuration - diagonal conflict") : Optional.empty();
-                assertEquals(direction + " with " + crossing[2], expected,
-                        PlacementRules.checkTrackChange(world, player, CLEAR_TILE, null, piece));
+                assertEquals(expected,
+                        PlacementRules.checkTrackChange(world, player, CLEAR_TILE, null, piece),
+                        direction + " with " + crossing[2]);
             }
         }
     }
 
     /** Only the player's own track of another type is upgraded, and no stations. */
+    @Test
     public void testShouldUpgradeTrack() {
         World world = clearTileWorld();
         TrackType type = countryTrackType(world);
@@ -249,6 +273,7 @@ public class PlacementRulesTest extends TestCase {
     }
 
     /** Industries need a tile on the map and a terrain type that can be built. */
+    @Test
     public void testIndustryBuild() {
         World world = clearTileWorld();
         int industry = world.getTerrains().stream()

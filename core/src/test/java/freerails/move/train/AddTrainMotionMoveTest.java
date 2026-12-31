@@ -29,6 +29,12 @@ import freerails.model.world.TestTrainMotion;
 import freerails.model.world.World;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests add train motion move behavior.
@@ -38,6 +44,7 @@ public class AddTrainMotionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         World world = getWorld();
         Player player = getPlayer();
@@ -53,6 +60,7 @@ public class AddTrainMotionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that a motion for an unknown train is rejected.
      */
+    @Test
     public void testUnknownTrainIsNotApplicable() {
         Move move = new AddTrainMotionMove(getPlayer(), 99, TestTrainMotion.of(60));
         assertFalse(move.applicable(getWorld()).isSuccess());
@@ -61,6 +69,7 @@ public class AddTrainMotionMoveTest extends AbstractMoveTestCase {
     /**
      * Tests stacking of activities behavior.
      */
+    @Test
     public void testStackingOfActivities() {
         World world = getWorld();
         Player player = getPlayer();

@@ -23,7 +23,8 @@ import freerails.model.player.Player;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.game.AddPlayerMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -31,14 +32,17 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests that the replaceable world reads from its current world.
  */
-public class ReplaceableWorldTest extends TestCase {
+public class ReplaceableWorldTest {
 
     /**
      * Tests that the view reads from the new world after a replacement.
      */
+    @Test
     public void testReadsFromReplacement() {
         World first = MapFixtureFactory2.getCopy();
         World second = MapFixtureFactory2.getCopy();
@@ -58,6 +62,7 @@ public class ReplaceableWorldTest extends TestCase {
      *
      * @throws Exception if a method cannot be called
      */
+    @Test
     public void testForwardsEveryMethod() throws Exception {
         List<Method> calls = new ArrayList<>();
         UnmodifiableWorld target = (UnmodifiableWorld) Proxy.newProxyInstance(
@@ -82,7 +87,7 @@ public class ReplaceableWorldTest extends TestCase {
 
             method.invoke(view, args);
 
-            assertEquals("Not passed on: " + method, List.of(method), calls);
+            assertEquals(List.of(method), calls, "Not passed on: " + method);
         }
     }
 

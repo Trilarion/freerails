@@ -25,20 +25,26 @@ import freerails.util.serialization.SerializationUtils;
 import freerails.model.simulation.Time;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.Serializable;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for CargoBatchBundle
  */
-public class CargoBatchBundleTest extends TestCase {
+public class CargoBatchBundleTest {
 
     /**
      * Creates two bundles with different and equal cargo and tests the equals method (also for immutable bundles).
      */
+    @Test
     public void testEquals() {
 
         CargoBatchBundle bundle1 = new CargoBatchBundle();
@@ -72,6 +78,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests zero and negative quantities have defined behavior behavior.
      */
+    @Test
     public void testZeroAndNegativeQuantitiesHaveDefinedBehavior() {
         CargoBatch batch = new CargoBatch(1, new IntPoint2D(2, 3), new Time(4), 5);
         CargoBatchBundle bundle = new CargoBatchBundle();
@@ -89,7 +96,7 @@ public class CargoBatchBundleTest extends TestCase {
         assertEquals(0, bundle.size());
 
         bundle.setAmount(batch, -3);
-        assertTrue("Negative quantities are retained as signed corrections.", bundle.contains(batch));
+        assertTrue(bundle.contains(batch), "Negative quantities are retained as signed corrections.");
         assertEquals(-3, bundle.getAmount(batch));
         bundle.setAmount(batch, 0);
         assertFalse(bundle.contains(batch));
@@ -98,6 +105,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests copy and equality preserve batch identity and hash contract behavior.
      */
+    @Test
     public void testCopyAndEqualityPreserveBatchIdentityAndHashContract() {
         CargoBatch firstBatch = new CargoBatch(1, new IntPoint2D(2, 3), new Time(4), 5);
         CargoBatch secondBatch = new CargoBatch(1, new IntPoint2D(7, 8), new Time(9), 10);
@@ -138,6 +146,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests amount of type sums distinct production batches behavior.
      */
+    @Test
     public void testAmountOfTypeSumsDistinctProductionBatches() {
         CargoBatchBundle bundle = new CargoBatchBundle();
         CargoBatch firstBatch = new CargoBatch(1, new IntPoint2D(1, 2), new Time(3), 4);
@@ -158,6 +167,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests batch creation time is retained and included in batch identity.
      */
+    @Test
     public void testCreationTimeIsRetainedAndPartOfIdentity() {
         Time creationTime = new Time(42);
         CargoBatch batch = new CargoBatch(1, IntPoint2D.ZERO, creationTime, 3);
@@ -170,6 +180,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests ordering safely handles extreme cargo type and station identifiers.
      */
+    @Test
     public void testOrderingDoesNotOverflowIdentifiers() {
         CargoBatch smallestCargoId = new CargoBatch(Integer.MIN_VALUE, IntPoint2D.ZERO, Time.ZERO, 0);
         CargoBatch largestCargoId = new CargoBatch(Integer.MAX_VALUE, IntPoint2D.ZERO, Time.ZERO, 0);
@@ -185,6 +196,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests immutable snapshot is defensive and read only behavior.
      */
+    @Test
     public void testImmutableSnapshotIsDefensiveAndReadOnly() {
         CargoBatch batch = new CargoBatch(1, new IntPoint2D(2, 3), new Time(4), 5);
         CargoBatchBundle builder = new CargoBatchBundle();
@@ -204,6 +216,7 @@ public class CargoBatchBundleTest extends TestCase {
     /**
      * Tests immutable snapshot survives serialization behavior.
      */
+    @Test
     public void testImmutableSnapshotSurvivesSerialization() {
         CargoBatch batch = new CargoBatch(1, new IntPoint2D(2, 3), new Time(4), 5);
         CargoBatchBundle builder = new CargoBatchBundle();

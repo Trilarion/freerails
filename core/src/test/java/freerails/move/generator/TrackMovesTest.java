@@ -37,9 +37,17 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.*;
 import freerails.model.WorldGenerator;
 import freerails.model.finance.Statistics;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the track sections that TrackMoves builds and removes, and the track rules they check.
@@ -53,6 +61,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -66,6 +75,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests remove track behavior.
      */
+    @Test
     public void testRemoveTrack() {
         Rules rules = new Rules(false, false);
         setWorld(createWorld(rules));
@@ -92,6 +102,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
      * All track except the first piece built should be connected to existing
      * track.
      */
+    @Test
     public void testMustConnectToExistingTrack() {
         TrackType trackType = world.getTrackType(0);
         Rules rules = world.getRules();
@@ -101,7 +112,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
         assertEquals(0, numberOfTransactions);
 
         boolean hasTrackBeenBuilt = Statistics.hasAnyTrackBeenBuilt(world, WorldGenerator.TEST_PLAYER);
-        assertFalse("No track has been built yet.", hasTrackBeenBuilt);
+        assertFalse(hasTrackBeenBuilt, "No track has been built yet.");
         assertBuildTrackSucceeds(new IntPoint2D(0, 5), TileTransition.EAST, trackType);
 
         // Building the track should have added a transaction.
@@ -109,7 +120,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
         assertTrue(0 < numberOfTransactions);
 
         hasTrackBeenBuilt = Statistics.hasAnyTrackBeenBuilt(world, WorldGenerator.TEST_PLAYER);
-        assertTrue("One track piece has been built.", hasTrackBeenBuilt);
+        assertTrue(hasTrackBeenBuilt, "One track piece has been built.");
 
         assertBuildTrackSucceeds(new IntPoint2D(1, 5), TileTransition.EAST, trackType);
         assertBuildTrackFails(new IntPoint2D(4, 8), TileTransition.EAST, trackType);
@@ -118,6 +129,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests cannot connect2 other r rs track behavior.
      */
+    @Test
     public void testCannotConnect2OtherRRsTrack() {
         Rules rules = world.getRules();
         assertFalse(rules.canConnectToOtherPlayersTracks());
@@ -140,6 +152,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests build track behavior.
      */
+    @Test
     public void testBuildTrack() {
         IntPoint2D pointA = IntPoint2D.ZERO;
         IntPoint2D pointB = new IntPoint2D(1, 1);
@@ -181,6 +194,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests construction and removal keep adjacent connections symmetric behavior.
      */
+    @Test
     public void testConstructionAndRemovalKeepAdjacentConnectionsSymmetric() {
         setWorld(createWorld(new Rules(false, false)));
         TrackType trackType = world.getTrackType(0);
@@ -230,6 +244,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests track rules across ownership and connectivity cases behavior.
      */
+    @Test
     public void testTrackRulesAcrossOwnershipAndConnectivityCases() {
         for (boolean canConnectToOtherPlayers : new boolean[]{false, true}) {
             for (boolean mustStayConnected : new boolean[]{false, true}) {
@@ -273,6 +288,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests that other-player track removal follows its independent game rule.
      */
+    @Test
     public void testOtherPlayerTrackRemovalRule() {
         TrackType trackType;
         IntPoint2D first = new IntPoint2D(0, 5);
@@ -308,6 +324,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests that partial removal of another player's track is restricted.
      */
+    @Test
     public void testOtherPlayerPartialTrackRemovalRule() {
         World testWorld = createWorld(new Rules(true, false, false));
         TrackType trackType = testWorld.getTrackType(0);
@@ -346,6 +363,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
      * Tests that another player's track is never upgraded, even when connecting
      * to and removing it is allowed. (Stations: see DemolishStationMoveTest.)
      */
+    @Test
     public void testOtherPlayersTrackCannotBeUpgraded() {
         World testWorld = createWorld(new Rules(true, false, true));
         TrackType trackType = testWorld.getTrackType(0);
@@ -366,6 +384,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
      * Tests that a track change is checked against the acting player, not only
      * against the owners in the track pieces.
      */
+    @Test
     public void testTrackChangesAreCheckedAgainstTheActingPlayer() {
         World testWorld = createWorld(new Rules(false, false, false));
         TrackType trackType = testWorld.getTrackType(0);
@@ -403,6 +422,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
      * Tests that the must-stay-connected rule also applies when a move is checked
      * against a read-only view of the world, not only against a mutable World.
      */
+    @Test
     public void testMustStayConnectedAppliesToReadOnlyWorlds() {
         World testWorld = createWorld(new Rules(false, true));
         TrackType trackType = testWorld.getTrackType(0);
@@ -474,7 +494,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
                 from, direction, type, type, testWorld, WorldGenerator.TEST_PLAYER);
         Move move = TrackCharges.addTo(build, testWorld, WorldGenerator.TEST_PLAYER);
         MoveStatus status = move.applicable(testWorld);
-        assertEquals(status.getMessage(), expectedSuccess, status.isSuccess());
+        assertEquals(expectedSuccess, status.isSuccess(), status.getMessage());
         if (expectedSuccess) {
             move.apply(testWorld);
             assertTrue(testWorld.getTile(from).trackPiece().trackConfiguration().contains(direction));
@@ -503,8 +523,8 @@ public class TrackMovesTest extends AbstractMoveTestCase {
                             && world.getTile(neighborPosition).trackPiece() != null
                             && world.getTile(neighborPosition).trackPiece().trackConfiguration()
                             .contains(direction.getOpposite());
-                    assertEquals("Connection mismatch from " + position + " toward " + direction,
-                            hasConnection, neighborHasMatchingConnection);
+                    assertEquals(hasConnection, neighborHasMatchingConnection,
+                            "Connection mismatch from " + position + " toward " + direction);
                 }
             }
         }
@@ -533,7 +553,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
 
         Move move1 = TrackCharges.addTo(move, getWorld(), WorldGenerator.TEST_PLAYER);
         MoveStatus status = move1.applicable(getWorld());
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move1.apply(getWorld());
     }
 
@@ -557,6 +577,7 @@ public class TrackMovesTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         IntPoint2D pointA = IntPoint2D.ZERO;
         TrackType trackType = getWorld().getTrackType(0);

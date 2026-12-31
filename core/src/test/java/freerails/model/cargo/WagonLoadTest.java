@@ -18,16 +18,20 @@
 
 package freerails.model.cargo;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests wagon load behavior.
  */
-public class WagonLoadTest extends TestCase {
+public class WagonLoadTest {
 
     /**
      * Tests getters and comparison by quantity behavior.
      */
+    @Test
     public void testGettersAndComparisonByQuantity() {
         WagonLoad smaller = new WagonLoad(5, 2);
         WagonLoad larger = new WagonLoad(8, 1);

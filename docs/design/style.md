@@ -16,6 +16,13 @@ guidelines for the development work, such as for tests, errors, and git, are in
 - Add a brief one-line comment before longer logical code sections when their purpose is not
   obvious.
 
+## Tests
+
+- Write tests with JUnit Jupiter. Name new ones after the behavior, such as
+  `stoppedTrainLetsOthersPass`, without the prefix `test` that older tests have.
+- The message of an assertion is the last argument. Give one where the values alone do not say what is
+  wrong.
+
 ## Documentation
 
 - Keep Markdown prose wrapped to roughly 80-100 characters so the source stays readable in

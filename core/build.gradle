@@ -12,7 +12,7 @@ dependencies {
     api libs.gson
     compileOnlyApi libs.jetbrains.annotations
     // The test helpers in src/testFixtures, which the tests of the client use too.
-    testFixturesApi libs.junit
+    testFixturesApi libs.junit.jupiter
 }
 
 // The test fixtures bring in the main code as the jar; the tests use its class and resource

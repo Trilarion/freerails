@@ -18,16 +18,20 @@
 
 package freerails.model.economy;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests player details behavior.
  */
-public class PlayerDetailsTest extends TestCase {
+public class PlayerDetailsTest {
 
     /**
      * Tests constructor and setters behavior.
      */
+    @Test
     public void testConstructorAndSetters() {
         PlayerDetails details = new PlayerDetails("Ada", new Money(1234), 3);
 
@@ -49,6 +53,7 @@ public class PlayerDetailsTest extends TestCase {
     /**
      * Tests comparison uses net worth behavior.
      */
+    @Test
     public void testComparisonUsesNetWorth() {
         PlayerDetails poorer = new PlayerDetails("Poor", new Money(-5), 0);
         PlayerDetails wealthier = new PlayerDetails("Rich", new Money(5), 1);

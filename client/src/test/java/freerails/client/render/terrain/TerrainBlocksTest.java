@@ -20,7 +20,9 @@ package freerails.client.render.terrain;
 
 import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.IntRectangle;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -31,10 +33,14 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests when the blocks of the terrain are drawn. The drawing runs when a test wants it to.
  */
-public class TerrainBlocksTest extends TestCase {
+public class TerrainBlocksTest {
 
     private static final Rectangle ONE_BLOCK = new Rectangle(0, 0, 384, 384);
 
@@ -47,9 +53,8 @@ public class TerrainBlocksTest extends TestCase {
      *
      * @throws Exception never
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         map = new TerrainFixture();
         terrain = new TerrainBlocks(map.world, TerrainStyle.NATURAL, tasks::add);
     }
@@ -59,12 +64,11 @@ public class TerrainBlocksTest extends TestCase {
      *
      * @throws Exception never
      */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         map = null;
         terrain = null;
         tasks.clear();
-        super.tearDown();
     }
 
     /**
@@ -120,6 +124,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that the visible blocks come first, then the map from far away, then the margin. */
+    @Test
     public void testDrawsTheMostUrgentBlocksFirst() {
         Rectangle visible = new Rectangle(384, 384, 384, 384);
         terrain.show(visible, new Rectangle(0, 0, 1152, 1152), ZoomLevel.CLOSE);
@@ -139,6 +144,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that nothing is drawn for a game whose map nobody looks at. */
+    @Test
     public void testDrawsNothingBeforeTheMapIsShown() {
         terrain.collectFinished();
         map.setKind(3, 3, TerrainKind.CITY);
@@ -147,6 +153,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that a missing block is shown in plain colors, and then enlarged from far away. */
+    @Test
     public void testShowsAPreview() {
         map.setKind(20, 20, TerrainKind.CITY);
         terrain.tilesChanged(new IntRectangle(20, 20, 1, 1));
@@ -162,6 +169,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that only the blocks near a change are drawn again, and nothing if nothing visible changed. */
+    @Test
     public void testDrawsOnlyChangedBlocksAgain() {
         Rectangle area = new Rectangle(0, 0, 1536, 1536);
         terrain.show(area, area, ZoomLevel.CLOSE);
@@ -182,6 +190,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that the old picture is shown until a changed block is drawn, and then the new one. */
+    @Test
     public void testShowsTheOldPictureUntilTheNewOneIsThere() {
         terrain.show(ONE_BLOCK, ONE_BLOCK, ZoomLevel.CLOSE);
         drawAll();
@@ -198,10 +207,11 @@ public class TerrainBlocksTest extends TestCase {
         for (int i = 0; i < 48; i++) {
             same += before.getRGB(i, i) == after.getRGB(i, i) ? 1 : 0;
         }
-        assertTrue("" + same, same < 10);
+        assertTrue(same < 10, "" + same);
     }
 
     /** Tests that a picture is thrown away if its tiles changed while it was drawn. */
+    @Test
     public void testDropsOutdatedPictures() {
         terrain.show(ONE_BLOCK, ONE_BLOCK, ZoomLevel.CLOSE);
         tasks.poll().run();
@@ -217,17 +227,19 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that another look draws everything again and ignores what was in work. */
+    @Test
     public void testChangesTheStyle() {
         terrain.show(ONE_BLOCK, ONE_BLOCK, ZoomLevel.CLOSE);
         Runnable natural = tasks.poll();
         tasks.clear();
         terrain.setStyle(TerrainStyle.VINTAGE);
         natural.run();
-        assertEquals("the whole map looks different", List.of(new Rectangle(0, 0, 2400, 2400)), terrain.collectFinished());
+        assertEquals(List.of(new Rectangle(0, 0, 2400, 2400)), terrain.collectFinished(),
+                "the whole map looks different");
         assertTrue(terrain.collectFinished().isEmpty());
 
         terrain.setStyle(TerrainStyle.VINTAGE);
-        assertTrue("the same look changes nothing", terrain.collectFinished().isEmpty());
+        assertTrue(terrain.collectFinished().isEmpty(), "the same look changes nothing");
 
         drawAll();
         assertEquals(1, terrain.pictureCount(ZoomLevel.CLOSE));
@@ -243,6 +255,7 @@ public class TerrainBlocksTest extends TestCase {
      *
      * @throws Exception if the thread fails
      */
+    @Test
     public void testThreadsHaveNormalPriority() throws Exception {
         int before = Thread.currentThread().getPriority();
         Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
@@ -256,6 +269,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that a closed terrain draws nothing more. */
+    @Test
     public void testCloseStopsTheDrawing() {
         terrain.show(ONE_BLOCK, ONE_BLOCK, ZoomLevel.CLOSE);
         terrain.close();
@@ -269,6 +283,7 @@ public class TerrainBlocksTest extends TestCase {
     }
 
     /** Tests that the blocks used longest ago are dropped when the player has seen much of the map. */
+    @Test
     public void testKeepsALimitedNumberOfPictures() {
         TerrainBlocks small = new TerrainBlocks(map.world, TerrainStyle.NATURAL, Runnable::run, 3);
         for (int column = 0; column < 5; column++) {

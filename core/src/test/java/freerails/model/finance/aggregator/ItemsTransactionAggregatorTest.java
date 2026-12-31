@@ -29,15 +29,16 @@ import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.Money;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests {@link ItemsTransactionAggregator}.
  */
-public class ItemsTransactionAggregatorTest extends TestCase {
+public class ItemsTransactionAggregatorTest {
 
     private World world;
 
@@ -45,9 +46,8 @@ public class ItemsTransactionAggregatorTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         world = WorldGenerator.testWorld(true);
         world.addPlayer(WorldGenerator.TEST_PLAYER);
     }
@@ -55,6 +55,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
     /**
      * Tests calculate number of each track type behavior.
      */
+    @Test
     public void testCalculateNumberOfEachTrackType() {
         int[] actual;
         int[] expected;
@@ -83,6 +84,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
     /**
      * Tests finance intervals include start exclude end and keep zero periods behavior.
      */
+    @Test
     public void testFinanceIntervalsIncludeStartExcludeEndAndKeepZeroPeriods() {
         world.getClock().advanceTimeTo(new Time(15));
         addTransaction(4, TransactionCategory.TRACK, 100, 10, 0);
@@ -113,6 +115,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
     /**
      * Tests the default aggregator interval includes history through current time.
      */
+    @Test
     public void testDefaultConstructorAggregatesThroughCurrentTime() {
         world.getClock().advanceTimeTo(new Time(2));
         addTransaction(0, TransactionCategory.TRACK, 0, 2, 0);
@@ -129,6 +132,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
     /**
      * Tests out of order history is kept in insertion order and aggregated by timestamp behavior.
      */
+    @Test
     public void testOutOfOrderHistoryIsKeptInInsertionOrderAndAggregatedByTimestamp() {
         ItemTransaction later = itemTransaction(8, 10, 0);
         ItemTransaction earlier = itemTransaction(2, 20, 0);
@@ -158,6 +162,7 @@ public class ItemsTransactionAggregatorTest extends TestCase {
     /**
      * Tests that without a type the quantity counts all items of the category.
      */
+    @Test
     public void testQuantityWithoutTypeCountsWholeCategory() {
         World emptyWorld = WorldGenerator.minimalWorld();
         Player player = new Player(0, "name");

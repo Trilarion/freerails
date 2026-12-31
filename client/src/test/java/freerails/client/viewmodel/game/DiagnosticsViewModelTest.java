@@ -23,17 +23,21 @@ import freerails.client.runtime.ClientLoad;
 import freerails.client.session.SessionLoad;
 import freerails.client.viewmodel.map.GameOptions;
 import freerails.util.concurrent.TimingWindow.Summary;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.concurrent.CompletableFuture;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the diagnostics in the status bar.
  */
-public class DiagnosticsViewModelTest extends TestCase {
+public class DiagnosticsViewModelTest {
 
     private final GameOptions options = new GameOptions();
     private final List<CompletableFuture<ClientLoad>> measurements = new ArrayList<>();
@@ -44,6 +48,7 @@ public class DiagnosticsViewModelTest extends TestCase {
     }, options.showDiagnosticsProperty(), Runnable::run, errors::add);
 
     /** Tests that nothing is measured or shown while the option is off, as it is at first. */
+    @Test
     public void testOffByDefault() {
         assertFalse(options.showDiagnosticsProperty().get());
         diagnostics.refresh();
@@ -53,11 +58,12 @@ public class DiagnosticsViewModelTest extends TestCase {
     }
 
     /** Tests the line and the further figures. */
+    @Test
     public void testShowsTheLoad() {
         options.showDiagnosticsProperty().set(true);
-        assertEquals("Switching it on measures at once.", 1, measurements.size());
+        assertEquals(1, measurements.size(), "Switching it on measures at once.");
         diagnostics.refresh();
-        assertEquals("Only one measurement runs at a time.", 1, measurements.size());
+        assertEquals(1, measurements.size(), "Only one measurement runs at a time.");
 
         measurements.getFirst().complete(new ClientLoad(
                 new SessionLoad(new Summary(100, 15.2, 48, 20), new Summary(200, 20, 66, 40), OptionalDouble.of(40.4)),
@@ -66,13 +72,14 @@ public class DiagnosticsViewModelTest extends TestCase {
         assertEquals("Lag 15 ms (max 48) · Ping 40 ms · Frame " + String.format("%.1f", 6.0) + " ms (max 18) · 40 fps",
                 diagnostics.textProperty().get());
         String details = diagnostics.detailsProperty().get();
-        assertTrue(details, details.contains("20 on average, 66 at most"));
-        assertTrue(details, details.contains("new background: " + String.format("%.1f", 18.0) + " ms (max 18)"));
+        assertTrue(details.contains("20 on average, 66 at most"), details);
+        assertTrue(details.contains("new background: " + String.format("%.1f", 18.0) + " ms (max 18)"), details);
         diagnostics.refresh();
         assertEquals(2, measurements.size());
     }
 
     /** Tests that figures that are not known are dashes. */
+    @Test
     public void testUnknownFigures() {
         options.showDiagnosticsProperty().set(true);
         measurements.getFirst().complete(ClientLoad.NONE);
@@ -81,6 +88,7 @@ public class DiagnosticsViewModelTest extends TestCase {
     }
 
     /** Tests that switching the option off clears the line, also for a result that arrives later. */
+    @Test
     public void testSwitchingOffClears() {
         options.showDiagnosticsProperty().set(true);
         measurements.getFirst().complete(ClientLoad.NONE);
@@ -94,6 +102,7 @@ public class DiagnosticsViewModelTest extends TestCase {
     }
 
     /** Tests that a failure is shown and the next measurement still runs. */
+    @Test
     public void testFailure() {
         options.showDiagnosticsProperty().set(true);
         measurements.getFirst().completeExceptionally(new IllegalStateException("broken"));

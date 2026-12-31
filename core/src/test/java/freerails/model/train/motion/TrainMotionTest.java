@@ -26,7 +26,8 @@ import freerails.model.map.TileTransition;
 import freerails.util.TestUtils;
 import freerails.model.map.PathOnTiles;
 import freerails.model.map.MapConstants;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -35,14 +36,18 @@ import java.io.ObjectOutputStream;
 import java.lang.reflect.Field;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests train motion behavior.
  */
-public class TrainMotionTest extends TestCase {
+public class TrainMotionTest {
 
     /**
      * Tests 4 bug1266695 behavior.
      */
+    @Test
     public void test4Bug1266695() {
         double modelScale = MapConstants.MODEL_UNITS_PER_TILE / 30.0d;
         // The figures are copied from the debugger.
@@ -88,6 +93,7 @@ public class TrainMotionTest extends TestCase {
     /**
      * Tests that the activity duration is capped before the engine runs off the path.
      */
+    @Test
     public void testDurationStopsEngineAtPathEndWhenMotionProfileIsLonger() {
         PathOnTiles path = new PathOnTiles(IntPoint2D.ZERO,
                 List.of(TileTransition.EAST, TileTransition.EAST, TileTransition.EAST));
@@ -111,6 +117,7 @@ public class TrainMotionTest extends TestCase {
     /**
      * Tests state at time includes start and end but rejects outside interval behavior.
      */
+    @Test
     public void testStateAtTimeIncludesStartAndEndButRejectsOutsideInterval() {
         PathOnTiles path = new PathOnTiles(IntPoint2D.ZERO, List.of(TileTransition.EAST, TileTransition.EAST, TileTransition.EAST));
         Motion speeds = ConstantAccelerationMotion.fromSpeedAccelerationTime(
@@ -133,6 +140,7 @@ public class TrainMotionTest extends TestCase {
      * Tests legacy serialized motion is scaled to current model units behavior.
      * @throws Exception if the test legacy serialized motion is scaled to current model units operation fails.
      */
+    @Test
     public void testLegacySerializedMotionIsScaledToCurrentModelUnits() throws Exception {
         PathOnTiles path = new PathOnTiles(IntPoint2D.ZERO, List.of(TileTransition.EAST, TileTransition.EAST, TileTransition.EAST));
         TrainMotion legacyMotion = new TrainMotion(path, 80, 6, freerails.model.train.motion.TrainState.READY);

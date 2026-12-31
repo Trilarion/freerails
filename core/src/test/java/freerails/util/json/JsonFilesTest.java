@@ -21,7 +21,8 @@ package freerails.util.json;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -30,10 +31,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests loading values with defaults in {@link JsonFiles}.
  */
-public class JsonFilesTest extends TestCase {
+public class JsonFilesTest {
 
     private static final Gson GSON = new Gson();
     private static final Options DEFAULTS = new Options("player", false, 55000);
@@ -51,6 +54,7 @@ public class JsonFilesTest extends TestCase {
     /**
      * Tests that properties the JSON lacks keep their defaults.
      */
+    @Test
     public void testMissingPropertiesKeepDefaults() throws IOException {
         assertEquals(new Options("other", false, 55000), load("{\"name\":\"other\"}"));
         assertEquals(DEFAULTS, load("{}"));
@@ -59,6 +63,7 @@ public class JsonFilesTest extends TestCase {
     /**
      * Tests that null properties keep their defaults.
      */
+    @Test
     public void testNullPropertiesKeepDefaults() throws IOException {
         assertEquals(new Options("player", true, 55000), load("{\"name\":null,\"fullScreen\":true}"));
     }
@@ -66,6 +71,7 @@ public class JsonFilesTest extends TestCase {
     /**
      * Tests that properties the type does not have are ignored.
      */
+    @Test
     public void testUnknownPropertiesAreIgnored() throws IOException {
         assertEquals(new Options("player", false, 1234), load("{\"port\":1234,\"retired\":\"x\"}"));
     }
@@ -73,6 +79,7 @@ public class JsonFilesTest extends TestCase {
     /**
      * Tests that JSON other than an object is rejected.
      */
+    @Test
     public void testRejectsNonObject() {
         TestUtils.assertThrows(JsonParseException.class, () -> load("[1, 2]"));
         TestUtils.assertThrows(JsonParseException.class, () -> load("{\"port\":\"many\"}"));
@@ -81,6 +88,7 @@ public class JsonFilesTest extends TestCase {
     /**
      * Tests that a saved value loads unchanged from its file.
      */
+    @Test
     public void testFileRoundTrip() throws IOException {
         File file = Files.createTempFile("options", ".json").toFile();
         try {

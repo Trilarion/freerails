@@ -43,18 +43,25 @@ import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackType;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * This Junit TestCase tests whether a train picks up and drops off the right
  * cargo at a station.
  */
-public class CargoTransferMovesTest extends TestCase {
+public class CargoTransferMovesTest {
 
     private final CargoBatch cargoType0FromStation2 = new CargoBatch(0, IntPoint2D.ZERO, new Time(0), 2);
     private final CargoBatch cargoType1FromStation2 = new CargoBatch(1, IntPoint2D.ZERO, new Time(0), 2);
@@ -65,9 +72,9 @@ public class CargoTransferMovesTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         // Set up the world object with three cargo types, one station, and one train.
         world = WorldGenerator.defaultWorld();
         world.addPlayer(WorldGenerator.TEST_PLAYER);
@@ -96,6 +103,7 @@ public class CargoTransferMovesTest extends TestCase {
     /**
      * Tests picking up cargo from a station.
      */
+    @Test
     public void testPickUpCargo1() {
         // Set up the variables for this test.
         CargoBatchBundle cargoBundleWith2CarloadsOfCargo0 = new CargoBatchBundle();
@@ -103,10 +111,8 @@ public class CargoTransferMovesTest extends TestCase {
         // cargoBundleWith2CarloadsOfCargo0.setAmount(cargoType0FromStation2, 2);
         cargoBundleWith2CarloadsOfCargo0.setAmount(cargoType0FromStation2, 80);
 
-        assertEquals("There shouldn't be any cargo at the station yet",
-                CargoBatchBundle.EMPTY, getCargoAtStation());
-        assertEquals("There shouldn't be any cargo on the train yet",
-                CargoBatchBundle.EMPTY, getCargoOnTrain());
+        assertEquals(CargoBatchBundle.EMPTY, getCargoAtStation(), "There shouldn't be any cargo at the station yet");
+        assertEquals(CargoBatchBundle.EMPTY, getCargoOnTrain(), "There shouldn't be any cargo on the train yet");
 
         // Now add 2 carloads of cargo type 0 to the station.
         // getCargoAtStation().setAmount(cargoType0FromStation2, 2);
@@ -118,15 +124,16 @@ public class CargoTransferMovesTest extends TestCase {
 
         // The train should now have the two car loads of cargo and there should
         // be no cargo at the station.
-        assertEquals("There should no longer be any cargo at the station",
-                CargoBatchBundle.EMPTY, getCargoAtStation());
-        assertEquals("The train should now have the two car loads of cargo",
-                cargoBundleWith2CarloadsOfCargo0, getCargoOnTrain());
+        assertEquals(CargoBatchBundle.EMPTY, getCargoAtStation(),
+                "There should no longer be any cargo at the station");
+        assertEquals(cargoBundleWith2CarloadsOfCargo0, getCargoOnTrain(),
+                "The train should now have the two car loads of cargo");
     }
 
     /**
      * Tests station creation is rejected when the tile has no track connections.
      */
+    @Test
     public void testStationRequiresExistingTrack() {
         IntPoint2D emptyLocation = IntPoint2D.ZERO;
         assertFalse(world.getTile(emptyLocation).hasTrack());
@@ -150,6 +157,7 @@ public class CargoTransferMovesTest extends TestCase {
      * Tests picking up cargo when the there is too much cargo at the station
      * for the train to carry.
      */
+    @Test
     public void testPickUpCargo2() {
         setCargoAtStation(cargoType0FromStation2, 200);
 
@@ -173,6 +181,7 @@ public class CargoTransferMovesTest extends TestCase {
      * Tests that a train takes into account how much cargo it already has and
      * the type of wagons it has when it is picking up cargo.
      */
+    @Test
     public void testPickUpCargo3() {
         List<Integer> wagons = Arrays.asList(0, 0, 2, 2);
 
@@ -211,6 +220,7 @@ public class CargoTransferMovesTest extends TestCase {
      * Tests that a train drops of cargo that a station demands and does not
      * drop off cargo that is not demanded unless it has to.
      */
+    @Test
     public void testDropOffCargo() {
         // Set the station to demand cargo type 0.
         Station station = world.getStation(WorldGenerator.TEST_PLAYER, 0);
@@ -218,10 +228,10 @@ public class CargoTransferMovesTest extends TestCase {
         station.setDemandForCargo(demand);
 
         // Check that the station demands what we think it does.
-        assertTrue("The station should demand cargo type 0.", station
-                .getDemandForCargo().isCargoDemanded(0));
-        assertFalse("The station shouldn't demand cargo type 1.", station
-                .getDemandForCargo().isCargoDemanded(1));
+        assertTrue(station
+                .getDemandForCargo().isCargoDemanded(0), "The station should demand cargo type 0.");
+        assertFalse(station
+                .getDemandForCargo().isCargoDemanded(1), "The station shouldn't demand cargo type 1.");
 
         // Add 2 wagons for cargo type 0 and 1 for cargo type 1 to train.
         List<Integer> wagons = Arrays.asList(0, 0, 1, 1);
@@ -265,6 +275,7 @@ public class CargoTransferMovesTest extends TestCase {
      * Tests that a train does not drop cargo off at its station of origin
      * unless it has to.
      */
+    @Test
     public void testDontDropOffCargo() {
         // Set station to
         setCargoOnTrain(cargoType0FromStation0, 50);
@@ -301,6 +312,7 @@ public class CargoTransferMovesTest extends TestCase {
     /**
      * Tests delivery removes cargo and records payment only once behavior.
      */
+    @Test
     public void testDeliveryRemovesCargoAndRecordsPaymentOnlyOnce() {
         Station station = world.getStation(WorldGenerator.TEST_PLAYER, 0);
         station.setDemandForCargo(new StationDemand(Set.of(0)));
@@ -336,6 +348,7 @@ public class CargoTransferMovesTest extends TestCase {
     /**
      * Tests delivery converts cargo by cargo id behavior.
      */
+    @Test
     public void testDeliveryConvertsCargoByCargoId() {
         Station station = world.getStation(WorldGenerator.TEST_PLAYER, 0);
         Terrain conversionTerrain = world.getTerrains().stream()
@@ -361,6 +374,7 @@ public class CargoTransferMovesTest extends TestCase {
     /**
      * Tests that a train drops off any cargo before picking up cargo.
      */
+    @Test
     public void testPickUpAndDropOffSameCargoType() {
         // Set cargo at station and on train.
         setCargoOnTrain(cargoType0FromStation2, 120);
@@ -388,6 +402,7 @@ public class CargoTransferMovesTest extends TestCase {
      * Tests that an engine shop at the station does not affect dropping off and
      * picking up cargo, and that the engine shop is left unchanged.
      */
+    @Test
     public void testDropOffAndPickUpAtStationWithEngineShop() {
         Station station = world.getStation(WorldGenerator.TEST_PLAYER, 0);
         int engineId = world.getEngines().iterator().next().getId();

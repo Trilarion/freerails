@@ -33,7 +33,9 @@ import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.track.TrackProperty;
 import freerails.model.track.TrackType;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.EnumSet;
 import java.util.List;
@@ -41,10 +43,12 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests the fixed costs and right-of-way costs of {@link TrackCosts}.
  */
-public class TrackCostsTest extends TestCase {
+public class TrackCostsTest {
 
     private static final IntPoint2D LOCATION = new IntPoint2D(0, 0);
     private TrackType track;
@@ -55,7 +59,7 @@ public class TrackCostsTest extends TestCase {
     /**
      * Creates a world with plain track, a bridge type, and a tunnel type.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         Set<String> templates = Set.of("00010000", "00010001");
         track = new TrackType(0, "track", TrackCategory.TRACK, EnumSet.of(TrackProperty.SINGLE),
@@ -76,6 +80,7 @@ public class TrackCostsTest extends TestCase {
     }
 
     /** A bridge built on an empty tile pays its fixed cost, booked as bridges. */
+    @Test
     public void testNewBridgePaysFixedCost() {
         TrackCosts costs = new TrackCosts(world);
         costs.addChange(null, piece("00010000", bridge), LOCATION);
@@ -83,6 +88,7 @@ public class TrackCostsTest extends TestCase {
     }
 
     /** A tunnel pays its fixed cost, booked as track. */
+    @Test
     public void testTunnelPaysFixedCostAsTrack() {
         TrackCosts withTunnel = new TrackCosts(world);
         withTunnel.addChange(null, piece("00010000", tunnel), LOCATION);
@@ -94,6 +100,7 @@ public class TrackCostsTest extends TestCase {
     }
 
     /** Upgrading track to a bridge pays the bridge's fixed cost once. */
+    @Test
     public void testUpgradeToBridgePaysFixedCost() {
         TrackCosts costs = new TrackCosts(world);
         costs.addChange(piece("00010000", track), piece("00010000", bridge), LOCATION);
@@ -101,6 +108,7 @@ public class TrackCostsTest extends TestCase {
     }
 
     /** Extending the track on a bridge tile and removing a bridge pay no fixed cost. */
+    @Test
     public void testNoFixedCostWithoutNewType() {
         TrackCosts costs = new TrackCosts(world);
         costs.addChange(piece("00010000", bridge), piece("00010001", bridge), LOCATION);
@@ -109,6 +117,7 @@ public class TrackCostsTest extends TestCase {
     }
 
     /** Added track pays the terrain's right-of-way cost for its length; removed track refunds none. */
+    @Test
     public void testRightOfWayCost() {
         SortedSet<Terrain> terrains = new TreeSet<>(List.of(new Terrain(0, "Hills", TerrainCategory.COUNTRY,
                 new Money(6000), null, List.of(), List.of(), List.of())));

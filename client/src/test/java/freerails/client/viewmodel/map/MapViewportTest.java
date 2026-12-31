@@ -21,16 +21,19 @@ package freerails.client.viewmodel.map;
 import freerails.client.render.asset.ZoomLevel;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.geometry.IntRectangle;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the scrolling arithmetic of {@link MapViewport} and the tiles of {@link MapGeometry}.
  */
-public class MapViewportTest extends TestCase {
+public class MapViewportTest {
 
     private static final IntPoint2D MAP = new IntPoint2D(1000, 600);
 
     /** Tests the visible pixels at both ends of the scroll range and for a map that fits. */
+    @Test
     public void testVisibleArea() {
         assertEquals(new IntRectangle(0, 0, 200, 100), new MapViewport(200, 100, 0, 0).visibleArea(MAP));
         assertEquals(new IntRectangle(800, 500, 200, 100), new MapViewport(200, 100, 1, 1).visibleArea(MAP));
@@ -38,6 +41,7 @@ public class MapViewportTest extends TestCase {
     }
 
     /** Tests centering on a point, which stops at the map's edges. */
+    @Test
     public void testCenteredOn() {
         MapViewport viewport = new MapViewport(200, 100, 0, 0);
 
@@ -46,6 +50,7 @@ public class MapViewportTest extends TestCase {
     }
 
     /** Tests that dragging the map moves the visible area the other way. */
+    @Test
     public void testDraggedBy() {
         MapViewport viewport = new MapViewport(200, 100, 0, 0).centeredOn(500, 300, MAP);
 
@@ -53,6 +58,7 @@ public class MapViewportTest extends TestCase {
     }
 
     /** Tests that zooming keeps a point of the map in place. */
+    @Test
     public void testZoomedAround() {
         MapViewport viewport = new MapViewport(200, 100, 0, 0).centeredOn(500, 300, MAP);
         IntPoint2D half = new IntPoint2D(500, 300);
@@ -66,6 +72,7 @@ public class MapViewportTest extends TestCase {
     }
 
     /** Tests zooming at an edge, where the map cannot scroll far enough. */
+    @Test
     public void testZoomedAroundStopsAtTheEdge() {
         IntPoint2D half = new IntPoint2D(500, 300);
         MapViewport corner = new MapViewport(200, 100, 0, 0);
@@ -74,6 +81,7 @@ public class MapViewportTest extends TestCase {
     }
 
     /** Tests zooming out to a map that fits, and in again from it, where it has a margin. */
+    @Test
     public void testZoomedAroundWithMapThatFits() {
         IntPoint2D small = new IntPoint2D(100, 60);
         MapViewport viewport = new MapViewport(200, 100, 0.5, 0.5);
@@ -85,6 +93,7 @@ public class MapViewportTest extends TestCase {
     }
 
     /** Tests the tiles under points of the detailed and the overview map. */
+    @Test
     public void testTilesUnderPoints() {
         MapGeometry geometry = new MapGeometry(new IntPoint2D(20, 20), ZoomLevel.CLOSE, 2);
 

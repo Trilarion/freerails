@@ -19,16 +19,21 @@
 package freerails.util.geometry;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests boolean array behavior.
  */
-public class BooleanArray2DTest extends TestCase {
+public class BooleanArray2DTest {
 
     /**
      * Tests typed storage, row-major coordinates, and dimensions.
      */
+    @Test
     public void testStoresValuesByColumnAndRowAndReportsSize() {
         BooleanArray2D array = new BooleanArray2D(3, 2);
 
@@ -47,6 +52,7 @@ public class BooleanArray2DTest extends TestCase {
     /**
      * Tests equality and hash code include dimensions and contents.
      */
+    @Test
     public void testEqualityAndHashCodeIncludeDimensionsAndContents() {
         BooleanArray2D first = new BooleanArray2D(2, 2);
         BooleanArray2D equal = new BooleanArray2D(2, 2);
@@ -70,6 +76,7 @@ public class BooleanArray2DTest extends TestCase {
     /**
      * Tests rejection of invalid dimensions.
      */
+    @Test
     public void testRejectsInvalidDimensions() {
         assertInvalidDimensions(-1, 2);
         assertInvalidDimensions(2, -1);
@@ -79,6 +86,7 @@ public class BooleanArray2DTest extends TestCase {
     /**
      * Tests that zero-sized dimensions are allowed.
      */
+    @Test
     public void testZeroSizedDimensionIsAllowed() {
         BooleanArray2D array = new BooleanArray2D(0, 5);
 
@@ -89,6 +97,7 @@ public class BooleanArray2DTest extends TestCase {
     /**
      * Tests rejection of coordinates outside the array.
      */
+    @Test
     public void testCoordinatesOutsideArrayAreRejected() {
         BooleanArray2D array = new BooleanArray2D(2, 2);
         assertInvalidCoordinate(array, -1, 0);

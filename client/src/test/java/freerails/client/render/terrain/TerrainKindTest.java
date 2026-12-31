@@ -22,27 +22,33 @@ import freerails.client.render.asset.ZoomLevel;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
 import freerails.model.economy.Money;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests which kind a terrain type is drawn as.
  */
-public class TerrainKindTest extends TestCase {
+public class TerrainKindTest {
 
     /** Tests that every terrain type of the game has a kind of its own. */
+    @Test
     public void testEveryTerrainTypeHasAKind() {
         Set<TerrainKind> kinds = new HashSet<>();
         for (Terrain terrain : new TerrainFixture().world.getTerrains()) {
-            assertTrue(terrain.getName(), kinds.add(TerrainKind.of(terrain)));
+            assertTrue(kinds.add(TerrainKind.of(terrain)), terrain.getName());
         }
         assertEquals(TerrainKind.values().length, kinds.size());
     }
 
     /** Tests that an unknown terrain type is drawn by its category. */
+    @Test
     public void testUnknownTypeIsDrawnByItsCategory() {
         assertEquals(TerrainKind.OCEAN, TerrainKind.of(unknown(TerrainCategory.OCEAN)));
         assertEquals(TerrainKind.RIVER, TerrainKind.of(unknown(TerrainCategory.RIVER)));
@@ -54,6 +60,7 @@ public class TerrainKindTest extends TestCase {
     }
 
     /** Tests that a tile has the same size everywhere the blocks rely on it. */
+    @Test
     public void testBlocksHaveWholeTiles() {
         for (ZoomLevel zoom : ZoomLevel.values()) {
             assertEquals(BlockFrame.SIZE, BlockFrame.tilesPerBlock(zoom) * zoom.tileSize());

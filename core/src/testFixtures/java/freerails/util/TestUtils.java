@@ -22,7 +22,8 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.json.JsonFiles;
 import freerails.util.geometry.Segment;
 import freerails.util.serialization.SerializationUtils;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
+
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -67,12 +68,12 @@ public final class TestUtils {
      * @param serializable the serializable to use in the test.
      */
     public static void assertCloneBySerializationBehavesWell(Serializable serializable) {
-        Assert.assertEquals(serializable, serializable);
+        Assertions.assertEquals(serializable, serializable);
         Serializable copy = SerializationUtils.cloneBySerialisation(serializable);
-        Assert.assertEquals(copy, copy);
-        Assert.assertEquals(serializable, copy);
+        Assertions.assertEquals(copy, copy);
+        Assertions.assertEquals(serializable, copy);
 
-        Assert.assertEquals(serializable.hashCode(), copy.hashCode());
+        Assertions.assertEquals(serializable.hashCode(), copy.hashCode());
     }
 
     /**
@@ -81,8 +82,8 @@ public final class TestUtils {
      * @param b the b to use in the test.
      */
     public static void assertUnequalAndNoHashcodeCollision(Object a, Object b) {
-        Assert.assertNotEquals(a, b);
-        Assert.assertNotEquals(a.hashCode(), b.hashCode());
+        Assertions.assertNotEquals(a, b);
+        Assertions.assertNotEquals(a.hashCode(), b.hashCode());
     }
 
     /**
@@ -96,7 +97,7 @@ public final class TestUtils {
             return;
         }
         // nothing thrown, we fail
-        Assert.fail();
+        Assertions.fail();
     }
 
     /**
@@ -107,7 +108,7 @@ public final class TestUtils {
      * @return the thrown exception.
      */
     public static <T extends Throwable> T assertThrows(Class<T> expectedException, FailingRunnable action) {
-        return Assert.assertThrows(expectedException, action::run);
+        return Assertions.assertThrows(expectedException, action::run);
     }
 
     /**
@@ -117,7 +118,7 @@ public final class TestUtils {
      * @param segment the segment to use in the test.
      */
     public static void assertLineSegmentEquals(IntPoint2D a, IntPoint2D b, Segment segment) {
-        Assert.assertEquals(segment, new Segment(a, b));
+        Assertions.assertEquals(segment, new Segment(a, b));
     }
 
     /**

@@ -22,19 +22,23 @@ import freerails.util.serialization.SerializationUtils;
 import freerails.model.train.TrainTemplate;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests engine shop behavior.
  */
-public class EngineShopTest extends TestCase {
+public class EngineShopTest {
 
     /**
      * Tests production queue is copied and unmodifiable behavior.
      */
+    @Test
     public void testProductionQueueIsCopiedAndUnmodifiable() {
         List<TrainTemplate> templates = new ArrayList<>(List.of(new TrainTemplate(4, List.of(7))));
         EngineShop shop = new EngineShop(2, IntPoint2D.ZERO);
@@ -48,6 +52,7 @@ public class EngineShopTest extends TestCase {
     /**
      * Tests engine shop survives serialization behavior.
      */
+    @Test
     public void testEngineShopSurvivesSerialization() {
         EngineShop shop = new EngineShop(2, new IntPoint2D(3, 4));
         shop.setProduction(List.of(new TrainTemplate(4, List.of(7, 8))));

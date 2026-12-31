@@ -35,14 +35,19 @@ import freerails.model.economy.Money;
 import freerails.model.economy.SharePrice;
 import freerails.model.economy.transaction.BondItemTransaction;
 import freerails.model.economy.transaction.ItemTransaction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the share and bond trading rules and that the generators apply them.
  */
-public class BrokerTest extends TestCase {
+public class BrokerTest {
 
     private static final int BUNDLE = EconomyConstants.STOCK_BUNDLE_SIZE;
 
@@ -53,9 +58,8 @@ public class BrokerTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         world = MapFixtureFactory2.getCopy();
         player = world.getPlayer(0);
     }
@@ -63,6 +67,7 @@ public class BrokerTest extends TestCase {
     /**
      * Tests that only whole bundles of known railroads are traded.
      */
+    @Test
     public void testTradesNeedBundlesOfKnownRailroads() {
         setBalance(new Money(1_000_000_000L));
 
@@ -75,6 +80,7 @@ public class BrokerTest extends TestCase {
      * Tests that buying needs cash and selling needs shares, and that the
      * generated trade uses the broker's price.
      */
+    @Test
     public void testBuyingAndSellingShares() {
         int railroad = player.getId();
         assertEquals("You don't hold enough of these shares.",
@@ -96,6 +102,7 @@ public class BrokerTest extends TestCase {
      * Tests that a railroad with large losses pays a positive price for shares instead of being
      * paid for buying them.
      */
+    @Test
     public void testLossesDoNotPayTheBuyer() {
         world.addTransaction(player, new Transaction(TransactionCategory.MISC_INCOME, new Money(-100_000_000),
                 world.getClock().getCurrentTime()));
@@ -118,6 +125,7 @@ public class BrokerTest extends TestCase {
      * Tests the bond rules: issue while allowed, repay only outstanding bonds
      * the player can pay for.
      */
+    @Test
     public void testBonds() {
         assertTrue(Broker.checkIssueBond(world, player).isEmpty());
         Money before = world.getCurrentBalance(player);
@@ -141,6 +149,7 @@ public class BrokerTest extends TestCase {
      * Tests that outstanding bonds keep their own rates, that repaying a bond
      * repays the most expensive one, and that interest follows the remaining rates.
      */
+    @Test
     public void testRepayingRepaysTheMostExpensiveBond() {
         Time now = world.getClock().getCurrentTime();
         for (double rate : Broker.outstandingBondRates(world, player)) {
@@ -163,6 +172,7 @@ public class BrokerTest extends TestCase {
     /**
      * Tests that a new railroad starts with one bond and its initial public offering.
      */
+    @Test
     public void testStartingTransactions() {
         Time time = new Time(7);
         List<Transaction> transactions = Broker.startingTransactions(3, time);
@@ -184,7 +194,7 @@ public class BrokerTest extends TestCase {
 
     private void apply(Move move) {
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
     }
 

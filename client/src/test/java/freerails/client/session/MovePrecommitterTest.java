@@ -26,20 +26,27 @@ import freerails.move.MoveGenerator;
 import freerails.move.MoveStatus;
 import freerails.network.message.MoveReplyToClient;
 import freerails.util.collections.Pair;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests move precommit queue behavior.
  */
-public class MovePrecommitterTest extends TestCase {
+public class MovePrecommitterTest {
 
     /**
      * Tests try-move status with no queued generator is ignored.
      */
+    @Test
     public void testTryMoveStatusWithEmptyQueueDoesNotThrow() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
 
@@ -52,6 +59,7 @@ public class MovePrecommitterTest extends TestCase {
     /**
      * Tests a rejection without queued moves does not throw.
      */
+    @Test
     public void testStatusFailureWithoutQueuedMovesDoesNotThrow() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
 
@@ -64,6 +72,7 @@ public class MovePrecommitterTest extends TestCase {
     /**
      * Tests a rejection after a precommitted move does not throw.
      */
+    @Test
     public void testStatusFailureAfterPrecommitDoesNotThrow() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         precommitter.toServer(new TestMove(MoveStatus.OK));
@@ -77,6 +86,7 @@ public class MovePrecommitterTest extends TestCase {
      * Tests a move that is not applicable locally is never applied, also not when later moves
      * are queued behind it.
      */
+    @Test
     public void testInapplicableMoveIsNotApplied() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         CountingMove failing = new CountingMove(false);
@@ -94,6 +104,7 @@ public class MovePrecommitterTest extends TestCase {
     /**
      * Tests an accepted move generator is applied once and leaves both queues empty.
      */
+    @Test
     public void testAcceptedGeneratorLeavesQueuesEmpty() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         CountingMove move = new CountingMove(true);
@@ -110,6 +121,7 @@ public class MovePrecommitterTest extends TestCase {
      * Tests the server's rejection of a blocked move clears the block and pre-commits the moves
      * queued behind it.
      */
+    @Test
     public void testRejectionClearsBlockedMove() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         CountingMove failing = new CountingMove(false);
@@ -130,6 +142,7 @@ public class MovePrecommitterTest extends TestCase {
      * Tests a blocked generator the server accepts is applied once it is applicable locally, and
      * the reply is matched to it.
      */
+    @Test
     public void testAcceptedBlockedGeneratorIsAppliedOnce() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         CountingMove move = new CountingMove(false);
@@ -147,6 +160,7 @@ public class MovePrecommitterTest extends TestCase {
      * Tests a blocked generator the server accepts but that is still not applicable locally is
      * dropped without being applied.
      */
+    @Test
     public void testAcceptedGeneratorInapplicableLocallyIsDropped() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         CountingMove move = new CountingMove(false);
@@ -157,13 +171,14 @@ public class MovePrecommitterTest extends TestCase {
         assertEquals(0, move.applied);
         assertTrue(precommitter.uncommitted().isEmpty());
         assertTrue(precommitter.precommitted().isEmpty());
-        assertTrue("The server applied a move the client could not.", precommitter.isOutOfSync());
+        assertTrue(precommitter.isOutOfSync(), "The server applied a move the client could not.");
     }
 
     /**
      * Tests the server's rejection of a pre-committed move marks the local world out of sync,
      * because the move stays applied locally.
      */
+    @Test
     public void testRejectedPrecommittedMoveIsOutOfSync() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         precommitter.toServer(new CountingMove(true));
@@ -179,6 +194,7 @@ public class MovePrecommitterTest extends TestCase {
      * after the queues carried over to a new world, and that rejected blocked moves are not
      * reported.
      */
+    @Test
     public void testRejectionListenerGetsReasonsOfPrecommittedMovesOnly() {
         List<String> reasons = new ArrayList<>();
         MovePrecommitter precommitter = new MovePrecommitter(null, reasons::add);
@@ -189,7 +205,7 @@ public class MovePrecommitterTest extends TestCase {
         assertEquals(List.of("too expensive"), reasons);
 
         precommitter.fromServer(MoveReplyToClient.forMove(MoveStatus.fail("blocked anyway")));
-        assertEquals("A blocked move is not reported.", List.of("too expensive"), reasons);
+        assertEquals(List.of("too expensive"), reasons, "A blocked move is not reported.");
 
         MovePrecommitter next = precommitter.carryOverTo(null);
         next.toServer(new CountingMove(true));
@@ -201,6 +217,7 @@ public class MovePrecommitterTest extends TestCase {
      * Tests the server's rejection of a blocked move keeps the local world in sync, because the
      * move was never applied locally either.
      */
+    @Test
     public void testRejectedBlockedMoveStaysInSync() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         precommitter.toServer(new CountingMove(false));
@@ -214,6 +231,7 @@ public class MovePrecommitterTest extends TestCase {
      * Tests the unanswered moves and generators are pre-committed again on a new world in the
      * order they were sent, and the server's later replies still match them.
      */
+    @Test
     public void testCarryOverRequeuesUnansweredEntriesInOrder() {
         MovePrecommitter precommitter = new MovePrecommitter(null);
         CountingMove first = new CountingMove(true);

@@ -54,7 +54,8 @@ import freerails.move.game.AdvanceClockMove;
 import freerails.server.storage.GameData;
 import freerails.server.storage.PlayerAccount;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -64,14 +65,18 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests that a game file restores the world exactly. */
-public class WorldStateTest extends TestCase {
+public class WorldStateTest {
 
     private World world;
     private Player player;
 
     /** Creates a world with everything a game can have, and lets its train run for a while. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = MapFixtureFactory2.getCopy();
         player = world.getPlayer(0);
@@ -114,20 +119,22 @@ public class WorldStateTest extends TestCase {
     }
 
     /** Tests that everything in the world is restored. */
+    @Test
     public void testRestoresTheWorld() throws Exception {
-        assertFalse("The train has moved.", world.getTrains(player).iterator().next().getLastMotion()
-                .getStartTime() <= 0);
+        assertFalse(world.getTrains(player).iterator().next().getLastMotion()
+                .getStartTime() <= 0, "The train has moved.");
 
         World restored = writeAndRead(world);
 
         assertEquals(world, restored);
-        assertEquals("Also what the equality of the world leaves out is the same.", describe(world),
-                describe(restored));
+        assertEquals(describe(world),
+                describe(restored), "Also what the equality of the world leaves out is the same.");
         assertEquals(world.getCurrentBalance(player), restored.getCurrentBalance(player));
         assertEquals(Speed.FAST, restored.getSpeed());
     }
 
     /** Tests that a train of a saved game from before priority services has no priority. */
+    @Test
     public void testMissingPriority() {
         StateFiles.TrainEntry entry = new GsonBuilder().disableJdkUnsafe().create()
                 .fromJson("{\"id\": 7, \"currentOrder\": -1}", StateFiles.TrainEntry.class);
@@ -136,6 +143,7 @@ public class WorldStateTest extends TestCase {
     }
 
     /** Tests that a restored game goes on exactly as the original does, over the end of a year. */
+    @Test
     public void testRestoredGameContinuesIdentically() throws Exception {
         World restored = writeAndRead(world);
         int ticks = world.getClock().getTicksPerYear() + 100;
@@ -148,6 +156,7 @@ public class WorldStateTest extends TestCase {
     }
 
     /** Tests that a motion with acceleration, which is made of several motions, is restored. */
+    @Test
     public void testRestoresACompositeMotion() throws Exception {
         Train train = world.getTrains(player).iterator().next();
         TrainMotion last = train.getLastMotion();

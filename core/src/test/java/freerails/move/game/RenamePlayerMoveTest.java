@@ -20,6 +20,11 @@ package freerails.move.game;
 
 import freerails.model.player.Player;
 import freerails.move.AbstractMoveTestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the move that renames a player.
@@ -27,6 +32,7 @@ import freerails.move.AbstractMoveTestCase;
 public class RenamePlayerMoveTest extends AbstractMoveTestCase {
 
     /** Tests that the move survives serialisation and renames the player. */
+    @Test
     public void testRenamesThePlayer() {
         RenamePlayerMove move = new RenamePlayerMove(0, "Renamed");
 
@@ -37,6 +43,7 @@ public class RenamePlayerMoveTest extends AbstractMoveTestCase {
     }
 
     /** Tests that an unknown player, a blank name, and the name of another player are refused. */
+    @Test
     public void testRefusesWrongNames() {
         String other = world.getPlayer(0).getName();
         world.addPlayer(new Player(world.getPlayers().size(), "Somebody"));
@@ -44,7 +51,7 @@ public class RenamePlayerMoveTest extends AbstractMoveTestCase {
         assertFalse(new RenamePlayerMove(99, "Name").applicable(world).isSuccess());
         assertFalse(new RenamePlayerMove(0, "  ").applicable(world).isSuccess());
         assertFalse(new RenamePlayerMove(world.getPlayers().size() - 1, other.toUpperCase()).applicable(world).isSuccess());
-        assertTrue("A player may change the case of their own name.",
-                new RenamePlayerMove(0, other.toUpperCase()).applicable(world).isSuccess());
+        assertTrue(new RenamePlayerMove(0, other.toUpperCase()).applicable(world).isSuccess(),
+                "A player may change the case of their own name.");
     }
 }

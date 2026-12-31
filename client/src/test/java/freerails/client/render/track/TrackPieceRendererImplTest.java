@@ -23,14 +23,17 @@ import freerails.model.track.TrackType;
 import freerails.util.TestUtils;
 import freerails.client.render.asset.ImageLoader;
 import freerails.client.render.asset.TrackTiles;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.SortedSet;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests the renderer of the track pieces.
  */
-public class TrackPieceRendererImplTest extends TestCase {
+public class TrackPieceRendererImplTest {
 
     /**
      * Tests that every valid configuration of every bundled track type has a
@@ -38,6 +41,7 @@ public class TrackPieceRendererImplTest extends TestCase {
      *
      * @throws Exception if the track types or a tile cannot be loaded
      */
+    @Test
     public void testBundledTrackTypesHaveATileForEveryValidConfiguration() throws Exception {
         SortedSet<TrackType> trackTypes = TestUtils.loadResource("/freerails/data/scenario/track_types.json",
                 in -> ScenarioJson.loadSet(in, TrackType.class));

@@ -18,14 +18,19 @@
 
 package freerails.network;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link LogOnRequest}.
  */
-public class LogOnRequestTest extends TestCase {
+public class LogOnRequestTest {
 
     /** Tests that the request prints the user name only, so that no secret reaches a log. */
+    @Test
     public void testToStringHidesTheSecrets() {
         LogOnRequest request = new LogOnRequest("Anna", "my password", "my token");
 
@@ -33,11 +38,13 @@ public class LogOnRequestTest extends TestCase {
     }
 
     /** Tests that an ordinary user presents no host token. */
+    @Test
     public void testOrdinaryUserHasNoToken() {
         assertNull(new LogOnRequest("Anna", "password").hostToken());
     }
 
     /** Tests that requests and answers have the version of the protocol, which is never that of old programs. */
+    @Test
     public void testHasTheProtocolVersion() {
         assertTrue(NetworkLimits.PROTOCOL_VERSION > 0);
         assertEquals(NetworkLimits.PROTOCOL_VERSION, new LogOnRequest("Anna").protocolVersion());

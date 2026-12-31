@@ -28,15 +28,21 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.map.TileTransition;
 import freerails.model.train.Train;
 import freerails.client.service.game.CargoChoice;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the train report: what it shows of a train, the commands that change the schedule, and
  * stepping through the trains.
  */
-public class TrainReportViewModelTest extends TestCase {
+public class TrainReportViewModelTest {
 
     private TestGame game;
     private TrainReportViewModel orders;
@@ -46,9 +52,9 @@ public class TrainReportViewModelTest extends TestCase {
      *
      * @throws Exception if the set up fails
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         game = new TestGame();
         orders = new TrainReportViewModel(0, game.actions, game.queries, TestGame.UI, game.errors::add);
         orders.refresh();
@@ -64,6 +70,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that the schedule is read and the current stop selected. */
+    @Test
     public void testReadsTheSchedule() {
         assertEquals(List.of(2, 0), stops());
         assertEquals(0, orders.selectedIndexProperty().get());
@@ -72,10 +79,11 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests adding a stop and an urgent stop. */
+    @Test
     public void testAddsStops() {
         orders.selectStationForNewStop(false, choice -> {
             assertEquals("Stop 3 (new)", choice.title());
-            assertEquals("A station without a stop comes first.", 1, choice.selectedProperty().get().choice().id());
+            assertEquals(1, choice.selectedProperty().get().choice().id(), "A station without a stop comes first.");
             choice.accept();
         });
         assertEquals(List.of(2, 0, 1), stops());
@@ -91,6 +99,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests changing, moving, and removing the selected stop. */
+    @Test
     public void testChangesTheSelectedStop() {
         orders.selectedIndexProperty().set(0);
         orders.selectStationForSelectedStop(choice -> {
@@ -110,6 +119,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that no other stop is changed if the schedule changes during the choice. */
+    @Test
     public void testRefusesAStationForAChangedSchedule() {
         orders.selectStationForNewStop(true, SelectStationViewModel::accept);
         orders.selectedIndexProperty().set(1);
@@ -128,6 +138,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests the wagons of the selected stop. */
+    @Test
     public void testChangesTheWagons() {
         orders.selectedIndexProperty().set(1);
         orders.addWagon(new CargoChoice(0, "Mail"));
@@ -147,6 +158,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests moving a stop up and choosing what happens to the wagons there. */
+    @Test
     public void testMovesUpAndChangesThePolicy() {
         orders.selectedIndexProperty().set(1);
         orders.moveUp();
@@ -158,7 +170,7 @@ public class TrainReportViewModelTest extends TestCase {
         orders.toggleWait();
         orders.selectedIndexProperty().set(1);
         orders.autoConsist();
-        assertEquals("The wagons and the waiting are gone.", TrainOrder.autoConsist(2), orders.orders().get(1));
+        assertEquals(TrainOrder.autoConsist(2), orders.orders().get(1), "The wagons and the waiting are gone.");
         orders.selectedIndexProperty().set(1);
         orders.keepConsist();
         assertEquals(TrainOrder.keepConsist(2), orders.orders().get(1));
@@ -166,6 +178,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that the commands of the selected stop need a selection. */
+    @Test
     public void testNeedsASelection() {
         orders.selectedIndexProperty().set(-1);
 
@@ -175,6 +188,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that a rejected change is shown and changes nothing. */
+    @Test
     public void testShowsWhyAChangeFails() {
         orders.selectedIndexProperty().set(0);
 
@@ -185,6 +199,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that the report shows the train's engine, wagons, cargo, and next stop. */
+    @Test
     public void testShowsTheTrain() {
         TrainConsist consist = orders.consistProperty().get();
         assertEquals(0, consist.trainId());
@@ -195,6 +210,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests the texts of the stops for each way of choosing the wagons. */
+    @Test
     public void testDescribesTheWagons() {
         String station = game.world.getStation(game.player, 2).getStationName();
         String mail = game.world.getCargo(0).getName();
@@ -208,6 +224,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that "last" and "next" step through the trains and wrap around. */
+    @Test
     public void testStepsThroughTheTrains() {
         int engineId = game.world.getEngines().iterator().next().getId();
         Move addTrain = new BuildTrainMoves(engineId, List.of(0), new IntPoint2D(30, 10), game.player,
@@ -230,13 +247,14 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that the player makes a train a priority service, and that its stops stay. */
+    @Test
     public void testPriority() {
         assertFalse(orders.priorityProperty().get());
 
         orders.priorityProperty().set(true);
         orders.applyPriority();
 
-        assertTrue(game.errors.toString(), game.errors.isEmpty());
+        assertTrue(game.errors.isEmpty(), game.errors.toString());
         assertTrue(game.world.getTrain(game.player, 0).getSchedule().isPriority());
         assertEquals(List.of(2, 0), stops());
         assertTrue(orders.priorityProperty().get());
@@ -244,6 +262,7 @@ public class TrainReportViewModelTest extends TestCase {
     }
 
     /** Tests that the priority goes back when the change is refused. */
+    @Test
     public void testRefusedPriority() {
         // A stop at a station that does not exist makes every change of the schedule fail.
         game.world.getTrain(game.player, 0).setSchedule(new ScheduleState().addOrder(TrainOrder.keepConsist(99)));

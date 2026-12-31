@@ -21,25 +21,29 @@ package freerails.client.i18n;
 import freerails.client.format.GameDateFormatter;
 import freerails.model.simulation.Clock;
 import freerails.model.simulation.Time;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the choice of the language and the texts with values.
  */
-public class MessagesTest extends TestCase {
+public class MessagesTest {
 
     private final Locale system = Locale.getDefault();
 
     /** Restores the language of the other tests. */
-    @Override
+    @AfterEach
     protected void tearDown() {
         Locale.setDefault(system);
         Messages.use(Locale.ENGLISH);
     }
 
     /** English is used if it is chosen, also on a system with another language that has a translation. */
+    @Test
     public void testEnglishOnAGermanSystem() {
         Locale.setDefault(Locale.GERMANY);
         Messages.use(Locale.US);
@@ -48,6 +52,7 @@ public class MessagesTest extends TestCase {
     }
 
     /** The translation is used for every region of its language. */
+    @Test
     public void testGerman() {
         Messages.use(Locale.of("de", "AT"));
         assertEquals("Verbinden", Messages.text("launcher.connect"));
@@ -56,6 +61,7 @@ public class MessagesTest extends TestCase {
     }
 
     /** A language without a translation gives English texts, not those of the system's language. */
+    @Test
     public void testLanguageWithoutTranslation() {
         Locale.setDefault(Locale.GERMANY);
         Messages.use(Locale.FRANCE);
@@ -64,6 +70,7 @@ public class MessagesTest extends TestCase {
     }
 
     /** Numbers name things, so they have no digit grouping; the number of a noun is respected. */
+    @Test
     public void testNumbers() {
         assertEquals("Train 1234", Messages.text("station.train.name", 1234));
         assertEquals("Demands Mail (1 tile needed)", Messages.text("terrain.demands", "Mail", 1));
@@ -75,17 +82,20 @@ public class MessagesTest extends TestCase {
     }
 
     /** Braces and apostrophes in a value, such as a name, are shown as they are. */
+    @Test
     public void testValuesAreNotPatterns() {
         assertEquals("Waiting for O'Neil {1} to start the game.",
                 Messages.text("launcher.lobby.waiting", "O'Neil {1}"));
     }
 
     /** An unknown key is shown instead of a text. */
+    @Test
     public void testUnknownKey() {
         assertEquals("no.such.key", Messages.text("no.such.key"));
     }
 
     /** The game date uses the language of the texts. */
+    @Test
     public void testDate() {
         Clock clock = new Clock(1840, 360, new Time(0));
         assertEquals("Jan 1840", GameDateFormatter.format(clock, new Time(0)));
@@ -96,6 +106,7 @@ public class MessagesTest extends TestCase {
     }
 
     /** Names that the texts do not have are shown as the scenario has them. */
+    @Test
     public void testUnknownScenarioNames() {
         assertEquals("Coal", ScenarioNames.cargo("Coal"));
         assertEquals("Food Proc. Plant", ScenarioNames.terrain("Food_Proc._Plant"));

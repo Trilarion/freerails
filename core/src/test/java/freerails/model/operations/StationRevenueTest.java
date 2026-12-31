@@ -25,14 +25,18 @@ import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for {@link StationRevenue}.
  */
-public class StationRevenueTest extends TestCase {
+public class StationRevenueTest {
 
     private World world;
 
@@ -41,9 +45,8 @@ public class StationRevenueTest extends TestCase {
      *
      * @throws Exception if the set up operation fails
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         world = WorldGenerator.defaultWorld();
         world.addPlayer(WorldGenerator.TEST_PLAYER);
     }
@@ -51,6 +54,7 @@ public class StationRevenueTest extends TestCase {
     /**
      * Without deliveries no station has revenue.
      */
+    @Test
     public void testNoDeliveries() {
         assertTrue(StationRevenue.thisYear(world, WorldGenerator.TEST_PLAYER).isEmpty());
     }
@@ -58,6 +62,7 @@ public class StationRevenueTest extends TestCase {
     /**
      * Deliveries of this year are added up at both ends; those of earlier years are left out.
      */
+    @Test
     public void testAddsUpThisYearsDeliveriesAtBothEnds() {
         deliver(new Money(100), 1, 0, world.getClock().getCurrentTime());
         int ticksPerYear = world.getClock().getTicksPerYear();

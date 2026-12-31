@@ -24,7 +24,7 @@ import freerails.model.simulation.Clock;
 import freerails.model.world.World;
 import freerails.server.storage.GameData;
 import freerails.server.storage.PlayerAccount;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -48,6 +48,9 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Guards {@link GameArchive#FORMAT_VERSION}: describes the names of the files in a game file and the
  * structure of every FreeRails type written to them, and compares it with a golden file. When the
@@ -58,7 +61,7 @@ import java.util.zip.ZipInputStream;
  * <p>The types are the records in {@link StateFiles}, those for the scenario definitions
  * ({@code DefinitionFiles}), and the scenario settings, with all types they use.
  */
-public class GameFormatTest extends TestCase {
+public class GameFormatTest {
 
     private static final String UPDATE_PROPERTY = "freerails.updateSaveGameFormat";
     private static final Path GOLDEN_FILE = Path.of("src", "test", "resources", "freerails", "io", "game",
@@ -69,6 +72,7 @@ public class GameFormatTest extends TestCase {
      *
      * @throws Exception if the structure cannot be described or the golden file cannot be read
      */
+    @Test
     public void testStructureMatchesFormatVersion() throws Exception {
         String actual = describeFormat();
 
@@ -78,15 +82,15 @@ public class GameFormatTest extends TestCase {
             return;
         }
 
-        assertTrue("Missing " + GOLDEN_FILE + "; generate it with -D" + UPDATE_PROPERTY + "=true",
-                Files.isRegularFile(GOLDEN_FILE));
+        assertTrue(Files.isRegularFile(GOLDEN_FILE),
+                "Missing " + GOLDEN_FILE + "; generate it with -D" + UPDATE_PROPERTY + "=true");
         String expected = Files.readString(GOLDEN_FILE, StandardCharsets.UTF_8).replace("\r\n", "\n");
         String message = expected.startsWith(formatHeader() + '\n')
                 ? "The structure of game files changed. Bump GameArchive.FORMAT_VERSION and regenerate "
                         + GOLDEN_FILE + " with -D" + UPDATE_PROPERTY + "=true."
                 : "GameArchive.FORMAT_VERSION changed. Regenerate " + GOLDEN_FILE
                         + " with -D" + UPDATE_PROPERTY + "=true.";
-        assertEquals(message, expected, actual);
+        assertEquals(expected, actual, message);
     }
 
     private static String formatHeader() {

@@ -19,16 +19,21 @@
 package freerails.util.geometry;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests integer two-dimensional point behavior.
  */
-public class IntPoint2DTest extends TestCase {
+public class IntPoint2DTest {
 
     /**
      * Tests constructors and equality behavior.
      */
+    @Test
     public void testConstructorsAndEquality() {
         IntPoint2D zero = new IntPoint2D();
         IntPoint2D vector = new IntPoint2D(3, 4);
@@ -45,6 +50,7 @@ public class IntPoint2DTest extends TestCase {
     /**
      * Tests arithmetic and pointwise extrema behavior.
      */
+    @Test
     public void testArithmeticAndPointwiseExtrema() {
         IntPoint2D first = new IntPoint2D(8, -6);
         IntPoint2D second = new IntPoint2D(2, 3);
@@ -62,6 +68,7 @@ public class IntPoint2DTest extends TestCase {
     /**
      * Tests coordinate comparisons and awt conversions behavior.
      */
+    @Test
     public void testCoordinateComparisonsAndAwtConversions() {
         IntPoint2D vector = new IntPoint2D(3, 4);
 
@@ -78,6 +85,7 @@ public class IntPoint2DTest extends TestCase {
     /**
      * Tests compare to uses y then x behavior.
      */
+    @Test
     public void testCompareToUsesYThenX() {
         IntPoint2D sameYLowerX = new IntPoint2D(1, 3);
         IntPoint2D sameYHigherX = new IntPoint2D(2, 3);
@@ -91,6 +99,7 @@ public class IntPoint2DTest extends TestCase {
     /**
      * Tests norm does not overflow behavior.
      */
+    @Test
     public void testNormDoesNotOverflow() {
         IntPoint2D vector = new IntPoint2D(Integer.MAX_VALUE, Integer.MAX_VALUE);
 
@@ -100,6 +109,7 @@ public class IntPoint2DTest extends TestCase {
     /**
      * Tests compare to does not overflow at integer extremes behavior.
      */
+    @Test
     public void testCompareToDoesNotOverflowAtIntegerExtremes() {
         IntPoint2D smallest = new IntPoint2D(Integer.MIN_VALUE, Integer.MIN_VALUE);
         IntPoint2D largest = new IntPoint2D(Integer.MAX_VALUE, Integer.MAX_VALUE);
@@ -112,6 +122,7 @@ public class IntPoint2DTest extends TestCase {
     /**
      * Tests divide by zero is rejected behavior.
      */
+    @Test
     public void testDivideByZeroIsRejected() {
         TestUtils.assertThrows(ArithmeticException.class, () -> IntPoint2D.divide(new IntPoint2D(1, 2), 0));
     }

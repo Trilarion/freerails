@@ -19,7 +19,8 @@
 package freerails.util.collections;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,14 +29,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
 /**
  * Tests {@link CollectionUtils}.
  */
-public class CollectionUtilsTest extends TestCase {
+public class CollectionUtilsTest {
 
     /**
      * Tests remove last removes last element rather than size value behavior.
      */
+    @Test
     public void testRemoveLastRemovesLastElementRatherThanSizeValue() {
         List<Integer> values = new ArrayList<>(Arrays.asList(4, 2, 3));
 
@@ -47,6 +52,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests remove last rejects empty collection behavior.
      */
+    @Test
     public void testRemoveLastRejectsEmptyCollection() {
         TestUtils.assertThrows(IndexOutOfBoundsException.class, () -> CollectionUtils.removeLast(new ArrayList<>()));
     }
@@ -54,6 +60,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests remove last of list returns copy without last element behavior.
      */
+    @Test
     public void testRemoveLastOfListReturnsCopyWithoutLastElement() {
         List<String> original = new ArrayList<>(Arrays.asList("a", "b", "c"));
 
@@ -66,6 +73,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests verify unmodifiable returns defensive immutable copy behavior.
      */
+    @Test
     public void testVerifyUnmodifiableReturnsDefensiveImmutableCopy() {
         List<String> source = new ArrayList<>(Arrays.asList("one", "two"));
 
@@ -79,6 +87,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests immutable list overloads return defensive immutable copies behavior.
      */
+    @Test
     public void testImmutableListOverloadsReturnDefensiveImmutableCopies() {
         List<String> sourceList = new ArrayList<>(Arrays.asList("one", "two"));
         String[] sourceArray = {"three", "four"};
@@ -97,6 +106,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests that verify none null returns the iterable and rejects null elements.
      */
+    @Test
     public void testVerifyNoneNull() {
         Object value = new Object();
         List<Object> iterable = Collections.singletonList(value);
@@ -108,6 +118,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests integer list sum and list combination behavior.
      */
+    @Test
     public void testIntegerListSumAndListCombination() {
         assertEquals(Arrays.asList(1, 0, 1), CollectionUtils.integerListFromBoolean(true, false, true));
         assertEquals(Collections.emptyList(), CollectionUtils.integerListFromBoolean());
@@ -120,6 +131,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests initialized map behavior.
      */
+    @Test
     public void testInitializedMap() {
         Map<String, Integer> initialized = CollectionUtils.initializedMap(Arrays.asList("a", "b"), 5);
 
@@ -132,6 +144,7 @@ public class CollectionUtilsTest extends TestCase {
     /**
      * Tests that get existing returns the value and rejects a missing key.
      */
+    @Test
     public void testGetExisting() {
         Map<Integer, String> map = Map.of(1, "one");
         assertEquals("one", CollectionUtils.getExisting(map, 1, "number"));

@@ -30,13 +30,19 @@ import freerails.model.train.TrainTemplate;
 import freerails.model.train.motion.TrainConstants;
 import freerails.model.world.TerrainTile;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /** Tests the dialogs that build trains, engine shops, and industries. */
-public class BuildDialogsTest extends TestCase {
+public class BuildDialogsTest {
 
     private static final IntPoint2D FIRST_STATION = new IntPoint2D(10, 10);
     private static final IntPoint2D CURSOR = new IntPoint2D(5, 5);
@@ -46,7 +52,7 @@ public class BuildDialogsTest extends TestCase {
     private ConstructionDialogsViewModel dialogs;
 
     /** Creates the view models. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         game = new TestGame();
         trains = new BuildTrainViewModel(game.actions, game.queries, TestGame.UI, game.errors::add);
@@ -55,12 +61,14 @@ public class BuildDialogsTest extends TestCase {
     }
 
     /** Without an engine shop, as at the start of the test game, no train can be chosen. */
+    @Test
     public void testTrainNeedsAnEngineShop() {
         trains.chooseTrain(options -> fail("There is nothing to choose."));
         assertEquals(List.of(Messages.text("build_train.no_shop")), game.errors);
     }
 
     /** The chosen train is ordered at the engine shop, with the wagons in the chosen order. */
+    @Test
     public void testOrdersATrain() {
         BuildTrainOptions options = options();
         List<CargoChoice> cargos = options.cargos();
@@ -81,10 +89,11 @@ public class BuildDialogsTest extends TestCase {
                 List.of(cargos.get(0).id(), cargos.get(2).id()))), shop.getProduction());
 
         options();
-        assertTrue("A new order starts without wagons.", trains.consist().isEmpty());
+        assertTrue(trains.consist().isEmpty(), "A new order starts without wagons.");
     }
 
     /** A train has no more wagons than allowed. */
+    @Test
     public void testLimitsTheWagons() {
         CargoChoice cargo = options().cargos().getFirst();
         for (int i = 0; i < TrainConstants.MAX_NUMBER_OF_WAGONS; i++) {
@@ -97,6 +106,7 @@ public class BuildDialogsTest extends TestCase {
     }
 
     /** An engine shop can be built at each station that has none. */
+    @Test
     public void testBuildsEngineShops() {
         List<StationChoice> sites = new ArrayList<>();
         dialogs.chooseEngineShopSite(sites::addAll);
@@ -112,10 +122,11 @@ public class BuildDialogsTest extends TestCase {
         assertEquals(List.of(Messages.text("build_engine_shop.no_site")), game.errors);
         game.errors.clear();
         dialogs.buildEngineShop(sites.getFirst());
-        assertEquals("The refusal is shown.", 1, game.errors.size());
+        assertEquals(1, game.errors.size(), "The refusal is shown.");
     }
 
     /** An industry is built on the tile of the map cursor. */
+    @Test
     public void testBuildsAnIndustry() {
         game.world.setTile(CURSOR, new TerrainTile(game.world.getTerrains().stream()
                 .filter(terrain -> terrain.getCategory() == TerrainCategory.COUNTRY).findFirst().orElseThrow().getId()));

@@ -24,15 +24,18 @@ import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.util.TestUtils;
 import freerails.move.game.ChangeGameSpeedMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests the read-only access to the components of container moves.
  */
-public class ContainerMoveTest extends TestCase {
+public class ContainerMoveTest {
 
     private static final Player PLAYER = new Player(0, "player0");
 
@@ -43,6 +46,7 @@ public class ContainerMoveTest extends TestCase {
     /**
      * Tests that a move that is not a container is its own only leaf.
      */
+    @Test
     public void testLeavesOfPlainMove() {
         assertEquals(List.of(slow), ContainerMove.leaves(slow));
     }
@@ -50,6 +54,7 @@ public class ContainerMoveTest extends TestCase {
     /**
      * Tests that leaves are found in nested containers, in order.
      */
+    @Test
     public void testLeavesOfNestedContainers() {
         Move inner = new TestContainer(List.of(moderate, fast));
         Move middle = new TestContainer(List.of(slow, inner));
@@ -61,6 +66,7 @@ public class ContainerMoveTest extends TestCase {
     /**
      * Tests that a container exposes its components without allowing changes.
      */
+    @Test
     public void testComponentsAreReadOnly() {
         CompositeMove composite = new CompositeMove(List.of(slow, fast));
 

@@ -30,19 +30,24 @@ import freerails.model.world.World;
 import freerails.move.automation.TrainProduction.UnbuiltTrains;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.TestConstruction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link TrainProduction}.
  */
-public class TrainProductionTest extends TestCase {
+public class TrainProductionTest {
 
     /**
      * Tests that ordered trains are built while the money lasts, that the orders are cleared, and
      * that the trains that were not built are reported.
      */
+    @Test
     public void testOrderedTrainsAreBuiltWhileTheMoneyLasts() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
@@ -59,9 +64,9 @@ public class TrainProductionTest extends TestCase {
 
         List<UnbuiltTrains> unbuilt = TrainProduction.buildOrderedTrains(world, move -> move.apply(world));
 
-        assertEquals("Only the affordable train is built.", 1, world.getTrains(player).size());
+        assertEquals(1, world.getTrains(player).size(), "Only the affordable train is built.");
         assertEquals(Money.ZERO, world.getCurrentBalance(player));
-        assertTrue("The orders are cleared.", world.getEngineShop(player, 0).getProduction().isEmpty());
+        assertTrue(world.getEngineShop(player, 0).getProduction().isEmpty(), "The orders are cleared.");
         assertEquals(1, unbuilt.size());
         UnbuiltTrains report = unbuilt.getFirst();
         assertEquals(player, report.player());
@@ -74,6 +79,7 @@ public class TrainProductionTest extends TestCase {
     /**
      * Tests that a fully affordable order is built and nothing is reported.
      */
+    @Test
     public void testAffordableOrderIsBuilt() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);

@@ -41,14 +41,21 @@ import freerails.move.generator.BuildStationMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.transaction.BondItemTransaction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that station track is only removed together with its station.
  */
-public class DemolishStationMoveTest extends TestCase {
+public class DemolishStationMoveTest {
 
     private static final IntPoint2D TRACK_START = new IntPoint2D(10, 10);
     private static final IntPoint2D STATION_LOCATION = TileTransition.EAST.createRelocatedPoint(TRACK_START);
@@ -66,9 +73,9 @@ public class DemolishStationMoveTest extends TestCase {
      * Creates the default fixture, in which other players' track may not be removed.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         createWorld(new Rules(true, false, false));
     }
 
@@ -114,6 +121,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A plain track change must not remove station track.
      */
+    @Test
     public void testPlainTrackChangeCannotRemoveStationTrack() {
         assertRefused(stationTrackRemoval, "Station track can only be removed together with its station.");
     }
@@ -121,6 +129,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A pair of plain track changes must not remove station track either.
      */
+    @Test
     public void testPlainTrackPairCannotRemoveStationTrack() {
         ChangeTrackPieceMove trackStartRemoval = new ChangeTrackPieceMove(owner,
                 world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
@@ -131,6 +140,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * The generated station removal removes track, station, and schedule stops.
      */
+    @Test
     public void testGeneratedStationRemovalIsApplied() {
         Move removal = TrackMoves.demolishStation(stationTrackRemoval, world, owner);
         assertApplicable(removal);
@@ -145,6 +155,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A station removal must update every schedule that stops at the station.
      */
+    @Test
     public void testMissingScheduleUpdateIsRefused() {
         assertRefused(new DemolishStationMove(
                 stationTrackRemoval, new RemoveStationMove(owner, stationId), List.of()), INCOMPLETE_SCHEDULES);
@@ -153,6 +164,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A station removal must set the schedule without the removed station.
      */
+    @Test
     public void testWrongScheduleUpdateIsRefused() {
         // The stops exist, but the removed station is still one of them.
         UpdateTrainMove wrongUpdate = new UpdateTrainMove(owner, trainId, null, null,
@@ -165,6 +177,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A station removal must not change more than the schedules.
      */
+    @Test
     public void testScheduleUpdateWithOtherChangesIsRefused() {
         UpdateTrainMove update = new UpdateTrainMove(owner, trainId, null, List.of(), schedule(stationId + 1));
         assertRefused(new DemolishStationMove(
@@ -175,6 +188,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A station removal must remove the station at the removed station track.
      */
+    @Test
     public void testWrongStationIsRefused() {
         int otherStationId = stationId + 1;
         assertRefused(new DemolishStationMove(
@@ -185,6 +199,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * A station removal must remove the station of the track owner.
      */
+    @Test
     public void testOtherPlayersStationIsRefused() {
         world.addStation(other, new Station(stationId, STATION_LOCATION, "Other", CargoBatchBundle.EMPTY));
         assertRefused(new DemolishStationMove(
@@ -193,6 +208,7 @@ public class DemolishStationMoveTest extends TestCase {
     }
 
     /** A station removal must remove the track of a station. */
+    @Test
     public void testOtherTrackIsRefused() {
         ChangeTrackPieceMove trackRemoval = new ChangeTrackPieceMove(owner,
                 world.getTile(TRACK_START).trackPiece(), null, TRACK_START);
@@ -202,6 +218,7 @@ public class DemolishStationMoveTest extends TestCase {
     }
 
     /** A station removal must update each schedule only once. */
+    @Test
     public void testRepeatedScheduleUpdateIsRefused() {
         assertRefused(new DemolishStationMove(stationTrackRemoval, new RemoveStationMove(owner, stationId),
                 List.of(scheduleUpdate(), scheduleUpdate())),
@@ -209,6 +226,7 @@ public class DemolishStationMoveTest extends TestCase {
     }
 
     /** A station removal must not change the schedules of trains that do not stop at the station. */
+    @Test
     public void testUpdateOfAnUnaffectedTrainIsRefused() {
         int unaffectedId = world.allocateTrainId(owner);
         Train unaffected = new Train(unaffectedId, world.getEngines().iterator().next().getId());
@@ -225,12 +243,13 @@ public class DemolishStationMoveTest extends TestCase {
                 List.of(scheduleUpdate()));
         assertApplied(removal);
         assertEquals(schedule(stationId + 1), world.getTrain(owner, unaffectedId).getSchedule());
-        assertFalse("The station can only be removed once.", removal.applicable(world).isSuccess());
+        assertFalse(removal.applicable(world).isSuccess(), "The station can only be removed once.");
     }
 
     /**
      * Another player may not remove a station when other players' track may not be removed.
      */
+    @Test
     public void testOtherPlayerCannotRemoveStationWhenRulesForbidIt() {
         assertRefused(stationRemovalBy(other), "Only the owner may remove a station.");
     }
@@ -238,6 +257,7 @@ public class DemolishStationMoveTest extends TestCase {
     /**
      * Another player may not remove a station even when other players' track may be removed.
      */
+    @Test
     public void testOtherPlayerCannotRemoveStationWhenRulesAllowRemovingTrack() {
         createWorld(new Rules(true, false, true));
         assertRefused(stationRemovalBy(other), "Only the owner may remove a station.");
@@ -247,6 +267,7 @@ public class DemolishStationMoveTest extends TestCase {
      * Another player may not build a station on the owner's track, even when
      * connecting to other players' track is allowed.
      */
+    @Test
     public void testOtherPlayerCannotBuildStationOnTrack() {
         TrackType stationType = world.getTrackTypes().stream().filter(TrackType::isStation).findFirst().orElseThrow();
         Move addStation = new BuildStationMoveGenerator(TRACK_START, stationType.getId(), other).generate(world);
@@ -303,7 +324,7 @@ public class DemolishStationMoveTest extends TestCase {
      */
     private void assertApplicable(Move move) {
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
     }
 
     /**

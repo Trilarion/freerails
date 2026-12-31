@@ -18,7 +18,7 @@
 
 package freerails.client.render.asset;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.awt.Image;
 import java.awt.image.BufferedImage;
@@ -26,15 +26,19 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests the index and the sheets of the track tiles.
  */
-public class TrackTilesTest extends TestCase {
+public class TrackTilesTest {
 
     private static final String INDEX = """
             {"columns": 2, "tiles": {"my track": ["10000000", "", "00000001", "10001000"]}}""";
 
     /** Tests that the name of a configuration starts with the lowest bit. */
+    @Test
     public void testConfigurationNameStartsWithTheLowestBit() {
         assertEquals("10000000", TrackTiles.configurationName(1));
         assertEquals("00000001", TrackTiles.configurationName(128));
@@ -44,6 +48,7 @@ public class TrackTilesTest extends TestCase {
      * Tests that a tile is cut out of the cell the index names and scaled.
      * @throws IOException if the index or the tile cannot be loaded
      */
+    @Test
     public void testTileIsCutOutOfItsCell() throws IOException {
         BufferedImage sheet = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
         int color = 0xff336699;
@@ -66,6 +71,7 @@ public class TrackTilesTest extends TestCase {
      * Tests that a tile missing in the index, or in a sheet that is too small, is reported.
      * @throws IOException if the index cannot be loaded
      */
+    @Test
     public void testMissingTilesAreReported() throws IOException {
         ImageLoader imageLoader = new ImageLoader(ImageLoader.GRAPHICS_PATH);
         imageLoader.setImage("track/my_track.png", new BufferedImage(8, 4, BufferedImage.TYPE_INT_ARGB));
@@ -77,6 +83,7 @@ public class TrackTilesTest extends TestCase {
     }
 
     /** Tests that an invalid index is rejected. */
+    @Test
     public void testInvalidIndexIsRejected() {
         assertFails(() -> load(""));
         assertFails(() -> load("[]"));

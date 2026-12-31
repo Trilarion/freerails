@@ -33,20 +33,27 @@ import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.move.station.UpdateStationCargoPolicyMove;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link MonthEndMoves}.
  */
-public class MonthEndMovesTest extends TestCase {
+public class MonthEndMovesTest {
 
     /**
      * Tests station production records the current simulation time.
      */
+    @Test
     public void testCargoProductionUsesCurrentSimulationTime() {
         World world = WorldGenerator.defaultWorld();
         Player player = WorldGenerator.TEST_PLAYER;
@@ -69,6 +76,7 @@ public class MonthEndMovesTest extends TestCase {
      * Tests that a changed supply and demand policy is sent as a move instead of changing the world directly, and
      * that no move is sent once the policy is up to date.
      */
+    @Test
     public void testSupplyUpdateSendsMoveWithoutChangingWorldDirectly() {
         World world = WorldGenerator.defaultWorld();
         Player player = WorldGenerator.TEST_PLAYER;
@@ -88,13 +96,13 @@ public class MonthEndMovesTest extends TestCase {
 
         assertEquals(1, moves.size());
         assertTrue(moves.getFirst() instanceof UpdateStationCargoPolicyMove);
-        assertSame("The world must only change through the move.", supplyBefore, station.getSupply());
+        assertSame(supplyBefore, station.getSupply(), "The world must only change through the move.");
 
         moves.getFirst().apply(world);
         assertNotSame(supplyBefore, station.getSupply());
 
         moves.clear();
         MonthEndMoves.updateCargoPolicies(world, moves::add);
-        assertTrue("An unchanged policy must not produce a move.", moves.isEmpty());
+        assertTrue(moves.isEmpty(), "An unchanged policy must not produce a move.");
     }
 }

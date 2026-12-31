@@ -18,7 +18,8 @@
 
 package freerails.model.train.schedule;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -27,16 +28,22 @@ import java.io.ObjectOutputStream;
 import java.util.List;
 
 import static freerails.util.TestUtils.assertThrows;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link ScheduleState}.
  */
-public class ScheduleStateTest extends TestCase {
+public class ScheduleStateTest {
 
     /**
      * Tests empty and cyclic schedule behavior.
      */
+    @Test
     public void testEmptyAndCyclicSchedule() {
         ScheduleState schedule = new ScheduleState();
         assertEquals(0, schedule.getNumberOfOrders());
@@ -56,6 +63,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests schedule operations return independent snapshots behavior.
      */
+    @Test
     public void testScheduleOperationsReturnIndependentSnapshots() {
         ScheduleState initial = scheduleWithOrders(10, 20);
         ScheduleState selected = initial.setOrderToGoto(1);
@@ -72,6 +80,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests schedule defensively copies constructor array and hash includes orders behavior.
      */
+    @Test
     public void testScheduleDefensivelyCopiesConstructorArrayAndHashIncludesOrders() {
         TrainOrder[] orders = {order(10), order(20)};
         ScheduleState schedule = new ScheduleState(orders, 0);
@@ -88,6 +97,7 @@ public class ScheduleStateTest extends TestCase {
      * Tests schedule serialization restores immutable snapshot behavior.
      * @throws Exception if the test schedule serialization restores immutable snapshot operation fails.
      */
+    @Test
     public void testScheduleSerializationRestoresImmutableSnapshot() throws Exception {
         ScheduleState original = scheduleWithOrders(10, 20).setOrderToGoto(1);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -109,6 +119,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests adding removing and moving stops preserves selected stop behavior.
      */
+    @Test
     public void testAddingRemovingAndMovingStopsPreservesSelectedStop() {
         ScheduleState schedule = scheduleWithOrders(10, 20, 30);
         schedule = schedule.setOrderToGoto(1);
@@ -132,6 +143,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests urgent stop is inserted before and consumed then route resumes behavior.
      */
+    @Test
     public void testUrgentStopIsInsertedBeforeAndConsumedThenRouteResumes() {
         ScheduleState schedule = scheduleWithOrders(10, 20, 30, 40).setOrderToGoto(2);
 
@@ -152,6 +164,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests urgent stop can be consumed from an otherwise empty schedule behavior.
      */
+    @Test
     public void testUrgentStopCanBeConsumedFromAnOtherwiseEmptySchedule() {
         ScheduleState schedule = new ScheduleState().addUrgentOrder(order(90));
         assertSelected(schedule, 0, 90);
@@ -165,6 +178,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests urgent stop can be edited without losing one shot marker behavior.
      */
+    @Test
     public void testUrgentStopCanBeEditedWithoutLosingOneShotMarker() {
         ScheduleState schedule = scheduleWithOrders(10, 20).addUrgentOrder(order(90));
         schedule = schedule.setOrder(0, order(91));
@@ -179,6 +193,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests invalid movement indexes are rejected behavior.
      */
+    @Test
     public void testInvalidMovementIndexesAreRejected() {
         ScheduleState schedule = scheduleWithOrders(10, 20);
         assertFalse(schedule.canPullUp(-1));
@@ -190,6 +205,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests removing all stops at station keeps current index valid behavior.
      */
+    @Test
     public void testRemovingAllStopsAtStationKeepsCurrentIndexValid() {
         ScheduleState schedule = scheduleWithOrders(20, 10, 30, 10).setOrderToGoto(2);
         schedule = schedule.addUrgentOrder(order(10));
@@ -210,6 +226,7 @@ public class ScheduleStateTest extends TestCase {
     /**
      * Tests order limit allows six ordinary stops and one urgent stop behavior.
      */
+    @Test
     public void testOrderLimitAllowsSixOrdinaryStopsAndOneUrgentStop() {
         ScheduleState schedule = new ScheduleState();
         for (int i = 0; i < UnmodifiableSchedule.MAXIMUM_NUMBER_OF_STOPS; i++) {
@@ -231,6 +248,7 @@ public class ScheduleStateTest extends TestCase {
     }
 
     /** A new train visits at most the first five stations, starting with the first. */
+    @Test
     public void testInitialSchedule() {
         ScheduleState schedule = ScheduleState.initialSchedule(List.of(7, 6, 5, 4, 3, 2), false);
         assertEquals(scheduleWithOrders(7, 6, 5, 4, 3), schedule);
@@ -241,6 +259,7 @@ public class ScheduleStateTest extends TestCase {
     }
 
     /** Whichever stop moves, the train keeps going to the same station. */
+    @Test
     public void testMovingAnyStopKeepsTheNextStation() {
         for (int selected = 0; selected < 4; selected++) {
             ScheduleState schedule = scheduleWithOrders(0, 1, 2, 3).setOrderToGoto(selected);
@@ -249,22 +268,25 @@ public class ScheduleStateTest extends TestCase {
                 assertEquals(selected, down.getNextStationId());
                 assertEquals(moved, down.getOrder(moved + 1).getStationId());
                 assertEquals(moved + 1, down.getOrder(moved).getStationId());
-                assertEquals("Moving it back restores the schedule.", schedule, down.pullUp(moved + 1));
+                assertEquals(schedule, down.pullUp(moved + 1), "Moving it back restores the schedule.");
             }
         }
     }
 
     /** Removing the last stop while the train goes there sends it to the first stop. */
+    @Test
     public void testRemovingTheLastStopWhileGoingThere() {
         assertSelected(scheduleWithOrders(10, 20, 30).setOrderToGoto(2).removeOrder(2), 0, 10);
     }
 
     /** Replacing the position after the last stop adds a stop. */
+    @Test
     public void testSetOrderAfterTheLastStop() {
         assertEquals(scheduleWithOrders(10, 20), scheduleWithOrders(10).setOrder(1, order(20)));
     }
 
     /** Changes at positions that do not exist and too many stops are refused. */
+    @Test
     public void testRefusesInvalidChanges() {
         ScheduleState schedule = scheduleWithOrders(10, 20);
         for (int index : new int[] {-1, 3}) {
@@ -278,7 +300,7 @@ public class ScheduleStateTest extends TestCase {
         assertThrows(IllegalArgumentException.class, () -> schedule.addOrder(order(30).asOneShot()));
         assertThrows(IllegalStateException.class,
                 () -> schedule.addUrgentOrder(order(30)).addUrgentOrder(order(40)));
-        assertSame("Removing a stop that does not exist changes nothing.", schedule, schedule.removeOrder(2));
+        assertSame(schedule, schedule.removeOrder(2), "Removing a stop that does not exist changes nothing.");
 
         ScheduleState full = scheduleWithOrders(1, 2, 3, 4, 5, 6);
         assertThrows(IllegalStateException.class, () -> full.addOrder(order(7)));
@@ -289,6 +311,7 @@ public class ScheduleStateTest extends TestCase {
     }
 
     /** An empty schedule has no next stop. */
+    @Test
     public void testEmptyScheduleGoesNowhere() {
         ScheduleState empty = new ScheduleState();
         assertSame(empty, empty.gotoNextStation());
@@ -328,6 +351,7 @@ public class ScheduleStateTest extends TestCase {
     }
 
     /** Tests that a schedule keeps its priority through every change of its stops. */
+    @Test
     public void testChangesOfTheStopsKeepThePriority() {
         TrainOrder order = TrainOrder.keepConsist(1);
         ScheduleState schedule = new ScheduleState().withPriority(true).addOrder(order).addOrder(TrainOrder.keepConsist(2));

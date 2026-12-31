@@ -24,6 +24,9 @@ package freerails.move.game;
 import freerails.util.serialization.SerializationUtils;
 import freerails.model.player.Player;
 import freerails.move.AbstractMoveTestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests add player move behavior.
@@ -33,9 +36,11 @@ public class AddPlayerMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         Player newPlayer = new Player(0, "New Player");
-        assertTrue("Check reflexivity of Player.equals(.)", SerializationUtils.equalsBySerialization(newPlayer, newPlayer));
+        assertTrue(SerializationUtils.equalsBySerialization(newPlayer, newPlayer),
+                "Check reflexivity of Player.equals(.)");
         // add a new player
         AddPlayerMove move = new AddPlayerMove(newPlayer);
         assertSurvivesSerialisation(move);
@@ -44,6 +49,7 @@ public class AddPlayerMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move2 behavior.
      */
+    @Test
     public void testMove2() {
         Player newPlayer = new Player(1, "New Player");
 

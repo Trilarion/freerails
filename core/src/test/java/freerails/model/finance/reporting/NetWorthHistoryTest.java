@@ -28,14 +28,18 @@ import freerails.model.simulation.Time;
 import freerails.model.world.World;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the yearly figures of {@link NetWorthHistory}.
  */
-public class NetWorthHistoryTest extends TestCase {
+public class NetWorthHistoryTest {
 
     private final Player player = new Player(0, "player");
     private World world;
@@ -43,7 +47,7 @@ public class NetWorthHistoryTest extends TestCase {
     /**
      * Creates a world in its third year (1842) with income in the first two years.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = WorldGenerator.minimalWorldBuilder(new IntPoint2D(20, 20))
                 .setClock(new Clock(1840, 100, new Time(250)))
@@ -57,6 +61,7 @@ public class NetWorthHistoryTest extends TestCase {
     /**
      * Tests that every year up to the current one has the net worth at its end.
      */
+    @Test
     public void testYearsUpToCurrentYear() {
         List<NetWorthHistory.Series> history = NetWorthHistory.of(world, 100);
 
@@ -70,6 +75,7 @@ public class NetWorthHistoryTest extends TestCase {
      * Tests that only the last years are returned if the game is longer, and that their net worth
      * includes the income of the years before.
      */
+    @Test
     public void testLimitsYears() {
         List<NetWorthHistory.YearValue> values = NetWorthHistory.of(world, 2).getFirst().values();
 
@@ -81,6 +87,7 @@ public class NetWorthHistoryTest extends TestCase {
     /**
      * Tests that the history starts with the game until the game is longer than the history.
      */
+    @Test
     public void testFirstYear() {
         assertEquals(1840, NetWorthHistory.firstYear(world.getClock(), 100));
         assertEquals(1840, NetWorthHistory.firstYear(world.getClock(), 3));
@@ -91,6 +98,7 @@ public class NetWorthHistoryTest extends TestCase {
     /**
      * Tests that at least one year must be requested.
      */
+    @Test
     public void testRejectsNoYears() {
         TestUtils.assertThrows(IllegalArgumentException.class, () -> NetWorthHistory.of(world, 0));
     }

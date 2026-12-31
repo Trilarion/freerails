@@ -30,19 +30,23 @@ import freerails.model.cargo.WagonLoad;
 import freerails.model.economy.transaction.CargoDeliveryTransaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.station.Station;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /** Tests cargo utility calculations. */
-public class CargoHandlingTest extends TestCase {
+public class CargoHandlingTest {
 
     /**
      * Tests car loads are grouped by category and partial loads are omitted.
      */
+    @Test
     public void testCalculateCarLoadsGroupsCompleteLoadsByCategory() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<Cargo> cargos = new TreeSet<>();
@@ -77,6 +81,7 @@ public class CargoHandlingTest extends TestCase {
     /**
      * Tests that each delivered cargo batch earns one transaction for the delivering train.
      */
+    @Test
     public void testDeliveryTransactionsPayEachBatch() {
         World world = WorldGenerator.minimalWorld();
         Station station = new Station(4, new IntPoint2D(10, 0), "Destination", CargoBatchBundle.EMPTY);
@@ -104,6 +109,7 @@ public class CargoHandlingTest extends TestCase {
     /**
      * Tests that a stop without delivered cargo earns nothing.
      */
+    @Test
     public void testDeliveryTransactionsWithoutCargo() {
         World world = WorldGenerator.minimalWorld();
         Station station = new Station(4, IntPoint2D.ZERO, "Destination", CargoBatchBundle.EMPTY);

@@ -18,11 +18,15 @@
 
 package freerails.client;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs {@link ModuleResourceCheck} inside the module {@code freerails.client} on the module path,
@@ -30,16 +34,17 @@ import java.util.concurrent.TimeUnit;
  * where the encapsulation of modules does not apply, so only this test finds a resource or a
  * reflective access that the module blocks. It also checks that the modules of the client resolve.
  */
-public class ModulePathClientTest extends TestCase {
+public class ModulePathClientTest {
 
     /**
      * Tests that the client reads its resources as a module.
      * @throws Exception if the process fails
      */
+    @Test
     public void testClientResourcesAreFoundAsAModule() throws Exception {
         String modulePath = System.getProperty("freerails.modulePath");
         String testClasses = System.getProperty("freerails.testClasses");
-        assertNotNull("The build passes the module path.", modulePath);
+        assertNotNull(modulePath, "The build passes the module path.");
         Process process = new ProcessBuilder(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "--module-path", modulePath,
@@ -50,8 +55,8 @@ public class ModulePathClientTest extends TestCase {
                 .redirectErrorStream(true)
                 .start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertTrue("The check did not end.", process.waitFor(60, TimeUnit.SECONDS));
-        assertEquals(output, 0, process.exitValue());
-        assertTrue(output, output.contains("Resources found."));
+        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "The check did not end.");
+        assertEquals(0, process.exitValue(), output);
+        assertTrue(output.contains("Resources found."), output);
     }
 }

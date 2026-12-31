@@ -19,16 +19,20 @@
 package freerails.util.geometry;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests double array behavior.
  */
-public class DoubleArray2DTest extends TestCase {
+public class DoubleArray2DTest {
 
     /**
      * Tests typed storage, row-major coordinates, and dimensions.
      */
+    @Test
     public void testStoresValuesByColumnAndRowAndReportsSize() {
         DoubleArray2D array = new DoubleArray2D(3, 2);
 
@@ -46,6 +50,7 @@ public class DoubleArray2DTest extends TestCase {
     /**
      * Tests equality and hash code include dimensions and contents.
      */
+    @Test
     public void testEqualityAndHashCodeIncludeDimensionsAndContents() {
         DoubleArray2D first = new DoubleArray2D(2, 2);
         DoubleArray2D equal = new DoubleArray2D(2, 2);
@@ -69,6 +74,7 @@ public class DoubleArray2DTest extends TestCase {
     /**
      * Tests rejection of invalid dimensions.
      */
+    @Test
     public void testRejectsInvalidDimensions() {
         assertInvalidDimensions(-1, 2);
         assertInvalidDimensions(2, -1);
@@ -78,6 +84,7 @@ public class DoubleArray2DTest extends TestCase {
     /**
      * Tests that zero-sized dimensions are allowed.
      */
+    @Test
     public void testZeroSizedDimensionIsAllowed() {
         DoubleArray2D array = new DoubleArray2D(0, 5);
 
@@ -88,6 +95,7 @@ public class DoubleArray2DTest extends TestCase {
     /**
      * Tests rejection of coordinates outside the array.
      */
+    @Test
     public void testCoordinatesOutsideArrayAreRejected() {
         DoubleArray2D array = new DoubleArray2D(2, 2);
         assertInvalidCoordinate(array, -1, 0);

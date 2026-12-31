@@ -28,21 +28,25 @@ import freerails.model.station.StationDemand;
 import freerails.model.station.StationSupply;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests the per-cargo figures of {@link StationCargoSummary}.
  */
-public class StationCargoSummaryTest extends TestCase {
+public class StationCargoSummaryTest {
 
     /**
      * Tests that only demanded, supplied, or waiting cargo types are listed, in the world's
      * cargo order, and that amounts are converted to full car loads.
      */
+    @Test
     public void testListsDemandedSuppliedAndWaitingCargo() {
         World world = WorldGenerator.testWorld(true);
         int units = WagonLoad.UNITS_OF_CARGO_PER_WAGON;

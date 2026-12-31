@@ -25,21 +25,27 @@ import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.move.Move;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.util.Optional;
 import java.util.Random;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the move that grows the cities.
  */
-public class CityGrowthMovesTest extends TestCase {
+public class CityGrowthMovesTest {
 
     /**
      * Tests that the move grows the cities the same way in every world it is applied to.
      * @throws IOException if the test worlds cannot be created.
      */
+    @Test
     public void testMoveGrowsEveryWorldTheSameWay() throws IOException {
         boolean grown = false;
         for (int seed = 0; seed < 20; seed++) {
@@ -57,13 +63,14 @@ public class CityGrowthMovesTest extends TestCase {
             assertTilesEqual(server, client);
             assertFalse(move.get().applicable(server).isSuccess());
         }
-        assertTrue("A city with a station grows with some seed", grown);
+        assertTrue(grown, "A city with a station grows with some seed");
     }
 
     /**
      * Tests that no move is created when city growth is disabled.
      * @throws IOException if the test world cannot be created.
      */
+    @Test
     public void testNoMoveWhenGrowthIsDisabled() throws IOException {
         World world = worldWithStation(false);
         for (int seed = 0; seed < 20; seed++) {

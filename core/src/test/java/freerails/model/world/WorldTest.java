@@ -46,7 +46,8 @@ import freerails.model.train.Engine;
 import freerails.model.train.TrainConfiguration;
 import freerails.model.train.TrainTemplate;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Collection;
 import java.util.List;
@@ -54,16 +55,23 @@ import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.Collections;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Test for World.
  */
-public class WorldTest extends TestCase {
+public class WorldTest {
 
     /**
      * Tests constructor behavior.
      */
+    @Test
     public void testConstructor() {
         World world = WorldGenerator.minimalWorld();
         assertEquals(new IntPoint2D(20, 20), world.getMapSize());
@@ -73,6 +81,7 @@ public class WorldTest extends TestCase {
      * Tests that changing the object returned by defensiveCopy() does not alter
      * the world object that was copied.
      */
+    @Test
     public void testDefensiveCopy() {
         World original;
         World copy;
@@ -82,13 +91,14 @@ public class WorldTest extends TestCase {
          * not change this object.
          */
         copy = (World) SerializationUtils.cloneBySerialisation(original);
-        assertNotSame("The copies should be different objects.", original, copy);
-        assertEquals("The copies should be logically equal.", original, copy);
+        assertNotSame(original, copy, "The copies should be different objects.");
+        assertEquals(original, copy, "The copies should be logically equal.");
     }
 
     /**
      * Tests serialization round trip creates independent mutable world behavior.
      */
+    @Test
     public void testSerializationRoundTripCreatesIndependentMutableWorld() {
         World original = createWorldWithMutableState();
         World copy = (World) SerializationUtils.cloneBySerialisation(original);
@@ -112,6 +122,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests serialization round trip equals and hash code track world state behavior.
      */
+    @Test
     public void testSerializationRoundTripEqualsAndHashCodeTrackWorldState() {
         World original = createWorldWithMutableState();
         World copy = (World) SerializationUtils.cloneBySerialisation(original);
@@ -143,6 +154,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests engine shops survive world serialization and are player scoped behavior.
      */
+    @Test
     public void testEngineShopsSurviveWorldSerializationAndArePlayerScoped() {
         World world = WorldGenerator.minimalWorld();
         Player player = new Player(0, "One");
@@ -170,6 +182,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests removing station also removes its engine shop behavior.
      */
+    @Test
     public void testRemovingStationAlsoRemovesItsEngineShop() {
         World world = WorldGenerator.minimalWorld();
         Player player = new Player(0, "One");
@@ -186,6 +199,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests equals behavior.
      */
+    @Test
     public void testEquals() {
         World original;
         World copy;
@@ -201,7 +215,7 @@ public class WorldTest extends TestCase {
         assertEquals(0, index);
         assertFalse(copy.equals(original));
         original.addPlayer(player);
-        assertEquals("The copies should be logically equal.", original, copy);
+        assertEquals(original, copy, "The copies should be logically equal.");
 
         Transaction transaction = new Transaction(TransactionCategory.MISC_INCOME, new Money(100), copy.getClock().getCurrentTime());
         copy.addTransaction(player, transaction);
@@ -212,6 +226,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests equals2 behavior.
      */
+    @Test
     public void testEquals2() {
         World original;
         World copy;
@@ -232,6 +247,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests bounds contain behavior.
      */
+    @Test
     public void testBoundsContain() {
         World world = WorldGenerator.minimalWorld();
         assertTrue(world.boundsContain(new IntPoint2D(1, 1)));
@@ -243,6 +259,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests non square map bounds agree with tile access and indexing behavior.
      */
+    @Test
     public void testNonSquareMapBoundsAgreeWithTileAccessAndIndexing() {
         World world = WorldGenerator.minimalWorld(new IntPoint2D(3, 5));
         List<IntPoint2D> coordinates = List.of(
@@ -274,6 +291,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests bank account behavior.
      */
+    @Test
     public void testBankAccount() {
         World world = WorldGenerator.minimalWorld();
         Player player = new Player(0, "Test");
@@ -296,6 +314,7 @@ public class WorldTest extends TestCase {
      * Tests future transaction timestamps are rejected while historical order
      * remains unrestricted.
      */
+    @Test
     public void testTransactionTimeCannotBeInTheFuture() {
         World world = WorldGenerator.minimalWorld();
         Player player = new Player(0, "Test");
@@ -326,6 +345,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests player owned collections are initialized and isolated behavior.
      */
+    @Test
     public void testPlayerOwnedCollectionsAreInitializedAndIsolated() {
         World world = WorldGenerator.defaultWorld();
         Player first = new Player(10, "First");
@@ -360,6 +380,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests train and station ids are unique per owner behavior.
      */
+    @Test
     public void testTrainAndStationIdsAreUniquePerOwner() {
         World world = WorldGenerator.defaultWorld();
         Player first = new Player(10, "First");
@@ -409,6 +430,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests train IDs are allocated from the lowest unused value rather than the list size.
      */
+    @Test
     public void testAllocateTrainIdUsesLowestAvailableValue() {
         World world = WorldGenerator.defaultWorld();
         Player player = new Player(10, "Player");
@@ -427,6 +449,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests station IDs are allocated from the lowest unused value rather than the list size.
      */
+    @Test
     public void testAllocateStationIdUsesLowestAvailableValue() {
         World world = WorldGenerator.defaultWorld();
         Player player = new Player(11, "Player");
@@ -445,6 +468,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests trains reject engine and wagon type IDs absent from the world.
      */
+    @Test
     public void testTrainTypeIdsMustExistInWorld() {
         World world = WorldGenerator.defaultWorld();
         Player player = new Player(10, "Player");
@@ -471,6 +495,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests world entity lookups use stable ids and keep sorted iteration behavior.
      */
+    @Test
     public void testWorldEntityLookupsUseStableIdsAndKeepSortedIteration() {
         World catalog = WorldGenerator.defaultWorld();
         City city = new City(77, "Test city", IntPoint2D.ZERO);
@@ -531,6 +556,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests transaction append is ordered and overflow is atomic behavior.
      */
+    @Test
     public void testTransactionAppendIsOrderedAndOverflowIsAtomic() {
         World world = WorldGenerator.minimalWorld();
         Player player = new Player(0, "Account");
@@ -559,6 +585,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests undoing transactions restores prior account state behavior.
      */
+    @Test
     public void testUndoingTransactionsRestoresPriorAccountState() {
         World world = WorldGenerator.minimalWorld();
         Player player = new Player(0, "Account");
@@ -585,6 +612,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests sparse player ids map to stable collection indices behavior.
      */
+    @Test
     public void testSparsePlayerIdsMapToStableCollectionIndices() {
         World world = WorldGenerator.defaultWorld();
         Player first = new Player(40, "First");
@@ -628,6 +656,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests duplicate player id does not change player or account state behavior.
      */
+    @Test
     public void testDuplicatePlayerIdDoesNotChangePlayerOrAccountState() {
         World world = WorldGenerator.minimalWorld();
         Player first = new Player(40, "First");
@@ -658,6 +687,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests sparse cargo ids map to collection indices and builder copies input behavior.
      */
+    @Test
     public void testSparseCargoIdsMapToCollectionIndicesAndBuilderCopiesInput() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<Cargo> cargos = new TreeSet<>();
@@ -680,6 +710,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests sparse track type ids map to collection indices behavior.
      */
+    @Test
     public void testSparseTrackTypeIdsMapToCollectionIndices() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<TrackType> trackTypes = new TreeSet<>();
@@ -702,6 +733,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests world builder snapshots catalogues and rejects missing configuration behavior.
      */
+    @Test
     public void testWorldBuilderSnapshotsCataloguesAndRejectsMissingConfiguration() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<Cargo> cargos = new TreeSet<>();
@@ -747,6 +779,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests populated world serialization round trip restores state and indexes behavior.
      */
+    @Test
     public void testPopulatedWorldSerializationRoundTripRestoresStateAndIndexes() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<Engine> engines = new TreeSet<>();
@@ -835,6 +868,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests unknown catalogue ids fail without aliasing other entries behavior.
      */
+    @Test
     public void testUnknownCatalogueIdsFailWithoutAliasingOtherEntries() {
         World base = WorldGenerator.minimalWorld();
         SortedSet<Cargo> cargos = new TreeSet<>();
@@ -878,6 +912,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests tile replacement preserves neighbors and rejects out of bounds writes behavior.
      */
+    @Test
     public void testTileReplacementPreservesNeighborsAndRejectsOutOfBoundsWrites() {
         SortedSet<TrackType> trackTypes = new TreeSet<>();
         TrackType trackType = new TrackType(0, "test", TrackCategory.TRACK, Collections.emptySet(),
@@ -916,6 +951,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests unmodifiable world collections are read only and live behavior.
      */
+    @Test
     public void testUnmodifiableWorldCollectionsAreReadOnlyAndLive() {
         World world = WorldGenerator.defaultWorld();
         Player player = new Player(0, "Player");
@@ -954,6 +990,7 @@ public class WorldTest extends TestCase {
     /**
      * Tests map dimension and tile count limits behavior.
      */
+    @Test
     public void testMapDimensionAndTileCountLimits() {
         assertInvalidMapSize(new IntPoint2D(0, 1));
         assertInvalidMapSize(new IntPoint2D(1, 0));
@@ -1063,6 +1100,7 @@ public class WorldTest extends TestCase {
      * Tests that a world can be replaced by one with the same map size in which the player, with
      * the same name, takes part.
      */
+    @Test
     public void testCanBeReplacedBy() {
         Player player = new Player(0, "player");
         World current = WorldGenerator.minimalWorld(new IntPoint2D(20, 20));

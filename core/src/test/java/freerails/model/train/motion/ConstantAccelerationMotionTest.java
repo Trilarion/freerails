@@ -21,18 +21,24 @@
  */
 package freerails.model.train.motion;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests constant acceleration motion behavior.
  */
-public class ConstantAccelerationMotionTest extends TestCase {
+public class ConstantAccelerationMotionTest {
 
     /**
      * Tests tand s behavior.
      */
+    @Test
     public void testTandS() {
         Motion accelerationMotion1 = ConstantAccelerationMotion.fromSpeedAccelerationTime(0, 10, 5);
 
@@ -50,6 +56,7 @@ public class ConstantAccelerationMotionTest extends TestCase {
     /**
      * Tests equals behavior.
      */
+    @Test
     public void testEquals() {
         Motion accelerationMotion1 = ConstantAccelerationMotion.fromSpeedAccelerationTime(0, 10, 4);
         Motion accelerationMotion2 = ConstantAccelerationMotion.fromSpeedAccelerationTime(0, 10, 4);
@@ -59,6 +66,7 @@ public class ConstantAccelerationMotionTest extends TestCase {
     /**
      * Tests contract behavior.
      */
+    @Test
     public void testContract() {
         Random r = new Random(88);
         for (int i = 0; i < 2000; i++) {

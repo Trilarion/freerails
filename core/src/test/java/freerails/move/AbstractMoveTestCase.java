@@ -30,14 +30,21 @@ import freerails.model.map.TileTransition;
 import freerails.model.map.PathOnTiles;
 import freerails.model.world.World;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+
 
 import java.io.Serializable;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * All TestCases for moves should extend this class.
  */
-public abstract class AbstractMoveTestCase extends TestCase {
+public abstract class AbstractMoveTestCase {
 
     protected World world;
     protected int validEngineId;
@@ -64,12 +71,12 @@ public abstract class AbstractMoveTestCase extends TestCase {
      * @param m m
      */
     protected void assertSurvivesSerialisation(Serializable m) {
-        assertEquals("Reflexivity violated: the move does not equal itself", m, m);
+        assertEquals(m, m, "Reflexivity violated: the move does not equal itself");
 
         try {
             Object o = SerializationUtils.cloneBySerialisation(m);
             assertEquals(m, o);
-            assertEquals("The hashcodes should be the same!", m.hashCode(), o.hashCode());
+            assertEquals(m.hashCode(), o.hashCode(), "The hashcodes should be the same!");
         } catch (Exception e) {
             fail();
         }
@@ -108,8 +115,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
      * Asserts setup has been called.
      */
     private void assertSetupHasBeenCalled() {
-        assertTrue("AbstractMoveTestCase.setUp has not been called!",
-                hasSetupBeenCalled());
+        assertTrue(hasSetupBeenCalled(), "AbstractMoveTestCase.setUp has not been called!");
     }
 
     /**
@@ -121,7 +127,7 @@ public abstract class AbstractMoveTestCase extends TestCase {
 
         MoveStatus status = move.applicable(world);
         assertNotNull(status);
-        assertFalse("Move went through when it should have failed", status.isSuccess());
+        assertFalse(status.isSuccess(), "Move went through when it should have failed");
     }
 
     /**
@@ -133,11 +139,12 @@ public abstract class AbstractMoveTestCase extends TestCase {
 
         MoveStatus status = move.applicable(world);
         assertNotNull(status);
-        assertEquals("First try failed", MoveStatus.OK, status);
+        assertEquals(MoveStatus.OK, status, "First try failed");
 
         status = move.applicable(world);
         assertNotNull(status);
-        assertEquals("Second try failed, this suggests that the tryDoMove method failed to leave the world unchanged!", MoveStatus.OK, status);
+        assertEquals(MoveStatus.OK, status,
+                "Second try failed, this suggests that the tryDoMove method failed to leave the world unchanged!");
     }
 
     /**
@@ -184,9 +191,9 @@ public abstract class AbstractMoveTestCase extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         hasSetupBeenCalled = true;
         setupWorld();
     }

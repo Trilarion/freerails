@@ -29,19 +29,23 @@ import freerails.model.simulation.Time;
 import freerails.model.station.Station;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests the ranking of the railroads by {@link Leaderboard}.
  */
-public class LeaderboardTest extends TestCase {
+public class LeaderboardTest {
 
     /**
      * Tests that the richest railroad comes first, that ties keep the world's player order, and
      * that the station count is reported.
      */
+    @Test
     public void testRanksByNetWorth() {
         World world = WorldGenerator.minimalWorldBuilder(new IntPoint2D(20, 20))
                 .setClock(new Clock(1840, 100, new Time(250)))

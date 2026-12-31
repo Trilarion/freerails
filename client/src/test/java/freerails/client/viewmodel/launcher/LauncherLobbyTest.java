@@ -34,6 +34,8 @@ import freerails.network.message.SetSeatsCommandToClient.Seat;
 import freerails.network.message.SetSeatsCommandToClient.Phase;
 import freerails.network.message.SetServerStatsCommandToClient.Load;
 import freerails.network.message.SetServerStatsCommandToClient.Stats;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +45,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests the launcher from connecting to a server through its lobby to the start of the game.
@@ -61,6 +71,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         return HOST_TOKEN;
     }
 
+    @AfterEach
     @Override
     protected void tearDown() throws Exception {
         launchers.forEach(LauncherViewModel::stop);
@@ -117,6 +128,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that whoever starts a server plays on it and needs only to connect and to start. */
+    @Test
     public void testPlaysOnTheOwnServer() throws InterruptedException {
         LauncherViewModel host = host(false);
         pumpUntil(() -> host.playingProperty().get());
@@ -130,6 +142,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a guest only watches the lobby until they want to play, and waits for the host. */
+    @Test
     public void testGuestJoinsTheGame() throws InterruptedException {
         LauncherViewModel host = host(false);
         LauncherViewModel guest = guest();
@@ -154,15 +167,16 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
      * Tests that a host who does not play stays in the lobby while the game runs, that others can
      * take an open seat, and that the host can do so later, too.
      */
+    @Test
     public void testHostsWithoutPlaying() throws InterruptedException {
         LauncherViewModel host = host(true);
-        assertFalse("The server role does not play on its own.", host.playingProperty().get());
+        assertFalse(host.playingProperty().get(), "The server role does not play on its own.");
         host.extraSeatsProperty().set(2);
         host.startGame();
         pumpUntil(() -> host.lobby().phaseProperty().get() == Phase.RUNNING);
         pumpUntil(() -> host.lobbyTextProperty().get().startsWith("The game is running."));
         assertFalse(host.finishedProperty().get());
-        assertEquals("Not playing is no problem to report.", "", host.statusProperty().get());
+        assertEquals("", host.statusProperty().get(), "Not playing is no problem to report.");
         assertFalse(host.startWarning().isEmpty());
         assertEquals("This stops your server and ends the running game.", host.disconnectWarning());
 
@@ -179,6 +193,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that the host adds computer-controlled railroads, whose seats nobody can take or release. */
+    @Test
     public void testAddsComputerRailroads() throws InterruptedException {
         LauncherViewModel host = host(false);
         pumpUntil(() -> host.playingProperty().get());
@@ -194,6 +209,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that the lobby notices a game that runs without any seat. */
+    @Test
     public void testStartsAGameWithoutSeats() throws InterruptedException {
         LauncherViewModel host = host(false);
         pumpUntil(() -> host.playingProperty().get());
@@ -212,6 +228,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
      * Tests that a user who plays gets an open seat of each saved game the host selects, and still
      * plays when the host starts a new game after all.
      */
+    @Test
     public void testPlaysInTheSelectedSavedGame() throws InterruptedException {
         LauncherViewModel host = host(true);
         host.extraSeatsProperty().set(1);
@@ -224,7 +241,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         host.choice().selectedSavedGameProperty().set("first");
         pumpUntil(() -> "first".equals(host.lobby().preparedGameProperty().get()));
         assertFalse(host.playingProperty().get());
-        assertFalse("The running game goes on.", host.startWarning().isEmpty());
+        assertFalse(host.startWarning().isEmpty(), "The running game goes on.");
         host.setPlaying(true);
         pumpUntil(() -> host.playingProperty().get());
 
@@ -238,9 +255,10 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that the host starts a new game from the position of a saved game, with more seats. */
+    @Test
     public void testStartsASavedGameAsANewGame() throws InterruptedException {
         LauncherViewModel host = host(false);
-        assertFalse("A scenario is selected.", host.startAsNewEnabledProperty().get());
+        assertFalse(host.startAsNewEnabledProperty().get(), "A scenario is selected.");
         host.extraSeatsProperty().set(0);
         host.startGame();
         pumpUntil(() -> host.lobby().phaseProperty().get() == Phase.RUNNING);
@@ -260,6 +278,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a user can disconnect, which stops their server, and connect again. */
+    @Test
     public void testDisconnectsAndConnectsAgain() throws InterruptedException {
         LauncherViewModel host = host(false);
         GameViewModel first = host.gameProperty().get();
@@ -281,6 +300,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a guest who disconnects stops no server. */
+    @Test
     public void testGuestDisconnects() throws InterruptedException {
         LauncherViewModel guest = guest();
         assertEquals("", guest.disconnectWarning());
@@ -293,6 +313,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that a server that was started but refuses the user is stopped again. */
+    @Test
     public void testStopsAServerThatCannotBeJoined() throws InterruptedException {
         LauncherViewModel host = launcher("x".repeat(100), new TestServer(), null, false);
 
@@ -300,11 +321,12 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         pumpUntil(() -> !host.busyProperty().get());
 
         assertEquals(Step.CONNECT, host.currentStepProperty().get());
-        assertTrue(host.statusProperty().get(), host.statusProperty().get().contains("longer than"));
+        assertTrue(host.statusProperty().get().contains("longer than"), host.statusProperty().get());
         assertEquals(List.of("start", "stop"), serverCalls);
     }
 
     /** Tests that the user is the host of their own headless server. */
+    @Test
     public void testJoinsTheOwnHeadlessServerAsHost() throws InterruptedException {
         LauncherViewModel launcher = launcher("Alice", null,
                 () -> Optional.of(new RunningServer(getPort(), HOST_TOKEN, false)), false);
@@ -312,7 +334,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
         launcher.connect();
         pumpUntil(() -> launcher.lobbyHostProperty().get());
         assertTrue(tokens.get("127.0.0.1", getPort()).isPresent());
-        assertEquals("The server stays when the launcher closes.", "", launcher.disconnectWarning());
+        assertEquals("", launcher.disconnectWarning(), "The server stays when the launcher closes.");
     }
 
     /**
@@ -320,6 +342,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
      * both know the token the server gave the first, and leaves that token alone; also when the user
      * enters the address.
      */
+    @Test
     public void testSecondWindowDoesNotReplaceTheFirst() throws InterruptedException {
         LauncherViewModel first = host(false);
         Optional<String> kept = tokens.get("127.0.0.1", getPort());
@@ -341,6 +364,7 @@ public class LauncherLobbyTest extends AbstractFreerailsServerTestCase {
     }
 
     /** Tests that the memory of a server the launcher started says that it includes the client's. */
+    @Test
     public void testMemoryOfAStartedServerIncludesTheClient() throws InterruptedException {
         LauncherViewModel host = host(false);
 

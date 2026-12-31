@@ -18,20 +18,25 @@
 
 package freerails.util.concurrent;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link Listeners}.
  */
-public class ListenersTest extends TestCase {
+public class ListenersTest {
 
     /**
      * Tests that each subscribed listener gets the event.
      */
+    @Test
     public void testFireReachesAllListeners() {
         Listeners<List<String>> listeners = new Listeners<>();
         List<String> first = new ArrayList<>();
@@ -48,6 +53,7 @@ public class ListenersTest extends TestCase {
     /**
      * Tests that a listener is called on its own executor and only when that executor runs.
      */
+    @Test
     public void testDeliversOnListenerExecutor() {
         Listeners<List<String>> listeners = new Listeners<>();
         List<Runnable> queue = new ArrayList<>();
@@ -67,6 +73,7 @@ public class ListenersTest extends TestCase {
      * Tests that a closed subscription gets no further events, including ones fired before it
      * was closed but not yet delivered.
      */
+    @Test
     public void testClosedSubscriptionGetsNothing() {
         Listeners<List<String>> listeners = new Listeners<>();
         List<Runnable> queue = new ArrayList<>();
@@ -87,6 +94,7 @@ public class ListenersTest extends TestCase {
     /**
      * Tests that a listener may unsubscribe itself while it handles an event.
      */
+    @Test
     public void testListenerMayUnsubscribeDuringDelivery() {
         Listeners<Runnable> listeners = new Listeners<>();
         Subscription[] subscription = new Subscription[1];
@@ -106,6 +114,7 @@ public class ListenersTest extends TestCase {
     /**
      * Tests that null arguments are rejected.
      */
+    @Test
     public void testRejectsNull() {
         Listeners<Runnable> listeners = new Listeners<>();
         freerails.util.TestUtils.assertThrows(NullPointerException.class,

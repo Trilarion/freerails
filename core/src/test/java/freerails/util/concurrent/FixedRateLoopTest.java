@@ -19,7 +19,10 @@
 package freerails.util.concurrent;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
@@ -29,32 +32,39 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests {@link FixedRateLoop} on a real scheduler.
  */
-public class FixedRateLoopTest extends TestCase {
+public class FixedRateLoopTest {
 
     private static final Duration PERIOD = Duration.ofMillis(1);
     private static final long TIMEOUT_SECONDS = 10;
 
     private ScheduledExecutorService scheduler;
 
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         scheduler = Executors.newSingleThreadScheduledExecutor();
     }
 
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         scheduler.shutdownNow();
-        super.tearDown();
+
     }
 
     /**
      * Tests that the task runs repeatedly until the loop is stopped, and that the stop
      * handler runs once.
      */
+    @Test
     public void testRunsUntilStopped() throws InterruptedException {
         CountDownLatch threeRuns = new CountDownLatch(3);
         AtomicInteger stops = new AtomicInteger();
@@ -74,6 +84,7 @@ public class FixedRateLoopTest extends TestCase {
     /**
      * Tests that a task that throws stops the loop and reaches the error handler.
      */
+    @Test
     public void testExceptionStopsLoop() throws Exception {
         IllegalStateException failure = new IllegalStateException("broken");
         AtomicInteger runs = new AtomicInteger();
@@ -102,6 +113,7 @@ public class FixedRateLoopTest extends TestCase {
     /**
      * Tests that the task can stop its own loop.
      */
+    @Test
     public void testTaskMayStopLoop() throws InterruptedException {
         CountDownLatch stopped = new CountDownLatch(1);
         AtomicInteger runs = new AtomicInteger();
@@ -120,6 +132,7 @@ public class FixedRateLoopTest extends TestCase {
     /**
      * Tests that a loop starts only once and not after it was stopped.
      */
+    @Test
     public void testStartsOnlyOnce() {
         FixedRateLoop loop = new FixedRateLoop(scheduler, PERIOD, () -> { }, e -> { }, () -> { });
         loop.start();
@@ -136,6 +149,7 @@ public class FixedRateLoopTest extends TestCase {
     /**
      * Tests that the period must be positive.
      */
+    @Test
     public void testRejectsNonPositivePeriod() {
         TestUtils.assertThrows(IllegalArgumentException.class,
                 () -> new FixedRateLoop(scheduler, Duration.ZERO, () -> { }, e -> { }, () -> { }));

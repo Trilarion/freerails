@@ -21,15 +21,19 @@ package freerails.model.map;
 import freerails.util.geometry.Segment;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Test for PathWalkerImpl.
  */
-public class PathWalkerImplTest extends TestCase {
+public class PathWalkerImplTest {
 
     private PathWalker pathWalker;
 
@@ -45,6 +49,7 @@ public class PathWalkerImplTest extends TestCase {
     /**
      * Verifies that stepping advances the path walker through the path.
      */
+    @Test
     public void testCanStepForward() {
         // Start with a fresh path for the first full-length step.
         setup();
@@ -79,6 +84,7 @@ public class PathWalkerImplTest extends TestCase {
     /**
      * Verifies that the walker reports whether another path segment is available.
      */
+    @Test
     public void testHasNext() {
 
         // An untouched walker should not claim any segment until a step is queued.

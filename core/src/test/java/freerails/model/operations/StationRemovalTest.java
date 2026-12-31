@@ -24,15 +24,21 @@ import freerails.model.train.Train;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link StationRemoval}.
  */
-public class StationRemovalTest extends TestCase {
+public class StationRemovalTest {
 
     private static final int REMOVED = 0;
     private static final int KEPT = 1;
@@ -44,7 +50,7 @@ public class StationRemovalTest extends TestCase {
     /**
      * Creates a world with engines and the owner as its only player.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = WorldGenerator.defaultWorld();
         world.addPlayer(owner);
@@ -52,6 +58,7 @@ public class StationRemovalTest extends TestCase {
     }
 
     /** Only trains that stop at the removed station get a schedule without those stops, in train order. */
+    @Test
     public void testUpdatesSchedulesThatStopAtStation() {
         addTrain(0, REMOVED, KEPT, REMOVED);
         addTrain(1, KEPT);
@@ -69,6 +76,7 @@ public class StationRemovalTest extends TestCase {
     }
 
     /** A station no train stops at changes no schedule. */
+    @Test
     public void testNoUpdatesWithoutStops() {
         addTrain(0, KEPT);
         assertTrue(StationRemoval.updatedSchedules(world, owner, REMOVED).isEmpty());

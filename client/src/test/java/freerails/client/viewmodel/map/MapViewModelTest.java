@@ -34,18 +34,27 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.client.render.frame.MapFrameRequest;
 import freerails.client.render.frame.RenderedFrame;
 import freerails.client.service.game.MapLabels;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the map view model: keyboard cursor moves, where only number pad moves in the build
  * track mode build track; building along a dragged route and building stations; and the
  * coalescing of frame requests.
  */
-public class MapViewModelTest extends TestCase {
+public class MapViewModelTest {
 
     private static final IntPoint2D START = new IntPoint2D(10, 10);
     private static final IntPoint2D EAST = new IntPoint2D(11, 10);
@@ -67,9 +76,9 @@ public class MapViewModelTest extends TestCase {
      *
      * @throws Exception if the set up fails
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
         var session = TestGameSessions.create(world, world.getPlayer(0));
         GameExecutor game = task -> {
@@ -94,6 +103,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that a move that may build track builds it in the build track mode. */
+    @Test
     public void testNumberPadMoveBuildsTrack() {
         assertTrue(map.keyMove(TileTransition.EAST, true));
 
@@ -104,6 +114,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that a move that may not build track only moves the cursor. */
+    @Test
     public void testControlArrowMoveOnlyMovesTheCursor() {
         assertTrue(map.keyMove(TileTransition.EAST, false));
 
@@ -113,6 +124,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that in the other modes a number pad move leaves the track unchanged. */
+    @Test
     public void testOtherModesOnlyMoveTheCursor() {
         assertTrue(map.keyMove(TileTransition.EAST, true));
         TrackPiece startTrack = world.getTile(START).trackPiece();
@@ -124,13 +136,14 @@ public class MapViewModelTest extends TestCase {
 
             assertTrue(map.keyMove(TileTransition.EAST, true));
 
-            assertEquals(mode.toString(), EAST, map.cursorProperty().get());
-            assertEquals(mode.toString(), startTrack, world.getTile(START).trackPiece());
-            assertEquals(mode.toString(), eastTrack, world.getTile(EAST).trackPiece());
+            assertEquals(EAST, map.cursorProperty().get(), mode.toString());
+            assertEquals(startTrack, world.getTile(START).trackPiece(), mode.toString());
+            assertEquals(eastTrack, world.getTile(EAST).trackPiece(), mode.toString());
         }
     }
 
     /** Tests that a move off the map changes neither the cursor nor the track. */
+    @Test
     public void testMoveOffTheMapChangesNothing() {
         map.cursorProperty().set(IntPoint2D.ZERO);
 
@@ -141,6 +154,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that a failed build still moves the cursor and shows the reason. */
+    @Test
     public void testFailedBuildShowsTheReason() {
         // Track that is already there cannot be built again.
         assertTrue(map.keyMove(TileTransition.EAST, true));
@@ -153,6 +167,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that dragging plans track that releasing builds, moving the cursor to its end. */
+    @Test
     public void testDragAndReleaseBuildsTrack() {
         IntPoint2D end = new IntPoint2D(20, 10);
         map.pressPrimary(START);
@@ -172,6 +187,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that the secondary button drops the planned track. */
+    @Test
     public void testSecondaryButtonDropsThePlan() {
         map.pressPrimary(START);
         map.drag(new IntPoint2D(20, 10));
@@ -183,6 +199,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that a click in the station mode builds a station and keeps the station type. */
+    @Test
     public void testClickInStationModeBuildsStation() {
         assertTrue(map.keyMove(TileTransition.EAST, true));
         int stationType = TrackType.stationTypes(world.getTrackTypes()).getFirst().getId();
@@ -199,6 +216,7 @@ public class MapViewModelTest extends TestCase {
      * Tests that releasing decides what to build on the game executor, so a mode change that is
      * still waiting there counts.
      */
+    @Test
     public void testReleaseUsesTheBuildModeOfTheGameThread() {
         assertTrue(map.keyMove(TileTransition.EAST, true));
         int stationType = TrackType.stationTypes(world.getTrackTypes()).getFirst().getId();
@@ -213,6 +231,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that frames are rendered one at a time and only the last waiting request is kept. */
+    @Test
     public void testFrameRequestsAreCoalesced() {
         map.requestFrame(new MapViewport(100, 100, 0, 0));
         map.requestFrame(new MapViewport(200, 100, 0, 0));
@@ -230,6 +249,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that zooming changes the sizes of the map and the level of the next frame. */
+    @Test
     public void testZoom() {
         assertTrue(map.zoomTo(ZoomLevel.FAR));
         assertFalse(map.zoomTo(ZoomLevel.FAR));
@@ -242,6 +262,7 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that the zoom level stays while the primary button is pressed. */
+    @Test
     public void testDoesNotZoomDuringDrag() {
         map.pressPrimary(START);
         assertFalse(map.zoomTo(ZoomLevel.MEDIUM));
@@ -252,15 +273,16 @@ public class MapViewModelTest extends TestCase {
     }
 
     /** Tests that a failed frame is reported once and that rendering goes on after it. */
+    @Test
     public void testRenderingGoesOnAfterAFailedFrame() {
         map.requestFrame(new MapViewport(100, 100, 0, 0));
         map.requestFrame(new MapViewport(200, 100, 0, 0));
         frames.getFirst().completeExceptionally(new IllegalStateException("broken"));
 
         assertEquals(List.of("Could not draw the map: broken"), errors);
-        assertEquals("the waiting request is rendered", 2, requests.size());
+        assertEquals(2, requests.size(), "the waiting request is rendered");
         frames.get(1).completeExceptionally(new IllegalStateException("broken"));
-        assertEquals("a lasting failure is reported once", 1, errors.size());
+        assertEquals(1, errors.size(), "a lasting failure is reported once");
 
         map.requestFrame(new MapViewport(100, 100, 0, 0));
         RenderedFrame frame = new RenderedFrame(ZoomLevel.CLOSE, 0, 0, 1, 1, 0, 0, 0, 0, null, new int[1], 1, 1, null, 0, 0, 1, 1,
@@ -270,10 +292,11 @@ public class MapViewModelTest extends TestCase {
 
         map.requestFrame(new MapViewport(100, 100, 0, 0));
         frames.get(3).completeExceptionally(new IllegalStateException("broken"));
-        assertEquals("a new failure is reported again", 2, errors.size());
+        assertEquals(2, errors.size(), "a new failure is reported again");
     }
 
     /** Tests that centering goes to the handler of the view. */
+    @Test
     public void testCenterOnCursor() {
         List<IntPoint2D> centered = new ArrayList<>();
         map.setCenterHandler(centered::add);

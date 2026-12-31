@@ -24,22 +24,27 @@ import freerails.model.terrain.TerrainCategory;
 import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the terrain and the terrain variants of the new worlds of {@link ScenarioWorldInitializer}.
  */
-public class ScenarioWorldInitializerTest extends TestCase {
+public class ScenarioWorldInitializerTest {
 
     /**
      * Tests that a new world has the terrain of the scenario, except where a city got its tiles.
      * @throws IOException if a scenario cannot be loaded
      */
+    @Test
     public void testKeepsTheTerrainOfTheScenario() throws IOException {
         for (String name : List.of("South America", "Small South America")) {
             ScenarioData scenario = new ClasspathScenarioSource().load(name);
@@ -53,14 +58,16 @@ public class ScenarioWorldInitializerTest extends TestCase {
                         continue;
                     }
                     changed++;
-                    assertTrue(location + " belongs to a city", scenario.cities().stream().anyMatch(city ->
+                    assertTrue(scenario.cities().stream().anyMatch(city ->
                             Math.abs(city.getLocation().x() - location.x()) <= 3
-                                    && Math.abs(city.getLocation().y() - location.y()) <= 3));
-                    assertTrue(location + " was built on", Set.of(TerrainCategory.URBAN, TerrainCategory.INDUSTRY,
-                            TerrainCategory.RESOURCE).contains(world.getTerrain(terrain).getCategory()));
+                                    && Math.abs(city.getLocation().y() - location.y()) <= 3),
+                            location + " belongs to a city");
+                    assertTrue(Set.of(TerrainCategory.URBAN, TerrainCategory.INDUSTRY,
+                            TerrainCategory.RESOURCE).contains(world.getTerrain(terrain).getCategory()),
+                            location + " was built on");
                 }
             }
-            assertTrue("The cities got tiles.", changed > 0);
+            assertTrue(changed > 0, "The cities got tiles.");
         }
     }
 
@@ -69,6 +76,7 @@ public class ScenarioWorldInitializerTest extends TestCase {
      * terrain type, and that cities, villages, and farms have variants.
      * @throws IOException if the scenario cannot be loaded
      */
+    @Test
     public void testVariantsAreEquallyProbable() throws IOException {
         World world = ScenarioWorldInitializer.createWorld(new ClasspathScenarioSource().load("Small South America"));
         for (String name : List.of("City", "Village", "Farm")) {
@@ -104,6 +112,7 @@ public class ScenarioWorldInitializerTest extends TestCase {
      * some have another than the first.
      * @throws IOException if the scenario cannot be loaded
      */
+    @Test
     public void testNewWorldUsesVariants() throws IOException {
         World world = ScenarioWorldInitializer.createWorld(new ClasspathScenarioSource().load("Small South America"));
         IntPoint2D size = world.getMapSize();

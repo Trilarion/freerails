@@ -31,7 +31,7 @@ import freerails.client.viewmodel.launcher.LauncherViewModel.Step;
 import freerails.util.TestUtils;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -40,11 +40,16 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the launcher's first page: the servers it offers, the validation, and starting a server.
  * Its lobby is tested in {@link LauncherLobbyTest}.
  */
-public class LauncherViewModelTest extends TestCase {
+public class LauncherViewModelTest {
 
     private static final UiExecutor UI = Runnable::run;
 
@@ -79,12 +84,14 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Checks that both ends of the port range are accepted. */
+    @Test
     public void testParsePortAcceptsRangeBoundaries() {
         assertEquals(0, LaunchForm.parsePort("0"));
         assertEquals(65535, LaunchForm.parsePort("65535"));
     }
 
     /** Checks that malformed and out-of-range ports are rejected with a useful message. */
+    @Test
     public void testParsePortRejectsInvalidValues() {
         for (String value : new String[]{null, "", "not a port", "-1", "65536"}) {
             IllegalArgumentException exception = TestUtils.assertThrows(IllegalArgumentException.class,
@@ -94,6 +101,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that the launcher starts ready to connect to a server on this computer. */
+    @Test
     public void testStartsReadyToPlayOnThisComputer() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
@@ -108,6 +116,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that the user is told about a settings file that could not be used, and can still connect. */
+    @Test
     public void testReportsAProblemWithTheSettings() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
@@ -131,6 +140,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that the choice of the server is remembered. */
+    @Test
     public void testRemembersTheServerChoice() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
         launcher.form().serverChoiceProperty().set(ServerChoice.OTHER_SERVER);
@@ -141,6 +151,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that the language is remembered, and that the note about the restart follows the choice. */
+    @Test
     public void testRemembersTheLanguage() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
         assertEquals(Language.SYSTEM, launcher.form().languageProperty().get());
@@ -159,6 +170,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that a launcher without a server of this computer only offers another one. */
+    @Test
     public void testClientRoleOffersOnlyAnotherServer() {
         LauncherViewModel launcher = new LauncherViewModel(null, null, ServerTokens.inMemory(), false,
                 ClientSettings.defaults(), savedSettings::add, name -> {
@@ -168,10 +180,11 @@ public class LauncherViewModelTest extends TestCase {
         assertFalse(launcher.isOffered(ServerChoice.THIS_COMPUTER));
         assertEquals(ServerChoice.OTHER_SERVER, launcher.form().serverChoiceProperty().get());
         launcher.form().playerNameProperty().set("Alice");
-        assertFalse("The role is not the user's choice.", savedSettings.getLast().joinsOtherServer());
+        assertFalse(savedSettings.getLast().joinsOtherServer(), "The role is not the user's choice.");
     }
 
     /** Tests that the server role offers only this computer, open to the network. */
+    @Test
     public void testServerRoleOffersOnlyThisComputer() {
         LauncherViewModel launcher = launcher(true, ClientSettings.defaults().withJoinsOtherServer(true));
         assertFalse(launcher.isOffered(ServerChoice.OTHER_SERVER));
@@ -184,6 +197,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that a headless server of the user is the server of this computer. */
+    @Test
     public void testJoinsTheHeadlessServer() {
         LauncherViewModel launcher = secondLauncher(new AtomicReference<>(new RunningServer(4711, "secret", false)));
 
@@ -191,10 +205,11 @@ public class LauncherViewModelTest extends TestCase {
         assertEquals("Your server is already running on port 4711. You join it as its host.",
                 launcher.thisComputerTextProperty().get());
         launcher.form().serverPortProperty().set("no port");
-        assertTrue("The port of a running server is known.", launcher.connectEnabledProperty().get());
+        assertTrue(launcher.connectEnabledProperty().get(), "The port of a running server is known.");
     }
 
     /** Tests that the launcher notices when the other window starts or stops its server. */
+    @Test
     public void testLooksAgainForTheServer() {
         AtomicReference<RunningServer> running = new AtomicReference<>();
         LauncherViewModel launcher = secondLauncher(running);
@@ -213,6 +228,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that selecting a scenario clears the selected saved game and the other way round. */
+    @Test
     public void testScenarioAndSavedGameExcludeEachOther() {
         GameChoice choice = new GameChoice();
 
@@ -224,6 +240,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that the first scenario is chosen, and that only the lists of the latest server count. */
+    @Test
     public void testChoiceFollowsTheLatestServer() {
         ObservableList<String> first = FXCollections.observableArrayList("england");
         ObservableList<String> second = FXCollections.observableArrayList();
@@ -239,12 +256,13 @@ public class LauncherViewModelTest extends TestCase {
 
         choice.selectedSavedGameProperty().set("saved");
         second.add("europe");
-        assertEquals("The user's choice stays.", "saved", choice.selectedSavedGameProperty().get());
+        assertEquals("saved", choice.selectedSavedGameProperty().get(), "The user's choice stays.");
         savedGames.clear();
         assertEquals("europe", choice.selectedScenarioProperty().get());
     }
 
     /** Tests that an invalid port disables connecting and says why, only where the port is used. */
+    @Test
     public void testInvalidPortDisablesConnecting() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
@@ -266,6 +284,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that an empty player name disables connecting. */
+    @Test
     public void testEmptyNameDisablesConnecting() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
 
@@ -276,6 +295,7 @@ public class LauncherViewModelTest extends TestCase {
     }
 
     /** Tests that a server that cannot be started is reported, and that the user can try again. */
+    @Test
     public void testFailedStartIsReported() {
         LauncherViewModel launcher = launcher(false, ClientSettings.defaults());
         launcher.form().serverPortProperty().set("1234");

@@ -19,19 +19,23 @@
 package freerails.client.audio;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests {@link ClipSoundService}.
  */
-public class ClipSoundServiceTest extends TestCase {
+public class ClipSoundServiceTest {
 
     /**
      * Tests loads and caches sound clip behavior.
      * @throws Exception if the test loads and caches sound clip operation fails.
      */
+    @Test
     public void testLoadsAndCachesSoundClip() throws Exception {
         ClipSoundService manager = new ClipSoundService();
         String sound = "/freerails/client/sounds/cash.wav";
@@ -43,6 +47,7 @@ public class ClipSoundServiceTest extends TestCase {
     /**
      * Tests missing sound resource is reported behavior.
      */
+    @Test
     public void testMissingSoundResourceIsReported() {
         TestUtils.assertThrows(IOException.class,
                 () -> new ClipSoundService().addClip("/missing-test-sound.wav"));
@@ -51,6 +56,7 @@ public class ClipSoundServiceTest extends TestCase {
     /**
      * Tests disabled sound playback does not load or play clip behavior.
      */
+    @Test
     public void testDisabledSoundPlaybackDoesNotLoadOrPlayClip() {
         ClipSoundService manager = new ClipSoundService();
         manager.setEnabled(false);

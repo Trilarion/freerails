@@ -23,14 +23,20 @@ import freerails.util.TestUtils;
 import freerails.model.map.PathIterator;
 import freerails.model.map.SimplePathIteratorImpl;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests train position on map behavior.
  */
-public class TrainPositionOnMapTest extends TestCase {
+public class TrainPositionOnMapTest {
 
     private final IntPoint2D p1 = new IntPoint2D(10, 11);
 
@@ -49,6 +55,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests get length behavior.
      */
+    @Test
     public void testGetLength() {
         TrainPositionOnMap trainPositionOnMap = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7, p9, p12));
         assertEquals(4, trainPositionOnMap.getLength());
@@ -57,6 +64,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests get point behavior.
      */
+    @Test
     public void testGetPoint() {
         TrainPositionOnMap trainPositionOnMap = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7));
 
@@ -67,6 +75,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests path behavior.
      */
+    @Test
     public void testPath() {
         TrainPositionOnMap trainPositionOnMap = TrainPositionOnMap.createInstance(Arrays.asList(p1, p7, p9, p12));
 
@@ -89,6 +98,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests reverse path behavior.
      */
+    @Test
     public void testReversePath() {
         TrainPositionOnMap trainPositionOnMap = TrainPositionOnMap.createInstance(Arrays.asList(p12, p9, p7, p1));
 
@@ -111,6 +121,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests add to head behavior.
      */
+    @Test
     public void testAddToHead() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -138,6 +149,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Verifies that a path can be joined at its head only when the endpoints are compatible.
      */
+    @Test
     public void testCanAddToHead() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -159,6 +171,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests add to tail behavior.
      */
+    @Test
     public void testAddToTail() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -185,6 +198,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Verifies that a path can be joined at its tail only when the endpoints are compatible.
      */
+    @Test
     public void testCanAddToTail() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -206,6 +220,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Verifies that a path can be shortened at its head only when the removed path matches.
      */
+    @Test
     public void testCanRemoveFromHead() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -227,6 +242,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests remove from tail behavior.
      */
+    @Test
     public void testRemoveFromTail() {
         TrainPositionOnMap a;
         TrainPositionOnMap c;
@@ -243,6 +259,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Verifies that a path can be shortened at its tail only when the removed path matches.
      */
+    @Test
     public void testCanRemoveFromTail() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -264,6 +281,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests equals behavior.
      */
+    @Test
     public void testEquals() {
         TrainPositionOnMap a;
         TrainPositionOnMap b;
@@ -283,6 +301,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Test for TrainPosition createInstance(PathIterator)
      */
+    @Test
     public void testCreateInstanceFreerailsPathIterator() {
         PathIterator path = new SimplePathIteratorImpl(Arrays.asList(p12, p9, p7, p1));
         TrainPositionOnMap a = TrainPositionOnMap
@@ -299,6 +318,7 @@ public class TrainPositionOnMapTest extends TestCase {
     /**
      * Tests create in opposite direction to path behavior.
      */
+    @Test
     public void testCreateInOppositeDirectionToPath() {
         PathIterator path = new SimplePathIteratorImpl(Arrays.asList(p12, p9, p7, p1));
         TrainPositionOnMap a = TrainPositionOnMap.createInSameDirectionAsPath(path).reverse();

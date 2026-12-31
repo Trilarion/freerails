@@ -18,18 +18,21 @@
 
 package freerails.client.settings;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests which locale a {@link Language} gives on systems with different languages.
  */
-public class LanguageTest extends TestCase {
+public class LanguageTest {
 
     private static final Locale AUSTRIA = Locale.of("de", "AT");
 
     /** The system's language is used if there is a translation, with the formats of its region. */
+    @Test
     public void testSystemLanguage() {
         assertEquals(AUSTRIA, Language.SYSTEM.localeFor(AUSTRIA));
         assertEquals(Locale.UK, Language.SYSTEM.localeFor(Locale.UK));
@@ -37,6 +40,7 @@ public class LanguageTest extends TestCase {
     }
 
     /** A chosen language is used on every system and keeps the region of a system that has it. */
+    @Test
     public void testChosenLanguage() {
         assertEquals(Locale.US, Language.ENGLISH.localeFor(Locale.GERMANY));
         assertEquals(Locale.UK, Language.ENGLISH.localeFor(Locale.UK));

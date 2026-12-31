@@ -37,6 +37,7 @@ import freerails.server.GameServerInspector;
 import freerails.util.TestUtils;
 import freerails.util.concurrent.DirectExecutor;
 import freerails.util.geometry.IntPoint2D;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -52,6 +53,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests {@link ClientSession}: logging on, the worlds from the server, the local player, and what
  * the session tells its listeners.
@@ -62,9 +72,10 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
      * Tests logging on, a refused second log-on with the same name, and the list of connected
      * players.
      */
+    @Test
     public void testLogon() throws Exception {
         // Test 1 : connecting a client.
-        assertEquals("No client connected yet.", 0, GameServerInspector.openConnections(server));
+        assertEquals(0, GameServerInspector.openConnections(server), "No client connected yet.");
 
         ClientSession client = new ClientSession("name");
         RecordingListener clientEvents = listen(client);
@@ -78,7 +89,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
         // Test 2 : a client that has already logged on.
         ClientSession client2 = new ClientSession("name");
         response = client2.connect(getIpAddress(), getPort(), null);
-        assertFalse("The player is already logged on.", response.success());
+        assertFalse(response.success(), "The player is already logged on.");
         assertEquals(1, GameServerInspector.openConnections(server));
 
         // Test 3 : connecting a client.
@@ -107,6 +118,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
      * Tests that the client leaves a server with another version of the protocol, also if that server
      * let it in, as servers from before there was a version do, and says which side is older.
      */
+    @Test
     public void testLeavesServersWithAnotherProtocolVersion() throws Exception {
         int own = NetworkLimits.PROTOCOL_VERSION;
         assertEquals(Messages.text("session.server_older"),
@@ -115,8 +127,8 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
                 answerOf(new LogOnResponse(true, false, null, "token", own + 1)));
         assertEquals(Messages.text("session.server_newer"),
                 answerOf(new LogOnResponse(false, false, "Refused in English.", null, own + 1)));
-        assertEquals("Other refusals are shown as they are.", "Name taken.",
-                answerOf(LogOnResponse.failure("Name taken.")));
+        assertEquals("Name taken.",
+                answerOf(LogOnResponse.failure("Name taken.")), "Other refusals are shown as they are.");
     }
 
     /**
@@ -150,6 +162,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that the client gets its own copy of the server's world, with the local player.
      */
+    @Test
     public void testSetWorldCommandDeliversIndependentCopy() throws Exception {
         ClientSession client = new ClientSession("name");
         RecordingListener listener = listen(client);
@@ -181,6 +194,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
      * Tests that a move the server rejects makes the client ask once for the server's world,
      * which then replaces the client's world in place.
      */
+    @Test
     public void testRejectedPrecommittedMoveResynchronizesWorld() throws Exception {
         ClientSession client = new ClientSession("name");
         RecordingListener listener = listen(client);
@@ -202,10 +216,10 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
 
         updateUntil(client, () -> listener.events.contains("resync"));
         assertNotSame(first, client.localWorld());
-        assertSame("A resync keeps the world object.", view, client.getWorld());
+        assertSame(view, client.getWorld(), "A resync keeps the world object.");
         assertEquals(players, client.getWorld().getPlayers().size());
         assertEquals(1, listener.rejections.size());
-        assertTrue(listener.rejections.getFirst(), listener.rejections.getFirst().contains("AddPlayerMove"));
+        assertTrue(listener.rejections.getFirst().contains("AddPlayerMove"), listener.rejections.getFirst());
 
         // The client asked only once, so no further world arrives.
         for (int i = 0; i < 20; i++) {
@@ -220,6 +234,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
      * Tests that a new game installs another world object, while the server's world of the same
      * game replaces the current one in place.
      */
+    @Test
     public void testNewGameReplacesWorldObjectAndResyncKeepsIt() {
         World world = MapFixtureFactory2.getCopy();
         String name = world.getPlayer(0).getName();
@@ -240,6 +255,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that a resynchronized world that does not fit the current one counts as a new game.
      */
+    @Test
     public void testResyncOfAnotherGameRebuilds() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
@@ -260,6 +276,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that a world without the player of the receiver's seat is refused.
      */
+    @Test
     public void testWorldWithoutLocalPlayerIsRefused() {
         ClientSession client = new ClientSession("nobody");
         RecordingListener listener = listen(client);
@@ -274,6 +291,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that a session needs a player name.
      */
+    @Test
     public void testRejectsMissingPlayerName() {
         TestUtils.assertThrows(NullPointerException.class, () -> new ClientSession(null));
     }
@@ -281,6 +299,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that messages from the server go to the listeners.
      */
+    @Test
     public void testShowsMessages() {
         ClientSession client = new ClientSession("name");
         RecordingListener listener = listen(client);
@@ -293,6 +312,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests that the listeners hear that the player has no seat.
      */
+    @Test
     public void testReportsALostSeat() throws Exception {
         ClientSession client = new ClientSession("name");
         List<String> reported = new ArrayList<>();
@@ -311,6 +331,7 @@ public class ClientSessionTest extends AbstractFreerailsServerTestCase {
     /**
      * Tests which worlds can replace the current one in place.
      */
+    @Test
     public void testCanReplaceInPlace() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);

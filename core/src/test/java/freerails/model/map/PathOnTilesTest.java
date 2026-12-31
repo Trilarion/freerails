@@ -25,20 +25,26 @@ import freerails.util.geometry.Segment;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.collections.Pair;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Test for PathOnTiles.
  */
-public class PathOnTilesTest extends TestCase {
+public class PathOnTilesTest {
 
     /**
      * Tests path on tiles behavior.
      */
+    @Test
     public void testPathOnTiles() {
         final IntPoint2D p1 = null;
         final TileTransition[] transitions1 = null;
@@ -58,6 +64,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests get step index behavior.
      */
+    @Test
     public void testGetStepIndex() {
         IntPoint2D p1 = IntPoint2D.ZERO;
         TileTransition[] tileTransitions = new TileTransition[]{TileTransition.SOUTH_EAST, TileTransition.EAST, TileTransition.EAST};
@@ -72,6 +79,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests get length behavior.
      */
+    @Test
     public void testGetLength() {
         IntPoint2D p1 = IntPoint2D.ZERO;
         TileTransition[] tileTransitions = new TileTransition[]{TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
@@ -82,6 +90,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests get point behavior.
      */
+    @Test
     public void testGetPoint() {
         IntPoint2D p1 = IntPoint2D.ZERO;
         TileTransition[] tileTransitions = new TileTransition[]{TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
@@ -107,6 +116,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests get point pair behavior.
      */
+    @Test
     public void testGetPointPair() {
         IntPoint2D p1 = new IntPoint2D();
         TileTransition[] tileTransitions = new TileTransition[]{TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
@@ -130,6 +140,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests sub path behavior.
      */
+    @Test
     public void testSubPath() {
         IntPoint2D p1 = new IntPoint2D();
         TileTransition[] tileTransitions = new TileTransition[]{TileTransition.EAST, TileTransition.EAST, TileTransition.EAST};
@@ -161,7 +172,7 @@ public class PathOnTilesTest extends TestCase {
         pathIt = pathOnTiles.subPath(60, 80);
         assertTrue(pathIt.a().hasNext());
         Segment line = pathIt.a().nextSegment();
-        assertEquals("The length of the train.", 80, line.getLength(), 1.0d);
+        assertEquals(80, line.getLength(), 1.0d, "The length of the train.");
         assertFalse(pathIt.a().hasNext());
 
         // 5th check, same as 2nd but with different starting position.
@@ -200,6 +211,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests tiles behavior.
      */
+    @Test
     public void testTiles() {
         IntPoint2D p1 = new IntPoint2D(5,5);
         PathOnTiles pathOnTiles = new PathOnTiles(p1, List.of(TileTransition.SOUTH_WEST, TileTransition.NORTH_EAST));
@@ -214,6 +226,7 @@ public class PathOnTilesTest extends TestCase {
     /**
      * Tests mutable transition input cannot change path value behavior.
      */
+    @Test
     public void testMutableTransitionInputCannotChangePathValue() {
         List<TileTransition> transitions =
                 new ArrayList<>(List.of(TileTransition.EAST, TileTransition.SOUTH));

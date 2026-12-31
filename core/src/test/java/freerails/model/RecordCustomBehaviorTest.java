@@ -24,18 +24,24 @@ import freerails.model.game.Rules;
 import freerails.model.simulation.Time;
 import freerails.model.world.TerrainTile;
 import freerails.model.train.TrainTemplate;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests record custom behavior behavior.
  */
-public class RecordCustomBehaviorTest extends TestCase {
+public class RecordCustomBehaviorTest {
 
     /**
      * Tests record generated equality uses all components behavior.
      */
+    @Test
     public void testRecordGeneratedEqualityUsesAllComponents() {
         Rules rules = new Rules(true, false, true);
         assertEquals(new Rules(true, false, true), rules);
@@ -59,6 +65,7 @@ public class RecordCustomBehaviorTest extends TestCase {
     /**
      * Tests cargo rates normalize negative zero behavior.
      */
+    @Test
     public void testCargoRatesNormalizeNegativeZero() {
         CargoProduction production = new CargoProduction(2, -0.0);
         assertEquals(0L, Double.doubleToRawLongBits(production.rate()));
@@ -72,6 +79,7 @@ public class RecordCustomBehaviorTest extends TestCase {
     /**
      * Tests domain specific string representations behavior.
      */
+    @Test
     public void testDomainSpecificStringRepresentations() {
         assertEquals("42", new Time(42).toString());
         assertEquals("trackPiece=null and terrainType is 7 variant 0", new TerrainTile(7).toString());

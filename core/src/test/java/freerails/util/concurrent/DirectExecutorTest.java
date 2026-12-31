@@ -19,16 +19,19 @@
 package freerails.util.concurrent;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * Tests {@link DirectExecutor}.
  */
-public class DirectExecutorTest extends TestCase {
+public class DirectExecutorTest {
 
     /**
      * Tests that a task runs on the calling thread before execute returns.
      */
+    @Test
     public void testRunsOnCallingThread() {
         Thread[] runner = new Thread[1];
         DirectExecutor.INSTANCE.execute(() -> runner[0] = Thread.currentThread());
@@ -38,6 +41,7 @@ public class DirectExecutorTest extends TestCase {
     /**
      * Tests that a null task is rejected.
      */
+    @Test
     public void testRejectsNull() {
         TestUtils.assertThrows(NullPointerException.class, () -> DirectExecutor.INSTANCE.execute(null));
     }

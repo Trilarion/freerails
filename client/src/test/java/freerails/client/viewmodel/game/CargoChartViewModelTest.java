@@ -28,14 +28,20 @@ import freerails.model.economy.Money;
 import freerails.model.operations.CargoChart;
 import freerails.model.terrain.Terrain;
 import freerails.model.terrain.TerrainCategory;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests the texts of the cargo chart. */
-public class CargoChartViewModelTest extends TestCase {
+public class CargoChartViewModelTest {
 
     private static final Cargo WOOD = new Cargo(0, "Wood", CargoCategory.SLOW_FREIGHT, 1);
     private static final Cargo SUGAR = new Cargo(1, "Sugar", CargoCategory.SLOW_FREIGHT, 1);
@@ -44,14 +50,14 @@ public class CargoChartViewModelTest extends TestCase {
     private Locale locale;
 
     /** Fixes the decimal separator. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         locale = Locale.getDefault();
         Locale.setDefault(Locale.US);
     }
 
     /** Restores the locale. */
-    @Override
+    @AfterEach
     protected void tearDown() {
         Locale.setDefault(locale);
     }
@@ -67,6 +73,7 @@ public class CargoChartViewModelTest extends TestCase {
     }
 
     /** Tests the rates, the lists of cargo, and the readable place names. */
+    @Test
     public void testTexts() {
         CargoBlock block = CargoChartViewModel.block(new CargoChart.Entry(GOODS,
                 List.of(new CargoChart.Source(terrain("Sugar_Plant."), 10, List.of()),
@@ -81,6 +88,7 @@ public class CargoChartViewModelTest extends TestCase {
     }
 
     /** Tests cargo that nothing supplies or demands. */
+    @Test
     public void testNoSourceAndNoDemand() {
         assertEquals(new CargoBlock(0, "Wood", List.of(new SourceRow("", "not supplied", "")),
                 List.of(new DemandRow("not demanded", "", ""))),
@@ -88,6 +96,7 @@ public class CargoChartViewModelTest extends TestCase {
     }
 
     /** Tests that the chart of a game has every cargo type. */
+    @Test
     public void testOpen() {
         TestGame game = new TestGame();
         List<CargoBlock> shown = new ArrayList<>();

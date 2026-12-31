@@ -36,20 +36,24 @@ import freerails.move.finance.AddTransactionMove;
 import freerails.move.game.AdvanceClockMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests world determinism behavior.
  */
-public class WorldDeterminismTest extends TestCase {
+public class WorldDeterminismTest {
 
     /**
      * Tests equivalent worlds advance identically through the same moves and ticks behavior.
      */
+    @Test
     public void testEquivalentWorldsAdvanceIdenticallyThroughTheSameMovesAndTicks() {
         Player firstPlayer = new Player(1, "One");
         Player secondPlayer = new Player(1, "One");
@@ -81,6 +85,7 @@ public class WorldDeterminismTest extends TestCase {
     /**
      * Tests repeated model queries do not mutate the world or train behavior.
      */
+    @Test
     public void testRepeatedModelQueriesDoNotMutateTheWorldOrTrain() {
         Player player = new Player(1, "One");
         World world = createWorld(player);

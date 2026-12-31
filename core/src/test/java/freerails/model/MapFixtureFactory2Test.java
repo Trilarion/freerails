@@ -25,12 +25,19 @@ import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.player.Player;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests map fixture factory2 behavior.
  */
-public class MapFixtureFactory2Test extends TestCase {
+public class MapFixtureFactory2Test {
 
     private World world;
 
@@ -38,15 +45,16 @@ public class MapFixtureFactory2Test extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
     }
 
     /**
      * Tests get copy behavior.
      */
+    @Test
     public void testGetCopy() {
         World world2;
         world = MapFixtureFactory2.getCopy();
@@ -60,6 +68,7 @@ public class MapFixtureFactory2Test extends TestCase {
     /**
      * Tests lists behavior.
      */
+    @Test
     public void testLists() {
 
         assertFalse(world.getCargos().isEmpty());
@@ -70,6 +79,7 @@ public class MapFixtureFactory2Test extends TestCase {
     /**
      * Tests map behavior.
      */
+    @Test
     public void testMap() {
         assertEquals(new IntPoint2D(200, 200), world.getMapSize());
     }
@@ -77,6 +87,7 @@ public class MapFixtureFactory2Test extends TestCase {
     /**
      * Tests players behavior.
      */
+    @Test
     public void testPlayers() {
         assertEquals(4, world.getPlayers().size());
     }
@@ -84,6 +95,7 @@ public class MapFixtureFactory2Test extends TestCase {
     /**
      * Tests that stock is issued behavior.
      */
+    @Test
     public void testThatStockIsIssued() {
         Player player = world.getPlayer(0);
         int stock = 0;

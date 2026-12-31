@@ -18,7 +18,8 @@
 
 package freerails.client.settings;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,12 +27,16 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the store of server tokens.
  */
-public class ServerTokensTest extends TestCase {
+public class ServerTokensTest {
 
     /** Tests that tokens are kept per server address. */
+    @Test
     public void testTokensArePerServer() {
         ServerTokens tokens = ServerTokens.inMemory();
         assertEquals(Optional.empty(), tokens.get("example.org", 55000));
@@ -48,6 +53,7 @@ public class ServerTokensTest extends TestCase {
      * that a file with a later version of the format is not changed.
      * @throws IOException if the temporary file fails
      */
+    @Test
     public void testTokensSurviveARestart() throws IOException {
         Path folder = Files.createTempDirectory("tokens");
         Path file = folder.resolve("sub").resolve("server-tokens.json");
@@ -79,6 +85,7 @@ public class ServerTokensTest extends TestCase {
      * Tests that only the owner can read the file, where the file system has such permissions.
      * @throws IOException if the temporary file fails
      */
+    @Test
     public void testOnlyTheOwnerCanReadTheFile() throws IOException {
         Path folder = Files.createTempDirectory("tokens");
         Path file = folder.resolve("server-tokens.json");

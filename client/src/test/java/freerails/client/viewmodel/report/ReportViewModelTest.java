@@ -26,12 +26,18 @@ import freerails.client.viewmodel.report.ReportContent.NetWorth;
 import freerails.client.viewmodel.report.ReportContent.Ranking;
 import freerails.client.viewmodel.report.ReportContent.Statement;
 import freerails.model.finance.reporting.BalanceSheet;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link ReportViewModel}.
  */
-public class ReportViewModelTest extends TestCase {
+public class ReportViewModelTest {
 
     private TestGame game;
     private ReportViewModel reports;
@@ -41,14 +47,14 @@ public class ReportViewModelTest extends TestCase {
      *
      * @throws Exception if the set up fails
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
         game = new TestGame();
         reports = new ReportViewModel(game.queries, TestGame.UI, game.errors::add);
     }
 
     /** Tests that reports are only read while they are shown. */
+    @Test
     public void testReadsOnlyWhileShown() {
         reports.refresh();
         reports.selectedProperty().set(Report.LEADERBOARD);
@@ -64,6 +70,7 @@ public class ReportViewModelTest extends TestCase {
     }
 
     /** Tests the figures of the balance sheet. */
+    @Test
     public void testBalanceSheet() {
         reports.setShown(true);
 
@@ -76,6 +83,7 @@ public class ReportViewModelTest extends TestCase {
     }
 
     /** Tests that selecting a report reads it. */
+    @Test
     public void testSelectsReports() {
         reports.setShown(true);
 
@@ -93,6 +101,6 @@ public class ReportViewModelTest extends TestCase {
         reports.selectedProperty().set(Report.NET_WORTH);
         assertEquals(game.world.getPlayers().size(),
                 ((NetWorth) reports.contentProperty().get()).graph().series().size());
-        assertTrue(game.errors.toString(), game.errors.isEmpty());
+        assertTrue(game.errors.isEmpty(), game.errors.toString());
     }
 }

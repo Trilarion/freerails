@@ -34,19 +34,25 @@ import freerails.move.MoveReceiver;
 import freerails.move.game.AdvanceClockMove;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.TestConstruction;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests {@link StandardSimulation}: its timing and the messages about trains that were not built.
  */
-public class StandardSimulationTest extends TestCase {
+public class StandardSimulationTest {
 
     /**
      * Tests that a paused game builds ordered trains but does not advance the clock.
      */
+    @Test
     public void testPausedGameDoesNotAdvanceTheClock() {
         World world = MapFixtureFactory2.getCopy();
         world.setSpeed(Speed.PAUSE);
@@ -65,6 +71,7 @@ public class StandardSimulationTest extends TestCase {
      * Tests that a running game advances the clock once the first tick is due.
      * @throws InterruptedException if interrupted while waiting for the tick.
      */
+    @Test
     public void testRunningGameAdvancesTheClock() throws InterruptedException {
         World world = MapFixtureFactory2.getCopy();
         world.setSpeed(Speed.SLOW);
@@ -84,6 +91,7 @@ public class StandardSimulationTest extends TestCase {
      * Tests that a late update knows how far it is behind, and that a paused game is not behind.
      * @throws InterruptedException if interrupted while waiting for the ticks.
      */
+    @Test
     public void testKnowsHowFarItIsBehind() throws InterruptedException {
         World world = MapFixtureFactory2.getCopy();
         world.setSpeed(Speed.FAST);
@@ -103,6 +111,7 @@ public class StandardSimulationTest extends TestCase {
     /**
      * Tests that the player is told about the ordered trains that were not built.
      */
+    @Test
     public void testPlayerIsToldAboutTrainsNotBuilt() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);
@@ -125,13 +134,14 @@ public class StandardSimulationTest extends TestCase {
 
         assertEquals(1, world.getTrains(player).size());
         assertEquals(1, messages.size());
-        assertTrue(messages.getFirst(), messages.getFirst().startsWith("2 of 3 trains ordered at "));
-        assertTrue(messages.getFirst(), messages.getFirst().endsWith("were not built: You can't afford that!"));
+        assertTrue(messages.getFirst().startsWith("2 of 3 trains ordered at "), messages.getFirst());
+        assertTrue(messages.getFirst().endsWith("were not built: You can't afford that!"), messages.getFirst());
     }
 
     /**
      * Tests that a fully affordable order is built without a message.
      */
+    @Test
     public void testAffordableOrderIsBuiltWithoutMessage() {
         World world = MapFixtureFactory2.getCopy();
         Player player = world.getPlayer(0);

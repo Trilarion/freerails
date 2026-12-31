@@ -28,7 +28,9 @@ import freerails.server.storage.GameEntry;
 import freerails.server.storage.PlayerAccount;
 import freerails.util.TestUtils;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -41,10 +43,13 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.Assert.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests the names, the places, and the checks of game files. */
-public class FileGameStoreTest extends TestCase {
+public class FileGameStoreTest {
 
     private static final List<GameEntry> BUNDLED = Stream.concat(new ClasspathScenarioSource().names().stream(),
                     TestScenario.isIncluded() ? Stream.of(TestScenario.NAME) : Stream.empty())
@@ -55,7 +60,7 @@ public class FileGameStoreTest extends TestCase {
     private FileGameStore store;
 
     /** Creates a store in a folder that does not exist yet. */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
         parent = Files.createTempDirectory("freerails-game-store-test");
         folder = parent.resolve("FreeRails User Data");
@@ -63,14 +68,15 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Deletes the folder. */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         TestUtils.deleteDirectory(parent);
     }
 
     /** Tests saving, listing, and loading a saved game. */
+    @Test
     public void testSavesListsAndLoads() throws Exception {
-        assertEquals("Without a folder there are the bundled scenarios.", BUNDLED, store.list());
+        assertEquals(BUNDLED, store.list(), "Without a folder there are the bundled scenarios.");
         GameData game = createGame();
 
         store.save("round-trip", game);
@@ -85,6 +91,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that a game file without game state is a scenario. */
+    @Test
     public void testGameFileWithoutStateIsAScenario() throws Exception {
         ScenarioData scenario = store.load("Small South America").scenario();
 
@@ -97,6 +104,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that the bundled scenarios cannot be replaced. */
+    @Test
     public void testBundledScenariosAreReadOnly() {
         TestUtils.assertThrows(IOException.class, () -> store.save("South America", createGame()));
         TestUtils.assertThrows(IOException.class, () -> store.save("south america", createGame()));
@@ -104,6 +112,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that names cannot lead outside the folder. */
+    @Test
     public void testRejectsPaths() {
         TestUtils.assertThrows(IOException.class, () -> store.save("../outside", createGame()));
         TestUtils.assertThrows(IOException.class, () -> store.load("../outside"));
@@ -111,6 +120,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that saving replaces a game and leaves no temporary files. */
+    @Test
     public void testSaveReplacesAGame() throws Exception {
         store.save("game", createGame());
         store.save("game", createGame());
@@ -120,6 +130,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that a save that fails while writing keeps the previous game intact. */
+    @Test
     public void testFailedSaveKeepsThePreviousGame() throws Exception {
         store.save("game", createGame());
         byte[] previous = Files.readAllBytes(folder.resolve("game.freerails.zip"));
@@ -133,6 +144,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that files that are not game files of this format are refused with a reason. */
+    @Test
     public void testRejectsInvalidFiles() throws Exception {
         Files.createDirectories(folder);
         Files.writeString(folder.resolve("plain.freerails.zip"), "not a zip file");
@@ -147,12 +159,13 @@ public class FileGameStoreTest extends TestCase {
             TestUtils.assertThrows(IOException.class, () -> store.load(name));
         }
         String message = TestUtils.assertThrows(IOException.class, () -> store.load("format")).getMessage();
-        assertTrue(message, message.contains("written by build other build") && message.contains("test build"));
-        assertTrue("An unreadable file is listed, so that the user learns why it does not load.",
-                store.list().contains(new GameEntry("plain", true)));
+        assertTrue(message.contains("written by build other build") && message.contains("test build"), message);
+        assertTrue(store.list().contains(new GameEntry("plain", true)),
+                "An unreadable file is listed, so that the user learns why it does not load.");
     }
 
     /** Tests that a saved game whose files do not fit together is refused. */
+    @Test
     public void testRejectsInvalidState() throws Exception {
         store.save("game", createGame());
         for (Map.Entry<String, String> change : Map.of(
@@ -170,6 +183,7 @@ public class FileGameStoreTest extends TestCase {
     }
 
     /** Tests that the names are listed without suffix, sorted, and without other files. */
+    @Test
     public void testListsOnlyGameFiles() throws Exception {
         Files.createDirectories(folder);
         for (String name : List.of("b.freerails.zip", "a.freerails.zip", "settings.json", ".freerails.zip", "old.sav",

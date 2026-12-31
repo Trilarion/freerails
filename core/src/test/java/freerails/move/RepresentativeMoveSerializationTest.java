@@ -48,20 +48,24 @@ import freerails.move.station.ChangeStationCargoMove;
 import freerails.move.station.RemoveStationMove;
 import freerails.move.finance.RequireFundsMove;
 import freerails.move.train.UpdateTrainMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 /**
  * Tests representative move serialization behavior.
  */
-public class RepresentativeMoveSerializationTest extends TestCase {
+public class RepresentativeMoveSerializationTest {
 
     /**
      * Tests representative moves survive serialization behavior.
      */
+    @Test
     public void testRepresentativeMovesSurviveSerialization() {
         Player player = new Player(3, "Test player");
         Transaction transaction = new Transaction(

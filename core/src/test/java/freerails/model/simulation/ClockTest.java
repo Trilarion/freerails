@@ -21,16 +21,21 @@
  */
 package freerails.model.simulation;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for Clock.
  */
-public class ClockTest extends TestCase {
+public class ClockTest {
 
     /**
      * Tests get year behavior.
      */
+    @Test
     public void testGetYear() {
         Clock clock = new Clock(1900, 10, Time.ZERO);
         assertEquals(1900, clock.getYear(new Time(0)));
@@ -42,6 +47,7 @@ public class ClockTest extends TestCase {
     /**
      * Tests get year and month behavior.
      */
+    @Test
     public void testGetYearAndMonth() {
         Clock clock = new Clock(1900, 12, Time.ZERO);
         assertDate(clock, 0, 1900, 0);
@@ -54,6 +60,7 @@ public class ClockTest extends TestCase {
      * Tests date conversion when a year does not contain twelve equal tick
      * intervals.
      */
+    @Test
     public void testDateConversionWithFewerThanTwelveTicksPerYear() {
         Clock clock = new Clock(1900, 10, Time.ZERO);
 
@@ -70,6 +77,7 @@ public class ClockTest extends TestCase {
      * Tests month boundaries when the number of ticks per year is not evenly
      * divisible by twelve.
      */
+    @Test
     public void testIsLastTickOfMonthWithUnevenTickIntervals() {
         Clock clock = new Clock(1900, 100, new Time(7));
         assertFalse(clock.isLastTickOfMonth());
@@ -89,6 +97,7 @@ public class ClockTest extends TestCase {
     /**
      * Tests advance time behavior.
      */
+    @Test
     public void testAdvanceTime() {
         Clock clock = new Clock(1900, 100, Time.ZERO);
         Time newTime = new Time(clock.getCurrentTime(), 100);

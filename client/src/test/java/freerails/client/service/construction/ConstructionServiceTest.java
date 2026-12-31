@@ -24,17 +24,23 @@ import freerails.model.map.TileTransition;
 import freerails.model.track.TrackType;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests {@link ConstructionService}.
  */
-public class ConstructionServiceTest extends TestCase {
+public class ConstructionServiceTest {
 
     /** Tests that building with the cursor reports the track as built, as the sounds need. */
+    @Test
     public void testMovingTheCursorReportsBuiltTrack() {
         World world = MapFixtureFactory2.getCopy();
         List<TrackChange> changes = new ArrayList<>();
@@ -52,6 +58,7 @@ public class ConstructionServiceTest extends TestCase {
      * Tests that the station preview shows the station type's radius and whether a station can
      * be built at the cursor, and that building one is reported.
      */
+    @Test
     public void testStationPreview() {
         World world = MapFixtureFactory2.getCopy();
         ConstructionService construction = ConstructionService.create(

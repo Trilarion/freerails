@@ -25,6 +25,12 @@ import freerails.model.station.Station;
 import freerails.util.geometry.IntPoint2D;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.MoveStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests adding an engine shop at a station.
@@ -37,6 +43,7 @@ public class AddEngineShopMoveTest extends AbstractMoveTestCase {
      * Adds a station of the test player.
      * @throws Exception if the operation fails.
      */
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -47,6 +54,7 @@ public class AddEngineShopMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that the engine shop is added at the station, without any charge.
      */
+    @Test
     public void testAddsEngineShopWithoutCharge() {
         Money balance = getWorld().getCurrentBalance(WorldGenerator.TEST_PLAYER);
         AddEngineShopMove move = new AddEngineShopMove(WorldGenerator.TEST_PLAYER, 0, location);
@@ -61,6 +69,7 @@ public class AddEngineShopMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that an engine shop needs one of the player's stations without an engine shop, and a new identifier.
      */
+    @Test
     public void testRequiresStationAndNewIdentifier() {
         assertFalse(new AddEngineShopMove(WorldGenerator.TEST_PLAYER, 0, IntPoint2D.ZERO)
                 .applicable(getWorld()).isSuccess());
@@ -81,6 +90,7 @@ public class AddEngineShopMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that the move survives serialization.
      */
+    @Test
     public void testSurvivesSerialization() {
         assertSurvivesSerialisation(new AddEngineShopMove(WorldGenerator.TEST_PLAYER, 0, location));
     }

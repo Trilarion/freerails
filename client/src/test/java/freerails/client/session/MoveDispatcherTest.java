@@ -23,7 +23,8 @@ import freerails.model.simulation.Speed;
 import freerails.model.world.UnmodifiableWorld;
 import freerails.model.world.World;
 import freerails.move.map.MapUpdateMove;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 import org.jetbrains.annotations.NotNull;
 import freerails.util.geometry.IntRectangle;
 import freerails.move.game.ChangeGameSpeedMove;
@@ -34,16 +35,20 @@ import freerails.move.MoveStatus;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests how the move chain fork passes moves to its receivers and map listeners.
  */
-public class MoveDispatcherTest extends TestCase {
+public class MoveDispatcherTest {
 
     private static final Player PLAYER = new Player(0, "player0");
 
     /**
      * Tests that a replaced map reaches the map listeners as one change of every tile.
      */
+    @Test
     public void testMapReplacedReportsWholeMap() {
         MoveDispatcher fork = new MoveDispatcher();
         List<IntRectangle> changed = new ArrayList<>();
@@ -57,6 +62,7 @@ public class MoveDispatcherTest extends TestCase {
     /**
      * Tests that a removed complete receiver no longer gets moves.
      */
+    @Test
     public void testRemovedCompleteReceiverGetsNoMoves() {
         MoveDispatcher fork = new MoveDispatcher();
         List<Move> complete = new ArrayList<>();
@@ -72,6 +78,7 @@ public class MoveDispatcherTest extends TestCase {
      * Tests that map listeners hear about a map update inside a container, such as the
      * tile change of a new industry.
      */
+    @Test
     public void testNotifiesMapListenersOfMapUpdatesInContainer() {
         IntRectangle tiles = new IntRectangle(3, 4, 1, 1);
         Move move = new CompositeMove(List.of(new TestMapUpdateMove(tiles), new ChangeGameSpeedMove(PLAYER, Speed.FAST)));
@@ -88,6 +95,7 @@ public class MoveDispatcherTest extends TestCase {
      * Tests that map updates in the first column or row reach the map listeners and that only
      * empty rectangles are skipped.
      */
+    @Test
     public void testNotifiesMapListenersOfUpdatesAtMapEdgeAndSkipsEmptyRectangles() {
         IntRectangle firstColumn = new IntRectangle(0, 4, 1, 1);
         IntRectangle firstRow = new IntRectangle(3, 0, 1, 1);

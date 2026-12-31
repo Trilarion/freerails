@@ -40,16 +40,22 @@ import freerails.model.world.TerrainTile;
 import freerails.model.routing.EdgeCursor;
 import freerails.model.routing.EdgeRecorder;
 import freerails.model.routing.EstimateAssertions;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Test for BuildTrackExplorer.
  */
-public class BuildTrackExplorerTest extends TestCase {
+public class BuildTrackExplorerTest {
 
     private final Player testPlayer = WorldGenerator.TEST_PLAYER;
     private World world;
@@ -59,9 +65,9 @@ public class BuildTrackExplorerTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         // load rules
         Rules rules = TestUtils.loadResource("/rules.without_restrictions.json",
                 in -> ScenarioJson.load(in, Rules.class));
@@ -91,6 +97,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * On a blank map, we should be able to build track in any direction as long
      * as it does not go off the map.
      */
+    @Test
     public void test1() {
         TilePosition start;
 
@@ -128,6 +135,7 @@ public class BuildTrackExplorerTest extends TestCase {
     /**
      * Tests terrain construction cost is included in edge estimate behavior.
      */
+    @Test
     public void testTerrainConstructionCostIsIncludedInEdgeEstimate() {
         world.setTile(new IntPoint2D(10, 10), new TerrainTile(3));
         assertEquals(3000, world.getTerrain(3).getTrackConstructionCostPerMile().amount());
@@ -145,6 +153,7 @@ public class BuildTrackExplorerTest extends TestCase {
     /**
      * Test when we cannot build on some terrain types.
      */
+    @Test
     public void test2() {
         // Check the the Ocean type is where we think it is.
         int occeanTypeNumber = 7;
@@ -178,6 +187,7 @@ public class BuildTrackExplorerTest extends TestCase {
     /**
      * Test for illegal track configurations.
      */
+    @Test
     public void test3() {
         // Build some track, from 10, 10 diagonally SE.
         int y = 10;
@@ -229,6 +239,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * track, on the next tile and on the start tile, only if the rules allow
      * connecting to it.
      */
+    @Test
     public void testOtherPlayersTrackFollowsConnectRule() throws Exception {
         IntPoint2D start = new IntPoint2D(10, 10);
         IntPoint2D north = new IntPoint2D(10, 9);
@@ -251,6 +262,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * Tests that following another player's existing connection is proposed even
      * when connecting to their track is not allowed, because it changes no track.
      */
+    @Test
     public void testFollowingOtherPlayersExistingTrackIsProposed() throws Exception {
         createWorld(new Rules(false, false));
         IntPoint2D start = new IntPoint2D(10, 10);
@@ -315,6 +327,7 @@ public class BuildTrackExplorerTest extends TestCase {
     /**
      * Tests that the estimate is zero at the target and consistent along every edge of the map.
      */
+    @Test
     public void testEstimateIsConsistent() {
         BuildTrackExplorer explorer = new BuildTrackExplorer(world, player);
         java.util.List<Integer> positions = new ArrayList<>();
@@ -333,6 +346,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * Tests that an edge onto a tile without track is costed as new track even if the edge
      * before it followed existing track.
      */
+    @Test
     public void testNewTrackEdgeAfterExistingTrackEdgeIncludesBuildCosts() {
         TrackType trackType = world.getTrackType(0);
         CompositeMove move = TrackMoves.buildTrack(new IntPoint2D(10, 10),
@@ -359,6 +373,7 @@ public class BuildTrackExplorerTest extends TestCase {
      * costs. The fingerprint was recorded from the explorer before its cursor interface was
      * replaced, and recorded again when the terrains got their right-of-way costs.
      */
+    @Test
     public void testEdgeFingerprint() {
         TrackType trackType = world.getTrackType(0);
         IntPoint2D[] from = {new IntPoint2D(5, 5), new IntPoint2D(6, 5), new IntPoint2D(7, 5), new IntPoint2D(7, 6)};

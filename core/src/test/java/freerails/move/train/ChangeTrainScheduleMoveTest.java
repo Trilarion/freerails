@@ -28,13 +28,18 @@ import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.model.WorldGenerator;
 import freerails.move.Move;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that a schedule change only changes the schedule of the player's own
  * train, with stops at the player's own stations.
  */
-public class ChangeTrainScheduleMoveTest extends TestCase {
+public class ChangeTrainScheduleMoveTest {
 
     private final Player owner = WorldGenerator.TEST_PLAYER;
     private final Player other = new Player(1, "other player");
@@ -47,9 +52,9 @@ public class ChangeTrainScheduleMoveTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = WorldGenerator.defaultWorld();
         world.addPlayer(owner);
         world.addPlayer(other);
@@ -64,6 +69,7 @@ public class ChangeTrainScheduleMoveTest extends TestCase {
     /**
      * Tests that a schedule with the owner's stations is applied.
      */
+    @Test
     public void testOwnStationsAreAccepted() {
         ScheduleState schedule = new ScheduleState().addOrder(TrainOrder.autoConsist(ownStation));
         Move move = new ChangeTrainScheduleMove(owner, trainId, schedule);
@@ -76,6 +82,7 @@ public class ChangeTrainScheduleMoveTest extends TestCase {
     /**
      * Tests that stops at other players' stations and other players' trains are refused.
      */
+    @Test
     public void testOtherPlayersStationsAndTrainsAreRefused() {
         ScheduleState toOthers = new ScheduleState().addOrder(TrainOrder.autoConsist(othersStation));
         assertEquals("A train may only stop at its owner's stations.",

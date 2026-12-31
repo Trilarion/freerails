@@ -19,16 +19,24 @@
 package freerails.app;
 
 import freerails.network.NetworkLimits;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests the command line of the headless server.
  */
-public class ServerMainTest extends TestCase {
+public class ServerMainTest {
 
     /** Tests that the server is open to the network on the default port unless told otherwise. */
+    @Test
     public void testDefaults() {
         ServerMain.Options options = ServerMain.parse(new String[0]);
 
@@ -37,15 +45,17 @@ public class ServerMainTest extends TestCase {
     }
 
     /** Tests that the port and the local-only option are read. */
+    @Test
     public void testPortAndLocalOnly() {
         ServerMain.Options options = ServerMain.parse(new String[] {"--port", "1234", "--local-only"});
 
         assertEquals(1234, options.port());
         assertFalse(options.openToNetwork());
-        assertEquals("Zero chooses a free port.", 0, ServerMain.parse(new String[] {"--port", "0"}).port());
+        assertEquals(0, ServerMain.parse(new String[] {"--port", "0"}).port(), "Zero chooses a free port.");
     }
 
     /** Tests that the stop option takes no other option, as the running server is known. */
+    @Test
     public void testStop() {
         assertTrue(ServerMain.parse(new String[] {"--stop"}).stop());
         assertFalse(ServerMain.parse(new String[0]).stop());
@@ -61,12 +71,14 @@ public class ServerMainTest extends TestCase {
     }
 
     /** Tests that debug messages are only logged if the user asks for them. */
+    @Test
     public void testDebug() {
         assertFalse(ServerMain.parse(new String[0]).debug());
         assertTrue(ServerMain.parse(new String[] {"--debug", "--port", "1234"}).debug());
     }
 
     /** Tests that all files go to another folder if the user chooses one, also to stop the server there. */
+    @Test
     public void testDataFolder() {
         assertNull(ServerMain.parse(new String[0]).dataFolder());
         assertEquals(Path.of("data").toAbsolutePath(),
@@ -77,6 +89,7 @@ public class ServerMainTest extends TestCase {
     }
 
     /** Tests that unknown options and bad ports are refused with the usage. */
+    @Test
     public void testRefusesWrongArguments() {
         for (String[] args : new String[][] {{"--client"}, {"--port"}, {"--port", "x"}, {"--port", "70000"},
                 {"--port", "-1"}, {"--data-folder"}, {"--data-folder", "--stop"}}) {

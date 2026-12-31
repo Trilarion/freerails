@@ -26,16 +26,19 @@ import freerails.model.train.Train;
 import freerails.model.train.TrainConfiguration;
 import freerails.model.world.TestTrainMotion;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the drawing of trains from above, into an image.
  */
-public class TrainRendererTest extends TestCase {
+public class TrainRendererTest {
 
     /**
      * Tests that a train that just got wagons is drawn on the path of its last movement, which is
@@ -43,6 +46,7 @@ public class TrainRendererTest extends TestCase {
      *
      * @throws Exception if the graphics cannot be loaded
      */
+    @Test
     public void testLeavesOutWagonsThatDoNotFitOnThePath() throws Exception {
         ClasspathScenarioSource scenarios = new ClasspathScenarioSource();
         World world = ScenarioWorldInitializer.createWorld(scenarios.load(scenarios.names().getFirst()), List.of("Player"));

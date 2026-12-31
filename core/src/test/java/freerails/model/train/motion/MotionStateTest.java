@@ -19,16 +19,20 @@
 package freerails.model.train.motion;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Tests speed time and status behavior.
  */
-public class MotionStateTest extends TestCase {
+public class MotionStateTest {
 
     /**
      * Tests equality and hash code include all sample values behavior.
      */
+    @Test
     public void testEqualityAndHashCodeIncludeAllSampleValues() {
         MotionState sample = new MotionState(12.5, 0.5, 30, 2, TrainState.READY);
         MotionState equalSample = new MotionState(12.5, 0.5, 30, 2, TrainState.READY);
@@ -50,6 +54,7 @@ public class MotionStateTest extends TestCase {
     /**
      * Tests constructor rejects negative time and null state behavior.
      */
+    @Test
     public void testConstructorRejectsNegativeTimeAndNullState() {
         IllegalArgumentException negativeTime = TestUtils.assertThrows(IllegalArgumentException.class,
                 () -> new MotionState(0, 0, 0, -1, TrainState.READY));

@@ -18,18 +18,22 @@
 
 package freerails.model.economy;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests stock price behavior.
  */
-public class StockPriceTest extends TestCase {
+public class StockPriceTest {
 
     private static final int BUNDLE = EconomyConstants.STOCK_BUNDLE_SIZE;
 
     /**
      * Tests the price in cents of a railroad worth $1,000,000 with 100,000 public shares.
      */
+    @Test
     public void testPriceInCents() {
         assertEquals(new SharePrice(1000),
                 StockPrice.calculateStockPrice(new Money(500_000), new Money(100_000), 10 * BUNDLE, 0));
@@ -44,6 +48,7 @@ public class StockPriceTest extends TestCase {
     /**
      * Tests that a loss counts as no profit, so it lowers the price only through the net worth.
      */
+    @Test
     public void testLossCountsAsNoProfit() {
         SharePrice withoutProfit = StockPrice.calculateStockPrice(new Money(500_000), Money.ZERO, 10 * BUNDLE, 0);
         assertEquals(new SharePrice(500), withoutProfit);
@@ -56,6 +61,7 @@ public class StockPriceTest extends TestCase {
     /**
      * Tests that buying raises the price and selling lowers it.
      */
+    @Test
     public void testTradesMoveThePrice() {
         StockPrice price = new StockPrice(new Money(500_000), new Money(100_000), 5 * BUNDLE, 2 * BUNDLE);
         assertTrue(price.buyPrice.compareTo(price.currentPrice) > 0);
@@ -67,6 +73,7 @@ public class StockPriceTest extends TestCase {
     /**
      * Tests that large losses give the lowest price for buying and selling, also for the treasury.
      */
+    @Test
     public void testLossesGiveTheLowestPrice() {
         StockPrice price = new StockPrice(new Money(-2_000_000), new Money(-500_000), BUNDLE, BUNDLE);
         SharePrice lowest = EconomyConstants.MIN_STOCK_PRICE;
@@ -80,6 +87,7 @@ public class StockPriceTest extends TestCase {
     /**
      * Tests that running out of shares neither overflows nor gives a negative price.
      */
+    @Test
     public void testNoShares() {
         Money netWorth = new Money(500_000);
         SharePrice oneBundle = StockPrice.calculateStockPrice(netWorth, Money.ZERO, BUNDLE, 0);

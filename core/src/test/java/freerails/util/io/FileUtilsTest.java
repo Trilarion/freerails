@@ -19,9 +19,8 @@
 package freerails.util.io;
 
 import freerails.util.TestUtils;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,7 +28,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests writing files safely with {@link FileUtils}.
@@ -37,13 +36,13 @@ import static org.junit.Assert.assertEquals;
 public class FileUtilsTest {
 
     /** Holds the files of a test. */
-    @Rule
-    public final TemporaryFolder folder = new TemporaryFolder();
+    @TempDir
+    Path folder;
 
     /** Writing creates missing folders, replaces the old file, and leaves no temporary file. */
     @Test
     public void replacesTheFile() throws IOException {
-        Path file = folder.getRoot().toPath().resolve("sub").resolve("file.txt");
+        Path file = folder.resolve("sub").resolve("file.txt");
 
         FileUtils.writeReplacing(file, temporary -> Files.writeString(temporary, "old"));
         FileUtils.writeReplacing(file, temporary -> Files.writeString(temporary, "new"));
@@ -55,7 +54,7 @@ public class FileUtilsTest {
     /** A write that fails halfway keeps the old file and leaves no temporary file. */
     @Test
     public void keepsTheOldFileIfWritingFails() throws IOException {
-        Path file = folder.getRoot().toPath().resolve("file.txt");
+        Path file = folder.resolve("file.txt");
         Files.writeString(file, "old");
 
         TestUtils.assertThrows(IOException.class, () -> FileUtils.writeReplacing(file, temporary -> {

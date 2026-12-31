@@ -22,16 +22,20 @@ import freerails.client.viewmodel.TestGame;
 import freerails.model.station.Station;
 import freerails.model.terrain.TerrainCategory;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests where the map cursor starts.
  */
-public class StartTileTest extends TestCase {
+public class StartTileTest {
 
     /** Tests that the cursor starts on the station with the highest id. */
+    @Test
     public void testStartsOnTheNewestStation() {
         TestGame game = new TestGame();
 
@@ -39,6 +43,7 @@ public class StartTileTest extends TestCase {
     }
 
     /** Tests that without stations the cursor starts on land near the center of the map. */
+    @Test
     public void testStartsOnLandWithoutStations() {
         TestGame game = new TestGame();
         for (Station station : List.copyOf(game.world.getStations(game.player))) {

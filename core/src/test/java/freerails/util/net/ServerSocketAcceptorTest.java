@@ -18,7 +18,8 @@
 
 package freerails.util.net;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -30,10 +31,16 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Tests server socket acceptor behavior.
  */
-public class ServerSocketAcceptorTest extends TestCase {
+public class ServerSocketAcceptorTest {
 
     /** Fails the accept thread if an acceptor reports a failure that no test expects. */
     private static final Consumer<IOException> NO_FAILURE = failure -> {
@@ -44,6 +51,7 @@ public class ServerSocketAcceptorTest extends TestCase {
      * Tests it behavior.
      * @throws IOException if the test it operation fails.
      */
+    @Test
     public void testIt() throws IOException {
         // the connected sockets on the server side
         BlockingQueue<Socket> sockets = new LinkedBlockingQueue<>(2);
@@ -82,6 +90,7 @@ public class ServerSocketAcceptorTest extends TestCase {
      * Tests full queue closes excess connection without stopping acceptor behavior.
      * @throws IOException if the test full queue closes excess connection without stopping acceptor operation fails.
      */
+    @Test
     public void testFullQueueClosesExcessConnectionWithoutStoppingAcceptor() throws IOException {
         BlockingQueue<Socket> sockets = new LinkedBlockingQueue<>(1);
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
@@ -91,9 +100,9 @@ public class ServerSocketAcceptorTest extends TestCase {
         secondClient.setSoTimeout(2_000);
 
         try {
-            assertEquals("Excess accepted sockets should be closed.", -1,
-                    secondClient.getInputStream().read());
-            assertTrue("Queue saturation must not stop accepting.", acceptor.isOpen());
+            assertEquals(-1,
+                    secondClient.getInputStream().read(), "Excess accepted sockets should be closed.");
+            assertTrue(acceptor.isOpen(), "Queue saturation must not stop accepting.");
             assertEquals(1, sockets.size());
         } finally {
             acceptor.close();
@@ -109,6 +118,7 @@ public class ServerSocketAcceptorTest extends TestCase {
      * Tests that an interrupted close reports the interruption and restores the interrupt status.
      * @throws IOException if the test cannot open the server socket.
      */
+    @Test
     public void testCloseInterruptedRestoresInterruptStatus() throws IOException {
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
         ServerSocketAcceptor acceptor = new ServerSocketAcceptor(address, new LinkedBlockingQueue<>(), NO_FAILURE);
@@ -131,6 +141,7 @@ public class ServerSocketAcceptorTest extends TestCase {
     /**
      * Tests that an error while accepting is reported and closes the listener.
      */
+    @Test
     public void testReportsAnAcceptFailure() throws Exception {
         IOException error = new IOException("accept failed");
         ServerSocket serverSocket = new ServerSocket(0) {
@@ -151,6 +162,7 @@ public class ServerSocketAcceptorTest extends TestCase {
     /**
      * Tests that closing the acceptor is not reported as a failure.
      */
+    @Test
     public void testClosingIsNoFailure() throws Exception {
         BlockingQueue<IOException> failures = new LinkedBlockingQueue<>();
         ServerSocketAcceptor acceptor = new ServerSocketAcceptor(

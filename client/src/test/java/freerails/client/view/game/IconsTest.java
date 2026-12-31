@@ -20,20 +20,24 @@ package freerails.client.view.game;
 
 import freerails.io.scenario.ClasspathScenarioSource;
 import freerails.model.track.TrackType;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests that our own icons can be read.
  */
-public class IconsTest extends TestCase {
+public class IconsTest {
 
     /**
      * Tests that each of our own icons has path data.
      */
+    @Test
     public void testOwnIconsHavePathData() {
         for (String name : new String[] {"build_track", "upgrade_track", "build_station", "no_bridges",
                 "no_tunnels"}) {
-            assertTrue(name, Icons.pathData(name).startsWith("M"));
+            assertTrue(Icons.pathData(name).startsWith("M"), name);
         }
     }
 
@@ -42,12 +46,13 @@ public class IconsTest extends TestCase {
      * underscores for the spaces.
      * @throws Exception if a scenario cannot be read.
      */
+    @Test
     public void testEveryTrackTypeHasAnIcon() throws Exception {
         ClasspathScenarioSource scenarios = new ClasspathScenarioSource();
         for (String scenario : scenarios.names()) {
             for (TrackType trackType : scenarios.load(scenario).trackTypes()) {
                 String name = trackType.getName().replace(' ', '_');
-                assertTrue(scenario + ": " + name, Icons.pathData(name).startsWith("M"));
+                assertTrue(Icons.pathData(name).startsWith("M"), scenario + ": " + name);
             }
         }
     }
@@ -55,6 +60,7 @@ public class IconsTest extends TestCase {
     /**
      * Tests that a missing icon is reported by its name.
      */
+    @Test
     public void testMissingIconIsReported() {
         try {
             Icons.pathData("no_such_icon");

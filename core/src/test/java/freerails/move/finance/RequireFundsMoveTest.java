@@ -24,21 +24,26 @@ import freerails.model.economy.transaction.Transaction;
 import freerails.model.economy.transaction.TransactionCategory;
 import freerails.model.world.World;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the check that a player can afford an amount.
  */
-public class RequireFundsMoveTest extends TestCase {
+public class RequireFundsMoveTest {
 
     private World world;
 
     /**
      * Creates a world in which the test player has a balance of 100.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = WorldGenerator.testWorld(true);
         world.addPlayer(WorldGenerator.TEST_PLAYER);
         Money missing = Money.subtract(new Money(100), world.getCurrentBalance(WorldGenerator.TEST_PLAYER));
@@ -49,6 +54,7 @@ public class RequireFundsMoveTest extends TestCase {
     /**
      * Tests that an amount up to the balance is affordable and a larger one is not.
      */
+    @Test
     public void testComparesAmountWithBalance() {
         assertTrue(new RequireFundsMove(WorldGenerator.TEST_PLAYER, new Money(100)).applicable(world).isSuccess());
         assertFalse(new RequireFundsMove(WorldGenerator.TEST_PLAYER, new Money(101)).applicable(world).isSuccess());
@@ -57,6 +63,7 @@ public class RequireFundsMoveTest extends TestCase {
     /**
      * Tests that applying the check changes nothing, and that applying a failing check throws.
      */
+    @Test
     public void testApplyChangesNothing() {
         new RequireFundsMove(WorldGenerator.TEST_PLAYER, new Money(100)).apply(world);
         assertEquals(new Money(100), world.getCurrentBalance(WorldGenerator.TEST_PLAYER));
@@ -68,6 +75,7 @@ public class RequireFundsMoveTest extends TestCase {
     /**
      * Tests that a negative amount is rejected.
      */
+    @Test
     public void testRejectsNegativeAmount() {
         TestUtils.assertThrows(IllegalArgumentException.class,
                 () -> new RequireFundsMove(WorldGenerator.TEST_PLAYER, new Money(-1)));

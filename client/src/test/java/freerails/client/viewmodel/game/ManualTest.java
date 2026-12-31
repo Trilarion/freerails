@@ -18,23 +18,28 @@
 
 package freerails.client.viewmodel.game;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests where the player manual is looked for.
  */
-public class ManualTest extends TestCase {
+public class ManualTest {
 
     private Path folder;
     private Path page;
 
     /** Creates an installation with a manual, in a folder whose name has a space. */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
         folder = Files.createTempDirectory("free rails");
         page = Files.createDirectory(folder.resolve("manual")).resolve("index.html");
@@ -42,7 +47,7 @@ public class ManualTest extends TestCase {
     }
 
     /** Deletes the installation. */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         Files.deleteIfExists(page);
         Files.deleteIfExists(folder.resolve("manual"));
@@ -50,6 +55,7 @@ public class ManualTest extends TestCase {
     }
 
     /** Tests that the manual is found next to the jar, as a valid address. */
+    @Test
     public void testManualNextToTheJar() {
         Optional<URI> found = Manual.find(null, folder.resolve("client.jar"));
         assertEquals(Optional.of(page.toUri()), found);
@@ -57,12 +63,14 @@ public class ManualTest extends TestCase {
     }
 
     /** Tests that the given folder is used instead of the one next to the jar. */
+    @Test
     public void testGivenFolder() {
         assertEquals(Optional.of(page.toUri()), Manual.find(folder.resolve("manual").toString(), null));
         assertEquals(Optional.empty(), Manual.find(folder.toString(), folder.resolve("client.jar")));
     }
 
     /** Tests that a missing manual is not found. */
+    @Test
     public void testMissingManual() throws Exception {
         Files.delete(page);
         assertEquals(Optional.empty(), Manual.find(null, folder.resolve("client.jar")));

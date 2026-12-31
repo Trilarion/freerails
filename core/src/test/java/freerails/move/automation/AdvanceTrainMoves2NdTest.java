@@ -47,13 +47,19 @@ import freerails.move.train.AddTrainMotionMove;
 import freerails.move.ContainerMove;
 import freerails.move.MoveStatus;
 import freerails.move.TestConstruction;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit test for AdvanceTrainMoves, tests stopping at stations.
@@ -97,6 +103,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Sets up.
      * @throws Exception if the operation fails.
      */
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -140,6 +147,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
     /**
      * Tests path finding behavior.
      */
+    @Test
     public void testPathFinding() {
         // setTargetAsStation2();
         TileTransition tileTransition = nextStep();
@@ -161,6 +169,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
     /**
      * Test that when the train arrives at a non station tile it keeps moving.
      */
+    @Test
     public void testStops1() {
 
         for (int i = 0; i < 5; i++) {
@@ -175,6 +184,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
     /**
      * Verifies stop planning leaves the read-only world unchanged and drains moves.
      */
+    @Test
     public void testStopHandlerPlansWithoutMutatingWorld() {
         Train train = world.getTrain(player, 0);
         ScheduleState originalSchedule = new ScheduleState(train.getSchedule());
@@ -201,7 +211,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
         Train train = world.getTrain(player, 0);
         return train.findCurrentMotion(Integer.MAX_VALUE);
@@ -211,6 +221,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Test that when the train arrives at a non scheduled station tile it stops,
      * drops off and picks up cargo, then continues
      */
+    @Test
     public void testStops2() {
         // Check that there two stations on the schedule: station0 and station2;
         Train train = world.getTrain(player, 0);
@@ -272,6 +283,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Test that when the train arrives at a scheduled station tile it stops,
      * updates its schedule and transfers cargo and starts moving again.
      */
+    @Test
     public void testStops3() {
 
         // Add cargo to station 2
@@ -330,6 +342,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Test that when the train <b>is</b> scheduled to wait for full load, it
      * waits.
      */
+    @Test
     public void testStops5() {
         putTrainAtStationWaiting4FullLoad();
 
@@ -381,13 +394,14 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         assertEquals(station2Location.y(), tilePosition.getLocation().y());
         assertEquals(TrainState.WAITING_FOR_FULL_LOAD, trainMotion.getTrainState());
 
-        assertFalse("The train isn't full and there is no cargo to add, so we should be able to generate a move.",
-                TrainMovement.isUpdateDue(world, player, 0));
+        assertFalse(TrainMovement.isUpdateDue(world, player, 0),
+                "The train isn't full and there is no cargo to add, so we should be able to generate a move.");
     }
 
     /**
      * Test that a waiting train whose orders change behaves correctly.
      */
+    @Test
     public void testStops6() {
         TilePosition tilePosition;
         TrainMotion trainMotion;
@@ -415,6 +429,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Tests that when a train waiting for a full load is ordered to add wagons,
      * the path of its new motion is lengthened to hold the longer train.
      */
+    @Test
     public void testLengtheningTrainWaitingForFullLoad() {
         putTrainAtStationWaiting4FullLoad();
 
@@ -441,6 +456,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * waiting gets one motion in the update: it stops with the longer train, and continues with
      * it in the next update.
      */
+    @Test
     public void testLengtheningTrainThatStopsWaitingForFullLoad() {
         putTrainAtStationWaiting4FullLoad();
 
@@ -455,9 +471,9 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
         incrementTime(world, player);
         Move move = new AdvanceTrainMoves(0, player, new OccupiedTracks(world)).createMove(world);
         long motions = ContainerMove.leaves(move).stream().filter(AddTrainMotionMove.class::isInstance).count();
-        assertEquals("One update adds one motion to the train", 1, motions);
+        assertEquals(1, motions, "One update adds one motion to the train");
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
 
         train = world.getTrain(player, 0);
@@ -474,6 +490,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
     /**
      * Tests that a train with 'select wagons automatically' enabled behaves correctly.
      */
+    @Test
     public void testAutoConsist() {
         // Remove all wagons from the train.
         Train train = world.getTrain(player, 0);
@@ -536,12 +553,13 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
     /**
      * Verifies that the train moves can create an applicable move when an update is due.
      */
+    @Test
     public void testCanGenerateMove() {
         AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         assertTrue(TrainMovement.isUpdateDue(world, player, 0));
         Move move = generator.createMove(world);
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
         assertFalse(TrainMovement.isUpdateDue(world, player, 0));
     }
@@ -550,6 +568,7 @@ public class AdvanceTrainMoves2NdTest extends AbstractMoveTestCase {
      * Tests that when extra wagons are added, the TrainMotion lengthens to
      * accommodate them.
      */
+    @Test
     public void testLengtheningTrain() {
         // Set the train to add wagons at station2.
         List<Integer> newConsist = Arrays.asList(0, 0, 0, 0, 0, 0);

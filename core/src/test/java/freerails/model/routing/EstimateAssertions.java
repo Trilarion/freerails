@@ -19,7 +19,8 @@
 package freerails.model.routing;
 
 import freerails.util.graph.Graph;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
+
 
 /**
  * Checks the estimates of track explorers.
@@ -43,14 +44,14 @@ public final class EstimateAssertions {
      * @return the number of edges checked
      */
     public static int assertConsistent(Graph explorer, Iterable<Integer> positions, int target) {
-        Assert.assertEquals(0, explorer.estimateCost(target, target));
+        Assertions.assertEquals(0, explorer.estimateCost(target, target));
         int[] edges = {0};
         for (int position : positions) {
             long here = explorer.estimateCost(position, target);
             explorer.forEachEdge(position, (to, cost) -> {
                 long there = explorer.estimateCost(to, target);
-                Assert.assertTrue("estimate drops from " + here + " by more than edge cost " + cost + " to " + there,
-                        here <= cost + there);
+                Assertions.assertTrue(here <= cost + there,
+                        "estimate drops from " + here + " by more than edge cost " + cost + " to " + there);
                 edges[0]++;
             });
         }

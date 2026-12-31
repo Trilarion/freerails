@@ -32,7 +32,8 @@ import freerails.model.world.World;
 import freerails.model.WorldGenerator;
 import freerails.util.color.ARGBColor;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -42,10 +43,14 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests the overview map: its size, the terrain colors, the sea, and the track.
  */
-public class OverviewMapRendererTest extends TestCase {
+public class OverviewMapRendererTest {
 
     private static final int CLEAR = 0;
     private static final int OCEAN = 1;
@@ -62,7 +67,7 @@ public class OverviewMapRendererTest extends TestCase {
     /**
      * Creates a 20 x 10 world of clear terrain with a bay of ocean, drawn at four pixels per tile.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         World.Builder builder = WorldGenerator.minimalWorldBuilder(new IntPoint2D(20, 10));
         SortedSet<Terrain> terrainTypes = new TreeSet<>();
@@ -83,6 +88,7 @@ public class OverviewMapRendererTest extends TestCase {
     /**
      * Tests that flat land far from the sea has its terrain color and that the sea is blue.
      */
+    @Test
     public void testPaintsTerrainColors() {
         assertEquals(new IntPoint2D(20 * SCALE, 10 * SCALE), renderer.getMapSizeInPixels());
 
@@ -96,6 +102,7 @@ public class OverviewMapRendererTest extends TestCase {
     /**
      * Tests that a refreshed tile is drawn in its new terrain.
      */
+    @Test
     public void testRefreshTileRepaintsChangedTiles() {
         paint();
         for (int x = 12; x < 15; x++) {
@@ -114,6 +121,7 @@ public class OverviewMapRendererTest extends TestCase {
     /**
      * Tests that track is drawn as a dark line through the tiles.
      */
+    @Test
     public void testDrawsTrack() {
         TrackType track = new TrackType(0, "standard track", TrackCategory.TRACK, Set.of(), Money.ZERO, Money.ZERO,
                 Money.ZERO, Set.of(TerrainCategory.COUNTRY), Set.of());
@@ -135,6 +143,7 @@ public class OverviewMapRendererTest extends TestCase {
      * Tests that the overview fills its space horizontally when the map is wider than the space,
      * and vertically when it is taller, keeping the map's aspect ratio.
      */
+    @Test
     public void testFillsTheSpace() {
         assertEquals(new IntPoint2D(40, 20),
                 OverviewMapRenderer.create(world, new IntPoint2D(40, 40), COLORS).getMapSizeInPixels());

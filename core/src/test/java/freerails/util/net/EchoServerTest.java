@@ -19,22 +19,28 @@
 package freerails.util.net;
 
 import freerails.network.NetworkLimits;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.IOException;
 import java.io.Serializable;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests echo server behavior.
  */
-public class EchoServerTest extends TestCase {
+public class EchoServerTest {
 
     /**
      * Tests it behavior.
      * @throws IOException if the test it operation fails.
      */
+    @Test
     public void testIt() throws IOException {
 
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);

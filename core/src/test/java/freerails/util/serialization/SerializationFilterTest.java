@@ -20,7 +20,8 @@ package freerails.util.serialization;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.*;
 import java.util.ArrayList;
@@ -28,8 +29,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests the shared deserialization filter. */
-public class SerializationFilterTest extends TestCase {
+public class SerializationFilterTest {
 
     private static final SerializationFilter FILTER =
             new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 1_000_000, List.of("freerails."));
@@ -37,6 +42,7 @@ public class SerializationFilterTest extends TestCase {
     /**
      * Tests that FreeRails, value and standard container classes are allowed.
      */
+    @Test
     public void testAllowsSupportedClasses() {
         assertTrue(FILTER.isAllowedClass(IntPoint2D.class));
         assertTrue(FILTER.isAllowedClass(String.class));
@@ -49,6 +55,7 @@ public class SerializationFilterTest extends TestCase {
     /**
      * Tests that unrelated JDK classes are rejected.
      */
+    @Test
     public void testRejectsUnsupportedClasses() {
         assertFalse(FILTER.isAllowedClass(File.class));
         assertFalse(FILTER.isAllowedClass(java.util.Date.class));
@@ -60,6 +67,7 @@ public class SerializationFilterTest extends TestCase {
      *
      * @throws Exception if the round trip fails
      */
+    @Test
     public void testReadsAllowedGraph() throws Exception {
         Map<String, List<IntPoint2D>> value = new HashMap<>();
         value.put("points", new ArrayList<>(List.of(new IntPoint2D(1, 2))));
@@ -69,6 +77,7 @@ public class SerializationFilterTest extends TestCase {
     /**
      * Tests that a stream containing a disallowed class is rejected.
      */
+    @Test
     public void testRejectsDisallowedGraph() {
         List<Object> value = new ArrayList<>(List.of(new File("x")));
         TestUtils.assertThrows(InvalidClassException.class, () -> roundTrip(value, FILTER));
@@ -77,6 +86,7 @@ public class SerializationFilterTest extends TestCase {
     /**
      * Tests that the array length limit is enforced.
      */
+    @Test
     public void testRejectsOversizedArray() {
         SerializationFilter filter = new SerializationFilter(100, 1_000_000, 64L * 1024 * 1024, 10, List.of("freerails."));
         TestUtils.assertThrows(InvalidClassException.class, () -> roundTrip(new int[11], filter));

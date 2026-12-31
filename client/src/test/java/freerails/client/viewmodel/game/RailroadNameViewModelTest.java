@@ -19,24 +19,30 @@
 package freerails.client.viewmodel.game;
 
 import freerails.client.viewmodel.TestGame;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /** Tests the dialog that renames the player's railroad. */
-public class RailroadNameViewModelTest extends TestCase {
+public class RailroadNameViewModelTest {
 
     private TestGame game;
     private RailroadNameViewModel viewModel;
 
     /** Builds the game. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         game = new TestGame();
         viewModel = new RailroadNameViewModel(game.actions, game.queries, TestGame.UI, game.errors::add);
     }
 
     /** Tests that the dialog opens with the current name and renames the railroad. */
+    @Test
     public void testRenames() {
         AtomicInteger shown = new AtomicInteger();
         AtomicInteger done = new AtomicInteger();
@@ -52,6 +58,7 @@ public class RailroadNameViewModelTest extends TestCase {
     }
 
     /** Tests that a refused name keeps the dialog open and says why, until the player edits it. */
+    @Test
     public void testShowsWhyANameIsRefused() {
         viewModel.nameProperty().set(game.world.getRailroadName(game.world.getPlayer(1)));
 

@@ -27,18 +27,23 @@ import freerails.model.train.TrainConfiguration;
 import freerails.model.train.schedule.ScheduleState;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.model.world.World;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /** Tests the scheduled stops at a station. */
-public class StationStopsTest extends TestCase {
+public class StationStopsTest {
 
     private World world;
     private Player player;
 
     /** Creates a world with a player and no trains. */
-    @Override
+    @BeforeEach
     protected void setUp() {
         world = WorldGenerator.defaultWorld();
         player = new Player(0, "Player");
@@ -58,6 +63,7 @@ public class StationStopsTest extends TestCase {
     }
 
     /** Tests that the wagons come from the closest earlier stop that changes them, around the cycle. */
+    @Test
     public void testDeliversTheWagonsOfAnEarlierStop() {
         TrainOrder keep = TrainOrder.keepConsist(5);
         TrainOrder change = TrainOrder.specifiedConsist(6, List.of(2, 3), false);
@@ -73,6 +79,7 @@ public class StationStopsTest extends TestCase {
     }
 
     /** Tests that a train that never changes its wagons delivers its current ones. */
+    @Test
     public void testDeliversTheCurrentWagons() {
         TrainOrder first = TrainOrder.keepConsist(5);
         addTrain(0, new ScheduleState().addOrder(first).addOrder(TrainOrder.keepConsist(6)));
@@ -82,6 +89,7 @@ public class StationStopsTest extends TestCase {
     }
 
     /** Tests a schedule with one stop, which has no station before or after it. */
+    @Test
     public void testSingleStop() {
         TrainOrder only = TrainOrder.specifiedConsist(5, List.of(2), true);
         addTrain(0, new ScheduleState().addOrder(only));
@@ -92,6 +100,7 @@ public class StationStopsTest extends TestCase {
     }
 
     /** Tests that an urgent stop is listed, too. */
+    @Test
     public void testUrgentStop() {
         addTrain(0, new ScheduleState().addOrder(TrainOrder.keepConsist(6)).addUrgentOrder(TrainOrder.keepConsist(5)));
 

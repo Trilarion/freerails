@@ -30,7 +30,7 @@ import freerails.model.world.TerrainTile;
 import freerails.model.world.World;
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -48,17 +48,23 @@ import java.util.stream.IntStream;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests reading and writing scenario files.
  */
-public class ScenarioFilesTest extends TestCase {
+public class ScenarioFilesTest {
 
     /**
      * Tests scenario data round trips and builds equivalent world configuration behavior.
      * @throws Exception if the test scenario data round trips and builds equivalent world configuration operation fails.
      */
+    @Test
     public void testScenarioDataRoundTripsAndBuildsEquivalentWorldConfiguration() throws Exception {
         ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         ScenarioData configured = new ScenarioData(
@@ -111,6 +117,7 @@ public class ScenarioFilesTest extends TestCase {
      * Tests missing scenario settings default city growth to enabled behavior.
      * @throws Exception if the test missing scenario settings default city growth to enabled operation fails.
      */
+    @Test
     public void testMissingScenarioSettingsDefaultCityGrowthToEnabled() throws Exception {
         ScenarioData scenario = new ClasspathScenarioSource().load("Small South America");
 
@@ -122,6 +129,7 @@ public class ScenarioFilesTest extends TestCase {
      * Tests that the classpath scenario source supplies and initializes built-in scenarios.
      * @throws Exception if a built-in scenario cannot be loaded.
      */
+    @Test
     public void testClasspathScenarioSourceLoadsAndInitializesScenario() throws Exception {
         ClasspathScenarioSource source = new ClasspathScenarioSource();
 
@@ -140,6 +148,7 @@ public class ScenarioFilesTest extends TestCase {
      * finances of a new player, and that names differing only in case are refused.
      * @throws Exception if a built-in scenario cannot be loaded.
      */
+    @Test
     public void testCreateWorldAddsThePlayers() throws Exception {
         ScenarioData scenario = new ClasspathScenarioSource().load("Small South America");
 
@@ -150,10 +159,10 @@ public class ScenarioFilesTest extends TestCase {
         assertEquals(1, world.getPlayer(1).getId());
         assertEquals("Bert", world.getPlayer(1).getName());
         assertTrue(world.getRailroadNames().contains(world.getRailroadName(world.getPlayer(0))));
-        assertNotEquals("Each railroad has its own name.",
-                world.getRailroadName(world.getPlayer(0)), world.getRailroadName(world.getPlayer(1)));
-        assertFalse("New players start with their starting transactions.",
-                world.getTransactions(world.getPlayer(1)).isEmpty());
+        assertNotEquals(world.getRailroadName(world.getPlayer(0)), world.getRailroadName(world.getPlayer(1)),
+                "Each railroad has its own name.");
+        assertFalse(world.getTransactions(world.getPlayer(1)).isEmpty(),
+                "New players start with their starting transactions.");
 
         try {
             ScenarioWorldInitializer.createWorld(scenario, List.of("Anna", "ANNA"));
@@ -168,6 +177,7 @@ public class ScenarioFilesTest extends TestCase {
      * railroad its own name.
      * @throws Exception if a built-in scenario cannot be loaded.
      */
+    @Test
     public void testMoreRailroadsThanNames() throws Exception {
         ScenarioData scenario = new ClasspathScenarioSource().load("Small South America");
         List<String> players = IntStream.range(0, scenario.railroadNames().size() + 2)
@@ -183,6 +193,7 @@ public class ScenarioFilesTest extends TestCase {
      * resources cannot be read as files.
      * @throws Exception if the JAR cannot be built or the scenario cannot be loaded.
      */
+    @Test
     public void testClasspathScenarioSourceLoadsScenarioFromJar() throws Exception {
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-jar-test");
         try {
@@ -211,6 +222,7 @@ public class ScenarioFilesTest extends TestCase {
      * Tests that a missing required scenario file is reported with its name.
      * @throws Exception if the temporary directory cannot be used.
      */
+    @Test
     public void testMissingScenarioFileIsReported() throws Exception {
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-missing-test");
         try {
@@ -227,6 +239,7 @@ public class ScenarioFilesTest extends TestCase {
      * Tests that a settings file that gives only some settings uses the defaults for the others.
      * @throws Exception if the scenario cannot be written or loaded.
      */
+    @Test
     public void testPartialSettingsUseTheDefaults() throws Exception {
         ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-settings-test");
@@ -249,6 +262,7 @@ public class ScenarioFilesTest extends TestCase {
      * current names, and track types are written as their definition without derived values.
      * @throws Exception if the scenario cannot be written.
      */
+    @Test
     public void testWrittenDefinitionsUseTheCurrentFormat() throws Exception {
         ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-format-test");
@@ -271,6 +285,7 @@ public class ScenarioFilesTest extends TestCase {
      * type that fails validation, a track type without its collections, a null element, and
      * two definitions with the same identifier.
      */
+    @Test
     public void testInvalidDefinitionsAreReportedAsIOErrors() {
         String singleAndDouble = "[{\"id\": 0, \"name\": \"t\", \"category\": \"TRACK\", "
                 + "\"properties\": [\"SINGLE\", \"DOUBLE\"], \"yearlyMaintenance\": 0, "
@@ -280,10 +295,10 @@ public class ScenarioFilesTest extends TestCase {
 
         IOException invalid = TestUtils.assertThrows(IOException.class,
                 () -> ScenarioJson.loadSet(stream(singleAndDouble), TrackType.class));
-        assertTrue(invalid.getMessage(), invalid.getMessage().contains("single and double"));
+        assertTrue(invalid.getMessage().contains("single and double"), invalid.getMessage());
         IOException missing = TestUtils.assertThrows(IOException.class,
                 () -> ScenarioJson.loadSet(stream(withoutProperties), TrackType.class));
-        assertTrue(missing.getMessage(), missing.getMessage().contains("properties"));
+        assertTrue(missing.getMessage().contains("properties"), missing.getMessage());
         TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(stream("[null]"), TrackType.class));
         TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(stream("null"), Sentiment.class));
         TestUtils.assertThrows(IOException.class, () -> ScenarioJson.loadSet(stream("{"), Sentiment.class));
@@ -295,6 +310,7 @@ public class ScenarioFilesTest extends TestCase {
      * Tests that an invalid scenario file is reported with its name.
      * @throws Exception if the scenario cannot be written.
      */
+    @Test
     public void testInvalidScenarioFileIsReportedWithItsName() throws Exception {
         ScenarioData original = new ClasspathScenarioSource().load("Small South America");
         Path temporaryDirectory = Files.createTempDirectory("freerails-scenario-invalid-test");
@@ -304,7 +320,7 @@ public class ScenarioFilesTest extends TestCase {
 
             IOException e = TestUtils.assertThrows(IOException.class,
                     () -> loadFromDirectory(temporaryDirectory));
-            assertTrue(e.getMessage(), e.getMessage().contains(ScenarioFiles.RULES_FILE));
+            assertTrue(e.getMessage().contains(ScenarioFiles.RULES_FILE), e.getMessage());
         } finally {
             TestUtils.deleteDirectory(temporaryDirectory);
         }
@@ -313,6 +329,7 @@ public class ScenarioFilesTest extends TestCase {
     /**
      * Tests that an unknown scenario name is refused before any file is read.
      */
+    @Test
     public void testUnknownScenarioIsRefused() {
         IOException e = TestUtils.assertThrows(IOException.class,
                 () -> new ClasspathScenarioSource().load("Atlantis"));

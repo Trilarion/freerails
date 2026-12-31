@@ -21,6 +21,11 @@ package freerails.move.game;
 import freerails.model.player.Player;
 import freerails.model.scenario.RailroadNames;
 import freerails.move.AbstractMoveTestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the move that renames a player's railroad.
@@ -28,6 +33,7 @@ import freerails.move.AbstractMoveTestCase;
 public class RenameRailroadMoveTest extends AbstractMoveTestCase {
 
     /** Tests that the move survives serialisation, renames the railroad, and keeps the player's name. */
+    @Test
     public void testRenamesTheRailroad() {
         Player player = world.getPlayer(0);
         RenameRailroadMove move = new RenameRailroadMove(player, " Erie Railroad ");
@@ -40,6 +46,7 @@ public class RenameRailroadMoveTest extends AbstractMoveTestCase {
     }
 
     /** Tests that names that are blank, too long, or taken by another railroad are refused. */
+    @Test
     public void testRefusesWrongNames() {
         Player player = world.getPlayer(0);
         Player other = new Player(world.getPlayers().size(), "Somebody");
@@ -51,11 +58,12 @@ public class RenameRailroadMoveTest extends AbstractMoveTestCase {
         assertFalse(new RenameRailroadMove(player, "x".repeat(RailroadNames.MAX_LENGTH + 1)).applicable(world).isSuccess());
         assertTrue(new RenameRailroadMove(player, "x".repeat(RailroadNames.MAX_LENGTH)).applicable(world).isSuccess());
         assertFalse(new RenameRailroadMove(player, "ERIE railroad").applicable(world).isSuccess());
-        assertTrue("A player may change the case of the own name.",
-                new RenameRailroadMove(other, "ERIE railroad").applicable(world).isSuccess());
+        assertTrue(new RenameRailroadMove(other, "ERIE railroad").applicable(world).isSuccess(),
+                "A player may change the case of the own name.");
     }
 
     /** Tests that the server makes the move act for its sender. */
+    @Test
     public void testActsForTheSender() {
         Player sender = new Player(5, "Sender");
         assertEquals(sender, new RenameRailroadMove(world.getPlayer(0), "Name").withPlayer(sender).player());

@@ -21,20 +21,23 @@ package freerails.client.view.map;
 import freerails.client.view.map.MapKeyBindings.CursorKeyMove;
 import freerails.model.map.TileTransition;
 import javafx.scene.input.KeyCode;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests which keys move the map cursor and which of them may build track.
  */
-public class MapKeyBindingsTest extends TestCase {
+public class MapKeyBindingsTest {
 
     /**
      * Tests that the number pad moves the cursor in its eight directions and may
      * build track, with or without control.
      */
+    @Test
     public void testNumberPadMovesAndMayBuildTrack() {
         Map<KeyCode, TileTransition> numberPad = Map.of(
                 KeyCode.NUMPAD1, TileTransition.SOUTH_WEST,
@@ -48,8 +51,8 @@ public class MapKeyBindingsTest extends TestCase {
 
         for (Map.Entry<KeyCode, TileTransition> key : numberPad.entrySet()) {
             for (boolean controlDown : new boolean[]{false, true}) {
-                assertEquals(key.getKey().toString(), Optional.of(new CursorKeyMove(key.getValue(), true)),
-                        MapKeyBindings.cursorMove(key.getKey(), controlDown));
+                assertEquals(Optional.of(new CursorKeyMove(key.getValue(), true)),
+                        MapKeyBindings.cursorMove(key.getKey(), controlDown), key.getKey().toString());
             }
         }
     }
@@ -57,6 +60,7 @@ public class MapKeyBindingsTest extends TestCase {
     /**
      * Tests that control and the arrow keys only move the cursor.
      */
+    @Test
     public void testControlArrowsOnlyMoveTheCursor() {
         Map<KeyCode, TileTransition> arrows = Map.of(
                 KeyCode.UP, TileTransition.NORTH,
@@ -65,29 +69,31 @@ public class MapKeyBindingsTest extends TestCase {
                 KeyCode.RIGHT, TileTransition.EAST);
 
         for (Map.Entry<KeyCode, TileTransition> key : arrows.entrySet()) {
-            assertEquals(key.getKey().toString(), Optional.of(new CursorKeyMove(key.getValue(), false)),
-                    MapKeyBindings.cursorMove(key.getKey(), true));
-            assertEquals(key.getKey().toString(), Optional.empty(), MapKeyBindings.cursorMove(key.getKey(), false));
+            assertEquals(Optional.of(new CursorKeyMove(key.getValue(), false)),
+                    MapKeyBindings.cursorMove(key.getKey(), true), key.getKey().toString());
+            assertEquals(Optional.empty(), MapKeyBindings.cursorMove(key.getKey(), false), key.getKey().toString());
         }
     }
 
     /**
      * Tests that other keys do not move the cursor.
      */
+    @Test
     public void testOtherKeysDoNotMoveTheCursor() {
         for (KeyCode key : new KeyCode[]{KeyCode.NUMPAD5, KeyCode.NUMPAD0, KeyCode.C, KeyCode.ESCAPE, KeyCode.SPACE}) {
-            assertEquals(key.toString(), Optional.empty(), MapKeyBindings.cursorMove(key, false));
-            assertEquals(key.toString(), Optional.empty(), MapKeyBindings.cursorMove(key, true));
+            assertEquals(Optional.empty(), MapKeyBindings.cursorMove(key, false), key.toString());
+            assertEquals(Optional.empty(), MapKeyBindings.cursorMove(key, true), key.toString());
         }
     }
 
     /** Tests the keys that zoom, on the main keys and the number pad. */
+    @Test
     public void testZoomKeys() {
         for (KeyCode key : new KeyCode[]{KeyCode.PLUS, KeyCode.EQUALS, KeyCode.ADD}) {
-            assertEquals(key.toString(), 1, MapKeyBindings.zoomStep(key));
+            assertEquals(1, MapKeyBindings.zoomStep(key), key.toString());
         }
         for (KeyCode key : new KeyCode[]{KeyCode.MINUS, KeyCode.SUBTRACT}) {
-            assertEquals(key.toString(), -1, MapKeyBindings.zoomStep(key));
+            assertEquals(-1, MapKeyBindings.zoomStep(key), key.toString());
         }
         assertEquals(0, MapKeyBindings.zoomStep(KeyCode.C));
     }

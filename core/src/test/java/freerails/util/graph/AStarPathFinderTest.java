@@ -18,14 +18,18 @@
 
 package freerails.util.graph;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.OptionalInt;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Test for AStarPathFinder.
  */
-public class AStarPathFinderTest extends TestCase {
+public class AStarPathFinderTest {
 
     private TestMap map;
     private AStarPathFinder pathFinder;
@@ -34,9 +38,9 @@ public class AStarPathFinderTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         map = new TestMap();
         pathFinder = new AStarPathFinder();
     }
@@ -44,6 +48,7 @@ public class AStarPathFinderTest extends TestCase {
     /**
      * Tests findpath behavior.
      */
+    @Test
     public void testFindpath() {
         OptionalInt i = pathFinder.findFirstStep(0, new int[]{1}, map);
         assertEquals(OptionalInt.of(1), i);

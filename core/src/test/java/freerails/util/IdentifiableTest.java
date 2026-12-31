@@ -18,19 +18,27 @@
 
 package freerails.util;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests identifiable behavior.
  */
-public class IdentifiableTest extends TestCase {
+public class IdentifiableTest {
 
     /**
      * Tests equality hashing and ordering use identifier behavior.
      */
+    @Test
     public void testEqualityHashingAndOrderingUseIdentifier() {
         Identifiable first = new Identifiable(3);
         Identifiable sameId = new Identifiable(3);
@@ -49,6 +57,7 @@ public class IdentifiableTest extends TestCase {
     /**
      * Tests default constructor uses deserialization identifier behavior.
      */
+    @Test
     public void testDefaultConstructorUsesDeserializationIdentifier() {
         assertEquals(-1, new Identifiable().getId());
     }
@@ -56,6 +65,7 @@ public class IdentifiableTest extends TestCase {
     /**
      * Tests get by id returns first match or null behavior.
      */
+    @Test
     public void testGetByIdReturnsFirstMatchOrNull() {
         Identifiable first = new Identifiable(5);
         Identifiable second = new Identifiable(5);

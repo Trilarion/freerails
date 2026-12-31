@@ -19,18 +19,25 @@
 package freerails.util.serialization;
 
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.io.Serializable;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link SerializationUtils}.
  */
-public class SerializationUtilsTest extends TestCase {
+public class SerializationUtilsTest {
 
     /**
      * Tests equals by serialization behavior.
      */
+    @Test
     public void testEqualsBySerialization() {
 
         Serializable a = new IntPoint2D(10, 10);
@@ -47,6 +54,7 @@ public class SerializationUtilsTest extends TestCase {
     /**
      * Tests clone by serialisation creates equal independent copy behavior.
      */
+    @Test
     public void testCloneBySerialisationCreatesEqualIndependentCopy() {
         IntPoint2D original = new IntPoint2D(4, 9);
 

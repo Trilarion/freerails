@@ -18,17 +18,21 @@
 
 package freerails.app;
 
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests the first entry of the log. */
-public class ApplicationLogTest extends TestCase {
+public class ApplicationLogTest {
 
     /** It names the program and the system, but not the user. */
+    @Test
     public void testFirstEntry() {
         String entry = ApplicationLog.firstEntry();
         for (String part : new String[] {Version.VERSION, Version.GIT_REVISION, System.getProperty("java.version"),
                 System.getProperty("os.name"), System.getProperty("os.arch")}) {
-            assertTrue(entry + " lacks " + part, entry.contains(part));
+            assertTrue(entry.contains(part), entry + " lacks " + part);
         }
         assertFalse(entry.contains(System.getProperty("user.home")));
     }

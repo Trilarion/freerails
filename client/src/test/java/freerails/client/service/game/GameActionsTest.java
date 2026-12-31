@@ -30,12 +30,16 @@ import freerails.move.Move;
 import freerails.move.MoveGenerator;
 import freerails.move.MoveStatus;
 import freerails.network.message.CommandToServer;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests how {@link GameActions} pauses and resumes the game.
  */
-public class GameActionsTest extends TestCase {
+public class GameActionsTest {
 
     private SwitchingSession session;
     private GameActions actions;
@@ -43,7 +47,7 @@ public class GameActionsTest extends TestCase {
     /**
      * Starts a game that is paused, as every new or loaded game is.
      */
-    @Override
+    @BeforeEach
     protected void setUp() {
         session = new SwitchingSession();
         session.startGame();
@@ -53,6 +57,7 @@ public class GameActionsTest extends TestCase {
     /**
      * Tests that a game that started paused resumes at the first speed.
      */
+    @Test
     public void testGameThatStartedPausedResumesSlowly() {
         assertTrue(actions.togglePause().join().isSuccess());
         assertEquals(Speed.SLOW, speed());
@@ -62,6 +67,7 @@ public class GameActionsTest extends TestCase {
      * Tests that a paused game resumes at the speed it had, whether it was paused with the pause
      * key or by choosing the paused speed.
      */
+    @Test
     public void testPausedGameResumesAtItsSpeed() {
         actions.setSpeed(Speed.FAST).join();
         actions.togglePause().join();
@@ -78,6 +84,7 @@ public class GameActionsTest extends TestCase {
     /**
      * Tests that the speed before a pause is forgotten with a new game, which starts paused.
      */
+    @Test
     public void testNewGameResumesSlowlyAgain() {
         actions.setSpeed(Speed.FAST).join();
         actions.togglePause().join();

@@ -30,18 +30,22 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
 import freerails.model.WorldGenerator;
 import freerails.model.economy.Money;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /** Tests financial transaction helper methods. */
-public class StatisticsTest extends TestCase {
+public class StatisticsTest {
 
     /**
      * Tests track value uses the purchase price, quantity, and length conversion.
      */
+    @Test
     public void testCalculateTrackTotalUsesMoneyArithmetic() {
         World world = createWorld(new Money(1_234));
         Player player = new Player(0, "test");
@@ -57,6 +61,7 @@ public class StatisticsTest extends TestCase {
     /**
      * Tests track valuation rejects overflow instead of wrapping a long.
      */
+    @Test
     public void testCalculateTrackTotalRejectsOverflow() {
         World world = createWorld(new Money(Long.MAX_VALUE));
         Player player = new Player(0, "test");

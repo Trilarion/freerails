@@ -29,7 +29,7 @@ import com.tngtech.archunit.lang.EvaluationResult;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import freerails.app.ServerMain;
 import freerails.desktop.Start;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.net.URL;
 import java.util.ArrayList;
@@ -43,6 +43,7 @@ import java.util.regex.Pattern;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks the package dependency rules of the production code, as documented in
@@ -56,7 +57,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * and are not checked: compile-time constants, which the compiler copies into the using class, and
  * references in Javadoc.
  */
-public class PackageDependencyTest extends TestCase {
+public class PackageDependencyTest {
 
     private static final String ROOT_PACKAGE = "freerails";
 
@@ -236,6 +237,7 @@ public class PackageDependencyTest extends TestCase {
     /**
      * Tests that every dependency between FreeRails packages follows the package rules.
      */
+    @Test
     public void testPackageDependenciesFollowTheRules() {
         classes().should(new ArchCondition<>("follow the package dependency rules") {
             @Override
@@ -256,6 +258,7 @@ public class PackageDependencyTest extends TestCase {
      * Tests that every package has a rule and that no rule names a package that does not exist, so
      * that the rules and the packages stay in step.
      */
+    @Test
     public void testRulesMatchThePackages() {
         Set<String> packages = new TreeSet<>();
         for (JavaClass javaClass : CLASSES) {
@@ -284,12 +287,13 @@ public class PackageDependencyTest extends TestCase {
                 violations.add("Rule for missing package " + name);
             }
         }
-        assertTrue("Package rules and packages differ:\n" + String.join("\n", violations), violations.isEmpty());
+        assertTrue(violations.isEmpty(), "Package rules and packages differ:\n" + String.join("\n", violations));
     }
 
     /**
      * Tests that the rules allow no dependency cycle, so code that follows them has none.
      */
+    @Test
     public void testRulesAllowNoCycles() {
         Map<String, Set<String>> graph = new LinkedHashMap<>();
         for (Map.Entry<String, List<String>> entry : TOP_LEVEL_RULES.entrySet()) {
@@ -309,7 +313,7 @@ public class PackageDependencyTest extends TestCase {
         }
         addClientRules(graph);
         List<String> cycle = findCycle(graph);
-        assertTrue("The package rules allow the cycle " + cycle, cycle.isEmpty());
+        assertTrue(cycle.isEmpty(), "The package rules allow the cycle " + cycle);
     }
 
     /**
@@ -318,6 +322,7 @@ public class PackageDependencyTest extends TestCase {
      * client or the protocol uses a type of {@code freerails.server}. Only the application, which
      * starts a local server, and the I/O layer, which implements its storage, may.
      */
+    @Test
     public void testOnlyTheApplicationAndStorageUseTheServer() {
         noClasses().that().resideInAnyPackage("freerails.client..", "freerails.network..")
                 .should().dependOnClassesThat().resideInAPackage("freerails.server..")
@@ -328,6 +333,7 @@ public class PackageDependencyTest extends TestCase {
     /**
      * Tests that each library is used only where {@link #LIBRARY_RULES} allows it.
      */
+    @Test
     public void testLibraryUseFollowsTheRules() {
         List<String> violations = new ArrayList<>();
         for (LibraryRule rule : LIBRARY_RULES) {
@@ -341,13 +347,14 @@ public class PackageDependencyTest extends TestCase {
                 violations.add(rule.library() + " is only for " + String.join(", ", rule.allowedIn()) + ": " + detail);
             }
         }
-        assertTrue("Library use rules are broken:\n" + String.join("\n", violations), violations.isEmpty());
+        assertTrue(violations.isEmpty(), "Library use rules are broken:\n" + String.join("\n", violations));
     }
 
     /**
      * Tests that {@code util} uses no libraries outside the JDK except the JetBrains annotations,
      * and Gson only in {@code util.json}, which {@link #LIBRARY_RULES} checks.
      */
+    @Test
     public void testUtilUsesOnlyTheJdk() {
         classes().that().resideInAPackage("freerails.util..")
                 .should().onlyDependOnClassesThat(DescribedPredicate.describe(

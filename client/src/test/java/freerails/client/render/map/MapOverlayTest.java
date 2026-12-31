@@ -21,14 +21,15 @@ package freerails.client.render.map;
 import freerails.client.service.construction.BuildMode;
 import freerails.model.track.TrackPiece;
 import freerails.util.geometry.IntPoint2D;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link MapOverlay}: the train time between ticks and the copy of the planned track.

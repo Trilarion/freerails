@@ -26,20 +26,23 @@ import freerails.model.cargo.CargoConversion;
 import freerails.model.cargo.CargoProduction;
 import freerails.model.economy.Money;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
  * Tests terrain type behavior.
  */
-public class TerrainTypeTest extends TestCase {
+public class TerrainTypeTest {
 
     /**
      * Tests tile type impl behavior.
      */
+    @Test
     public void testTileTypeImpl() {
         List<CargoProduction> productions = asList(new CargoProduction(69, 10));
         List<CargoConsumption> consumptions = asList(new CargoConsumption(4, 4), new CargoConsumption(4, 5));
@@ -57,6 +60,7 @@ public class TerrainTypeTest extends TestCase {
     /**
      * Tests construction costs have separate purposes behavior.
      */
+    @Test
     public void testConstructionCostsHaveSeparatePurposes() {
         Terrain terrain = new Terrain(1, "Factory", TerrainCategory.INDUSTRY,
                 new Money(1000), new Money(600000), List.of(), List.of(), List.of());
@@ -68,6 +72,7 @@ public class TerrainTypeTest extends TestCase {
     /**
      * Tests cargo policies are copied and cannot be changed through getters behavior.
      */
+    @Test
     public void testCargoPoliciesAreCopiedAndCannotBeChangedThroughGetters() {
         List<CargoProduction> productions =
                 new ArrayList<>(List.of(new CargoProduction(1, 2)));
@@ -93,6 +98,7 @@ public class TerrainTypeTest extends TestCase {
     /**
      * Tests that a terrain type has one variant unless more are given, and needs at least one.
      */
+    @Test
     public void testVariants() {
         Terrain single = new Terrain(1, "Grassland", TerrainCategory.COUNTRY,
                 Money.ZERO, Money.ZERO, List.of(), List.of(), List.of());

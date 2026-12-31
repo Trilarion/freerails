@@ -41,12 +41,16 @@ import freerails.move.AbstractMoveTestCase;
 import freerails.move.Move;
 import freerails.move.MoveStatus;
 import freerails.move.TestConstruction;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for AdvanceTrainMoves, tests moving round a loop of track.
@@ -95,6 +99,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests next vector behavior.
      */
+    @Test
     public void testNextVector() {
         TileTransition actual = TrainMovement.nextStep(world, player, 0);
         assertNotNull(actual);
@@ -105,6 +110,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests next speeds behavior.
      */
+    @Test
     public void testNextSpeeds() {
         Motion speeds = TrainMovement.nextSegmentMotion(world, player, 0, TileTransition.EAST, false);
         assertNotNull(speeds);
@@ -121,6 +127,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests that detailed acceleration starts the segment from standstill and accelerates.
      */
+    @Test
     public void testDetailedAccelerationRetainsAccelerationProfile() {
         Motion speeds = TrainMovement.nextSegmentMotion(world, player, 0, TileTransition.EAST, true);
 
@@ -132,6 +139,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world));
         Move move = generator.createMove(world);
@@ -142,6 +150,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests move2 behavior.
      */
+    @Test
     public void testMove2() {
         MoveStatus status;
         Move move;
@@ -251,6 +260,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests moving round loop behavior.
      */
+    @Test
     public void testMovingRoundLoop() {
         setupLoopOfTrack();
 
@@ -263,6 +273,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests that the motion fidelity selects the speed profile of the motion it adds.
      */
+    @Test
     public void testMotionFidelityChoosesSpeedProfile() {
         assertGeneratedMotionUsesProfile(AdvanceTrainMoves.MotionFidelity.CONSTANT_SPEED, false);
         assertGeneratedMotionUsesProfile(AdvanceTrainMoves.MotionFidelity.DETAILED_ACCELERATION, true);
@@ -284,7 +295,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
                 TrainMovement.nextSegmentMotion(world, player, 0, step, detailedAcceleration));
         TrainMotion other = before.continueWith(step,
                 TrainMovement.nextSegmentMotion(world, player, 0, step, !detailedAcceleration));
-        assertNotEquals("the two speed profiles must differ for this test", expected, other);
+        assertNotEquals(expected, other, "the two speed profiles must differ for this test");
 
         AdvanceTrainMoves generator = new AdvanceTrainMoves(0, player, new OccupiedTracks(world),
                 fidelity);
@@ -298,6 +309,7 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
     /**
      * Tests get tiles behavior.
      */
+    @Test
     public void testGetTiles() {
         setupLoopOfTrack();
 
@@ -314,15 +326,16 @@ public class AdvanceTrainMoves1StTest extends AbstractMoveTestCase {
         for (int i = 0; i < 10; i++) {
             double t = i == 0 ? 0 : duration * i / 10;
             PathOnTiles tiles = motion.getTiles(t);
-            assertTrue("t=" + t, tiles.steps() > 0);
+            assertTrue(tiles.steps() > 0, "t=" + t);
 
-            assertTrue("t=" + t, tiles.getTotalDistance() >= trainLength);
+            assertTrue(tiles.getTotalDistance() >= trainLength, "t=" + t);
         }
     }
 
     /**
      * Tests find next vector behavior.
      */
+    @Test
     public void testFindNextVector() {
         setupLoopOfTrack();
         TilePosition tilePosition = new TilePosition(new IntPoint2D(4, 6), TileTransition.SOUTH_WEST.getOpposite());

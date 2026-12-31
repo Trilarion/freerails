@@ -34,14 +34,23 @@ import freerails.client.service.construction.BuildMode;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 import java.util.concurrent.CompletableFuture;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the map frame renderer: the newest request wins, the background and the overview are
  * rendered again only when needed, and a closed renderer drops its waiting frame.
  */
-public class MapFrameRendererTest extends TestCase {
+public class MapFrameRendererTest {
 
     private MapFrameRenderer renderer;
     /** The terrain blocks to draw. */
@@ -54,9 +63,9 @@ public class MapFrameRendererTest extends TestCase {
      *
      * @throws Exception if the graphics cannot be loaded
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         World world = MapFixtureFactory2.getCopy();
         mapWidth = world.getMapSize().x() * ZoomLevel.CLOSE.tileSize();
         TileSetGraphicsAssets assets = new TileSetGraphicsAssets(world);
@@ -73,11 +82,11 @@ public class MapFrameRendererTest extends TestCase {
      *
      * @throws Exception never
      */
-    @Override
+    @AfterEach
     protected void tearDown() throws Exception {
         renderer = null;
         tasks.clear();
-        super.tearDown();
+
     }
 
     /**
@@ -125,11 +134,13 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that nothing is rendered without a request. */
+    @Test
     public void testRendersNothingWithoutRequest() {
         renderer.renderPending();
     }
 
     /** Tests that a request is rendered on the next tick. */
+    @Test
     public void testRendersTheRequest() {
         CompletableFuture<RenderedFrame> frame = renderer.request(request(200));
         assertFalse(frame.isDone());
@@ -148,6 +159,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that the time of each frame is measured, apart for frames with a new background. */
+    @Test
     public void testMeasuresFrames() {
         assertEquals(FrameLoad.NONE, renderer.load());
         render(new IntRectangle(0, 0, 200, 100));
@@ -161,6 +173,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that a newer request replaces one that waits. */
+    @Test
     public void testNewestRequestWins() {
         CompletableFuture<RenderedFrame> older = renderer.request(request(200));
         CompletableFuture<RenderedFrame> newer = renderer.request(request(300));
@@ -172,6 +185,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that what moves has a margin on each side, but the visible part on the overview has none. */
+    @Test
     public void testRendersAMargin() {
         RenderedFrame frame = render(new IntRectangle(1000, 900, 200, 100));
 
@@ -185,6 +199,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that the background is rendered again before the view reaches its edge. */
+    @Test
     public void testRendersTheNextBackgroundEarly() {
         render(new IntRectangle(0, 0, 200, 100));
 
@@ -197,6 +212,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that the edge of the map does not count as the edge of the background. */
+    @Test
     public void testKeepsBackgroundAtTheEdgeOfTheMap() {
         int right = mapWidth - 200;
         render(new IntRectangle(right - 300, 0, 200, 100));
@@ -206,6 +222,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that the background and the overview are kept until tiles change. */
+    @Test
     public void testKeepsBackgroundUntilTilesChange() {
         CompletableFuture<RenderedFrame> first = renderer.request(request(200));
         renderer.renderPending();
@@ -224,6 +241,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that a new zoom level renders the background again, but not the overview. */
+    @Test
     public void testZoomLevelRendersTheBackgroundAgain() {
         renderer.request(request(200));
         renderer.renderPending();
@@ -239,6 +257,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that terrain drawn in the background is shown when the visible part is complete. */
+    @Test
     public void testShowsFinishedTerrain() {
         render(new IntRectangle(0, 0, 200, 100));
         assertNull(render(new IntRectangle(0, 0, 200, 100)).backgroundPixels());
@@ -250,6 +269,7 @@ public class MapFrameRendererTest extends TestCase {
     }
 
     /** Tests that closing drops the frame that waits. */
+    @Test
     public void testCloseDropsTheWaitingFrame() {
         CompletableFuture<RenderedFrame> frame = renderer.request(request(200));
 

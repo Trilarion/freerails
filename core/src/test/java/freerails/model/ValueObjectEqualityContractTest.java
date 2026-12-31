@@ -28,20 +28,26 @@ import freerails.model.track.TrackPiece;
 import freerails.model.train.TrainTemplate;
 import freerails.model.train.schedule.TrainOrder;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests value object equality contract behavior.
  */
-public class ValueObjectEqualityContractTest extends TestCase {
+public class ValueObjectEqualityContractTest {
 
     /**
      * Tests money equality contract and amount field behavior.
      */
+    @Test
     public void testMoneyEqualityContractAndAmountField() {
         assertEqualContract(new Money(12), new Money(12), new Money(12));
         assertDifferent(new Money(12), new Money(13));
@@ -50,6 +56,7 @@ public class ValueObjectEqualityContractTest extends TestCase {
     /**
      * Tests cargo batch equality contract and every identity field behavior.
      */
+    @Test
     public void testCargoBatchEqualityContractAndEveryIdentityField() {
         CargoBatch batch = new CargoBatch(1, new IntPoint2D(2, 3), new Time(4), 5);
         assertEqualContract(batch, new CargoBatch(1, new IntPoint2D(2, 3), new Time(4), 5),
@@ -68,6 +75,7 @@ public class ValueObjectEqualityContractTest extends TestCase {
     /**
      * Tests track piece equality contract and every configuration field behavior.
      */
+    @Test
     public void testTrackPieceEqualityContractAndEveryConfigurationField() {
         var type = WorldGenerator.testTrackTypes().first();
         var otherType = WorldGenerator.testTrackTypes().last();
@@ -84,6 +92,7 @@ public class ValueObjectEqualityContractTest extends TestCase {
     /**
      * Tests terrain tile equality contract and every field behavior.
      */
+    @Test
     public void testTerrainTileEqualityContractAndEveryField() {
         TrackPiece track = new TrackPiece(TrackConfiguration.getFlatInstance(TileTransition.NORTH),
                 WorldGenerator.testTrackTypes().first(), 1);
@@ -100,6 +109,7 @@ public class ValueObjectEqualityContractTest extends TestCase {
     /**
      * Tests train order equality contract and every option behavior.
      */
+    @Test
     public void testTrainOrderEqualityContractAndEveryOption() {
         TrainOrder order = TrainOrder.specifiedConsist(1, List.of(2, 3), true);
         assertEqualContract(order, TrainOrder.specifiedConsist(1, List.of(2, 3), true),
@@ -113,6 +123,7 @@ public class ValueObjectEqualityContractTest extends TestCase {
     /**
      * Tests train template equality contract and every field behavior.
      */
+    @Test
     public void testTrainTemplateEqualityContractAndEveryField() {
         TrainTemplate template = new TrainTemplate(1, List.of(2, 3));
         assertEqualContract(template, new TrainTemplate(1, List.of(2, 3)),

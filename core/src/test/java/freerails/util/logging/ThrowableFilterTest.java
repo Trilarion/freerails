@@ -18,18 +18,22 @@
 
 package freerails.util.logging;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+
+
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Properties;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+
 import org.tinylog.configuration.ServiceLoader;
 import org.tinylog.throwable.ThrowableFilter;
 import org.tinylog.throwable.ThrowableData;
 import org.tinylog.throwable.ThrowableWrapper;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /** Tests the stack-trace filtering used by the configured logger. */
 public class ThrowableFilterTest {

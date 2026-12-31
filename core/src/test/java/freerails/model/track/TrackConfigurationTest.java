@@ -26,20 +26,24 @@ package freerails.model.track;
 
 import freerails.model.map.TileTransition;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.HashSet;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Tests track configuration behavior.
  */
-public class TrackConfigurationTest extends TestCase {
+public class TrackConfigurationTest {
 
     /**
      * Tests add behavior.
      */
+    @Test
     public void testAdd() {
         TrackConfiguration a = TrackConfiguration.from8bitTemplate(0);
         TrackConfiguration b = TrackConfiguration.add(a, TileTransition.NORTH_WEST);
@@ -50,6 +54,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests canonical configuration masks and directional transition masks.
      */
+    @Test
     public void testConfigurationAndTransitionMasks() {
         for (int i = 0; i < 256; i++) {
             TrackConfiguration trackConfiguration = TrackConfiguration.from8bitTemplate(i);
@@ -67,6 +72,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests binary strings use ordinary eight-bit order and reject legacy-width inputs.
      */
+    @Test
     public void testBinaryStringUsesStandardBitOrder() {
         assertEquals(1, TrackConfiguration.getFlatInstance("00000001").getConfiguration());
         assertEquals(128, TrackConfiguration.getFlatInstance("10000000").getConfiguration());
@@ -80,6 +86,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests directional masks follow compass order clockwise from north.
      */
+    @Test
     public void testDirectionalTemplatesMatchCompassOrder() {
         for (TileTransition direction : TileTransition.getTransitions()) {
             assertEquals(1 << direction.getID(), direction.get8bitTemplate());
@@ -89,6 +96,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests get length behavior.
      */
+    @Test
     public void testGetLength() {
         TrackConfiguration trackConfiguration = TrackConfiguration.getFlatInstance("00000001");
         assertEquals(100, trackConfiguration.getLength());
@@ -99,6 +107,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests subtract behavior.
      */
+    @Test
     public void testSubtract() {
         TrackConfiguration trackConfiguration1 = TrackConfiguration.getFlatInstance("10000000");
         TrackConfiguration trackConfiguration2 = TrackConfiguration.subtract(trackConfiguration1, TileTransition.NORTH_WEST);
@@ -108,6 +117,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests rotations preserve directional connections and return after full cycle behavior.
      */
+    @Test
     public void testRotationsPreserveDirectionalConnectionsAndReturnAfterFullCycle() {
         int[] pieces = {
                 TileTransition.NORTH.get8bitTemplate(),
@@ -119,12 +129,11 @@ public class TrackConfigurationTest extends TestCase {
             int[] rotations = EightRotationsOfTrackPieceProducer.getRotations(piece);
             int expected = piece;
             for (int orientation = 0; orientation < rotations.length; orientation++) {
-                assertEquals("Unexpected connections at orientation " + orientation,
-                        expected, rotations[orientation]);
+                assertEquals(expected, rotations[orientation],
+                        "Unexpected connections at orientation " + orientation);
                 expected = rotateClockwise(expected);
             }
-            assertEquals("A full rotation cycle must restore the original piece.",
-                    piece, expected);
+            assertEquals(piece, expected, "A full rotation cycle must restore the original piece.");
         }
     }
 
@@ -140,6 +149,7 @@ public class TrackConfigurationTest extends TestCase {
     /**
      * Tests to string behavior.
      */
+    @Test
     public void testToString() {
         TrackConfiguration trackConfiguration = TrackConfiguration.getFlatInstance("10000000");
         assertEquals("north west", trackConfiguration.toString());

@@ -35,7 +35,7 @@ import freerails.move.TestConstruction;
 import freerails.move.game.AdvanceClockMove;
 import freerails.move.generator.BuildTrackMoveGenerator;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,12 +45,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Tests that the trains of all players contend for track. The first player has a line from (10, 10)
  * to (30, 10) with a station at each end. The second player has stations at (9, 17) and (31, 17),
  * whose tracks join that line at (16, 10) and (24, 10).
  */
-public class TrainDispatchTest extends TestCase {
+public class TrainDispatchTest {
 
     private static final IntPoint2D JUNCTION = new IntPoint2D(16, 10);
 
@@ -85,7 +89,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     private static void check(MoveStatus status) {
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
     }
 
     private void apply(Move move) {
@@ -152,6 +156,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that of two players' trains with the same id only one enters single track, and the other follows. */
+    @Test
     public void testTrainWaitsForAnotherPlayersTrain() {
         build("standard track");
         addTrain(first, JUNCTION, 1);
@@ -164,12 +169,13 @@ public class TrainDispatchTest extends TestCase {
         int ticks = 0;
         while (!isMoving(waiting, 0)) {
             tick();
-            assertTrue("The train never goes on.", ++ticks < 1000);
+            assertTrue(++ticks < 1000, "The train never goes on.");
         }
         assertTrue(ticks > 0);
     }
 
     /** Tests that two trains of the same player do not enter single track in the same update. */
+    @Test
     public void testTrainsOfOnePlayerStartOneAfterTheOther() {
         build("standard track");
         addTrain(first, JUNCTION, 1);
@@ -182,6 +188,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that double track carries the trains of two players at once, but not a third one. */
+    @Test
     public void testDoubleTrackCarriesTwoTrains() {
         build("double track");
         // West of the junction, where all track is double.
@@ -197,6 +204,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that of two waiting trains the one with priority goes first, whoever's turn it is. */
+    @Test
     public void testPriorityGoesBeforeAnotherPlayersTrain() {
         for (int ticks = 0; ticks < 8; ticks++) {
             build("standard track");
@@ -214,6 +222,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that a waiting train with priority goes before a moving one, which otherwise goes first. */
+    @Test
     public void testPriorityGoesBeforeMovingTrain() {
         // A train built at the junction stands on the branch from the west, with its front here.
         IntPoint2D meeting = new IntPoint2D(14, 12);
@@ -248,6 +257,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that two trains with priority take turns like others. */
+    @Test
     public void testTrainsWithPriorityTakeTurns() {
         int firstWins = 0;
         for (int ticks = 0; ticks < 8; ticks++) {
@@ -265,6 +275,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that trains going both ways never share a single track section and always reach their stations. */
+    @Test
     public void testBusySharedTrack() {
         build("standard track");
         addTrain(first, new IntPoint2D(10, 10), 1);
@@ -281,7 +292,7 @@ public class TrainDispatchTest extends TestCase {
             for (Player player : List.of(first, second)) {
                 for (Train train : world.getTrains(player)) {
                     if (isMoving(player, train.getId())) {
-                        assertTrue("Two trains entered " + front(train), fronts.add(front(train)));
+                        assertTrue(fronts.add(front(train)), "Two trains entered " + front(train));
                     } else if (!isAtStation(player, train)) {
                         waited = true;
                     }
@@ -295,9 +306,9 @@ public class TrainDispatchTest extends TestCase {
             }
         }
 
-        assertTrue("The trains never met.", waited);
-        assertEquals(arrivals.toString(), 4, arrivals.size());
-        assertTrue(arrivals.toString(), arrivals.values().stream().allMatch(count -> count >= 5));
+        assertTrue(waited, "The trains never met.");
+        assertEquals(4, arrivals.size(), arrivals.toString());
+        assertTrue(arrivals.values().stream().allMatch(count -> count >= 5), arrivals.toString());
     }
 
     private boolean isAtStation(Player player, Train train) {
@@ -306,6 +317,7 @@ public class TrainDispatchTest extends TestCase {
     }
 
     /** Tests that everyone comes first equally often, and before any other player in half of the ticks. */
+    @Test
     public void testPlayersTakeTurns() {
         List<Player> players = List.of(new Player(0, "a"), new Player(1, "b"), new Player(2, "c"));
         int[] timesFirst = new int[3];

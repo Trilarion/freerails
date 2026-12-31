@@ -19,16 +19,21 @@
 package freerails.util.graph;
 
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.List;
 import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the results of {@link AStarPathFinder} on small and random graphs, against a
  * reference Dijkstra.
  */
-public class PathFinderBehaviorTest extends TestCase {
+public class PathFinderBehaviorTest {
 
     private final AStarPathFinder pathFinder = new AStarPathFinder();
 
@@ -48,6 +53,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** The cheapest path wins even if it has more steps. */
+    @Test
     public void testPrefersCheaperPathWithMoreSteps() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 10).twoWay(0, 2, 1).twoWay(2, 3, 1).twoWay(3, 1, 1);
         assertEquals(List.of(2, 3, 1), findPath(graph, new int[]{0}, new int[]{1}));
@@ -55,6 +61,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** An unreachable target is reported as not found. */
+    @Test
     public void testUnreachableTarget() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 1).twoWay(2, 3, 1);
         assertNull(findPath(graph, new int[]{0}, new int[]{3}));
@@ -63,6 +70,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** With several starts and targets, the cheapest pair is used. */
+    @Test
     public void testCheapestOfSeveralStartsAndTargets() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 5).twoWay(1, 2, 5).twoWay(3, 4, 1).twoWay(4, 5, 1);
         int[] starts = {0, 3};
@@ -73,6 +81,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** A paused and resumed search finds a path as cheap as one unlimited search. */
+    @Test
     public void testResumedSearchMatchesUnlimitedSearch() {
         TestGraph graph = TestGraph.grid(150);
         int[] starts = {0};
@@ -90,6 +99,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** One path finder can be reused for another search after abandoning one. */
+    @Test
     public void testReuseAfterAbandon() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 1).twoWay(1, 2, 1).twoWay(2, 3, 1);
         assertEquals(List.of(1, 2, 3), findPath(graph, new int[]{0}, new int[]{3}));
@@ -99,6 +109,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** On random symmetric graphs, found paths are valid and as cheap as the reference. */
+    @Test
     public void testMatchesReferenceOnRandomGraphs() {
         Random random = new Random(42);
         for (int i = 0; i < 200; i++) {
@@ -111,11 +122,12 @@ public class PathFinderBehaviorTest extends TestCase {
             }
             long expected = graph.shortestCost(starts, targets);
             List<Integer> path = findPath(graph, starts, targets);
-            assertEquals("graph " + i, expected, path == null ? -1 : graph.pathCost(starts, path));
+            assertEquals(expected, path == null ? -1 : graph.pathCost(starts, path), "graph " + i);
         }
     }
 
     /** C2: searching again after a path is found must not change the path. */
+    @Test
     public void testSearchAfterFoundKeepsPath() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 1).twoWay(1, 2, 1).twoWay(0, 3, 5);
         List<Integer> path = findPath(graph, new int[]{0}, new int[]{2});
@@ -124,12 +136,14 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** C3: zero-cost edges in both directions must not loop forever. */
+    @Test
     public void testZeroCostCycleTerminates() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 0).twoWay(1, 2, 0).twoWay(2, 3, 1).twoWay(0, 2, 0);
         assertEquals(1, graph.pathCost(new int[]{0}, findPath(graph, new int[]{0}, new int[]{3})));
     }
 
     /** C4: large costs and vertex numbers must not overflow. */
+    @Test
     public void testLargeCostsAndVertices() {
         int big = Integer.MAX_VALUE - 1;
         // The path through big costs twice Integer.MAX_VALUE, which overflows an int sum.
@@ -139,6 +153,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** A negative edge cost is rejected. */
+    @Test
     public void testNegativeEdgeCost() {
         TestGraph graph = new TestGraph().twoWay(0, 1, -1);
         pathFinder.setupSearch(new int[]{0}, new int[]{1}, graph);
@@ -146,6 +161,7 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** C7: a start that is a target is a found path without steps. */
+    @Test
     public void testStartIsTarget() {
         TestGraph graph = new TestGraph().twoWay(0, 1, 1);
         assertEquals(List.of(), findPath(graph, new int[]{0}, new int[]{0}));
@@ -153,17 +169,20 @@ public class PathFinderBehaviorTest extends TestCase {
     }
 
     /** C8: searching without setting up a search is a usage error. */
+    @Test
     public void testSearchWithoutSetup() {
         TestUtils.assertThrows(IllegalStateException.class, () -> pathFinder.search(-1));
     }
 
     /** C1: on a one-way graph the path follows the edges' direction. */
+    @Test
     public void testOneWayGraph() {
         TestGraph graph = new TestGraph().oneWay(0, 1, 1).oneWay(1, 2, 1).oneWay(2, 0, 1);
         assertEquals(List.of(1, 2), findPath(graph, new int[]{0}, new int[]{2}));
     }
 
     /** With a consistent estimate, found paths are as cheap as the reference on random grids. */
+    @Test
     public void testEstimateKeepsPathsCheapest() {
         Random random = new Random(7);
         for (int i = 0; i < 50; i++) {
@@ -174,12 +193,13 @@ public class PathFinderBehaviorTest extends TestCase {
             if (starts[0] == targets[0] || starts[0] == targets[1]) {
                 continue;
             }
-            assertEquals("grid " + i, graph.shortestCost(starts, targets),
-                    graph.pathCost(starts, findPath(graph, starts, targets)));
+            assertEquals(graph.shortestCost(starts, targets),
+                    graph.pathCost(starts, findPath(graph, starts, targets)), "grid " + i);
         }
     }
 
     /** The estimate lets the search explore fewer edges than without it. */
+    @Test
     public void testEstimateExploresFewerEdges() {
         TestGraph withEstimate = TestGraph.gridWithEstimate(new Random(3), 60, 1);
         TestGraph withoutEstimate = TestGraph.gridWithEstimate(new Random(3), 60, 1).withoutEstimate();
@@ -187,7 +207,7 @@ public class PathFinderBehaviorTest extends TestCase {
         int[] targets = {60 * 30 + 59};
         long cost = withEstimate.pathCost(starts, findPath(withEstimate, starts, targets));
         assertEquals(cost, withoutEstimate.pathCost(starts, findPath(withoutEstimate, starts, targets)));
-        assertTrue(withEstimate.exploredEdges() + " < " + withoutEstimate.exploredEdges(),
-                withEstimate.exploredEdges() * 2 < withoutEstimate.exploredEdges());
+        assertTrue(withEstimate.exploredEdges() * 2 < withoutEstimate.exploredEdges(),
+                withEstimate.exploredEdges() + " < " + withoutEstimate.exploredEdges());
     }
 }

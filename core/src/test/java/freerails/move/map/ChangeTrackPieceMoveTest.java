@@ -37,8 +37,15 @@ import freerails.model.game.Rules;
 import freerails.model.track.TrackConfiguration;
 import freerails.model.track.TrackPiece;
 import freerails.model.WorldGenerator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.SortedSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests change track piece move behavior.
@@ -49,6 +56,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -70,6 +78,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
     /**
      * Tests try do move behavior.
      */
+    @Test
     public void testTryDoMove() {
         TrackPiece oldTrackPiece;
         TrackPiece newTrackPiece;
@@ -122,6 +131,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
      * Tests that the map is redrawn around the tile, and around the whole service area if a station is
      * built or removed.
      */
+    @Test
     public void testUpdatedTiles() {
         IntPoint2D location = new IntPoint2D(5, 6);
         TrackConfiguration configuration = TrackConfiguration.getFlatInstance("00010000");
@@ -142,6 +152,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
     /**
      * Verifies that applying a track-piece move replaces the tile's track configuration.
      */
+    @Test
     public void testDoMove() {
         TrackPiece oldTrackPiece;
         TrackPiece newTrackPiece;
@@ -178,6 +189,7 @@ public class ChangeTrackPieceMoveTest extends AbstractMoveTestCase {
     /**
      * Tests move behavior.
      */
+    @Test
     public void testMove() {
         TrackPiece oldTrackPiece = getWorld().getTile(IntPoint2D.ZERO).trackPiece();
 

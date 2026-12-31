@@ -20,18 +20,22 @@ package freerails.model.map;
 
 import freerails.util.geometry.IntPoint2D;
 import freerails.util.TestUtils;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Test for TilePosition.
  */
-public class TilePositionTest extends TestCase {
+public class TilePositionTest {
 
     /**
      * Tests validation behavior.
      */
+    @Test
     public void testValidation() {
         assertTrue(TilePosition.MAX_COORDINATE < 70000);
         assertTrue(TilePosition.MAX_COORDINATE > 10000);
@@ -58,6 +62,7 @@ public class TilePositionTest extends TestCase {
     /**
      * Tests to int behavior.
      */
+    @Test
     public void testToInt() {
         TilePosition p1 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
         TilePosition p2 = new TilePosition(new IntPoint2D(10, 30), TileTransition.NORTH);
@@ -67,6 +72,7 @@ public class TilePositionTest extends TestCase {
     /**
      * Tests set values from int behavior.
      */
+    @Test
     public void testSetValuesFromInt() {
         TilePosition p1 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
 
@@ -87,6 +93,7 @@ public class TilePositionTest extends TestCase {
     /**
      * Tests equals object behavior.
      */
+    @Test
     public void testEqualsObject() {
         TilePosition p1 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);
         TilePosition p2 = new TilePosition(new IntPoint2D(10, 20), TileTransition.NORTH);

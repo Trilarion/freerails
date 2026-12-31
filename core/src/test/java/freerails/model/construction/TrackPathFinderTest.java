@@ -35,17 +35,22 @@ import freerails.util.geometry.IntPoint2D;
 import freerails.model.world.World;
 import freerails.model.game.Rules;
 import freerails.model.WorldGenerator;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Test for TrackPathFinder.
  */
-public class TrackPathFinderTest extends TestCase {
+public class TrackPathFinderTest {
 
     private final Player testPlayer = new Player(0, "test");
     private World world;
@@ -54,9 +59,9 @@ public class TrackPathFinderTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         // load terrain types
         SortedSet<Terrain> terrainTypes = new TreeSet<>();
         terrainTypes.add(new Terrain(0, "Terrain", TerrainCategory.COUNTRY, Money.ZERO, Money.ZERO, CollectionUtils.immutableList(new ArrayList<>()), CollectionUtils.immutableList(new ArrayList<>()), CollectionUtils.immutableList(new ArrayList<>())));
@@ -77,6 +82,7 @@ public class TrackPathFinderTest extends TestCase {
      *
      * @throws PathNotFoundException if no path is found
      */
+    @Test
     public void testGeneratePath() throws PathNotFoundException {
         BuildTrackStrategy buildTrackStrategy = BuildTrackStrategy.getSingleRuleInstance(0, world);
 
@@ -94,6 +100,7 @@ public class TrackPathFinderTest extends TestCase {
     /**
      * Tests repeated queries return the same route and tie break behavior.
      */
+    @Test
     public void testRepeatedQueriesReturnTheSameRouteAndTieBreak() {
         BuildTrackStrategy strategy = BuildTrackStrategy.getSingleRuleInstance(0, world);
         TrackPathFinder pathFinder = new TrackPathFinder(world, testPlayer);

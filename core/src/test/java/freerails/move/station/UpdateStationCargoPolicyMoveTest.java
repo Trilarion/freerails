@@ -27,9 +27,13 @@ import freerails.model.station.StationSupply;
 import freerails.move.AbstractMoveTestCase;
 import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests updating the cargo policy of a station.
@@ -45,6 +49,7 @@ public class UpdateStationCargoPolicyMoveTest extends AbstractMoveTestCase {
      * Adds a station of the test player.
      * @throws Exception if the operation fails.
      */
+    @BeforeEach
     @Override
     protected void setUp() throws Exception {
         super.setUp();
@@ -57,6 +62,7 @@ public class UpdateStationCargoPolicyMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that the supply and demand of the station are replaced and nothing else changes.
      */
+    @Test
     public void testUpdatesSupplyAndDemand() {
         StationSupply supply = new StationSupply(Map.of(cargoId, 12));
         StationDemand demand = new StationDemand(Set.of(cargoId));
@@ -76,6 +82,7 @@ public class UpdateStationCargoPolicyMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that the move is created from a station with the station's identifier and policy.
      */
+    @Test
     public void testCreatesMoveFromStation() {
         Station station = new Station(STATION_ID, location, "Other name", CargoBatchBundle.EMPTY);
         station.setSupply(new StationSupply(Map.of(cargoId, 3)));
@@ -89,6 +96,7 @@ public class UpdateStationCargoPolicyMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that the station must exist and the policy may only name known cargo types.
      */
+    @Test
     public void testRequiresStationAndKnownCargo() {
         StationSupply noSupply = new StationSupply(Map.of());
         StationDemand noDemand = new StationDemand(Set.of());
@@ -106,6 +114,7 @@ public class UpdateStationCargoPolicyMoveTest extends AbstractMoveTestCase {
     /**
      * Tests that the move survives serialization.
      */
+    @Test
     public void testSurvivesSerialization() {
         assertSurvivesSerialisation(new UpdateStationCargoPolicyMove(WorldGenerator.TEST_PLAYER, STATION_ID,
                 new StationSupply(Map.of(cargoId, 1)), new StationDemand(Set.of(cargoId))));

@@ -31,13 +31,19 @@ import freerails.move.Move;
 import freerails.move.RefusedMove;
 import freerails.move.MoveStatus;
 import freerails.util.geometry.IntPoint2D;
-import junit.framework.TestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that the generators clients send compute effects and costs from the
  * generating world, and that player-initiated costs need enough cash.
  */
-public class ServerPricedMoveGeneratorsTest extends TestCase {
+public class ServerPricedMoveGeneratorsTest {
 
     private static final IntPoint2D FROM = new IntPoint2D(5, 5);
 
@@ -48,9 +54,9 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
      * Initializes the fixture before each test.
      * @throws Exception if the set up operation fails.
      */
-    @Override
+    @BeforeEach
     protected void setUp() throws Exception {
-        super.setUp();
+
         world = MapFixtureFactory2.getCopy();
         player = world.getPlayer(0);
     }
@@ -58,6 +64,7 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
     /**
      * Tests that building track charges its cost and needs enough cash.
      */
+    @Test
     public void testBuildTrackIsChargedAndCashConstrained() {
         BuildTrackMoveGenerator generator = new BuildTrackMoveGenerator(FROM, TileTransition.EAST, 0, 0, player);
 
@@ -74,6 +81,7 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
     /**
      * Tests that removing or upgrading missing track is refused with a reason.
      */
+    @Test
     public void testMissingTrackIsRefused() {
         assertEquals(new RefusedMove("No track to remove."),
                 new RemoveTrackMoveGenerator(FROM, TileTransition.EAST, player).generate(world));
@@ -84,6 +92,7 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
     /**
      * Tests that building an industry charges the industry's cost and needs enough cash.
      */
+    @Test
     public void testBuildIndustryIsChargedAndCashConstrained() {
         Terrain industry = world.getTerrains().stream()
                 .filter(terrain -> terrain.getIndustryBuildCost() != null)
@@ -104,6 +113,7 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
     /**
      * Tests that only industries with a build cost can be built, and only on the map.
      */
+    @Test
     public void testInvalidIndustriesAreRefused() {
         Terrain notIndustry = world.getTerrains().stream()
                 .filter(terrain -> terrain.getIndustryBuildCost() == null)
@@ -128,7 +138,7 @@ public class ServerPricedMoveGeneratorsTest extends TestCase {
 
     private void apply(Move move) {
         MoveStatus status = move.applicable(world);
-        assertTrue(status.getMessage(), status.isSuccess());
+        assertTrue(status.isSuccess(), status.getMessage());
         move.apply(world);
     }
 
