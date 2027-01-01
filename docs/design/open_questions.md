@@ -308,6 +308,30 @@ Neither matters much for a local game or one on a local network.
 
 ## Scenarios
 
+### Save as scenario
+
+Scenarios and saved games should be as close to each other as possible: a saved game is a scenario
+with more information about the players. They already have the same format, and a new game can start
+from either (see
+[Persistence and game-state contracts](architecture_core.md#persistence-and-game-state-contracts)).
+What is missing is a command that saves the current game as a scenario, so that players can make
+scenarios from their games and share them. Until then, a saved game can only be shared as a saved game.
+
+- **Content.** The scenario keeps the position: the map, the track, and the railroads with their
+  stations, trains, and finances. It leaves out who the players are, that is their usernames and the
+  hashes of their tokens. The railroads then need neutral names for their seats.
+- **Telling them apart.** At present `tiles.json` makes a game file a saved game, so a scenario in the
+  user's folder cannot contain a position. Instead, the file could say in `game.json` what it is, or
+  a file could count as a saved game only if its players have owners. Both change the format.
+- **Without railroads.** Open is whether the command can also leave out the railroads and keep only the
+  map. Removing `tiles.json` is not enough for this: the towns and industries of the game stay in
+  `map.json`, and a new game adds random ones to each city again. The clock also stays at the date of
+  the game.
+- **Later versions.** A game file loads only in builds with the same `FORMAT_VERSION`. This matters
+  more for scenarios that are shared than for saved games.
+
+The [scenario editor](#scenario-editor) could then edit such a scenario further.
+
 ### Scenario editor
 
 Scenarios and saved games have the same format (see
@@ -323,6 +347,18 @@ a choice between clustered vegetation (large woods, deserts, and farmland, which
 scattered vegetation (single tiles).
 
 See [issue #21](https://github.com/Trilarion/freerails/issues/21).
+
+### Origin of the maps
+
+It is not recorded what the two maps of South America were drawn from, nor is a license of their own
+(see [Maps](artwork.md#maps)). The release of 0.5.0 does not depend on it. The steps are:
+
+- **Search the old mailing list** on SourceForge for messages around February and August 2002, when
+  the maps were added. It already explained the origin of the former terrain tiles.
+- **Decide, if nothing is found,** whether to keep the maps and leave their origin documented as
+  unknown, or to draw them again from a source in the public domain, such as
+  [Natural Earth](https://www.naturalearthdata.com/). With new maps, the positions of the cities and
+  the balance of the game have to be checked again.
 
 ## Packages
 

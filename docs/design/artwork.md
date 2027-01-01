@@ -1,10 +1,10 @@
 # Artwork
 
-This document describes the history of the graphics and sounds of FreeRails and what is known about
-their origins. The authors, sources, and licenses of the files are recorded in the files
-`licenses.info`, see [Records of the licenses](#records-of-the-licenses). How the images are laid
-out is described in `client/src/main/resources/freerails/client/graphics/README`, and the tools that
-generate some of them in [overview.md](overview.md).
+This document describes the history of the graphics, sounds, and maps of FreeRails and what is known
+about their origins. The authors, sources, and licenses of the graphics and sounds are
+recorded in the files `licenses.info`, see [Records of the licenses](#records-of-the-licenses). How
+the images are laid out is described in `client/src/main/resources/freerails/client/graphics/README`,
+and the tools that generate some of them in [overview.md](overview.md).
 
 The origins were researched in December 2026 in the git history, which includes the imported
 histories of the earlier projects, in the metadata of the files, and online. The person who
@@ -97,6 +97,25 @@ players.
 
 They are from [Freesound](https://freesound.org/), downloaded as high-quality previews on 2026-12-29
 and adapted. `traincrash.wav`, which is not used yet, replaces a sound from March 2005 (befb29dd).
+
+## Maps
+
+The maps and cities are data and not images, so they have no entry in a `licenses.info`. They are in
+`core/src/main/resources/freerails/data/scenario`:
+
+- `south_america_map.json` and `small_south_america_map.json` — converted in May 2018 (c673e526) from
+  the images `south_america.png` and `small_south_america.png`. lindsal added the large one in
+  February 2002 (8836c974) and the small one in August 2002 (4c5f2060). lindsal and rengalan
+  changed the large one until April 2004, lindsal the small one until January 2005. What they were
+  drawn from is not recorded, nor is a license of their own.
+- `south_america_cities.json` and `small_south_america_cities.json` — converted in May 2018
+  (b2d1d356) from XML files. The first list came with a patch by Scott Bennett in April 2003
+  (66de6e7e), but had only placeholders with Australian names. rengalan replaced them with South
+  American cities a few days later (f1c8e9a2) and added the list of the small map (5c946b6c). lindsal
+  added more cities in October 2003 (8169ffb7) and corrected the small map in June 2004 (ea7aa9e0).
+  No source of the positions is recorded.
+
+The git history has no sign that the maps were copied from another work, but it does not rule it out.
 
 ## Removed artwork
 
