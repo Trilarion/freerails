@@ -62,7 +62,9 @@ tasks.register('generateVersionInfo') {
             commandLine("git", "rev-parse", "--short", "HEAD")
         }.standardOutput.asText.get().trim()
         def diffResult = providers.exec {
-            commandLine("git", "diff-index", "--quiet", "HEAD", "--")
+            // Version.java itself does not count as a change, because this task rewrites it.
+            commandLine("git", "diff-index", "--quiet", "HEAD", "--", ":/",
+                    ":(top,exclude)core/src/main/java/freerails/app/Version.java")
             ignoreExitValue = true
         }.result.get()
         if (diffResult.exitValue != 0 && diffResult.exitValue != 1) {
