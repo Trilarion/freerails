@@ -201,6 +201,8 @@ def jpackageArguments = { String type, File destination ->
             '--dest', destination.absolutePath,
     ]
     if (type != 'app-image') {
+        // Without it, jpackage hides the output of the tools it calls, such as the errors of WiX.
+        arguments << '--verbose'
         arguments += ['--license-file', rootProject.file('LICENSE.txt').absolutePath]
         if (isWindows) {
             // Installs for the user alone, without administrator rights. The folder, which is below
