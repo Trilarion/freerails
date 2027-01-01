@@ -369,10 +369,10 @@ the WiX Toolset 3, see [the development environment](overview.md#development-env
 installer that the GitHub workflow builds. Do it before the release of 0.5.0:
 
 - Install FreeRails without administrator rights. It has to be in
-  `%LOCALAPPDATA%\Programs\FreeRails`, and start from the start menu and the desktop.
+  `%LOCALAPPDATA%\FreeRails`, and start from the start menu and the desktop.
 - Save a game and change a setting, then install a newer version over it. Both have to stay.
-- Remove FreeRails. Its folder has to be gone, and `%LOCALAPPDATA%\FreeRails` with the saved game and
-  the settings must still be there.
+- Remove FreeRails. Its folder has to be gone, and `%LOCALAPPDATA%\FreeRails User Data` with the saved
+  game and the settings must still be there.
 
 ## Implementation gaps
 

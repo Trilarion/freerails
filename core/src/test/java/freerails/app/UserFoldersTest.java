@@ -35,13 +35,13 @@ public class UserFoldersTest {
     private static final Path HOME = Path.of("home").toAbsolutePath();
     private static final Path OTHER = Path.of("other").toAbsolutePath();
 
-    /** On Windows, everything is in the folder for local application data. */
+    /** On Windows, everything is in one folder, which is not the one of the installed program, FreeRails. */
     @Test
     public void testWindows() {
-        Path folder = OTHER.resolve("FreeRails");
+        Path folder = OTHER.resolve("FreeRails User Data");
         assertEquals(new UserFolders(folder, folder, folder, folder),
                 UserFolders.standard("Windows 11", Map.of("LOCALAPPDATA", OTHER.toString()), HOME));
-        assertEquals(HOME.resolve("AppData/Local/FreeRails"),
+        assertEquals(HOME.resolve("AppData/Local/FreeRails User Data"),
                 UserFolders.standard("Windows 11", Map.of(), HOME).settings());
     }
 

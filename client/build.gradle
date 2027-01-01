@@ -205,10 +205,10 @@ def jpackageArguments = { String type, File destination ->
         arguments << '--verbose'
         arguments += ['--license-file', rootProject.file('LICENSE.txt').absolutePath]
         if (isWindows) {
-            // Installs for the user alone, without administrator rights. The folder, which is below
-            // %LOCALAPPDATA%, must not be %LOCALAPPDATA%\FreeRails, the default: the files of the user
-            // are there (UserFolders), and removing the program deletes its whole folder.
-            arguments += ['--win-per-user-install', '--install-dir', 'Programs\\FreeRails']
+            // Installs for the user alone, without administrator rights, into %LOCALAPPDATA%\FreeRails.
+            // The files of the user must not be there (UserFolders), because removing the program deletes
+            // its whole folder. A nested folder, such as Programs\FreeRails, fails in WiX with ICE64.
+            arguments += ['--win-per-user-install', '--install-dir', 'FreeRails']
             // Keeps an update of the application replacing its earlier versions.
             arguments += ['--win-menu', '--win-shortcut', '--win-dir-chooser',
                           '--win-upgrade-uuid', '8d2c3f56-6f0e-4a63-9d5e-3b7a1c9e4f10']

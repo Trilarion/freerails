@@ -247,7 +247,7 @@ or addresses of users only where they are needed.
 
 `UserFolders` is the only place that decides where the files of the user are:
 
-- Windows: all in `%LOCALAPPDATA%\FreeRails`
+- Windows: all in `%LOCALAPPDATA%\FreeRails User Data`
 - macOS: `~/Library/Application Support/FreeRails`, the log in `~/Library/Logs/FreeRails`
 - Linux: `freerails` in `$XDG_CONFIG_HOME` (`~/.config`) for the settings and the server tokens, in
   `$XDG_DATA_HOME` (`~/.local/share`) for saved games, and in `$XDG_STATE_HOME` (`~/.local/state`)
@@ -298,8 +298,10 @@ whose jars are part of the runtime, it is in the application folder, and the sys
   needs the WiX Toolset 3, `dmg` on macOS, `deb` on Linux, which needs `fakeroot`; `-PinstallerType=exe`,
   `pkg`, or `rpm` choose another type). Both build for the operating system they run on.
   The Windows installer installs for the current user, without administrator rights, into
-  `%LOCALAPPDATA%\Programs\FreeRails`. It must never be the folder of the
-  [user's files](#files-of-the-user), because removing the program deletes its folder.
+  `%LOCALAPPDATA%\FreeRails`. It must never be the folder of the [user's files](#files-of-the-user),
+  because removing the program deletes its folder. A nested folder, such as `Programs\FreeRails`, does
+  not work: jpackage does not register the folder in between for removal, and WiX rejects the `msi`
+  with the error ICE64.
 
 The GitHub workflow `.github/workflows/build.yml` runs the tests on Linux and Windows for every push,
 and also builds all of these for `master`, version tags, and pull requests from forks. Pull requests

@@ -20,9 +20,9 @@ From 2017 on this change log describes the publication date and changes of every
 - Clients and servers with versions that do not fit to each other say so when you connect
 - The launcher and Help > About show the version, and the option `--debug` makes the log more detailed
 - Settings, saved games, and the log are in the standard folders of the operating system, for example
-  `%LOCALAPPDATA%\FreeRails` on Windows. The old folder `FreeRails User Data` in the home folder is
-  not used any more: settings start anew, and games saved by older versions cannot be loaded. The
-  old folder is not changed; you can delete it
+  `%LOCALAPPDATA%\FreeRails User Data` on Windows. The old folder `FreeRails User Data` directly in
+  the home folder is not used any more: settings start anew, and games saved by older versions
+  cannot be loaded. The old folder is not changed; you can delete it
 - The option `--data-folder` puts all files in another folder
 - There are packages for Windows and Linux, but none for macOS
 

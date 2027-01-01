@@ -39,6 +39,8 @@ import java.util.Objects;
 public record UserFolders(Path settings, Path games, Path state, Path log) {
 
     private static final String NAME = "FreeRails";
+    /** Not {@link #NAME}: the installer puts the program there, and removing it deletes that folder. */
+    private static final String WINDOWS_NAME = "FreeRails User Data";
     private static final String LINUX_NAME = "freerails";
 
     /**
@@ -77,7 +79,8 @@ public record UserFolders(Path settings, Path games, Path state, Path log) {
     static UserFolders standard(String system, Map<String, String> environment, Path home) {
         String name = system.toLowerCase(Locale.ROOT);
         if (name.startsWith("windows")) {
-            Path folder = folder(environment, "LOCALAPPDATA", home.resolve("AppData").resolve("Local")).resolve(NAME);
+            Path folder = folder(environment, "LOCALAPPDATA", home.resolve("AppData").resolve("Local"))
+                    .resolve(WINDOWS_NAME);
             return new UserFolders(folder, folder, folder, folder);
         }
         if (name.startsWith("mac")) {
