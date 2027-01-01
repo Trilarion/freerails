@@ -296,12 +296,18 @@ whose jars are part of the runtime, it is in the application folder, and the sys
   application and its own Java runtime, so that nothing needs to be installed;
   `.\gradlew.bat :client:jpackageInstaller` builds an installer from it (`msi` on Windows, which
   needs the WiX Toolset 3, `dmg` on macOS, `deb` on Linux, which needs `fakeroot`; `-PinstallerType=exe`,
-  `pkg`, or `rpm` choose another type). Both build for the operating system they run on. The
-  GitHub workflow `.github/workflows/build.yml` runs the tests on Linux, Windows, and macOS for every
-  push, and also builds all of these for `master`, pull requests, and version tags.
+  `pkg`, or `rpm` choose another type). Both build for the operating system they run on.
   The Windows installer installs for the current user, without administrator rights, into
   `%LOCALAPPDATA%\Programs\FreeRails`. It must never be the folder of the
   [user's files](#files-of-the-user), because removing the program deletes its folder.
+
+The GitHub workflow `.github/workflows/build.yml` runs the tests on Linux and Windows for every push,
+and also builds all of these for `master`, version tags, and pull requests from forks. Pull requests
+from branches of this repository have no run of their own, because the push already tests them. If a
+run fails, the test reports are attached to it.
+
+The current releases do not target macOS: the workflow neither tests nor builds packages on it. The
+code and the Gradle tasks for macOS stay, but they are not tested.
 
 All of them contain `LICENSE.txt`, `CREDITS.md`, and the license texts of the libraries from the
 folder `licenses`; in a native package they are in the application folder. The task `checkLicenses`,

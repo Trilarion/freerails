@@ -24,6 +24,7 @@ From 2017 on this change log describes the publication date and changes of every
   not used any more: settings start anew, and games saved by older versions cannot be loaded. The
   old folder is not changed; you can delete it
 - The option `--data-folder` puts all files in another folder
+- There are packages for Windows and Linux, but none for macOS
 
 Jan 2, 2018, FreeRails 0.4.1
 

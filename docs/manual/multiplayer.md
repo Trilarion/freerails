@@ -111,7 +111,6 @@ detailed log.
 ## Where FreeRails keeps your files
 
 - Windows: `%LOCALAPPDATA%\FreeRails` (enter this in the address bar of the Explorer)
-- macOS: `~/Library/Application Support/FreeRails`, the log in `~/Library/Logs/FreeRails`
 - Linux: settings in `~/.config/freerails`, saved games in `~/.local/share/freerails`, the log in
   `~/.local/state/freerails`
 

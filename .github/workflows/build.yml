@@ -9,16 +9,23 @@ on:
 permissions:
   contents: read
 
+# A new push cancels the older run of the same branch or pull request, but never the run of a tag.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 env:
-  # Other branches only run the tests.
+  # Pushes to other branches only run the tests.
   PACKAGE: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build:
+    # The push already tests the branches of this repository, so only pull requests from forks run here.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     # The actions are pinned to commits, because tags can be moved.
     steps:
@@ -47,6 +54,16 @@ jobs:
       - name: Test
         if: runner.os != 'Linux'
         run: ./gradlew check :client:toolsClasses
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: test-reports-${{ runner.os }}
+          path: |
+            build/*/reports/tests
+            build/*/test-results
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Package
         if: env.PACKAGE == 'true'
         run: ./gradlew :core:distZip :client:distZip :client:jpackageImage :client:jpackageInstaller
